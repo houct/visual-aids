@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>循環小數齒輪機：餘數軌跡與錯位相減｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --rose: #f43f5e;
+      --rose-soft: #fff1f2;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+      font-family: ui-monospace, "Noto Sans TC", monospace;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+    .preset-btn.solved::after { content: " ★"; color: var(--amber); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .cue-bar {
+      position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      max-width: min(94vw, 760px);
+    }
+
+    .decimal-ribbon {
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 7px 16px;
+      box-shadow: var(--shadow-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px; font-weight: 800; color: var(--ink);
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+    }
+    .cue-chip {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      font-size: 13px; font-weight: 600; padding: 6px 14px;
+      border-radius: 999px; box-shadow: var(--shadow-sm); text-align: center;
+    }
+
+    /* Overlay interactive card for Shift-Subtract & Challenge */
+    .stage-panel {
+      position: absolute; top: 120px; left: 50%; transform: translateX(-50%);
+      width: min(92vw, 760px); bottom: 84px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; z-index: 14; pointer-events: auto;
+    }
+
+    .card {
+      width: 100%; background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border); border-radius: 20px; padding: 18px 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .tape-row {
+      display: flex; align-items: center; gap: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: clamp(16px, 2.5vw, 24px); font-weight: 800;
+      padding: 8px 12px; border-radius: 12px; overflow: hidden;
+    }
+    .tape-label {
+      min-width: 96px; text-align: right; font-size: 14px; color: var(--ink-muted);
+    }
+    .digit-cell {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.25em; height: 1.45em; border-radius: 7px; transition: all 0.35s;
+    }
+    .digit-int { background: #eef2ff; color: #3730a3; }
+    .digit-non { background: #fffbeb; color: #b45309; }
+    .digit-rep { background: #ecfdf5; color: #047857; }
+    .digit-cancel {
+      background: #f1f5f9 !important; color: #cbd5e1 !important;
+      text-decoration: line-through; transform: scale(0.86); opacity: 0.45;
+    }
+
+    .bottom-dock {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 6px 10px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 20px); overflow-x: auto;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border); background: #fff; color: #334155;
+      font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 9px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .mini-btn:hover { background: #f8fafc; border-color: #cbd5e1; color: var(--ink); }
+    .mini-btn.active { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
+
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .cta-btn:hover { background: #4338ca; }
+    .cta-btn.success { background: var(--emerald); }
+
+    .frac-inp {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 14px;
+    }
+    .frac-inp input {
+      width: 48px; height: 30px; text-align: center;
+      border: 1.5px solid #cbd5e1; border-radius: 8px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 14px; font-weight: 800;
+      color: var(--ink); outline: none;
+    }
+    .frac-inp input:focus { border-color: var(--primary); }
+
+    .choice-grid {
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px;
+    }
+    .choice-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      font-size: 13.5px; font-weight: 800; padding: 8px 15px; border-radius: 12px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .choice-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .choice-btn.selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .choice-btn.right { border-color: var(--emerald); background: var(--emerald-soft); color: #047857; }
+    .choice-btn.wrong { border-color: var(--rose); background: var(--rose-soft); color: #be123c; }
+
+    .classify-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 14px; flex-wrap: wrap;
+    }
+
+    .toast {
+      position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(8px);
+      background: rgba(15, 23, 42, 0.92); color: #fff;
+      font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 999px;
+      box-shadow: var(--shadow-md); pointer-events: none; z-index: 30;
+      opacity: 0; transition: all 0.22s; text-align: center; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.warn { background: #be123c; }
+
+    .win-badge {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
+      background: rgba(255, 255, 255, 0.98); border: 2px solid #6ee7b7;
+      border-radius: 22px; padding: 20px 26px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      z-index: 40; text-align: center; max-width: min(90vw, 430px);
+      opacity: 0; pointer-events: none; transition: all 0.25s;
+    }
+    .win-badge.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .win-badge h3 { margin: 0 0 6px; font-size: 18px; color: #065f46; }
+    .win-badge p { margin: 0 0 14px; font-size: 13px; color: #334155; line-height: 1.55; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-demo" class="mode-btn active" type="button">齒輪與錯位探索</button>
+        <button id="btn-challenge" class="mode-btn" type="button">5★ 循環闖關</button>
+      </div>
+
+      <div id="demo-views" class="pill-group">
+        <button class="preset-btn active" data-view="wheel" type="button">餘數星形齒輪</button>
+        <button class="preset-btn" data-view="shift" type="button">錯位相減化分數</button>
+      </div>
+
+      <div id="challenge-levels" class="pill-group hidden">
+        <button class="preset-btn active" data-lvl="0" type="button">① 分母判別</button>
+        <button class="preset-btn" data-lvl="1" type="button">② 抽屜極限</button>
+        <button class="preset-btn" data-lvl="2" type="button">③ 錯位對齊</button>
+        <button class="preset-btn" data-lvl="3" type="button">④ 純循環化簡</button>
+        <button class="preset-btn" data-lvl="4" type="button">⑤ 混循環魔王</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：隱藏／顯示結論與質因數分解">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          結論
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）" style="width:32px;padding:0;justify-content:center;">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cue Bar -->
+    <div class="cue-bar">
+      <div id="decimal-ribbon" class="decimal-ribbon"></div>
+      <div id="cue-chip" class="cue-chip hidden"></div>
+    </div>
+
+    <!-- Stage Overlay Panel (for Shift-Subtract & Challenge) -->
+    <div id="stage-panel" class="stage-panel hidden"></div>
+
+    <!-- Bottom Dock -->
+    <div id="bottom-dock" class="bottom-dock"></div>
+
+    <!-- Toast & Win -->
+    <div id="toast" class="toast"></div>
+    <div id="win-card" class="win-badge">
+      <h3 id="win-title">通關！</h3>
+      <p id="win-desc"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button id="btn-win-stay" class="mini-btn" type="button">留在此關</button>
+        <button id="btn-win-next" class="cta-btn success" type="button">下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const SLUG = 'repeating-decimal-gears';
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- Audio ---
+  let soundOn = false, audioCtx = null;
+  function tone(freq, dur = 0.075, type = 'triangle', vol = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch {}
+  }
+  const sfxTick = (i) => tone(380 + (i % 8) * 55, 0.06, 'sine', 0.06);
+  const sfxCycle = () => { tone(523.25, 0.1, 'triangle', 0.09, 0); tone(783.99, 0.15, 'triangle', 0.09, 0.08); };
+  const sfxWrong = () => { tone(230, 0.12, 'sawtooth', 0.05, 0); tone(180, 0.14, 'sawtooth', 0.05, 0.08); };
+  const sfxWin = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.07));
+
+  const solved = new Set();
+  function reportStars() {
+    try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: Math.min(5, solved.size) }, '*'); } catch {}
+  }
+
+  // --- Math Helpers ---
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a || 1; }
+
+  function factorizeStr(n) {
+    let x = n, parts = [];
+    for (let f = 2; f * f <= x; f++) {
+      let c = 0;
+      while (x % f === 0) { x /= f; c++; }
+      if (c) parts.push(c === 1 ? `${f}` : `${f}^${c}`);
+    }
+    if (x > 1) parts.push(`${x}`);
+    return parts.join(' × ') || '1';
+  }
+
+  // Long division trace for p/q
+  function analyzeFraction(rawP, rawQ) {
+    const g = gcd(rawP, rawQ);
+    const p = rawP / g, q = rawQ / g;
+    const intPart = Math.floor(p / q);
+    let rem = p % q;
+    const seen = new Map();
+    const steps = []; // { fromRem, digit, toRem }
+    let cycleStart = -1;
+    let guard = 0;
+
+    while (rem !== 0 && !seen.has(rem) && guard < 60) {
+      seen.set(rem, steps.length);
+      const nextVal = rem * 10;
+      const digit = Math.floor(nextVal / q);
+      const toRem = nextVal % q;
+      steps.push({ fromRem: rem, digit, toRem });
+      rem = toRem;
+      guard++;
+    }
+    if (rem !== 0 && seen.has(rem)) cycleStart = seen.get(rem);
+
+    let kind = 'terminating';
+    if (cycleStart === 0) kind = 'pure';
+    else if (cycleStart > 0) kind = 'mixed';
+
+    const nonRep = cycleStart === -1 ? steps.map(s => s.digit).join('') : steps.slice(0, cycleStart).map(s => s.digit).join('');
+    const rep = cycleStart === -1 ? '' : steps.slice(cycleStart).map(s => s.digit).join('');
+    return { p, q, rawP, rawQ, g, intPart, steps, cycleStart, kind, nonRep, rep };
+  }
+
+  // --- State ---
+  let mode = 'demo'; // 'demo' | 'challenge'
+  let demoView = 'wheel'; // 'wheel' | 'shift'
+  let showPOE = true;
+
+  // Wheel state
+  let fracP = 1, fracQ = 7;
+  let info = analyzeFraction(1, 7);
+  let visibleSteps = 6; // how many steps revealed
+  let playTimer = null;
+
+  // Shift-subtract demo presets
+  const SHIFT_PRESETS = [
+    { id: 's1', label: '0.3̄', intStr: '0', nonStr: '', repStr: '3', num: 1, den: 3 },
+    { id: 's2', label: '0.27̄', intStr: '0', nonStr: '', repStr: '27', num: 3, den: 11 },
+    { id: 's3', label: '0.16̄', intStr: '0', nonStr: '1', repStr: '6', num: 1, den: 6 },
+    { id: 's4', label: '0.123̄', intStr: '0', nonStr: '1', repStr: '23', num: 61, den: 495 },
+    { id: 's5', label: '2.145̄', intStr: '2', nonStr: '1', repStr: '45', num: 118, den: 55 }
+  ];
+  let shiftIdx = 3; // default 0.123̄
+  let shiftCancelled = false;
+
+  // Challenge state
+  let lvlIdx = 0;
+  let lv0Picks = { a: null, b: null, c: null };
+  let lv2PowA = 2, lv2PowB = 0;
+
+  let W = 900, H = 560, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let toastTimer = null;
+  function showToast(msg, kind = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  function showWin(title, desc) {
+    solved.add(lvlIdx);
+    updateLevelBtns();
+    reportStars();
+    sfxWin();
+    document.getElementById('win-title').textContent = title;
+    document.getElementById('win-desc').textContent = desc;
+    document.getElementById('btn-win-next').textContent = lvlIdx < 4 ? '下一關 →' : '🎉 5★ 全滿貫！重玩';
+    document.getElementById('win-card').classList.add('show');
+  }
+  function hideWin() { document.getElementById('win-card').classList.remove('show'); }
+
+  function stopAutoPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  }
+
+  function setFraction(p, q, animate = true) {
+    stopAutoPlay();
+    fracP = Math.max(1, Math.min(99, Math.round(p)));
+    fracQ = Math.max(2, Math.min(29, Math.round(q)));
+    info = analyzeFraction(fracP, fracQ);
+    if (animate) {
+      visibleSteps = 0;
+      render();
+      playTimer = setInterval(() => {
+        if (visibleSteps < info.steps.length) {
+          visibleSteps++;
+          sfxTick(visibleSteps);
+          render();
+          if (visibleSteps === info.steps.length) {
+            sfxCycle();
+            stopAutoPlay();
+            render();
+          }
+        } else {
+          stopAutoPlay();
+        }
+      }, 420);
+    } else {
+      visibleSteps = info.steps.length;
+      render();
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(320, rect.width);
+    H = Math.max(320, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resize);
+
+  // --- Draw Modular Remainder Wheel ---
+  function drawWheel() {
+    ctx.clearRect(0, 0, W, H);
+    const topPad = 120, botPad = 84;
+    const usableH = H - topPad - botPad;
+    const isWide = W >= 800;
+
+    const cx = isWide ? W * 0.38 : W * 0.5;
+    const cy = topPad + usableH * 0.48;
+    const R = Math.min(usableH * 0.39, (isWide ? W * 0.28 : W * 0.39), 195);
+    const q = info.q;
+
+    // Outer gear halo
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Compute positions for remainders 1..(q-1) on circle, and 0 at center
+    function remPos(r) {
+      if (r === 0) return { x: cx, y: cy };
+      const angle = -Math.PI / 2 + ((r - 1) / (q - 1)) * Math.PI * 2;
+      return { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle) };
+    }
+
+    // Draw trajectory edges for visibleSteps
+    const shown = info.steps.slice(0, visibleSteps);
+    shown.forEach((st, idx) => {
+      const a = remPos(st.fromRem);
+      const b = remPos(st.toRem);
+      const isTail = info.cycleStart === -1 || idx < info.cycleStart;
+      const isLast = idx === shown.length - 1;
+      const color = st.toRem === 0 ? '#10b981' : (isTail ? '#f59e0b' : '#4f46e5');
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = isLast ? 3.8 : 2.6;
+      ctx.globalAlpha = isLast ? 1 : 0.78;
+
+      // Slightly curved quadratic line to avoid exact overlaps on symmetric chords
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const bend = st.fromRem === st.toRem ? 0 : Math.min(26, dist * 0.14);
+      const nx = -dy / dist, ny = dx / dist;
+      const cpx = mx + nx * bend, cpy = my + ny * bend;
+
+      if (st.fromRem === st.toRem) {
+        // Self-loop (e.g. 1/3 or 1/6 hitting r=1 -> 1 or 4 -> 4)
+        const ang = Math.atan2(a.y - cy, a.x - cx);
+        const lx = a.x + Math.cos(ang) * 26, ly = a.y + Math.sin(ang) * 26;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 16, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
+        ctx.stroke();
+
+        // Arrowhead at 72% along curve
+        const t = 0.72;
+        const ax = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cpx + t * t * b.x;
+        const ay = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cpy + t * t * b.y;
+        const tx = 2 * (1 - t) * (cpx - a.x) + 2 * t * (b.x - cpx);
+        const ty = 2 * (1 - t) * (cpy - a.y) + 2 * t * (b.y - cpy);
+        const ang = Math.atan2(ty, tx);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - 9 * Math.cos(ang - 0.42), ay - 9 * Math.sin(ang - 0.42));
+        ctx.lineTo(ax - 9 * Math.cos(ang + 0.42), ay - 9 * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Center 0 hole (terminating target)
+    const hitZero = shown.some(s => s.toRem === 0);
+    ctx.beginPath();
+    ctx.arc(cx, cy, hitZero ? 22 : 17, 0, Math.PI * 2);
+    ctx.fillStyle = hitZero ? '#ecfdf5' : '#f1f5f9';
+    ctx.fill();
+    ctx.lineWidth = hitZero ? 3 : 1.6;
+    ctx.strokeStyle = hitZero ? '#10b981' : '#94a3b8';
+    ctx.stroke();
+    ctx.fillStyle = hitZero ? '#047857' : '#64748b';
+    ctx.font = '800 13px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('0', cx, cy + 0.5);
+
+    // Visited remainders set
+    const visitedTail = new Set();
+    const visitedCycle = new Set();
+    shown.forEach((s, idx) => {
+      const targetSet = (info.cycleStart === -1 || idx < info.cycleStart) ? visitedTail : visitedCycle;
+      targetSet.add(s.fromRem);
+      if (s.toRem !== 0) {
+        if (info.cycleStart !== -1 && idx + 1 >= info.cycleStart) visitedCycle.add(s.toRem);
+        else visitedTail.add(s.toRem);
+      }
+    });
+    const currentRem = shown.length > 0 ? shown[shown.length - 1].toRem : (info.p % info.q);
+
+    // Draw nodes 1..q-1
+    const nodeR = q > 18 ? 11 : (q > 12 ? 13 : 15);
+    for (let r = 1; r < q; r++) {
+      const pos = remPos(r);
+      const isCur = r === currentRem;
+      const inCyc = visitedCycle.has(r);
+      const inTail = visitedTail.has(r);
+
+      if (isCur) {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, nodeR + 6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.2)';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, nodeR, 0, Math.PI * 2);
+      ctx.fillStyle = inCyc ? '#4f46e5' : (inTail ? '#f59e0b' : '#ffffff');
+      ctx.fill();
+      ctx.lineWidth = isCur ? 2.8 : 1.6;
+      ctx.strokeStyle = inCyc ? '#3730a3' : (inTail ? '#d97706' : '#cbd5e1');
+      ctx.stroke();
+
+      ctx.fillStyle = (inCyc || inTail) ? '#ffffff' : '#64748b';
+      ctx.font = `800 ${q > 18 ? 10 : 12}px ui-monospace, Menlo, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(r), pos.x, pos.y + 0.5);
+    }
+
+    // Right info card on wide screens: Pigeonhole & Long Division Log
+    if (isWide) {
+      const rx = W * 0.68, rw = Math.min(W * 0.28, 300);
+      const ry = topPad + 16, rh = Math.min(usableH - 32, 340);
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, 18);
+      ctx.fill(); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 14px "Noto Sans TC", sans-serif';
+      ctx.fillText(`長除法餘數軌跡（分母 q = ${info.q}）`, rx + 16, ry + 16);
+
+      // Prime factorization & pigeonhole stat
+      const pf = factorizeStr(info.q);
+      ctx.font = '700 12.5px ui-monospace, "Noto Sans TC", monospace';
+      ctx.fillStyle = '#475569';
+      ctx.fillText(`最簡分數：${info.p} / ${info.q}`, rx + 16, ry + 44);
+      ctx.fillText(showPOE ? `分母質因數：${info.q} = ${pf}` : '分母質因數：???（POE 隱藏）', rx + 16, ry + 66);
+      ctx.fillText(`非零餘數抽屜：共 ${info.q - 1} 格`, rx + 16, ry + 88);
+
+      // Divider
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.beginPath(); ctx.moveTo(rx + 16, ry + 114); ctx.lineTo(rx + rw - 16, ry + 114); ctx.stroke();
+
+      // Recent division steps
+      const maxRows = Math.floor((rh - 154) / 22);
+      const startRow = Math.max(0, shown.length - maxRows);
+      shown.slice(startRow).forEach((st, i) => {
+        const stepNum = startRow + i;
+        const isTail = info.cycleStart === -1 || stepNum < info.cycleStart;
+        const rowY = ry + 122 + i * 22;
+        ctx.font = '700 12px ui-monospace, Menlo, monospace';
+        ctx.fillStyle = st.toRem === 0 ? '#047857' : (isTail ? '#b45309' : '#4338ca');
+        ctx.fillText(`${st.fromRem}×10 = ${info.q}×${st.digit} + ${st.toRem}`, rx + 16, rowY);
+      });
+
+      // Verdict pill at bottom of card
+      if (visibleSteps === info.steps.length && showPOE) {
+        const badge = info.kind === 'terminating'
+          ? { text: '✓ 撞進 0：有限小數（僅含 2, 5）', bg: '#ecfdf5', fg: '#047857' }
+          : info.kind === 'pure'
+            ? { text: `↻ 封閉星形：純循環（週期 ${info.rep.length}）`, bg: '#eef2ff', fg: '#3730a3' }
+            : { text: `↳ 尾巴+迴圈：混循環（尾${info.nonRep.length}＋循${info.rep.length}）`, bg: '#fffbeb', fg: '#b45309' };
+
+        ctx.fillStyle = badge.bg;
+        ctx.beginPath();
+        ctx.roundRect(rx + 14, ry + rh - 38, rw - 28, 28, 10);
+        ctx.fill();
+        ctx.fillStyle = badge.fg;
+        ctx.font = '800 11.5px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badge.text, rx + rw / 2, ry + rh - 24);
+      }
+    }
+    ctx.restore();
+  }
+
+  // --- Shift-Subtract Overlay Renderer ---
+  function renderShiftDemo() {
+    ctx.clearRect(0, 0, W, H);
+    const panel = document.getElementById('stage-panel');
+    panel.classList.remove('hidden');
+    const sp = SHIFT_PRESETS[shiftIdx];
+    const m = sp.nonStr.length;
+    const k = sp.repStr.length;
+    const powTop = m + k;
+    const powBot = m;
+    const multTop = Math.pow(10, powTop);
+    const multBot = Math.pow(10, powBot);
+
+    const topInt = parseInt(sp.intStr + sp.nonStr + sp.repStr, 10);
+    const botInt = parseInt(sp.intStr + sp.nonStr, 10);
+    const diffNum = topInt - botInt;
+    const diffDen = multTop - multBot;
+    const g = gcd(diffNum, diffDen);
+
+    const repTail = (sp.repStr + sp.repStr + sp.repStr + sp.repStr).slice(0, 8);
+    const topCells = [
+      ...String(topInt).split('').map((d, i) => `<span class="digit-cell ${i < sp.intStr.length ? 'digit-int' : (i < sp.intStr.length + m ? 'digit-non' : 'digit-rep')}">${d}</span>`),
+      `<span style="padding:0 2px">.</span>`,
+      ...repTail.split('').map(d => `<span class="digit-cell digit-rep ${shiftCancelled ? 'digit-cancel' : ''}">${d}</span>`),
+      `<span style="color:#94a3b8;font-size:14px">…</span>`
+    ].join('');
+
+    const botCells = [
+      ...String(botInt).split('').map((d, i) => `<span class="digit-cell ${i < sp.intStr.length ? 'digit-int' : 'digit-non'}">${d}</span>`),
+      `<span style="padding:0 2px">.</span>`,
+      ...repTail.split('').map(d => `<span class="digit-cell digit-rep ${shiftCancelled ? 'digit-cancel' : ''}">${d}</span>`),
+      `<span style="color:#94a3b8;font-size:14px">…</span>`
+    ].join('');
+
+    panel.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+          <div style="font-weight:800;font-size:15px;color:#0f172a;">
+            設 x = ${sp.intStr}.${sp.nonStr}<span style="text-decoration:overline;color:#047857">${sp.repStr}</span>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#64748b;">
+            非循環 <b style="color:#b45309">${m} 位</b>（→ 產生 ${m} 個 0）｜循環節 <b style="color:#047857">${k} 位</b>（→ 產生 ${k} 個 9）
+          </div>
+        </div>
+
+        <div class="tape-row" style="background:#f8fafc;">
+          <span class="tape-label">${multTop}x =</span>
+          <div style="display:flex;align-items:center;gap:3px;">${topCells}</div>
+        </div>
+        <div class="tape-row" style="background:#f8fafc;margin-top:6px;border-bottom:2.5px solid #0f172a;border-radius:12px 12px 0 0;">
+          <span class="tape-label">− ${multBot === 1 ? '' : multBot}x =</span>
+          <div style="display:flex;align-items:center;gap:3px;">${botCells}</div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          ${shiftCancelled ? `
+            <div style="font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:800;color:#047857;">
+              ${diffDen}x = ${topInt} − ${botInt} = ${diffNum}
+              <span style="color:#64748b;margin:0 6px;">⇒</span>
+              x = ${diffNum}/${diffDen}${g > 1 ? ` = <span style="background:#ecfdf5;padding:3px 9px;border-radius:8px;border:1px solid #6ee7b7">${diffNum / g}/${diffDen / g}</span>` : ''}
+            </div>
+          ` : `
+            <div style="font-size:13.5px;font-weight:700;color:#64748b;">
+              觀察小數點後方的綠色數字帶——它們完全對齊了！按下「執行錯位相減」把無限尾巴一刀消除！
+            </div>
+          `}
+          <button id="btn-do-cancel" class="cta-btn ${shiftCancelled ? 'success' : ''}" type="button">
+            ${shiftCancelled ? '↺ 恢復無限尾巴' : '✂ 執行錯位相減！'}
+          </button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-do-cancel').onclick = () => {
+      shiftCancelled = !shiftCancelled;
+      if (shiftCancelled) sfxCycle(); else sfxTick(2);
+      render();
+    };
+  }
+
+  // --- Challenge Overlay Renderer ---
+  function renderChallenge() {
+    ctx.clearRect(0, 0, W, H);
+    const panel = document.getElementById('stage-panel');
+    panel.classList.remove('hidden');
+
+    if (lvlIdx === 0) {
+      const items = [
+        { key: 'a', frac: '7 / 40', fact: '40 = 2³ × 5', ans: 'term' },
+        { key: 'b', frac: '5 / 11', fact: '11 = 11（與 10 互質）', ans: 'pure' },
+        { key: 'c', frac: '3 / 14', fact: '14 = 2 × 7（含 2 且含 7）', ans: 'mixed' }
+      ];
+      panel.innerHTML = `
+        <div class="card">
+          <div style="font-weight:800;font-size:15px;margin-bottom:10px;">關卡 ①：不除開也能看穿小數類型！請為三個最簡分數分類</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${items.map(it => `
+              <div class="classify-row">
+                <div>
+                  <span style="font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:800;color:#0f172a">${it.frac}</span>
+                  <span style="font-size:12px;color:#64748b;margin-left:8px;">(${it.fact})</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${[['term', '有限小數'], ['pure', '純循環'], ['mixed', '混循環']].map(([k, lbl]) => `
+                    <button class="choice-btn ${lv0Picks[it.key] === k ? 'selected' : ''}" data-item="${it.key}" data-val="${k}" type="button">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:14px;text-align:right;">
+            <button id="ch0-submit" class="cta-btn" type="button">送出分類</button>
+          </div>
+        </div>
+      `;
+      panel.querySelectorAll('.choice-btn').forEach(b => {
+        b.onclick = () => { lv0Picks[b.dataset.item] = b.dataset.val; sfxTick(3); render(); };
+      });
+      document.getElementById('ch0-submit').onclick = () => {
+        if (lv0Picks.a === 'term' && lv0Picks.b === 'pure' && lv0Picks.c === 'mixed') {
+          showWin('★ 關卡 ① 通關！', '最簡分數看分母質因數就秒殺：只含 2、5 → 有限；都不含 2、5 → 純循環；混有 2 或 5 與其他質因數 → 混循環！');
+        } else {
+          sfxWrong();
+          showToast('有項目判錯囉！檢查分母是否「只含 2, 5」、「完全不含 2, 5」或「兩者皆有」', 'warn');
+        }
+      };
+    } else if (lvlIdx === 1) {
+      panel.innerHTML = `
+        <div class="card" style="text-align:center;">
+          <div style="font-weight:800;font-size:16px;margin-bottom:8px;">關卡 ②：抽屜原理的極限</div>
+          <p style="font-size:14px;color:#334155;line-height:1.65;margin:0 0 12px;">
+            最簡分數 <b style="font-family:monospace;font-size:17px;color:#4f46e5">p / 17</b> 進行長除法時，餘數絕不會是 0（因為 17 不整除 10ⁿ）。<br/>
+            請問它的循環節長度<b>最多</b>可能是幾位？
+          </p>
+          <div style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:10px 14px;background:#f8fafc;border-radius:14px;border:1px solid #e2e8f0;margin-bottom:10px;">
+            ${Array.from({ length: 16 }, (_, i) => `<span style="width:28px;height:28px;border-radius:999px;background:#eef2ff;color:#4338ca;font-family:monospace;font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center;">${i + 1}</span>`).join('')}
+          </div>
+          <div class="choice-grid">
+            ${['8 位', '16 位', '17 位', '無限多位'].map((lbl, idx) => `
+              <button class="choice-btn" data-ans="${idx}" type="button">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      panel.querySelectorAll('.choice-btn').forEach(b => {
+        b.onclick = () => {
+          if (b.dataset.ans === '1') {
+            b.classList.add('right');
+            showWin('★★ 關卡 ② 通關！', '除以 17 的非零餘數只有 1～16 共 16 個抽屜！最晚在第 17 步一定會撞到重複餘數開始循環，因此循環節最多 16 位（而 1/17 剛好滿載 16 位！）。');
+          } else {
+            b.classList.add('wrong');
+            sfxWrong();
+            showToast('數數看上面紫色圓盤：除以 17 的「非零餘數」一共有幾個格子？', 'warn');
+          }
+        };
+      });
+    } else if (lvlIdx === 2) {
+      // Shift align x = 0.1 23 23 23...
+      const digits = '012323232323';
+      function shiftedStr(pow) {
+        const iPart = parseInt(digits.slice(0, 1 + pow), 10);
+        const fPart = digits.slice(1 + pow, 1 + pow + 6);
+        return { iPart, fPart };
+      }
+      const top = shiftedStr(lv2PowA);
+      const bot = shiftedStr(lv2PowB);
+      const aligned = lv2PowA > lv2PowB && top.fPart === bot.fPart;
+
+      panel.innerHTML = `
+        <div class="card">
+          <div style="font-weight:800;font-size:15px;margin-bottom:8px;">關卡 ③：調校錯位倍率，消掉 <span style="font-family:monospace;color:#4f46e5">x = 0.1<span style="text-decoration:overline">23</span></span> 的無限尾巴！</div>
+          <div class="tape-row" style="background:#f8fafc;">
+            <span class="tape-label">10<sup>${lv2PowA}</sup>x =</span>
+            <span>${top.iPart}.<span style="color:${aligned ? '#059669' : '#f43f5e'}">${top.fPart}…</span></span>
+          </div>
+          <div class="tape-row" style="background:#f8fafc;margin-top:6px;">
+            <span class="tape-label">10<sup>${lv2PowB}</sup>x =</span>
+            <span>${bot.iPart}.<span style="color:${aligned ? '#059669' : '#f43f5e'}">${bot.fPart}…</span></span>
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+            <label style="font-size:13px;font-weight:700;">上方倍率：
+              <select id="sel-a" style="padding:5px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-weight:800;">
+                ${[1, 2, 3, 4].map(p => `<option value="${p}" ${lv2PowA === p ? 'selected' : ''}>10^${p} (${Math.pow(10, p)}x)</option>`).join('')}
+              </select>
+            </label>
+            <label style="font-size:13px;font-weight:700;">下方倍率：
+              <select id="sel-b" style="padding:5px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-weight:800;">
+                ${[0, 1, 2].map(p => `<option value="${p}" ${lv2PowB === p ? 'selected' : ''}>10^${p} (${Math.pow(10, p)}x)</option>`).join('')}
+              </select>
+            </label>
+            <button id="ch2-verify" class="cta-btn ${aligned ? 'success' : ''}" type="button">執行對齊相減！</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('sel-a').onchange = (e) => { lv2PowA = Number(e.target.value); sfxTick(2); render(); };
+      document.getElementById('sel-b').onchange = (e) => { lv2PowB = Number(e.target.value); sfxTick(4); render(); };
+      document.getElementById('ch2-verify').onclick = () => {
+        if (aligned) {
+          showWin('★★★ 關卡 ③ 通關！', `完美對齊！${Math.pow(10, lv2PowA)}x − ${Math.pow(10, lv2PowB)}x 讓小數點後方同為 .232323…，相減立刻得到 990x = 122 ⇒ x = 61/495！`);
+        } else {
+          sfxWrong();
+          showToast('小數點後面還沒對齊喔！把「非循環的 1」先推過小數點，再多推一個循環節「23」', 'warn');
+        }
+      };
+    } else if (lvlIdx === 3) {
+      panel.innerHTML = `
+        <div class="card" style="text-align:center;">
+          <div style="font-weight:800;font-size:16px;margin-bottom:8px;">關卡 ④：純循環小數化「最簡分數」</div>
+          <div style="font-family:ui-monospace,Menlo,monospace;font-size:28px;font-weight:900;color:#4f46e5;margin:10px 0;">
+            0.<span style="text-decoration:overline">27</span> = ?
+          </div>
+          <p style="font-size:13px;color:#64748b;margin:0 0 14px;">提示：先寫成 27 / 99，記得約分到最簡分數喔！</p>
+          <div style="display:inline-flex;align-items:center;gap:10px;justify-content:center;">
+            <div class="frac-inp">
+              <input id="lv3-n" type="number" placeholder="分子" min="1" max="999" />
+              <span>/</span>
+              <input id="lv3-d" type="number" placeholder="分母" min="1" max="999" />
+            </div>
+            <button id="ch3-verify" class="cta-btn" type="button">檢查答案</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('ch3-verify').onclick = () => {
+        const n = Number(document.getElementById('lv3-n').value);
+        const d = Number(document.getElementById('lv3-d').value);
+        if (n === 3 && d === 11) {
+          showWin('★★★★ 關卡 ④ 通關！', '0.27̄ = 27/99 = 3/11！循環節 2 位 → 分母 2 個 9，分子分母同除以 9 得最簡分數。');
+        } else if (n === 27 && d === 99) {
+          sfxWrong();
+          showToast('27/99 數值對了，但還沒約分到「最簡分數」喔！（同除以 9）', 'warn');
+        } else {
+          sfxWrong();
+          showToast('再想想：100x − x = 27 ⇒ x = 27/99，約分後是多少？', 'warn');
+        }
+      };
+    } else if (lvlIdx === 4) {
+      panel.innerHTML = `
+        <div class="card" style="text-align:center;">
+          <div style="font-weight:800;font-size:16px;margin-bottom:8px;">關卡 ⑤：混循環大魔王（化為最簡分數）</div>
+          <div style="font-family:ui-monospace,Menlo,monospace;font-size:28px;font-weight:900;color:#4f46e5;margin:10px 0;">
+            0.<span style="color:#b45309">2</span><span style="text-decoration:overline;color:#047857">45</span> = ?
+          </div>
+          <p style="font-size:13px;color:#64748b;margin:0 0 14px;">提示：1000x − 10x = 245 − 2，先得分子與分母 990，再約分到最簡分數！</p>
+          <div style="display:inline-flex;align-items:center;gap:10px;justify-content:center;">
+            <div class="frac-inp">
+              <input id="lv4-n" type="number" placeholder="分子" min="1" max="9999" />
+              <span>/</span>
+              <input id="lv4-d" type="number" placeholder="分母" min="1" max="9999" />
+            </div>
+            <button id="ch4-verify" class="cta-btn" type="button">解鎖第 5 顆星！</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('ch4-verify').onclick = () => {
+        const n = Number(document.getElementById('lv4-n').value);
+        const d = Number(document.getElementById('lv4-d').value);
+        if (n === 27 && d === 110) {
+          showWin('★★★★★ 5★ 完美通關！', '太強了！0.245̄ = (245 − 2) / 990 = 243 / 990，分子分母同除以 9 得最簡分數 27 / 110！');
+        } else if (n === 243 && d === 990) {
+          sfxWrong();
+          showToast('243/990 算對了！再同除以 9 約成最簡分數就過關！', 'warn');
+        } else {
+          sfxWrong();
+          showToast('提醒：分子是「全部 245 減去不循環的 2」，分母是「兩個 9 補一個 0 = 990」，記得約分！', 'warn');
+        }
+      };
+    }
+  }
+
+  // --- Main Render & HUD ---
+  function render() {
+    const ribbon = document.getElementById('decimal-ribbon');
+    const cueChip = document.getElementById('cue-chip');
+    const dock = document.getElementById('bottom-dock');
+    const panel = document.getElementById('stage-panel');
+
+    if (mode === 'demo' && demoView === 'wheel') {
+      panel.classList.add('hidden');
+      cueChip.classList.add('hidden');
+      drawWheel();
+
+      // Build decimal ribbon up to visibleSteps
+      const shown = info.steps.slice(0, visibleSteps);
+      let decHtml = `<span style="color:#4f46e5">${info.p}/${info.q}</span> = <span>${info.intPart}.</span>`;
+      shown.forEach((st, idx) => {
+        const isCycle = info.cycleStart !== -1 && idx >= info.cycleStart;
+        const isTail = info.cycleStart !== -1 && idx < info.cycleStart;
+        const color = isCycle ? '#047857' : (isTail ? '#b45309' : '#0f172a');
+        const over = isCycle ? 'text-decoration:overline;' : '';
+        decHtml += `<span style="color:${color};${over}">${st.digit}</span>`;
+      });
+      if (visibleSteps === info.steps.length && info.kind !== 'terminating') {
+        decHtml += `<span style="color:#94a3b8">…</span>`;
+      }
+      ribbon.innerHTML = decHtml;
+
+      dock.innerHTML = `
+        <button class="mini-btn ${fracP===1&&fracQ===8?'active':''}" data-f="1/8">1/8 有限</button>
+        <button class="mini-btn ${fracP===1&&fracQ===7?'active':''}" data-f="1/7">1/7 滿載星形</button>
+        <button class="mini-btn ${fracP===1&&fracQ===6?'active':''}" data-f="1/6">1/6 混循環</button>
+        <button class="mini-btn ${fracP===5&&fracQ===12?'active':''}" data-f="5/12">5/12 混循環</button>
+        <button class="mini-btn ${fracP===1&&fracQ===13?'active':''}" data-f="1/13">1/13 雙星</button>
+        <span class="frac-inp">
+          <input id="inp-p" type="number" min="1" max="99" value="${fracP}" />
+          <span>/</span>
+          <input id="inp-q" type="number" min="2" max="29" value="${fracQ}" />
+        </span>
+        <button class="cta-btn" id="btn-step">下一步 (${visibleSteps}/${info.steps.length})</button>
+        <button class="mini-btn" id="btn-replay">▶ 重播</button>
+      `;
+      dock.querySelectorAll('[data-f]').forEach(b => {
+        b.onclick = () => {
+          const [p, q] = b.dataset.f.split('/').map(Number);
+          setFraction(p, q, true);
+        };
+      });
+      const applyInp = () => {
+        const p = Number(document.getElementById('inp-p').value) || 1;
+        const q = Number(document.getElementById('inp-q').value) || 7;
+        setFraction(p, q, true);
+      };
+      document.getElementById('inp-p').onchange = applyInp;
+      document.getElementById('inp-q').onchange = applyInp;
+      document.getElementById('btn-step').onclick = () => {
+        stopAutoPlay();
+        if (visibleSteps < info.steps.length) {
+          visibleSteps++;
+          sfxTick(visibleSteps);
+          if (visibleSteps === info.steps.length) sfxCycle();
+        } else {
+          visibleSteps = 1;
+          sfxTick(1);
+        }
+        render();
+      };
+      document.getElementById('btn-replay').onclick = () => setFraction(fracP, fracQ, true);
+    } else if (mode === 'demo' && demoView === 'shift') {
+      stopAutoPlay();
+      cueChip.classList.add('hidden');
+      const sp = SHIFT_PRESETS[shiftIdx];
+      ribbon.innerHTML = `<span>錯位相減化分數：</span><span style="color:#4f46e5">${sp.intStr}.${sp.nonStr}<span style="text-decoration:overline">${sp.repStr}</span></span>`;
+      renderShiftDemo();
+
+      dock.innerHTML = SHIFT_PRESETS.map((p, i) => `
+        <button class="mini-btn ${i === shiftIdx ? 'active' : ''}" data-si="${i}">${p.label}</button>
+      `).join('');
+      dock.querySelectorAll('[data-si]').forEach(b => {
+        b.onclick = () => { shiftIdx = Number(b.dataset.si); shiftCancelled = false; sfxTick(2); render(); };
+      });
+    } else {
+      stopAutoPlay();
+      ribbon.innerHTML = `<span style="color:#4f46e5">5★ 循環小數闖關</span><span style="color:#94a3b8">｜</span><span>已獲得 ${'★'.repeat(solved.size)}${'☆'.repeat(5 - solved.size)}</span>`;
+      cueChip.classList.add('hidden');
+      renderChallenge();
+      dock.innerHTML = `<span style="font-size:12.5px;font-weight:700;color:#64748b;">隨時可切回上方「齒輪與錯位探索」用圓盤驗算再回來闖關！</span>`;
+    }
+  }
+
+  function updateLevelBtns() {
+    document.querySelectorAll('#challenge-levels .preset-btn').forEach(b => {
+      const i = Number(b.dataset.lvl);
+      b.classList.toggle('active', i === lvlIdx);
+      b.classList.toggle('solved', solved.has(i));
+    });
+  }
+
+  document.getElementById('btn-demo').onclick = () => {
+    mode = 'demo'; hideWin();
+    document.getElementById('btn-demo').classList.add('active');
+    document.getElementById('btn-challenge').classList.remove('active');
+    document.getElementById('demo-views').classList.remove('hidden');
+    document.getElementById('challenge-levels').classList.add('hidden');
+    document.getElementById('btn-poe').classList.remove('hidden');
+    render();
+  };
+  document.getElementById('btn-challenge').onclick = () => {
+    mode = 'challenge'; hideWin();
+    document.getElementById('btn-challenge').classList.add('active');
+    document.getElementById('btn-demo').classList.remove('active');
+    document.getElementById('demo-views').classList.add('hidden');
+    document.getElementById('challenge-levels').classList.remove('hidden');
+    document.getElementById('btn-poe').classList.add('hidden');
+    render();
+  };
+
+  document.querySelectorAll('#demo-views .preset-btn').forEach(b => {
+    b.onclick = () => {
+      demoView = b.dataset.view;
+      document.querySelectorAll('#demo-views .preset-btn').forEach(x => x.classList.toggle('active', x === b));
+      sfxTick(3);
+      render();
+    };
+  });
+
+  document.querySelectorAll('#challenge-levels .preset-btn').forEach(b => {
+    b.onclick = () => {
+      lvlIdx = Number(b.dataset.lvl);
+      hideWin(); updateLevelBtns(); sfxTick(3); render();
+    };
+  });
+
+  document.getElementById('btn-poe').onclick = (e) => {
+    showPOE = !showPOE;
+    e.currentTarget.classList.toggle('active', showPOE);
+    render();
+  };
+  document.getElementById('btn-sound').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+    document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+    if (soundOn) sfxTick(4);
+  };
+  document.getElementById('btn-win-stay').onclick = hideWin;
+  document.getElementById('btn-win-next').onclick = () => {
+    hideWin(); lvlIdx = (lvlIdx + 1) % 5; updateLevelBtns(); render();
+  };
+
+  resize();
+})();
+</script>
+</body>
+</html>

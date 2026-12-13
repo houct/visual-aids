@@ -58,9 +58,9 @@ export const AIDS: AidItem[] = [
       "tablet",
       "mobile-landscape"
     ],
-    "summary": "「半圓子母相似法 √ab」與「畢氏螺旋法 √n」雙演示，搭配 Euclidea 尺規挑戰（從 √2、√5、√6 到黃金比例 φ），自由解法即時判定。",
-    "teacherGuide": "演示模式可切換「半圓子母相似法」與「畢氏螺旋法」，先關閉 POE 標記問學生為何 OP = √n，再請學生進入挑戰模式實作 √3、√6 與黃金比例。",
-    "studentGuide": "挑戰用最少步數在數線上作出 √2、√5、√3、√6、1+√2 與黃金比例 φ！過關會依序解鎖「垂線」與「中垂線」工具。",
+    "summary": "「半圓子母相似法 √ab」與「畢氏螺旋法 √n」雙演示，搭配 Euclidea v2 動態尺規挑戰：先完成垂線認證解鎖快捷，再闖關 √2、√5、√3 與黃金比例 φ 集滿 5★。",
+    "teacherGuide": "演示模式可切換「半圓子母相似法」與「畢氏螺旋法」，先關閉 POE 標記問學生為何 OP = √n；進挑戰模式可透過手型工具拖動天藍動點驗算幾何恆成立。",
+    "studentGuide": "先用純尺規通過第 1 關「垂線認證」解鎖垂線快捷工具，再一路挑戰 √2、√5、√3 與黃金比例 φ 拿滿 5 顆星！交點採按需浮現，靠近交叉處會自動磁吸。",
     "techs": [
       "Canvas",
       "WebAudio"
@@ -71,15 +71,17 @@ export const AIDS: AidItem[] = [
     "hasStars": true
   },
   {
-    "slug": "number-line-distance-sum",
-    "title": "數線上動點到兩定點的距離和",
+    "slug": "repeating-decimal-gears",
+    "title": "循環小數齒輪機（餘數軌跡與錯位相減）",
     "volume": "vol-1",
     "grade": "10",
     "unit": "數與式",
-    "subUnit": "絕對值與分點公式",
-    "curriculumCode": "N-10-2",
+    "subUnit": "數與數線",
+    "curriculumCode": "N-10-1",
     "types": [
-      "experiment"
+      "experiment",
+      "demo",
+      "game"
     ],
     "audience": [
       "teacher",
@@ -88,20 +90,87 @@ export const AIDS: AidItem[] = [
     "devices": [
       "desktop",
       "tablet",
-      "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "探討數線上動點到兩定點的距離和 |x-a| + |x-b|，建立絕對值幾何意義的基礎直覺。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或動點，觀察動點在兩定點之間與之外時總距離的變化規律。",
+    "summary": "用「餘數星形圓盤」視覺化長除法抽屜原理（有限撞 0、純循環星形、混循環尾巴），並以「錯位相減數字帶」一刀消除無限尾巴，附 5★ 分母判別與化簡闖關。",
+    "teacherGuide": "推薦依序展示 1/8（撞中心 0）、1/7（滿載 6 邊星形）與 1/6（尾巴+迴圈），再切到「錯位相減」示範分母幾個 9 幾個 0 的由來。",
+    "studentGuide": "觀察餘數在圓盤上走出的幾何造型，熟練後挑戰 5★ 關卡：分母質因數判別、抽屜極限與混循環化最簡分數！",
     "techs": [
-      "TailwindCDN",
-      "SVG"
+      "Canvas",
+      "WebAudio"
     ],
     "hasLeaderboard": false,
-    "entryPath": "aids/number-line-distance-sum/index.html",
-    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/數線上動點到兩定點的距離和",
-    "thumbnailPath": "thumbnails/number-line-distance-sum.jpg"
+    "entryPath": "aids/repeating-decimal-gears/index.html",
+    "thumbnailPath": "thumbnails/repeating-decimal-gears.jpg",
+    "hasStars": true
+  },
+  {
+    "slug": "sqrt2-infinite-descent",
+    "title": "√2 無理數無窮遞降劇場",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "數與數線",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "proof",
+      "demo",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "Tennenbaum 正方形幾何無字反證法！兩塊 q×q 塞入 p×p 對角竟自動生出更小整數解 (2q−p)² = 2(p−q)²，附真實 Pell 分數破綻實測與 5★ 反證闖關。",
+    "teacherGuide": "先關閉 POE 標註把兩塊 q×q 塞進對角，問全班「重疊橘區與兩塊綠空角面積有何關係？」再連按遞降展示正整數撞地板矛盾；別錯過第 5 關「為何對 √4=2 失效」的思辨！",
+    "studentGuide": "拖動滑桿拼貼正方形並按下「遞降一階」看正整數如何無窮縮小，再到「真實整數實測」親眼看 17/12 → 7/5 → 3/2 → 1/1 徹底穿幫！",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/sqrt2-infinite-descent/index.html",
+    "thumbnailPath": "thumbnails/sqrt2-infinite-descent.jpg",
+    "hasStars": true
+  },
+  {
+    "slug": "abs-radar-interval",
+    "title": "絕對值雷達區間機（中心半徑與距離差）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "絕對值與分點公式",
+    "curriculumCode": "N-10-2",
+    "types": [
+      "experiment",
+      "demo",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "以「中心 a ＋ 雙向雷達半徑 r」雙向翻譯絕對值不等式與區間（含係數 ×2 變形），並附「距離差 |x−a|−|x−b| 的 Z 字階梯折線」與 5★ 雷達闖關。",
+    "teacherGuide": "在「雷達半徑」關閉解答讓學生看數線反推 |x−a|<r，再點「係數 ×2」示範 |2x−6|≤4 為何要先除以 2；「距離差」頁可對比超商選址的 U 字圖！",
+    "studentGuide": "直接拖動中心錨點 a 與左右邊界點觀察不等式變化，並挑戰 5 關（含係數還原陷阱、距離差頂點與雙絕對值不等式解）！",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/abs-radar-interval/index.html",
+    "thumbnailPath": "thumbnails/abs-radar-interval.jpg",
+    "hasStars": true
   },
   {
     "slug": "abs-sum-median-store",
@@ -249,28 +318,32 @@ export const AIDS: AidItem[] = [
     "subUnit": "算幾不等式",
     "curriculumCode": "N-10-1",
     "types": [
-      "proof"
+      "proof",
+      "demo",
+      "experiment",
+      "game"
     ],
     "audience": [
-      "teacher"
+      "teacher",
+      "student"
     ],
     "devices": [
       "desktop",
       "tablet",
-      "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "對應「數與式」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "summary": "半圓「半徑 ≥ 半弦」無字證明（含子母相似 △AQB 開關）同步聯動「定和最大矩形／定積最小周長」，內建 5★ 極值挑戰（含靠牆三面圍欄與禁區等號陷阱！）。",
+    "teacherGuide": "先關閉 POE 公式拖動 P 點問學生何時紅線與紫線重疊，打開 △子母相似證出 PQ=√ab；挑戰模式的「② 靠牆菜園 (x=2y)」與「⑤ 禁區陷阱 (x≥4)」直擊段考痛點！",
+    "studentGuide": "在半圓、定和與定積三個視角感受等號成立條件 a = b，再進 5★ 挑戰破除「忘記檢查等號點是否在定義域內」的最大段考陷阱！",
     "techs": [
-      "TailwindCDN",
-      "Canvas"
+      "Canvas",
+      "WebAudio"
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/am-gm-inequality/index.html",
     "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/算幾不等式",
-    "thumbnailPath": "thumbnails/am-gm-inequality.jpg"
+    "thumbnailPath": "thumbnails/am-gm-inequality.jpg",
+    "hasStars": true
   },
   {
     "slug": "cosmic-scale-scientific-notation",

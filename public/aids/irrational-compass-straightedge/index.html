@@ -62,7 +62,7 @@
       font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
       cursor: pointer; transition: all 0.15s;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      display: inline-flex; align-items: center; gap: 4px;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
     }
     .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
     .preset-btn.active { background: var(--ink); color: #fff; }
@@ -71,7 +71,7 @@
     .method-pill {
       border: 0; background: transparent; color: var(--ink-muted);
       font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
-      cursor: pointer; transition: all 0.15s;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
     }
     .method-pill.active { background: var(--primary-soft); color: var(--primary); }
 
@@ -105,16 +105,17 @@
     .floating-cue {
       position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
       pointer-events: none; z-index: 15; display: flex; flex-direction: column;
-      align-items: center; gap: 6px; max-width: min(92vw, 600px);
+      align-items: center; gap: 6px; max-width: min(92vw, 680px);
     }
     .cue-chip {
-      background: rgba(15, 23, 42, 0.86); color: #fff; font-size: 13px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.88); color: #fff; font-size: 13px; font-weight: 600;
       padding: 6px 14px; border-radius: 999px; box-shadow: var(--shadow-sm); text-align: center;
     }
     .hint-box {
       pointer-events: auto; background: #fffbeb; border: 1px solid #fde68a;
       color: #92400e; font-size: 12.5px; font-weight: 500; padding: 8px 14px;
       border-radius: 14px; box-shadow: var(--shadow-md); display: none; align-items: center; gap: 8px;
+      line-height: 1.5;
     }
     .hint-box.show { display: flex; }
 
@@ -152,42 +153,36 @@
 
     .tool-btn {
       position: relative; border: 1px solid transparent; background: transparent; color: #334155;
-      width: 46px; height: 46px; border-radius: 14px; display: inline-flex;
+      width: 44px; height: 44px; border-radius: 13px; display: inline-flex;
       align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; flex-shrink: 0;
     }
     .tool-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--ink); }
     .tool-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
+    .tool-btn.soft-active { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
     .tool-btn:disabled { opacity: 0.32; cursor: not-allowed; }
-    .tool-btn .lock-dot { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; color: #94a3b8; }
 
-    .dock-sep { width: 1px; height: 28px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+    .lock-dot { position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px; color: #64748b; }
+    .dock-sep { width: 1px; height: 26px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
 
     .victory-banner {
       position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(16px);
-      opacity: 0; pointer-events: none; z-index: 25;
-      background: rgba(255, 255, 255, 0.97); border: 2px solid var(--emerald);
-      border-radius: 20px; padding: 12px 18px;
-      box-shadow: 0 14px 36px rgba(16, 185, 129, 0.22);
-      display: flex; align-items: center; gap: 14px;
-      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1); max-width: calc(100vw - 24px);
+      background: #ffffff; border: 2px solid var(--emerald); border-radius: 18px;
+      padding: 12px 18px; box-shadow: 0 12px 32px rgba(16, 185, 129, 0.22);
+      display: flex; align-items: center; gap: 14px; z-index: 25;
+      opacity: 0; pointer-events: none; transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: min(94vw, 580px);
     }
-    .victory-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
-    .victory-stars { font-size: 20px; letter-spacing: 2px; color: var(--amber); }
+    .victory-banner.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .victory-stars { font-size: 20px; color: var(--amber); letter-spacing: 2px; }
     .victory-text strong { display: block; font-size: 14px; color: #065f46; }
-    .victory-text span { font-size: 12px; color: var(--ink-muted); }
+    .victory-text span { font-size: 12px; color: #475569; }
     .next-lvl-btn {
       border: 0; background: var(--emerald); color: #fff; font-size: 13px; font-weight: 700;
-      padding: 8px 14px; border-radius: 12px; cursor: pointer; white-space: nowrap;
+      padding: 8px 14px; border-radius: 11px; cursor: pointer; white-space: nowrap;
     }
     .next-lvl-btn:hover { background: #059669; }
-    .hidden { display: none !important; }
 
-    @media (max-width: 640px) {
-      .top-hud { top: 8px; left: 8px; right: 8px; }
-      .mode-btn { padding: 5px 10px; font-size: 12px; }
-      .tool-btn { width: 42px; height: 42px; }
-      .step-nav-btn span { display: none; }
-    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -202,51 +197,47 @@
           教學演示
         </button>
         <button id="btn-mode-euclidea" class="mode-btn" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M10.5 7 5 21"/><path d="M13.5 7 19 21"/><path d="M7 15a8 8 0 0 0 10 0"/></svg>
-          Euclidea 挑戰
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg>
+          Euclidea v2 挑戰
         </button>
       </div>
 
-      <!-- Demo Controls -->
+      <!-- Demo controls -->
       <div id="demo-controls" class="pill-group">
-        <button id="btn-m-semi" class="method-pill active" type="button">半圓子母相似法 √ab</button>
-        <button id="btn-m-spiral" class="method-pill" type="button">畢氏螺旋法 √n</button>
+        <button class="method-pill active" data-method="semi" type="button">半圓子母相似 √ab</button>
+        <button class="method-pill" data-method="spiral" type="button">畢氏螺旋 √n</button>
         <div class="num-inp">
           <span>√</span>
-          <input id="inp-n" type="number" value="5" min="2" max="12" title="被開方數 n" />
+          <input id="inp-n" type="number" min="2" max="12" value="5" />
         </div>
       </div>
 
-      <!-- Euclidea Level Pills -->
+      <!-- Euclidea v2 levels (5 main levels = 5 stars + Free sandbox) -->
       <div id="euclidea-levels" class="pill-group hidden">
-        <button class="preset-btn active" data-lvl="0" type="button">√2</button>
-        <button class="preset-btn" data-lvl="1" type="button">√5</button>
-        <button class="preset-btn" data-lvl="2" type="button">√3</button>
-        <button class="preset-btn" data-lvl="3" type="button">√6</button>
-        <button class="preset-btn" data-lvl="4" type="button">1+√2</button>
-        <button class="preset-btn" data-lvl="5" type="button">φ 黃金比</button>
-        <button class="preset-btn" data-lvl="6" type="button">自由</button>
-        <div id="free-n-wrap" class="num-inp hidden">
+        <button class="preset-btn active" data-lvl="0" type="button">① 垂線認證</button>
+        <button class="preset-btn" data-lvl="1" type="button">② √2</button>
+        <button class="preset-btn" data-lvl="2" type="button">③ √5</button>
+        <button class="preset-btn" data-lvl="3" type="button">④ √3</button>
+        <button class="preset-btn" data-lvl="4" type="button">⑤ 黃金比例 φ</button>
+        <button class="preset-btn" data-lvl="5" type="button">自由</button>
+        <span id="free-n-wrap" class="num-inp hidden">
           <span>√</span>
-          <input id="free-n" type="number" value="7" min="2" max="15" />
-        </div>
+          <input id="free-n" type="number" min="2" max="15" value="6" />
+        </span>
       </div>
 
-      <!-- Right Tools -->
+      <!-- Right utility -->
       <div class="pill-group">
         <div id="euclidea-stats" class="stat-badge hidden">
           <span id="move-count">0L</span>
-          <span class="sub" id="par-label">/ Par 5L</span>
+          <span class="sub" id="par-label">/ Par 4L</span>
         </div>
-
-        <button id="btn-poe-toggle" class="icon-pill-btn active" type="button" title="POE：顯示／隱藏直角與公式標記">
+        <button id="btn-poe-toggle" class="icon-pill-btn active" type="button" title="POE：隱藏／顯示相似與直角證明標記">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-
-        <button id="btn-hint" class="icon-pill-btn hidden" type="button" title="提示（卡關時點擊）">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        <button id="btn-hint" class="icon-pill-btn hidden" type="button" title="顯示提示">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>
         </button>
-
         <button id="btn-sound" class="icon-pill-btn" type="button" title="音效開關（預設靜音）">
           <svg id="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
           <svg id="icon-sound-on" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -291,37 +282,41 @@
       </button>
     </div>
 
-    <!-- Bottom Dock: Euclidea Pure-Icon Toolbar -->
+    <!-- Bottom Dock: Euclidea Engine v2 Toolbar -->
     <div id="euclidea-dock" class="bottom-dock hidden">
-      <button class="tool-btn" data-tool="point" type="button" title="點">
+      <!-- Unified Hand Tool (Move free/bound points + Pan canvas!) -->
+      <button class="tool-btn" data-tool="move" type="button" title="手型工具：拖動天藍色自由點動態驗算；拖空白處移動畫布（滾輪縮放）">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+      </button>
+
+      <button class="tool-btn" data-tool="point" type="button" title="點／交點工具：靠近交叉處自動磁吸，點擊具象化交點">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.5"/></svg>
       </button>
-      <button class="tool-btn active" data-tool="line" type="button" title="直尺（過兩點畫直線）">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="8" cy="16" r="2" fill="currentColor"/><circle cx="16" cy="8" r="2" fill="currentColor"/></svg>
+
+      <button class="tool-btn active" data-tool="line" type="button" title="線段直尺（兩點間畫實線段，並帶極淡延伸線）">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="2.5" y1="21.5" x2="21.5" y2="2.5" stroke-opacity="0.28" stroke-width="1.4"/><line x1="7" y1="17" x2="17" y2="7"/><circle cx="7" cy="17" r="2.2" fill="currentColor"/><circle cx="17" cy="7" r="2.2" fill="currentColor"/></svg>
       </button>
+
       <button class="tool-btn" data-tool="circle" type="button" title="圓（圓心 → 圓周點）">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19.5" cy="12" r="2" fill="currentColor"/></svg>
       </button>
-      <button class="tool-btn" data-tool="compass" type="button" title="搬移圓規（先點 A、B 量距，再點新圓心 C）">
+
+      <button class="tool-btn" data-tool="compass" type="button" title="搬移圓規（點 A、B 量距，再點新圓心 C）">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M10.8 6.8 6 20"/><path d="M13.2 6.8 18 20"/><path d="M8 14.5a7 7 0 0 0 8 0"/></svg>
       </button>
 
       <div class="dock-sep"></div>
 
-      <button class="tool-btn" data-tool="perp" id="tool-perp" type="button" title="垂線（先點參考直線，再點通過點；通過 Lv.1 解鎖）" disabled>
+      <!-- Topic-Focused Certified Shortcut: Perpendicular Line ONLY (Unlocked by Lv.1!) -->
+      <button class="tool-btn" data-tool="perp" id="tool-perp" type="button" title="垂線快捷（先點參考直線，再點通過點；通過 ① 垂線認證即解鎖）" disabled>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="3" y1="18" x2="21" y2="18"/><line x1="12" y1="4" x2="12" y2="18"/><polyline points="12 13 17 13 17 18" stroke-width="1.6"/></svg>
-        <svg class="lock-dot" viewBox="0 0 24 24" fill="currentColor"><path d="M18 11h-1V8a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Zm-9-3a3 3 0 0 1 6 0v3H9V8Z"/></svg>
-      </button>
-
-      <button class="tool-btn" data-tool="perpBisector" id="tool-pb" type="button" title="中垂線（點選 A、B；通過 Lv.2 解鎖）" disabled>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12" stroke-dasharray="3 3"/><line x1="12" y1="3" x2="12" y2="21"/><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></svg>
         <svg class="lock-dot" viewBox="0 0 24 24" fill="currentColor"><path d="M18 11h-1V8a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Zm-9-3a3 3 0 0 1 6 0v3H9V8Z"/></svg>
       </button>
 
       <div class="dock-sep"></div>
 
-      <button class="tool-btn" data-tool="pan" type="button" title="拖曳畫布（滾輪縮放）">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+      <button id="btn-dim-circles" class="tool-btn" type="button" title="一鍵淡化舊輔助圓（減輕畫面干擾）">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="8"/></svg>
       </button>
 
       <button id="btn-undo" class="tool-btn" type="button" title="復原 (Ctrl+Z)" disabled>
@@ -340,11 +335,13 @@
 
   <script>
     (() => {
+      'use strict';
+      const SLUG = 'irrational-compass-straightedge';
+
       // =========================================================
       // 1. Subtle Web Audio Synth (Muted by default)
       // =========================================================
-      let soundEnabled = false;
-      let audioCtx = null;
+      let soundEnabled = false, audioCtx = null;
       function playTone(freq, dur = 0.06, type = 'sine', gainVal = 0.075, delay = 0) {
         if (!soundEnabled) return;
         if (!audioCtx) {
@@ -354,22 +351,17 @@
         if (!audioCtx) return;
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const t0 = audioCtx.currentTime + delay;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, t0);
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, t0);
         g.gain.setValueAtTime(0.0001, t0);
         g.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.008);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(t0);
-        osc.stop(t0 + dur + 0.02);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t0); osc.stop(t0 + dur + 0.02);
       }
       const SFX = {
         snap: () => playTone(880, 0.035, 'triangle', 0.045),
         draw: () => playTone(520, 0.07, 'sine', 0.06),
-        intersect: () => playTone(1046, 0.05, 'sine', 0.05),
         step: () => playTone(660, 0.06, 'triangle', 0.055),
         win: () => {
           playTone(523.25, 0.14, 'triangle', 0.09, 0);
@@ -379,9 +371,6 @@
         },
       };
 
-      // =========================================================
-      // 2. Canvas State
-      // =========================================================
       const canvas = document.getElementById('canvas');
       const ctx = canvas.getContext('2d');
       let W = 0, H = 0, DPR = 1;
@@ -399,7 +388,7 @@
       }
 
       // =========================================================
-      // 3. MODE 1: DEMO (Two Classic Methods: Semicircle √ab & Spiral √n)
+      // 2. MODE 1: DEMO (Semicircle √ab & Pythagorean Spiral √n)
       // =========================================================
       const SEMI_STAGES = [
         '0. 準備數線：標定 -1、0 與 n（總長 1 + n）',
@@ -407,336 +396,44 @@
         '2. 以 M 為圓心，過 -1 與 n 畫出直徑為 (1 + n) 的半圓',
         '3. 過原點 0 作數線的垂線，交半圓於點 P',
         '4. 由子母相似（直角三角形斜邊上的高）：OP = √(1 × n) = √n',
-        '5. 以 0 為圓心、OP 為半徑畫弧交數線於正向 √n！',
+        '5. 以 0 為圓心、OP 為半徑畫弧落回數線於正向 √n！',
       ];
 
-      const demo = {
-        method: 'semi', // 'semi' | 'spiral'
-        n: 5,
-        stage: 0,
-        t: 1,
-        playing: false,
-        poeVisible: true,
-        lastTime: 0,
-      };
+      const demo = { method: 'semi', n: 5, stage: 0, t: 1, playing: false, poeVisible: true, lastTime: 0 };
 
-      function getDemoMaxStage() {
-        return demo.method === 'semi' ? 5 : demo.n; // spiral: stage 0 (base 1), stage 1 (√2)... stage n-1 (√n), stage n (drop to axis)
-      }
-
+      function getDemoMaxStage() { return demo.method === 'semi' ? 5 : demo.n; }
       function getDemoStageLabel() {
-        if (demo.method === 'semi') {
-          return SEMI_STAGES[demo.stage].replace(/\bn\b/g, String(demo.n));
-        }
+        if (demo.method === 'semi') return SEMI_STAGES[demo.stage].replace(/\bn\b/g, String(demo.n));
         if (demo.stage === 0) return '0. 從原點 0 到 1 畫出單位長線段（斜邊長 √1 = 1）';
-        if (demo.stage < demo.n) {
-          return `${demo.stage}. 過端點作長度 1 的垂線，由畢氏定理得新斜邊 √${demo.stage + 1}`;
-        }
+        if (demo.stage < demo.n) return `${demo.stage}. 過端點作長度 1 的垂線，由畢氏定理得新斜邊 √${demo.stage + 1}`;
         return `${demo.n}. 以原點 0 為圓心、斜邊 √${demo.n} 為半徑畫弧落回數線！`;
       }
 
-      function renderDemoSemi() {
-        const n = demo.n;
-        const ease = 1 - Math.pow(1 - demo.t, 3);
-        const axisY = H * 0.72;
-        const spanUnits = n + 2.2;
-        const unitPx = Math.min((W * 0.82) / spanUnits, (H * 0.56) / ((n + 1) / 2 + 0.5), 140);
-        const midWorld = (n - 1) / 2;
-        const ox = W / 2 - midWorld * unitPx;
-
-        const wx = (u) => ox + u * unitPx;
-        const A = { x: wx(-1), y: axisY };
-        const O = { x: wx(0), y: axisY };
-        const B = { x: wx(n), y: axisY };
-        const M = { x: wx((n - 1) / 2), y: axisY };
-        const R = ((n + 1) / 2) * unitPx;
-        const h = Math.sqrt(n) * unitPx;
-        const P = { x: O.x, y: axisY - h };
-        const T = { x: wx(Math.sqrt(n)), y: axisY };
-
-        // Number Line
-        drawNumberLine(axisY, ox, unitPx, -2, n + 1, [-1, 0, 1, n]);
-
-        // Segment labels -1..0 and 0..n
-        if (demo.poeVisible) {
-          drawBracket(A.x, O.x, axisY + 38, 'a = 1', '#64748b');
-          drawBracket(O.x, B.x, axisY + 38, `b = ${n}`, '#4f46e5');
-        }
-
-        // Stage >= 1: Midpoint M
-        if (demo.stage >= 1) {
-          const p = demo.stage === 1 ? ease : 1;
-          ctx.save();
-          ctx.globalAlpha = p;
-          drawDot(M.x, M.y, 5.5, '#f59e0b', '#fff');
-          ctx.fillStyle = '#b45309';
-          ctx.font = '700 13px ui-monospace, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('M', M.x, M.y - 12);
-          ctx.restore();
-        }
-
-        // Stage >= 2: Semicircle
-        if (demo.stage >= 2) {
-          const p = demo.stage === 2 ? ease : 1;
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(M.x, M.y, R, Math.PI, Math.PI + Math.PI * p, false);
-          ctx.strokeStyle = '#6366f1';
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Stage >= 3: Perpendicular at O to P
-        if (demo.stage >= 3) {
-          const p = demo.stage === 3 ? ease : 1;
-          const py = O.y - h * p;
-          ctx.save();
-          ctx.strokeStyle = '#10b981';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(O.x, O.y);
-          ctx.lineTo(O.x, py);
-          ctx.stroke();
-          ctx.restore();
-
-          if (p > 0.25) {
-            drawRightAngleBox(O.x, O.y, 12, 0, -Math.PI / 2, '#10b981');
-          }
-          if (p > 0.9) {
-            drawDot(P.x, P.y, 6, '#10b981', '#fff');
-            ctx.fillStyle = '#047857';
-            ctx.font = '800 14px ui-monospace, monospace';
-            ctx.textAlign = 'right';
-            ctx.fillText('P', P.x - 10, P.y - 6);
-          }
-        }
-
-        // Stage >= 4: Inscribed right triangle A-P-B (POE similarity proof!)
-        if (demo.stage >= 4) {
-          const p = demo.stage === 4 ? ease : 1;
-          ctx.save();
-          ctx.globalAlpha = p;
-          // Fill subtle similar triangles when POE is on
-          if (demo.poeVisible) {
-            ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
-            ctx.beginPath();
-            ctx.moveTo(A.x, A.y); ctx.lineTo(O.x, O.y); ctx.lineTo(P.x, P.y); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
-            ctx.beginPath();
-            ctx.moveTo(B.x, B.y); ctx.lineTo(O.x, O.y); ctx.lineTo(P.x, P.y); ctx.closePath(); ctx.fill();
-          }
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.moveTo(A.x, A.y); ctx.lineTo(P.x, P.y); ctx.lineTo(B.x, B.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          if (demo.poeVisible) {
-            // Right angle at P (angle in semicircle = 90°)
-            const angPA = Math.atan2(A.y - P.y, A.x - P.x);
-            const angPB = Math.atan2(B.y - P.y, B.x - P.x);
-            drawRightAngleBox(P.x, P.y, 13, angPA, angPB, '#4f46e5');
-
-            // Label √n on OP
-            ctx.fillStyle = '#047857';
-            ctx.font = '800 15px ui-monospace, monospace';
-            ctx.textAlign = 'left';
-            ctx.fillText(`√${n}`, O.x + 8, (O.y + P.y) / 2 + 5);
-          }
-          ctx.restore();
-        }
-
-        // Stage >= 5: Swing compass from P down to number line!
-        if (demo.stage >= 5) {
-          const p = demo.stage === 5 ? ease : 1;
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(O.x, O.y, h, -Math.PI / 2, -Math.PI / 2 + (Math.PI / 2) * p, false);
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 2.4;
-          ctx.setLineDash([6, 4]);
-          ctx.stroke();
-          ctx.restore();
-
-          if (p > 0.92) {
-            drawTargetBadge(T.x, T.y, `√${n}`);
-          }
-        }
-      }
-
-      function renderDemoSpiral() {
-        const n = demo.n;
-        const ease = 1 - Math.pow(1 - demo.t, 3);
-        const axisY = H * 0.68;
-        const maxR = Math.sqrt(n);
-        const unitPx = Math.min((W * 0.62) / (maxR + 1.2), (H * 0.5) / (maxR + 0.6), 130);
-        const ox = W * 0.36;
-
-        drawNumberLine(axisY, ox, unitPx, -2, Math.ceil(maxR) + 1, [0, 1]);
-
-        // Compute spiral vertices v[0] = (1, 0), v[k] has length sqrt(k+1)
-        const verts = [{ x: ox + unitPx, y: axisY, r: 1, ang: 0 }];
-        for (let k = 1; k < n; k++) {
-          const prev = verts[k - 1];
-          const perpAng = prev.ang - Math.PI / 2; // CCW upward in screen coords
-          const nx = prev.x + Math.cos(perpAng) * unitPx;
-          const ny = prev.y + Math.sin(perpAng) * unitPx;
-          verts.push({
-            x: nx,
-            y: ny,
-            r: Math.sqrt(k + 1),
-            ang: Math.atan2(ny - axisY, nx - ox),
-          });
-        }
-
-        // Base segment 0 -> 1
+      function drawNumberLine(axisY, ox, unitPx, minInt, maxInt, keyInts) {
         ctx.save();
-        ctx.strokeStyle = '#4f46e5';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(ox, axisY);
-        ctx.lineTo(verts[0].x, verts[0].y);
-        ctx.stroke();
-        ctx.restore();
-
-        // Draw triangles k = 1 .. min(demo.stage, n-1)
-        const activeTriangles = Math.min(demo.stage, n - 1);
-        for (let k = 1; k <= activeTriangles; k++) {
-          const prev = verts[k - 1];
-          const curr = verts[k];
-          const isCurrent = demo.stage === k;
-          const p = isCurrent ? ease : 1;
-          const pLeg = Math.min(1, p * 2);
-          const pHyp = Math.max(0, (p - 0.5) * 2);
-
-          const lx = prev.x + (curr.x - prev.x) * pLeg;
-          const ly = prev.y + (curr.y - prev.y) * pLeg;
-
-          // Subtle triangle fill
-          if (pHyp > 0.1) {
-            ctx.save();
-            ctx.fillStyle = k === n - 1 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(79, 70, 229, 0.06)';
-            ctx.beginPath();
-            ctx.moveTo(ox, axisY); ctx.lineTo(prev.x, prev.y); ctx.lineTo(curr.x, curr.y);
-            ctx.closePath(); ctx.fill();
-            ctx.restore();
-          }
-
-          // Unit perpendicular leg
-          ctx.save();
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(prev.x, prev.y);
-          ctx.lineTo(lx, ly);
-          ctx.stroke();
-          ctx.restore();
-
-          if (pLeg > 0.3 && demo.poeVisible) {
-            const angToO = Math.atan2(axisY - prev.y, ox - prev.x);
-            const angToC = Math.atan2(curr.y - prev.y, curr.x - prev.x);
-            drawRightAngleBox(prev.x, prev.y, 10, angToO, angToC, '#f59e0b');
-          }
-
-          // Hypotenuse from O to curr
-          if (pHyp > 0) {
-            const hx = ox + (curr.x - ox) * pHyp;
-            const hy = axisY + (curr.y - axisY) * pHyp;
-            ctx.save();
-            ctx.strokeStyle = k === n - 1 ? '#10b981' : '#4f46e5';
-            ctx.lineWidth = k === n - 1 ? 3 : 2;
-            ctx.beginPath();
-            ctx.moveTo(ox, axisY);
-            ctx.lineTo(hx, hy);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          if (pHyp > 0.85) {
-            drawDot(curr.x, curr.y, 4.5, k === n - 1 ? '#10b981' : '#4f46e5', '#fff');
-            if (demo.poeVisible) {
-              const mx = (ox + curr.x) / 2;
-              const my = (axisY + curr.y) / 2;
-              ctx.fillStyle = k === n - 1 ? '#047857' : '#4338ca';
-              ctx.font = '700 12px ui-monospace, monospace';
-              ctx.textAlign = 'center';
-              ctx.fillText(`√${k + 1}`, mx, my - 4);
-            }
-          }
-        }
-
-        // Final stage: swing last vertex down to +x axis
-        if (demo.stage >= n) {
-          const last = verts[n - 1];
-          const rPx = Math.sqrt(n) * unitPx;
-          // Angle from last.ang clockwise (increasing angle) to 0
-          let startAng = last.ang;
-          let diff = 0 - startAng;
-          while (diff < 0) diff += Math.PI * 2;
-          // Choose shortest sweep down to +x axis (prefer clockwise if in upper half)
-          const cwSweep = startAng < 0 ? -startAng : Math.PI * 2 - startAng;
-          const endAng = startAng + cwSweep * ease;
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(ox, axisY, rPx, startAng, endAng, false);
-          ctx.strokeStyle = '#10b981';
-          ctx.lineWidth = 2.4;
-          ctx.setLineDash([6, 4]);
-          ctx.stroke();
-          ctx.restore();
-
-          if (ease > 0.92) {
-            drawTargetBadge(ox + rPx, axisY, `√${n}`);
-          }
-        }
-      }
-
-      function drawNumberLine(axisY, ox, unitPx, minK, maxK, keyInts) {
-        ctx.save();
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(24, axisY); ctx.lineTo(W - 24, axisY);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(W - 34, axisY - 6); ctx.lineTo(W - 22, axisY); ctx.lineTo(W - 34, axisY + 6);
-        ctx.stroke();
-
-        for (let k = minK; k <= maxK; k++) {
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(24, axisY); ctx.lineTo(W - 24, axisY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W - 34, axisY - 6); ctx.lineTo(W - 22, axisY); ctx.lineTo(W - 34, axisY + 6); ctx.stroke();
+        for (let k = minInt; k <= maxInt; k++) {
           const x = ox + k * unitPx;
           if (x < 34 || x > W - 34) continue;
           const isKey = keyInts.includes(k);
-          ctx.beginPath();
-          ctx.moveTo(x, axisY - (isKey ? 8 : 5));
-          ctx.lineTo(x, axisY + (isKey ? 8 : 5));
-          ctx.strokeStyle = isKey ? '#0f172a' : '#94a3b8';
-          ctx.lineWidth = isKey ? 2.4 : 1.5;
-          ctx.stroke();
-
+          ctx.beginPath(); ctx.moveTo(x, axisY - (isKey ? 8 : 5)); ctx.lineTo(x, axisY + (isKey ? 8 : 5));
+          ctx.strokeStyle = isKey ? '#0f172a' : '#94a3b8'; ctx.lineWidth = isKey ? 2.4 : 1.5; ctx.stroke();
           ctx.fillStyle = isKey ? '#0f172a' : '#64748b';
           ctx.font = isKey ? '700 14px ui-monospace, monospace' : '600 12px ui-monospace, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(String(k), x, axisY + 24);
-          if (isKey) drawDot(x, axisY, 5, k === 0 ? '#0f172a' : '#4f46e5', '#fff');
+          ctx.textAlign = 'center'; ctx.fillText(String(k), x, axisY + 24);
+          if (isKey) drawDot(x, axisY, 4.8, k === 0 ? '#0f172a' : '#4f46e5', '#fff');
         }
         ctx.restore();
       }
 
       function drawBracket(x1, x2, y, label, color) {
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.6;
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(x1, y - 5); ctx.lineTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2, y - 5);
         ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.font = '700 12px ui-monospace, monospace';
-        ctx.textAlign = 'center';
+        ctx.fillStyle = color; ctx.font = '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
         ctx.fillText(label, (x1 + x2) / 2, y + 16);
         ctx.restore();
       }
@@ -744,92 +441,190 @@
       function drawRightAngleBox(x, y, size, ang1, ang2, color) {
         const u1x = Math.cos(ang1) * size, u1y = Math.sin(ang1) * size;
         const u2x = Math.cos(ang2) * size, u2y = Math.sin(ang2) * size;
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.8;
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(x + u1x, y + u1y);
         ctx.lineTo(x + u1x + u2x, y + u1y + u2y);
         ctx.lineTo(x + u2x, y + u2y);
-        ctx.stroke();
-        ctx.restore();
+        ctx.stroke(); ctx.restore();
       }
 
-      function drawTargetBadge(x, y, text) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(x, y, 14, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
-        ctx.fill();
-        ctx.restore();
-        drawDot(x, y, 6.5, '#10b981', '#fff');
+      function renderDemoSemi() {
+        const n = demo.n, ease = 1 - Math.pow(1 - demo.t, 3);
+        const axisY = H * 0.68;
+        const unitPx = Math.min((W * 0.82) / (n + 2.2), (H * 0.52) / ((n + 1) / 2 + 0.5), 140);
+        const ox = W / 2 - ((n - 1) / 2) * unitPx;
+        const wx = (u) => ox + u * unitPx;
+        const A = { x: wx(-1), y: axisY }, O = { x: wx(0), y: axisY }, B = { x: wx(n), y: axisY };
+        const M = { x: wx((n - 1) / 2), y: axisY }, R = ((n + 1) / 2) * unitPx;
+        const h = Math.sqrt(n) * unitPx, P = { x: O.x, y: axisY - h }, T = { x: wx(Math.sqrt(n)), y: axisY };
 
-        ctx.save();
-        ctx.font = '800 15px ui-monospace, monospace';
-        const tw = ctx.measureText(text).width;
-        const bx = x - tw / 2 - 9;
-        const by = y + 30;
-        roundRect(bx, by, tw + 18, 26, 8);
-        ctx.fillStyle = '#10b981';
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'center';
-        ctx.fillText(text, x, by + 18);
-        ctx.restore();
+        drawNumberLine(axisY, ox, unitPx, -2, n + 1, [-1, 0, 1, n]);
+        if (demo.poeVisible) {
+          drawBracket(A.x, O.x, axisY + 66, 'a = 1', '#64748b');
+          drawBracket(O.x, B.x, axisY + 66, `b = ${n}`, '#4f46e5');
+        }
+        if (demo.stage >= 1) {
+          const p = demo.stage === 1 ? ease : 1;
+          ctx.save(); ctx.globalAlpha = p;
+          drawDot(M.x, M.y, 5.5, '#f59e0b', '#fff');
+          ctx.fillStyle = '#b45309'; ctx.font = '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('M', M.x, M.y - 12); ctx.restore();
+        }
+        if (demo.stage >= 2) {
+          const p = demo.stage === 2 ? ease : 1;
+          ctx.save(); ctx.beginPath(); ctx.arc(M.x, M.y, R, Math.PI, Math.PI + Math.PI * p, false);
+          ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
+        }
+        if (demo.stage >= 3) {
+          const p = demo.stage === 3 ? ease : 1, py = O.y - h * p;
+          ctx.save(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(O.x, py); ctx.stroke(); ctx.restore();
+          if (p > 0.25) drawRightAngleBox(O.x, O.y, 12, 0, -Math.PI / 2, '#10b981');
+          if (p > 0.9) {
+            drawDot(P.x, P.y, 6, '#10b981', '#fff');
+            ctx.fillStyle = '#047857'; ctx.font = '800 14px ui-monospace, monospace'; ctx.textAlign = 'right';
+            ctx.fillText('P', P.x - 10, P.y - 6);
+          }
+        }
+        if (demo.stage >= 4) {
+          const p = demo.stage === 4 ? ease : 1;
+          ctx.save(); ctx.globalAlpha = p;
+          if (demo.poeVisible) {
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
+            ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(O.x, O.y); ctx.lineTo(P.x, P.y); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+            ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(O.x, O.y); ctx.lineTo(P.x, P.y); ctx.closePath(); ctx.fill();
+          }
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(P.x, P.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.setLineDash([]);
+          if (demo.poeVisible) {
+            drawRightAngleBox(P.x, P.y, 13, Math.atan2(A.y - P.y, A.x - P.x), Math.atan2(B.y - P.y, B.x - P.x), '#4f46e5');
+            ctx.fillStyle = '#047857'; ctx.font = '800 15px ui-monospace, monospace'; ctx.textAlign = 'left';
+            ctx.fillText(`√${n}`, O.x + 8, (O.y + P.y) / 2 + 5);
+          }
+          ctx.restore();
+        }
+        if (demo.stage >= 5) {
+          const p = demo.stage === 5 ? ease : 1;
+          ctx.save(); ctx.beginPath(); ctx.arc(O.x, O.y, h, -Math.PI / 2, -Math.PI / 2 + (Math.PI / 2) * p, false);
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.restore();
+          if (p > 0.92) drawTargetBadge(T.x, T.y, `√${n}`);
+        }
+      }
+
+      function renderDemoSpiral() {
+        const n = demo.n, ease = 1 - Math.pow(1 - demo.t, 3);
+        const axisY = H * 0.68, maxR = Math.sqrt(n);
+        const unitPx = Math.min((W * 0.62) / (maxR + 1.2), (H * 0.5) / (maxR + 0.6), 130);
+        const ox = W * 0.36;
+        drawNumberLine(axisY, ox, unitPx, -2, Math.ceil(maxR) + 1, [0, 1]);
+
+        const verts = [{ x: ox + unitPx, y: axisY, r: 1, ang: 0 }];
+        for (let k = 1; k < n; k++) {
+          const prev = verts[k - 1], perpAng = prev.ang - Math.PI / 2;
+          const nx = prev.x + Math.cos(perpAng) * unitPx, ny = prev.y + Math.sin(perpAng) * unitPx;
+          verts.push({ x: nx, y: ny, r: Math.sqrt(k + 1), ang: Math.atan2(ny - axisY, nx - ox) });
+        }
+
+        ctx.save(); ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(ox, axisY); ctx.lineTo(verts[0].x, verts[0].y); ctx.stroke(); ctx.restore();
+
+        const activeTriangles = Math.min(demo.stage, n - 1);
+        for (let k = 1; k <= activeTriangles; k++) {
+          const prev = verts[k - 1], curr = verts[k], isCurrent = demo.stage === k;
+          const p = isCurrent ? ease : 1, pLeg = Math.min(1, p * 2), pHyp = Math.max(0, (p - 0.5) * 2);
+          const lx = prev.x + (curr.x - prev.x) * pLeg, ly = prev.y + (curr.y - prev.y) * pLeg;
+          if (pHyp > 0.1) {
+            ctx.save();
+            ctx.fillStyle = k === activeTriangles ? 'rgba(16, 185, 129, 0.14)' : 'rgba(79, 70, 229, 0.06)';
+            ctx.beginPath(); ctx.moveTo(ox, axisY); ctx.lineTo(prev.x, prev.y); ctx.lineTo(curr.x, curr.y); ctx.closePath(); ctx.fill(); ctx.restore();
+          }
+          ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(lx, ly); ctx.stroke(); ctx.restore();
+          if (demo.poeVisible && pLeg > 0.4) {
+            drawRightAngleBox(prev.x, prev.y, 10, Math.atan2(axisY - prev.y, ox - prev.x), Math.atan2(curr.y - prev.y, curr.x - prev.x), '#f59e0b');
+          }
+          if (pHyp > 0) {
+            ctx.save(); ctx.strokeStyle = k === n - 1 ? '#10b981' : '#4f46e5'; ctx.lineWidth = k === n - 1 ? 3 : 2.2;
+            ctx.beginPath(); ctx.moveTo(ox, axisY); ctx.lineTo(ox + (curr.x - ox) * pHyp, axisY + (curr.y - axisY) * pHyp); ctx.stroke(); ctx.restore();
+            if (pHyp > 0.85) {
+              drawDot(curr.x, curr.y, 4.5, k === n - 1 ? '#10b981' : '#4f46e5', '#fff');
+              if (demo.poeVisible) {
+                ctx.fillStyle = k === n - 1 ? '#047857' : '#4338ca';
+                ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+                ctx.fillText(`√${k + 1}`, (ox + curr.x) / 2, (axisY + curr.y) / 2 - 8);
+              }
+            }
+          }
+        }
+        if (demo.stage >= n) {
+          const p = ease, last = verts[n - 1], R = Math.sqrt(n) * unitPx;
+          let startA = last.ang;
+          let sweep = -startA;
+          while (sweep < 0) sweep += Math.PI * 2;
+          ctx.save(); ctx.beginPath(); ctx.arc(ox, axisY, R, startA, startA + sweep * p, false);
+          ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.restore();
+          if (p > 0.92) drawTargetBadge(ox + R, axisY, `√${n}`);
+        }
       }
 
       // =========================================================
-      // 4. MODE 2: EUCLIDEA-STYLE IRRATIONAL CHALLENGE ENGINE
+      // 3. MODE 2: PARAMETRIC EUCLIDEA ENGINE v2 (DAG + Perturbation + On-Demand Intersections!)
       // =========================================================
+      const PHI = (1 + Math.sqrt(5)) / 2;
       const LEVELS = [
         {
-          id: 0, label: '√2', target: Math.SQRT2, par: 5,
-          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }],
-          hint: '先過 1 作數線的垂線（可用兩個圓作中垂線技巧），再用圓規截高度 1 得到 (1, 1)，最後以 0 為圓心轉回數線！',
+          id: 0, type: 'cert-perp', target: 0.55, label: '⊥', par: 4,
+          name: '① 垂線認證',
+          goal: '只用純尺規，過數線上動點 P 作數線的垂線 → 解鎖「垂線」快捷工具！',
+          hint: '垂線基本功 4 步：① 以 P 為圓心畫圓（半徑過 0 或 1），在數線上得左右等距兩點 A、B；② 以 A 為圓心過 B 畫圓；③ 以 B 為圓心過 A 畫圓；④ 連接交點與 P 即得垂線！（還可切手型拖動 P 驗算！）',
         },
         {
-          id: 1, label: '√5', target: Math.sqrt(5), par: 4,
-          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }, { x: 2, label: '2' }],
-          hint: '善用剛解鎖的「垂線」工具！過 2 作垂線，用搬移圓規截高 1 得到 (2, 1)，以 0 為圓心過 (2, 1) 畫圓交數線即得 √5！',
+          id: 1, type: 'irrational', target: Math.SQRT2, label: '√2', par: 4,
+          name: '② 作 √2',
+          goal: '在數線上作出 √2（可用已解鎖的垂線快捷：畢氏 1²+1²=2 或半圓法！）',
+          hint: '最精簡解法：① 過 1 作數線垂線；② 以 1 為圓心過 0 畫圓，在垂線上截出高 1 的點 Q(1,1)；③ 以 0 為圓心過 Q 畫圓交數線正向即得 √2！',
         },
         {
-          id: 2, label: '√3', target: Math.sqrt(3), par: 5,
-          given: [{ x: -1, label: '-1' }, { x: 0, label: '0' }, { x: 1, label: '1' }, { x: 3, label: '3' }],
-          hint: '兩大妙招：① 用「中垂線」找 -1 與 3 的中點 1，畫直徑 4 的圓，過 0 作垂線得高 √3！② 或先作 √2 再垂直加 1。',
+          id: 2, type: 'irrational', target: Math.sqrt(5), label: '√5', par: 5,
+          name: '③ 作 √5',
+          goal: '在數線上作出 √5（2² + 1² = 5）',
+          hint: '① 用圓規在數線上截出點 2（以 1 為圓心過 0 畫圓）；② 過 2 作垂線，用搬移圓規截高 1 得點 (2,1)；③ 以 0 為圓心過 (2,1) 畫圓交數線即得 √5！',
         },
         {
-          id: 3, label: '√6', target: Math.sqrt(6), par: 5,
-          given: [{ x: -2, label: '-2' }, { x: 0, label: '0' }, { x: 3, label: '3' }],
-          hint: '看到 -2 與 3 了嗎？2 × 3 = 6！找 -2 與 3 的中點畫半圓，過原點 0 作垂線交半圓得高 √6，再轉回數線！',
+          id: 3, type: 'irrational', target: Math.sqrt(3), label: '√3', par: 5,
+          name: '④ 作 √3',
+          goal: '在數線上作出 √3（半圓子母相似法超快！）',
+          hint: '妙招（半圓法）：先做出 -1 與 3，中點正好是已有的「1」！① 以 1 為圓心過 -1（半徑 2）畫半圓；② 過 0 作數線垂線交圓於 P（OP = √3）；③ 以 0 為圓心過 P 畫圓交數線得 √3！',
         },
         {
-          id: 4, label: '1+√2', target: 1 + Math.SQRT2, par: 4,
-          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }, { x: 2, label: '2' }],
-          hint: '先在 1 與 2 之間作出斜邊長 √2（過 2 作垂線截高 1），再以 1 為圓心把 √2 轉到右邊數線上！',
+          id: 4, type: 'irrational', target: PHI, label: 'φ', par: 6,
+          name: '⑤ 黃金比例 φ',
+          goal: '終極挑戰：作出黃金比例 φ = (1 + √5) / 2 ≈ 1.618',
+          hint: '先找 0 與 1 的中點 M(1/2)（做 0、1 兩圓交點連線），再過 1 作垂線截高 1 得 Q(1,1)，距離 MQ = √((1/2)² + 1²) = √5/2！最後以 M 為圓心過 Q 畫圓交數線右方即得 1/2 + √5/2 = φ！',
         },
         {
-          id: 5, label: 'φ = (1+√5)/2', target: (1 + Math.sqrt(5)) / 2, par: 5,
-          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }],
-          hint: '神級黃金比例！先找 0 與 1 的中點 1/2，過 1 作垂線截高 1 得到點 (1, 1)，它到中點 1/2 的距離正是 √5/2，以 1/2 為圓心畫圓轉回數線即得 (1+√5)/2！',
-        },
-        {
-          id: 6, label: '√7', target: Math.sqrt(7), par: 6,
-          given: [{ x: -1, label: '-1' }, { x: 0, label: '0' }, { x: 1, label: '1' }],
-          hint: '用搬移圓規在數線右方截出 n，找 -1 與 n 的中點畫半圓，過 0 作垂線即得高度 √n！',
+          id: 5, type: 'free', target: Math.sqrt(6), label: '√6', par: 7,
+          name: '自由挑戰',
+          goal: '自由指定任意 √n 進行動態尺規作圖',
+          hint: '試試半圓法（直徑從 -1 到 n）或畢氏定理湊出兩平方和（如 √10 = √(3²+1²)、√6 = √(1×6)）！',
         },
       ];
 
-      const STORAGE_KEY = 'houct_irrational_euclidea_solved_v1';
+      const STORAGE_KEY = 'houct_irrational_euclidea_v2_solved';
       let solvedSet = new Set();
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         if (Array.isArray(s)) solvedSet = new Set(s);
       } catch {}
+
       function saveSolved() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...solvedSet])); } catch {}
         try {
-          const stars = Math.min(5, solvedSet.size);
-          window.parent.postMessage({ type: 'AID_STARS', slug: 'irrational-compass-straightedge', stars }, '*');
+          let mainSolved = 0;
+          for (let i = 0; i < 5; i++) if (solvedSet.has(i)) mainSolved++;
+          window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: mainSolved }, '*');
         } catch {}
       }
 
@@ -837,104 +632,34 @@
         levelIdx: 0,
         targetVal: Math.SQRT2,
         targetLabel: '√2',
-        tool: 'line',
+        tool: 'line', // move | point | line | circle | compass | perp
         ox: 0, oy: 0, scale: 180, hasCustomView: false,
-        points: [], lines: [], circles: [],
+        dimCircles: false,
+        nextId: 10,
+        nodes: [],
+        evalMap: new Map(),
         history: [], redoStack: [],
         moves: 0, solved: false, winPoint: null,
-        pending: [], hoverSnap: null, panning: false, panStart: null,
+        pending: [],
+        hoverSnap: null,
+        draggingNodeId: null,
+        panning: false, panStart: null,
       };
 
       function w2s(wx, wy) { return { x: eu.ox + wx * eu.scale, y: eu.oy - wy * eu.scale }; }
       function s2w(sx, sy) { return { x: (sx - eu.ox) / eu.scale, y: (eu.oy - sy) / eu.scale }; }
 
       function resetEuView() {
-        const xs = eu.points.filter((p) => p.fixed).map((p) => p.x);
-        xs.push(eu.targetVal);
-        const minX = Math.min(...xs) - 0.8;
-        const maxX = Math.max(...xs) + 0.8;
-        eu.scale = Math.min((W * 0.8) / (maxX - minX), Math.min(W, H) * 0.34);
-        eu.ox = W / 2 - ((minX + maxX) / 2) * eu.scale;
-        eu.oy = H * 0.65;
+        const lv = LEVELS[eu.levelIdx];
+        const span = lv.type === 'cert-perp' ? 2.4 : Math.max(2.6, eu.targetVal + 1.4);
+        eu.scale = Math.min((W * 0.72) / span, Math.min(W, H) * 0.34, 230);
+        eu.ox = lv.type === 'cert-perp' ? W * 0.42 : W * 0.34;
+        eu.oy = H * 0.64;
         eu.hasCustomView = true;
       }
 
-      function snapshotEu() {
-        return JSON.stringify({
-          points: eu.points, lines: eu.lines, circles: eu.circles,
-          moves: eu.moves, solved: eu.solved, winPoint: eu.winPoint,
-        });
-      }
-
-      function restoreEu(snap) {
-        const s = JSON.parse(snap);
-        Object.assign(eu, s);
-        eu.pending = [];
-        updateEuHUD();
-        render();
-      }
-
-      function loadLevel(idx) {
-        eu.levelIdx = idx;
-        const lv = LEVELS[idx];
-        if (idx === 6) {
-          const fn = clampInt(document.getElementById('free-n').value, 2, 15, 7);
-          eu.targetVal = Math.sqrt(fn);
-          eu.targetLabel = `√${fn}`;
-          eu.points = [
-            { x: -1, y: 0, fixed: true, label: '-1' },
-            { x: 0, y: 0, fixed: true, label: '0' },
-            { x: 1, y: 0, fixed: true, label: '1' },
-            { x: fn, y: 0, fixed: true, label: String(fn) },
-          ];
-        } else {
-          eu.targetVal = lv.target;
-          eu.targetLabel = lv.label;
-          eu.points = lv.given.map((g) => ({ x: g.x, y: 0, fixed: true, label: g.label }));
-        }
-        eu.lines = [{ x1: 0, y1: 0, x2: 1, y2: 0, fixed: true }];
-        eu.circles = [];
-        eu.history = [];
-        eu.redoStack = [];
-        eu.moves = 0;
-        eu.solved = false;
-        eu.winPoint = null;
-        eu.pending = [];
-        eu.hasCustomView = false;
-        resetEuView();
-
-        document.getElementById('hint-box').classList.remove('show');
-        document.getElementById('victory-banner').classList.remove('show');
-        updateToolUnlocks();
-        updateEuHUD();
-        render();
-      }
-
-      function updateToolUnlocks() {
-        const perpUnlocked = solvedSet.has(0) || eu.levelIdx >= 1;
-        const pbUnlocked = solvedSet.has(1) || eu.levelIdx >= 2;
-        const bPerp = document.getElementById('tool-perp');
-        const bPb = document.getElementById('tool-pb');
-        bPerp.disabled = !perpUnlocked;
-        bPerp.querySelector('.lock-dot').classList.toggle('hidden', perpUnlocked);
-        bPb.disabled = !pbUnlocked;
-        bPb.querySelector('.lock-dot').classList.toggle('hidden', pbUnlocked);
-        if ((eu.tool === 'perp' && !perpUnlocked) || (eu.tool === 'perpBisector' && !pbUnlocked)) {
-          setTool('line');
-        }
-      }
-
-      function addPointIfNew(x, y, derived = true) {
-        if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 80 || Math.abs(y) > 80) return null;
-        for (const p of eu.points) {
-          if (Math.hypot(p.x - x, p.y - y) < 1e-5) return p;
-        }
-        const pt = { x, y, derived };
-        eu.points.push(pt);
-        return pt;
-      }
-
-      function intersectLL(l1, l2) {
+      // Exact Intersections
+      function intLL(l1, l2) {
         const { x1, y1, x2, y2 } = l1, { x1: x3, y1: y3, x2: x4, y2: y4 } = l2;
         const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
         if (Math.abs(d) < 1e-9) return [];
@@ -943,18 +668,19 @@
           y: ((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / d,
         }];
       }
-      function intersectLC(l, c) {
+      function intLC(l, c) {
         const dx = l.x2 - l.x1, dy = l.y2 - l.y1, fx = l.x1 - c.cx, fy = l.y1 - c.cy;
         const a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), cc = fx * fx + fy * fy - c.r * c.r;
         let disc = b * b - 4 * a * cc;
         if (disc < -1e-7) return [];
         if (disc < 0) disc = 0;
         const s = Math.sqrt(disc);
-        const out = [{ x: l.x1 + ((-b - s) / (2 * a)) * dx, y: l.y1 + ((-b - s) / (2 * a)) * dy }];
-        if (s > 1e-7) out.push({ x: l.x1 + ((-b + s) / (2 * a)) * dx, y: l.y1 + ((-b + s) / (2 * a)) * dy });
+        const t1 = (-b - s) / (2 * a), t2 = (-b + s) / (2 * a);
+        const out = [{ x: l.x1 + t1 * dx, y: l.y1 + t1 * dy }];
+        if (s > 1e-7) out.push({ x: l.x1 + t2 * dx, y: l.y1 + t2 * dy });
         return out;
       }
-      function intersectCC(c1, c2) {
+      function intCC(c1, c2) {
         const dx = c2.cx - c1.cx, dy = c2.cy - c1.cy, d = Math.hypot(dx, dy);
         if (d < 1e-9 || d > c1.r + c2.r + 1e-7 || d < Math.abs(c1.r - c2.r) - 1e-7) return [];
         const a = (c1.r * c1.r - c2.r * c2.r + d * d) / (2 * d);
@@ -966,159 +692,369 @@
         if (h > 1e-7) out.push({ x: xm - rx, y: ym - ry });
         return out;
       }
+      function computePairIntersections(eA, eB) {
+        if (!eA || !eB) return [];
+        if (eA.geom === 'line' && eB.geom === 'line') return intLL(eA, eB);
+        if (eA.geom === 'line' && eB.geom === 'circle') return intLC(eA, eB);
+        if (eA.geom === 'circle' && eB.geom === 'line') return intLC(eB, eA);
+        if (eA.geom === 'circle' && eB.geom === 'circle') return intCC(eA, eB);
+        return [];
+      }
 
+      // Parametric DAG Evaluator (with perturbation delta for anti-cheat!)
+      function evaluateDAG(nodes, perturb = 0) {
+        const map = new Map();
+        for (const n of nodes) {
+          if (n.kind === 'fixed') {
+            map.set(n.id, { geom: 'point', x: n.x, y: n.y, fixed: true, label: n.label });
+          } else if (n.kind === 'free') {
+            map.set(n.id, {
+              geom: 'point',
+              x: n.x + perturb * 0.071,
+              y: n.y - perturb * 0.053,
+              draggable: true,
+              label: n.label,
+            });
+          } else if (n.kind === 'onLine') {
+            const l = map.get(n.lineId);
+            if (l && l.geom === 'line') {
+              const t = n.t + perturb * 0.085;
+              map.set(n.id, {
+                geom: 'point',
+                x: l.x1 + (l.x2 - l.x1) * t,
+                y: l.y1 + (l.y2 - l.y1) * t,
+                draggable: true,
+                label: n.label,
+              });
+            }
+          } else if (n.kind === 'onCircle') {
+            const c = map.get(n.circleId);
+            if (c && c.geom === 'circle') {
+              const ang = n.ang + perturb * 0.09;
+              map.set(n.id, {
+                geom: 'point',
+                x: c.cx + Math.cos(ang) * c.r,
+                y: c.cy + Math.sin(ang) * c.r,
+                draggable: true,
+              });
+            }
+          } else if (n.kind === 'intersect') {
+            const pts = computePairIntersections(map.get(n.objA), map.get(n.objB));
+            const chosen = pts[n.pick] || pts[0];
+            if (chosen) map.set(n.id, { geom: 'point', x: chosen.x, y: chosen.y });
+          } else if (n.kind === 'segLine') {
+            const p1 = map.get(n.p1), p2 = map.get(n.p2);
+            if (p1 && p2 && Math.hypot(p2.x - p1.x, p2.y - p1.y) > 1e-7) {
+              map.set(n.id, { geom: 'line', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, fixed: Boolean(n.fixed), isSegment: !n.fixed });
+            }
+          } else if (n.kind === 'perp') {
+            const rl = map.get(n.refLineId), pt = map.get(n.ptId);
+            if (rl && pt && rl.geom === 'line') {
+              const dx = rl.x2 - rl.x1, dy = rl.y2 - rl.y1;
+              map.set(n.id, { geom: 'line', x1: pt.x, y1: pt.y, x2: pt.x - dy, y2: pt.y + dx, isSegment: false });
+            }
+          } else if (n.kind === 'circle') {
+            const c = map.get(n.centerId), e = map.get(n.edgeId);
+            if (c && e) {
+              const r = Math.hypot(e.x - c.x, e.y - c.y);
+              if (r > 1e-7) map.set(n.id, { geom: 'circle', cx: c.x, cy: c.y, r });
+            }
+          } else if (n.kind === 'compass') {
+            const r1 = map.get(n.r1Id), r2 = map.get(n.r2Id), c = map.get(n.centerId);
+            if (r1 && r2 && c) {
+              const r = Math.hypot(r2.x - r1.x, r2.y - r1.y);
+              if (r > 1e-7) map.set(n.id, { geom: 'circle', cx: c.x, cy: c.y, r });
+            }
+          }
+        }
+        return map;
+      }
+
+      function recompute() { eu.evalMap = evaluateDAG(eu.nodes, 0); }
+
+      function getVirtualIntersections() {
+        const curves = [];
+        for (const n of eu.nodes) {
+          const ev = eu.evalMap.get(n.id);
+          if (ev && (ev.geom === 'line' || ev.geom === 'circle')) curves.push({ id: n.id, ev });
+        }
+        const out = [];
+        for (let i = 0; i < curves.length; i++) {
+          for (let j = i + 1; j < curves.length; j++) {
+            const pts = computePairIntersections(curves[i].ev, curves[j].ev);
+            pts.forEach((pt, pick) => {
+              if (Math.abs(pt.x) < 60 && Math.abs(pt.y) < 60) {
+                out.push({ x: pt.x, y: pt.y, objA: curves[i].id, objB: curves[j].id, pick });
+              }
+            });
+          }
+        }
+        return out;
+      }
+
+      function checkVictory() {
+        if (eu.solved) return;
+        const lv = LEVELS[eu.levelIdx];
+        const axisEv = eu.evalMap.get('axis');
+        if (!axisEv) return;
+
+        const pertMap = evaluateDAG(eu.nodes, 1);
+        const pertAxis = pertMap.get('axis');
+
+        // Lv.0: Perpendicular Certification (must pass through draggable lv0_p AND stay perpendicular under perturbation!)
+        if (lv.type === 'cert-perp') {
+          const pEv = eu.evalMap.get('lv0_p');
+          const pPert = pertMap.get('lv0_p');
+          for (const n of eu.nodes) {
+            if (n.fixed || n.id === 'axis') continue;
+            const ev = eu.evalMap.get(n.id);
+            if (!ev || ev.geom !== 'line') continue;
+            const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1, len = Math.hypot(dx, dy);
+            if (len < 1e-7) continue;
+            const dotAxis = Math.abs(dx / len); // perpendicular to horizontal axis => |dx/len| == 0
+            const distP = Math.abs((pEv.x - ev.x1) * dy - (pEv.y - ev.y1) * dx) / len;
+            if (dotAxis < 1e-3 && distP < 1e-3) {
+              // Perturbation invariance check!
+              const ev2 = pertMap.get(n.id);
+              if (!ev2 || ev2.geom !== 'line') continue;
+              const dx2 = ev2.x2 - ev2.x1, dy2 = ev2.y2 - ev2.y1, len2 = Math.hypot(dx2, dy2);
+              if (len2 < 1e-7) continue;
+              const dot2 = Math.abs(dx2 / len2);
+              const dist2 = Math.abs((pPert.x - ev2.x1) * dy2 - (pPert.y - ev2.y1) * dx2) / len2;
+              if (dot2 < 5e-3 && dist2 < 5e-3) {
+                triggerWin({ x: pEv.x, y: 0 }, '垂線基本功認證通過！已解鎖「垂線」快捷工具！');
+                return;
+              }
+            }
+          }
+          return;
+        }
+
+        // Irrational coordinate levels: check exact intersection on number line + perturbation invariance!
+        const target = eu.targetVal;
+        for (const n of eu.nodes) {
+          if (n.fixed || n.id === 'axis') continue;
+          const ev = eu.evalMap.get(n.id);
+          if (!ev || (ev.geom !== 'line' && ev.geom !== 'circle')) continue;
+
+          const pts = computePairIntersections(ev, axisEv);
+          for (const pt of pts) {
+            if (Math.abs(pt.y) < 1e-4 && Math.abs(pt.x - target) < 1e-4) {
+              const pEv = pertMap.get(n.id);
+              const pPts = computePairIntersections(pEv, pertAxis);
+              const stillValid = pPts.some((pp) => Math.abs(pp.y) < 2e-3 && Math.abs(pp.x - target) < 2e-3);
+              if (!stillValid) continue;
+              triggerWin({ x: target, y: 0 }, `作圖成功！精準作出 ${eu.targetLabel}`);
+              return;
+            }
+          }
+        }
+      }
+
+      function triggerWin(winPt, titleText) {
+        eu.solved = true;
+        eu.winPoint = winPt;
+        solvedSet.add(eu.levelIdx);
+        saveSolved();
+        updateToolUnlocks();
+        SFX.win();
+
+        const lv = LEVELS[eu.levelIdx];
+        const stars = eu.moves <= lv.par ? '★★★' : eu.moves <= lv.par + 2 ? '★★☆' : '★☆☆';
+        document.getElementById('victory-stars').textContent = stars;
+        document.getElementById('victory-title').textContent = titleText;
+        document.getElementById('victory-sub').textContent = `使用 ${eu.moves} 步（Par ${lv.par}L）· 可切手型拖動天藍動點動態驗算！`;
+        document.getElementById('btn-next-level').classList.toggle('hidden', eu.levelIdx >= LEVELS.length - 1);
+        document.getElementById('victory-banner').classList.add('show');
+        updateEuclideaHUD();
+      }
+
+      function snapshotEu() {
+        return JSON.stringify({ nextId: eu.nextId, nodes: eu.nodes, moves: eu.moves, solved: eu.solved, winPoint: eu.winPoint });
+      }
+      function restoreEu(snap) {
+        const s = JSON.parse(snap);
+        eu.nextId = s.nextId; eu.nodes = s.nodes; eu.moves = s.moves; eu.solved = s.solved; eu.winPoint = s.winPoint;
+        eu.pending = []; recompute();
+        document.getElementById('victory-banner').classList.toggle('show', eu.solved);
+        updateEuclideaHUD(); render();
+      }
       function pushHistory() {
         eu.history.push(snapshotEu());
         if (eu.history.length > 60) eu.history.shift();
         eu.redoStack = [];
       }
 
-      function checkVictory() {
-        if (eu.solved) return;
-        for (const p of eu.points) {
-          if (p.fixed) continue;
-          if (Math.abs(p.y) < 1e-4 && Math.abs(p.x - eu.targetVal) < 1e-4) {
-            eu.solved = true;
-            eu.winPoint = { x: p.x, y: 0 };
-            solvedSet.add(eu.levelIdx);
-            saveSolved();
-            updateToolUnlocks();
-            SFX.win();
-
-            const par = LEVELS[eu.levelIdx].par;
-            const stars = eu.moves <= par ? '★★★' : eu.moves <= par + 2 ? '★★☆' : '★☆☆';
-            document.getElementById('victory-stars').textContent = stars;
-            document.getElementById('victory-title').textContent = `作圖成功！精準作出 ${eu.targetLabel}`;
-            document.getElementById('victory-sub').textContent = `使用 ${eu.moves} 步（目標 ${par}L）`;
-            document.getElementById('btn-next-level').classList.toggle('hidden', eu.levelIdx >= LEVELS.length - 1);
-            document.getElementById('victory-banner').classList.add('show');
-            updateEuHUD();
-            return;
-          }
+      function loadLevel(idx) {
+        eu.levelIdx = idx;
+        const lv = LEVELS[idx];
+        if (idx === 5) {
+          const fn = clampInt(document.getElementById('free-n').value, 2, 15, 6);
+          eu.targetVal = Math.sqrt(fn);
+          eu.targetLabel = `√${fn}`;
+        } else {
+          eu.targetVal = lv.target;
+          eu.targetLabel = lv.label;
         }
+
+        eu.nextId = 10;
+        eu.nodes = [
+          { id: 'p0', kind: 'fixed', x: 0, y: 0, label: '0' },
+          { id: 'p1', kind: 'fixed', x: 1, y: 0, label: '1' },
+          { id: 'axis', kind: 'segLine', p1: 'p0', p2: 'p1', fixed: true },
+        ];
+        if (lv.type === 'cert-perp') {
+          eu.nodes.push({ id: 'lv0_p', kind: 'onLine', lineId: 'axis', t: 0.55, label: 'P' });
+        }
+
+        eu.history = []; eu.redoStack = []; eu.moves = 0; eu.solved = false; eu.winPoint = null;
+        eu.pending = []; eu.hasCustomView = false;
+        recompute(); resetEuView();
+
+        document.getElementById('hint-box').classList.remove('show');
+        document.getElementById('victory-banner').classList.remove('show');
+        updateToolUnlocks();
+        updateEuclideaHUD();
+        render();
       }
 
-      function commitLine(p1, p2) {
-        if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 1e-5) return;
-        pushHistory();
-        const nl = { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
-        let added = 0;
-        for (const l of eu.lines) for (const pt of intersectLL(nl, l)) if (addPointIfNew(pt.x, pt.y)) added++;
-        for (const c of eu.circles) for (const pt of intersectLC(nl, c)) if (addPointIfNew(pt.x, pt.y)) added++;
-        eu.lines.push(nl);
-        eu.moves += 1;
-        added > 0 ? SFX.intersect() : SFX.draw();
-        checkVictory();
-        updateEuHUD();
-      }
-
-      function commitCircle(cx, cy, r) {
-        if (r < 1e-5) return;
-        pushHistory();
-        const nc = { cx, cy, r };
-        let added = 0;
-        for (const l of eu.lines) for (const pt of intersectLC(l, nc)) if (addPointIfNew(pt.x, pt.y)) added++;
-        for (const c of eu.circles) for (const pt of intersectCC(c, nc)) if (addPointIfNew(pt.x, pt.y)) added++;
-        eu.circles.push(nc);
-        eu.moves += 1;
-        added > 0 ? SFX.intersect() : SFX.draw();
-        checkVictory();
-        updateEuHUD();
+      function updateToolUnlocks() {
+        const perpUnlocked = solvedSet.has(0) || eu.levelIdx === 5;
+        const allowedHere = perpUnlocked && eu.levelIdx !== 0;
+        const btnPerp = document.getElementById('tool-perp');
+        btnPerp.disabled = !allowedHere;
+        btnPerp.querySelector('.lock-dot').classList.toggle('hidden', allowedHere);
+        if (eu.tool === 'perp' && !allowedHere) setTool('line');
       }
 
       function findSnap(sx, sy, wantLine = false) {
         const SNAP_PX = 22;
         const w = s2w(sx, sy);
+
         if (wantLine) {
-          let bestL = null, bestD = SNAP_PX;
-          for (const l of eu.lines) {
-            const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len = Math.hypot(dx, dy);
+          let bestId = null, bestD = SNAP_PX;
+          for (const n of eu.nodes) {
+            const ev = eu.evalMap.get(n.id);
+            if (!ev || ev.geom !== 'line') continue;
+            const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1, len = Math.hypot(dx, dy);
             if (len < 1e-9) continue;
-            const dPx = (Math.abs((w.x - l.x1) * dy - (w.y - l.y1) * dx) / len) * eu.scale;
-            if (dPx < bestD) { bestD = dPx; bestL = l; }
+            const dPx = (Math.abs((w.x - ev.x1) * dy - (w.y - ev.y1) * dx) / len) * eu.scale;
+            if (dPx < bestD) { bestD = dPx; bestId = n.id; }
           }
-          if (bestL) return { type: 'lineRef', ref: bestL, x: w.x, y: w.y };
+          if (bestId) return { type: 'lineRef', id: bestId, x: w.x, y: w.y };
           return { type: 'free', x: w.x, y: w.y };
         }
-        let bestP = null, bestD = SNAP_PX;
-        for (const p of eu.points) {
-          const sp = w2s(p.x, p.y);
+
+        // 1. Existing materialized Points
+        let bestPtId = null, bestPtEv = null, bestD = SNAP_PX;
+        for (const n of eu.nodes) {
+          const ev = eu.evalMap.get(n.id);
+          if (!ev || ev.geom !== 'point') continue;
+          const sp = w2s(ev.x, ev.y);
           const d = Math.hypot(sp.x - sx, sp.y - sy);
-          if (d < bestD) { bestD = d; bestP = p; }
+          if (d < bestD) { bestD = d; bestPtId = n.id; bestPtEv = ev; }
         }
-        if (bestP) return { type: 'point', x: bestP.x, y: bestP.y, ref: bestP };
-        let bestProj = null, bestCD = 14;
-        for (const l of eu.lines) {
-          const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len2 = dx * dx + dy * dy;
-          if (len2 < 1e-12) continue;
-          const t = ((w.x - l.x1) * dx + (w.y - l.y1) * dy) / len2;
-          const px = l.x1 + t * dx, py = l.y1 + t * dy;
-          const dPx = Math.hypot(px - w.x, py - w.y) * eu.scale;
-          if (dPx < bestCD) { bestCD = dPx; bestProj = { type: 'curve', x: px, y: py }; }
+        if (bestPtId) return { type: 'existingPoint', id: bestPtId, x: bestPtEv.x, y: bestPtEv.y, draggable: Boolean(bestPtEv.draggable) };
+
+        // 2. Virtual (On-Demand) Intersections
+        let bestVirt = null, bestVD = SNAP_PX;
+        for (const vi of getVirtualIntersections()) {
+          const sp = w2s(vi.x, vi.y);
+          const d = Math.hypot(sp.x - sx, sp.y - sy);
+          if (d < bestVD) { bestVD = d; bestVirt = vi; }
         }
-        for (const c of eu.circles) {
-          const dc = Math.hypot(w.x - c.cx, w.y - c.cy);
-          if (dc < 1e-9) continue;
-          const dPx = Math.abs(dc - c.r) * eu.scale;
-          if (dPx < bestCD) {
-            bestCD = dPx;
-            bestProj = { type: 'curve', x: c.cx + ((w.x - c.cx) / dc) * c.r, y: c.cy + ((w.y - c.cy) / dc) * c.r };
+        if (bestVirt) return { type: 'virtualIntersection', ...bestVirt };
+
+        // 3. Point on Curve
+        let bestCurve = null, bestCD = 14;
+        for (const n of eu.nodes) {
+          const ev = eu.evalMap.get(n.id);
+          if (!ev) continue;
+          if (ev.geom === 'line') {
+            const dx = ev.x2 - ev.x1, dy = ev.y2 - ev.y1, len2 = dx * dx + dy * dy;
+            if (len2 < 1e-12) continue;
+            const t = ((w.x - ev.x1) * dx + (w.y - ev.y1) * dy) / len2;
+            const px = ev.x1 + t * dx, py = ev.y1 + t * dy;
+            const dPx = Math.hypot(px - w.x, py - w.y) * eu.scale;
+            if (dPx < bestCD) { bestCD = dPx; bestCurve = { type: 'onLine', lineId: n.id, t, x: px, y: py }; }
+          } else if (ev.geom === 'circle') {
+            const dc = Math.hypot(w.x - ev.cx, w.y - ev.cy);
+            if (dc < 1e-9) continue;
+            const dPx = Math.abs(dc - ev.r) * eu.scale;
+            if (dPx < bestCD) {
+              bestCD = dPx;
+              const ang = Math.atan2(w.y - ev.cy, w.x - ev.cx);
+              bestCurve = { type: 'onCircle', circleId: n.id, ang, x: ev.cx + Math.cos(ang) * ev.r, y: ev.cy + Math.sin(ang) * ev.r };
+            }
           }
         }
-        return bestProj || { type: 'free', x: w.x, y: w.y };
+        if (bestCurve) return bestCurve;
+
+        return { type: 'free', x: w.x, y: w.y };
+      }
+
+      function materializePoint(snap) {
+        if (snap.type === 'existingPoint') return snap.id;
+        const id = `n${eu.nextId++}`;
+        if (snap.type === 'virtualIntersection') eu.nodes.push({ id, kind: 'intersect', objA: snap.objA, objB: snap.objB, pick: snap.pick });
+        else if (snap.type === 'onLine') eu.nodes.push({ id, kind: 'onLine', lineId: snap.lineId, t: snap.t });
+        else if (snap.type === 'onCircle') eu.nodes.push({ id, kind: 'onCircle', circleId: snap.circleId, ang: snap.ang });
+        else eu.nodes.push({ id, kind: 'free', x: snap.x, y: snap.y });
+        recompute();
+        return id;
       }
 
       function handleEuClick(sx, sy) {
-        if (eu.tool === 'pan') return;
         const needLine = eu.tool === 'perp' && eu.pending.length === 0;
         const snap = findSnap(sx, sy, needLine);
 
         if (eu.tool === 'point') {
-          pushHistory();
-          addPointIfNew(snap.x, snap.y, false);
-          SFX.snap();
-          checkVictory();
-          updateEuHUD();
-          render();
-          return;
+          pushHistory(); materializePoint(snap); SFX.snap(); checkVictory(); updateEuclideaHUD(); render(); return;
         }
         if (eu.tool === 'perp') {
           if (eu.pending.length === 0) {
-            if (snap.type === 'lineRef') { eu.pending.push(snap.ref); SFX.snap(); }
+            if (snap.type === 'lineRef') { eu.pending.push(snap.id); SFX.snap(); }
           } else {
-            const refL = eu.pending[0];
-            const pt = addPointIfNew(snap.x, snap.y, false) || { x: snap.x, y: snap.y };
-            const dx = refL.x2 - refL.x1, dy = refL.y2 - refL.y1;
-            commitLine(pt, { x: pt.x - dy, y: pt.y + dx });
-            eu.pending = [];
+            pushHistory();
+            const ptId = materializePoint(snap);
+            eu.nodes.push({ id: `n${eu.nextId++}`, kind: 'perp', refLineId: eu.pending[0], ptId });
+            eu.moves += 1; eu.pending = []; recompute(); SFX.draw(); checkVictory(); updateEuclideaHUD();
           }
-          render();
-          return;
+          render(); return;
         }
-
-        const pt = snap.type === 'point' ? snap.ref : addPointIfNew(snap.x, snap.y, false);
-        if (!pt) return;
-
         if (eu.tool === 'line') {
-          if (eu.pending.length === 0) { eu.pending.push(pt); SFX.snap(); }
-          else { commitLine(eu.pending[0], pt); eu.pending = []; }
-        } else if (eu.tool === 'circle') {
-          if (eu.pending.length === 0) { eu.pending.push(pt); SFX.snap(); }
-          else { commitCircle(eu.pending[0].x, eu.pending[0].y, Math.hypot(pt.x - eu.pending[0].x, pt.y - eu.pending[0].y)); eu.pending = []; }
-        } else if (eu.tool === 'compass') {
-          if (eu.pending.length < 2) { eu.pending.push(pt); SFX.snap(); }
+          if (eu.pending.length === 0) { eu.pending.push(snap); SFX.snap(); }
           else {
-            const r = Math.hypot(eu.pending[1].x - eu.pending[0].x, eu.pending[1].y - eu.pending[0].y);
-            commitCircle(pt.x, pt.y, r);
+            const p0 = eu.pending[0];
+            if (Math.hypot(snap.x - p0.x, snap.y - p0.y) > 1e-4) {
+              pushHistory();
+              const id1 = materializePoint(p0), id2 = materializePoint(snap);
+              eu.nodes.push({ id: `n${eu.nextId++}`, kind: 'segLine', p1: id1, p2: id2 });
+              eu.moves += 1; recompute(); SFX.draw(); checkVictory(); updateEuclideaHUD();
+            }
             eu.pending = [];
           }
-        } else if (eu.tool === 'perpBisector') {
-          if (eu.pending.length === 0) { eu.pending.push(pt); SFX.snap(); }
+        } else if (eu.tool === 'circle') {
+          if (eu.pending.length === 0) { eu.pending.push(snap); SFX.snap(); }
           else {
-            const a = eu.pending[0], b = pt, dx = b.x - a.x, dy = b.y - a.y;
-            if (Math.hypot(dx, dy) > 1e-5) {
-              const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-              commitLine({ x: mx, y: my }, { x: mx - dy, y: my + dx });
+            const c0 = eu.pending[0];
+            if (Math.hypot(snap.x - c0.x, snap.y - c0.y) > 1e-4) {
+              pushHistory();
+              const cid = materializePoint(c0), eid = materializePoint(snap);
+              eu.nodes.push({ id: `n${eu.nextId++}`, kind: 'circle', centerId: cid, edgeId: eid });
+              eu.moves += 1; recompute(); SFX.draw(); checkVictory(); updateEuclideaHUD();
+            }
+            eu.pending = [];
+          }
+        } else if (eu.tool === 'compass') {
+          if (eu.pending.length < 2) { eu.pending.push(snap); SFX.snap(); }
+          else {
+            const r1 = eu.pending[0], r2 = eu.pending[1];
+            if (Math.hypot(r2.x - r1.x, r2.y - r1.y) > 1e-4) {
+              pushHistory();
+              const id1 = materializePoint(r1), id2 = materializePoint(r2), cid = materializePoint(snap);
+              eu.nodes.push({ id: `n${eu.nextId++}`, kind: 'compass', r1Id: id1, r2Id: id2, centerId: cid });
+              eu.moves += 1; recompute(); SFX.draw(); checkVictory(); updateEuclideaHUD();
             }
             eu.pending = [];
           }
@@ -1126,40 +1062,82 @@
         render();
       }
 
-      function drawInfLine(l, color, lw, dashed = false) {
-        const p1 = w2s(l.x1, l.y1), p2 = w2s(l.x2, l.y2);
+      // Solid Segment + Faint Infinite Extension Renderer
+      function drawEuLine(ev, isFixed, isLatest, isHighlight) {
+        const p1 = w2s(ev.x1, ev.y1), p2 = w2s(ev.x2, ev.y2);
         const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
         if (len < 1e-6) return;
-        const ext = Math.max(W, H) * 2, ux = dx / len, uy = dy / len;
+        const ext = Math.max(W, H) * 2.2, ux = dx / len, uy = dy / len;
+
         ctx.save();
-        if (dashed) ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = color; ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext);
-        ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext);
-        ctx.stroke();
+        if (isFixed) {
+          ctx.strokeStyle = isHighlight ? '#f59e0b' : '#1e293b';
+          ctx.lineWidth = isHighlight ? 3.2 : 2.5;
+          ctx.beginPath(); ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext); ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext); ctx.stroke();
+        } else {
+          // Faint infinite extension
+          ctx.strokeStyle = isHighlight ? 'rgba(245, 158, 11, 0.55)' : 'rgba(79, 70, 229, 0.20)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext); ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext); ctx.stroke();
+
+          if (ev.isSegment) {
+            ctx.strokeStyle = isHighlight ? '#f59e0b' : isLatest ? '#4f46e5' : 'rgba(79, 70, 229, 0.78)';
+            ctx.lineWidth = isHighlight ? 3.2 : isLatest ? 2.5 : 2.0;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          } else {
+            ctx.strokeStyle = isHighlight ? '#f59e0b' : isLatest ? '#4f46e5' : 'rgba(79, 70, 229, 0.68)';
+            ctx.lineWidth = isHighlight ? 3 : isLatest ? 2.3 : 1.7;
+            ctx.beginPath(); ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext); ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext); ctx.stroke();
+          }
+        }
         ctx.restore();
       }
 
       function renderEuclidea() {
-        for (const l of eu.lines) {
-          const hl = (eu.tool === 'perp' && eu.pending[0] === l) || (eu.hoverSnap && eu.hoverSnap.type === 'lineRef' && eu.hoverSnap.ref === l);
-          drawInfLine(l, hl ? '#f59e0b' : l.fixed ? '#1e293b' : '#4f46e5', hl ? 3.2 : l.fixed ? 2.5 : 1.9);
+        let latestCurveId = null;
+        for (let i = eu.nodes.length - 1; i >= 0; i--) {
+          const n = eu.nodes[i];
+          if (!n.fixed && (n.kind === 'segLine' || n.kind === 'perp' || n.kind === 'circle' || n.kind === 'compass')) {
+            latestCurveId = n.id; break;
+          }
         }
-        for (const c of eu.circles) {
-          const sp = w2s(c.cx, c.cy), sr = c.r * eu.scale;
+
+        // 1. Lines
+        for (const n of eu.nodes) {
+          const ev = eu.evalMap.get(n.id);
+          if (!ev || ev.geom !== 'line') continue;
+          const hl = (eu.tool === 'perp' && eu.pending[0] === n.id) || (eu.hoverSnap && eu.hoverSnap.type === 'lineRef' && eu.hoverSnap.id === n.id);
+          drawEuLine(ev, Boolean(n.fixed), n.id === latestCurveId, hl);
+        }
+
+        // 2. Circles with depth dimming & toggle
+        for (const n of eu.nodes) {
+          const ev = eu.evalMap.get(n.id);
+          if (!ev || ev.geom !== 'circle') continue;
+          const sp = w2s(ev.cx, ev.cy), sr = ev.r * eu.scale;
           if (sr > 1e5) continue;
+          const isLatest = n.id === latestCurveId;
           ctx.save();
           ctx.beginPath(); ctx.arc(sp.x, sp.y, sr, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(99, 102, 241, 0.72)'; ctx.lineWidth = 1.8; ctx.stroke();
-          ctx.restore();
+          if (eu.dimCircles && !isLatest) {
+            ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(99, 102, 241, 0.16)'; ctx.lineWidth = 1.2;
+          } else {
+            ctx.strokeStyle = isLatest ? 'rgba(79, 70, 229, 0.85)' : 'rgba(99, 102, 241, 0.36)';
+            ctx.lineWidth = isLatest ? 2.1 : 1.4;
+          }
+          ctx.stroke(); ctx.restore();
         }
-        // Preview
+
+        // 3. Live Interactive Preview
         if (eu.hoverSnap && eu.pending.length > 0) {
           const h = eu.hoverSnap;
-          if (eu.tool === 'line') drawInfLine({ x1: eu.pending[0].x, y1: eu.pending[0].y, x2: h.x, y2: h.y }, 'rgba(79,70,229,0.5)', 2, true);
-          else if (eu.tool === 'circle') {
-            const sp = w2s(eu.pending[0].x, eu.pending[0].y), rPx = Math.hypot(h.x - eu.pending[0].x, h.y - eu.pending[0].y) * eu.scale;
+          if (eu.tool === 'line') {
+            const p0 = eu.pending[0];
+            drawEuLine({ x1: p0.x, y1: p0.y, x2: h.x, y2: h.y, isSegment: true }, false, true, false);
+          } else if (eu.tool === 'circle') {
+            const c0 = eu.pending[0], sp = w2s(c0.x, c0.y);
+            const rPx = Math.hypot(h.x - c0.x, h.y - c0.y) * eu.scale;
             ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(79,70,229,0.55)'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(sp.x, sp.y, rPx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
           } else if (eu.tool === 'compass') {
@@ -1170,37 +1148,61 @@
             } else if (eu.pending.length === 2) {
               const rPx = Math.hypot(eu.pending[1].x - eu.pending[0].x, eu.pending[1].y - eu.pending[0].y) * eu.scale;
               const sh = w2s(h.x, h.y);
-              ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(245,158,11,0.78)'; ctx.lineWidth = 2;
+              ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(245,158,11,0.82)'; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.arc(sh.x, sh.y, rPx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
             }
           } else if (eu.tool === 'perp') {
-            const l = eu.pending[0];
-            drawInfLine({ x1: h.x, y1: h.y, x2: h.x - (l.y2 - l.y1), y2: h.y + (l.x2 - l.x1) }, 'rgba(79,70,229,0.55)', 2, true);
-          } else if (eu.tool === 'perpBisector') {
-            const a = eu.pending[0], dx = h.x - a.x, dy = h.y - a.y, mx = (a.x + h.x) / 2, my = (a.y + h.y) / 2;
-            drawInfLine({ x1: mx, y1: my, x2: mx - dy, y2: my + dx }, 'rgba(79,70,229,0.55)', 2, true);
+            const rl = eu.evalMap.get(eu.pending[0]);
+            if (rl) {
+              const dx = rl.x2 - rl.x1, dy = rl.y2 - rl.y1;
+              drawEuLine({ x1: h.x, y1: h.y, x2: h.x - dy, y2: h.y + dx, isSegment: false }, false, true, false);
+            }
           }
         }
-        // Points
-        for (const p of eu.points) {
-          const sp = w2s(p.x, p.y);
-          if (sp.x < -20 || sp.x > W + 20 || sp.y < -20 || sp.y > H + 20) continue;
-          const sel = eu.pending.includes(p);
-          if (p.fixed) {
+
+        // 4. Materialized Points ONLY
+        for (const n of eu.nodes) {
+          const ev = eu.evalMap.get(n.id);
+          if (!ev || ev.geom !== 'point') continue;
+          const sp = w2s(ev.x, ev.y);
+          if (sp.x < -24 || sp.x > W + 24 || sp.y < -24 || sp.y > H + 24) continue;
+          const isPending = eu.pending.some((p) => p && p.id === n.id);
+          if (ev.fixed) {
             drawDot(sp.x, sp.y, 6, '#0f172a', '#fff');
             ctx.fillStyle = '#0f172a'; ctx.font = '800 15px ui-monospace, monospace'; ctx.textAlign = 'center';
-            ctx.fillText(p.label, sp.x, sp.y + 24);
+            ctx.fillText(ev.label, sp.x, sp.y + 24);
+          } else if (ev.draggable) {
+            drawDot(sp.x, sp.y, isPending ? 7 : 6, isPending ? '#f59e0b' : '#0ea5e9', '#fff', 2.2);
+            if (ev.label) {
+              ctx.fillStyle = '#0369a1'; ctx.font = '800 14px ui-monospace, monospace'; ctx.textAlign = 'center';
+              ctx.fillText(ev.label, sp.x, sp.y + 24);
+            }
           } else {
-            drawDot(sp.x, sp.y, sel ? 6.5 : 4.2, sel ? '#f59e0b' : '#4f46e5', '#fff');
+            drawDot(sp.x, sp.y, isPending ? 6.5 : 4.5, isPending ? '#f59e0b' : '#4f46e5', '#fff', 2);
           }
         }
-        // Snap halo
-        if (eu.hoverSnap && eu.tool !== 'pan' && eu.hoverSnap.type !== 'lineRef') {
-          const sp = w2s(eu.hoverSnap.x, eu.hoverSnap.y);
-          ctx.save(); ctx.beginPath(); ctx.arc(sp.x, sp.y, eu.hoverSnap.type === 'point' ? 12 : 8, 0, Math.PI * 2);
-          ctx.strokeStyle = eu.hoverSnap.type === 'point' ? '#f59e0b' : 'rgba(79,70,229,0.45)'; ctx.lineWidth = 2.2;
-          ctx.stroke(); ctx.restore();
+
+        // 5. On-Demand Hover Snap Halo
+        if (eu.hoverSnap && eu.hoverSnap.type !== 'lineRef') {
+          if (eu.tool === 'move') {
+            if (eu.hoverSnap.type === 'existingPoint' && eu.hoverSnap.draggable) {
+              const sp = w2s(eu.hoverSnap.x, eu.hoverSnap.y);
+              ctx.save(); ctx.beginPath(); ctx.arc(sp.x, sp.y, 13, 0, Math.PI * 2);
+              ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
+            }
+          } else {
+            const sp = w2s(eu.hoverSnap.x, eu.hoverSnap.y);
+            const isInt = eu.hoverSnap.type === 'virtualIntersection' || eu.hoverSnap.type === 'existingPoint';
+            ctx.save(); ctx.beginPath(); ctx.arc(sp.x, sp.y, isInt ? 11 : 7.5, 0, Math.PI * 2);
+            ctx.strokeStyle = isInt ? '#f59e0b' : 'rgba(79,70,229,0.5)'; ctx.lineWidth = 2.4; ctx.stroke();
+            if (eu.hoverSnap.type === 'virtualIntersection') {
+              ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.8, 0, Math.PI * 2); ctx.fillStyle = '#f59e0b'; ctx.fill();
+            }
+            ctx.restore();
+          }
         }
+
+        // 6. Victory Highlight
         if (eu.solved && eu.winPoint) {
           const sp = w2s(eu.winPoint.x, eu.winPoint.y);
           drawTargetBadge(sp.x, sp.y, eu.targetLabel);
@@ -1208,7 +1210,7 @@
       }
 
       // =========================================================
-      // 5. Helpers & Loop
+      // 4. Shared Helpers & Loop
       // =========================================================
       function drawDot(x, y, r, fill, stroke = '#fff', sw = 2) {
         ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1216,23 +1218,22 @@
         if (sw > 0) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
         ctx.restore();
       }
-      function roundRect(x, y, w, h, r) {
-        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      function drawTargetBadge(x, y, label) {
+        ctx.save(); ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.2)'; ctx.fill(); ctx.restore();
+        drawDot(x, y, 6.5, '#10b981', '#fff');
+        ctx.save(); ctx.font = '800 15px ui-monospace, monospace';
+        const tw = ctx.measureText(label).width, bx = x - tw / 2 - 9, by = y + 30;
+        ctx.beginPath(); ctx.roundRect(bx, by, tw + 18, 26, 8);
+        ctx.fillStyle = '#10b981'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, x, by + 18);
+        ctx.restore();
       }
-      function clampInt(v, min, max, fb) {
-        const n = parseInt(v, 10);
-        return Number.isNaN(n) ? fb : Math.max(min, Math.min(max, n));
-      }
+      function clampInt(v, min, max, fb) { const n = parseInt(v, 10); return Number.isNaN(n) ? fb : Math.max(min, Math.min(max, n)); }
       function render() {
         ctx.clearRect(0, 0, W, H);
-        if (mode === 'demo') {
-          if (demo.method === 'semi') renderDemoSemi();
-          else renderDemoSpiral();
-        } else {
-          renderEuclidea();
-        }
+        if (mode === 'demo') { if (demo.method === 'semi') renderDemoSemi(); else renderDemoSpiral(); }
+        else renderEuclidea();
       }
 
       function tick(now) {
@@ -1240,19 +1241,14 @@
           const dt = Math.min(0.05, (now - (demo.lastTime || now)) / 1000);
           demo.lastTime = now;
           demo.t += dt * 0.9;
+          const maxS = getDemoMaxStage();
           if (demo.t >= 1) {
             demo.t = 1;
-            const maxS = getDemoMaxStage();
-            if (demo.stage < maxS) {
-              demo.stage += 1; demo.t = 0; SFX.step(); updateDemoHUD();
-            } else {
-              demo.playing = false; SFX.win(); updateDemoHUD();
-            }
+            if (demo.stage < maxS) { demo.stage += 1; demo.t = 0; SFX.step(); updateDemoHUD(); }
+            else { demo.playing = false; SFX.win(); updateDemoHUD(); }
           }
           render();
-        } else {
-          demo.lastTime = now;
-        }
+        } else { demo.lastTime = now; }
         requestAnimationFrame(tick);
       }
 
@@ -1261,66 +1257,64 @@
         demo.stage = Math.max(0, Math.min(maxS, s));
         demo.t = anim && demo.stage > 0 ? 0 : 1;
         if (anim && demo.stage > 0) {
-          const start = performance.now(), targetS = demo.stage;
+          const start = performance.now(), dur = 760, ts = demo.stage;
           demo.playing = false;
-          function stepAnim(now) {
-            if (mode !== 'demo' || demo.stage !== targetS || demo.playing) return;
-            demo.t = Math.min(1, (now - start) / 720);
+          function stepA(now) {
+            if (mode !== 'demo' || demo.stage !== ts || demo.playing) return;
+            demo.t = Math.min(1, (now - start) / dur);
             render();
-            if (demo.t < 1) requestAnimationFrame(stepAnim);
+            if (demo.t < 1) requestAnimationFrame(stepA);
           }
-          requestAnimationFrame(stepAnim);
+          requestAnimationFrame(stepA);
         }
-        updateDemoHUD();
-        render();
+        updateDemoHUD(); render();
       }
 
       function updateDemoHUD() {
         const maxS = getDemoMaxStage();
         document.getElementById('cue-chip').textContent = getDemoStageLabel();
         document.getElementById('btn-prev-stage').disabled = demo.stage === 0;
-        document.getElementById('btn-next-stage').disabled = demo.stage >= maxS;
+        document.getElementById('btn-next-stage').disabled = demo.stage === maxS;
         document.getElementById('icon-play').classList.toggle('hidden', demo.playing);
         document.getElementById('icon-pause').classList.toggle('hidden', !demo.playing);
-
-        const dotsWrap = document.getElementById('stage-dots');
-        dotsWrap.innerHTML = '';
+        const dots = document.getElementById('stage-dots');
+        dots.innerHTML = '';
         for (let i = 0; i <= maxS; i++) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'stage-dot' + (i === demo.stage ? ' active' : i < demo.stage ? ' done' : '');
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'stage-dot';
+          b.classList.toggle('active', i === demo.stage);
+          b.classList.toggle('done', i < demo.stage);
           b.addEventListener('click', () => { demo.playing = false; setDemoStage(i, true); });
-          dotsWrap.appendChild(b);
+          dots.appendChild(b);
         }
       }
 
-      function updateEuHUD() {
+      function updateEuclideaHUD() {
         const lv = LEVELS[eu.levelIdx];
         document.getElementById('move-count').textContent = `${eu.moves}L`;
         document.getElementById('par-label').textContent = `/ Par ${lv.par}L`;
         document.getElementById('btn-undo').disabled = eu.history.length === 0;
         document.getElementById('btn-redo').disabled = eu.redoStack.length === 0;
+
         const toolHints = {
-          point: '點擊畫布或線圓定點',
-          line: eu.pending.length === 0 ? '直尺：點選第一點' : '直尺：點選第二點',
+          move: '手型：拖動天藍動點即時驗算，拖空白處移動畫布',
+          point: '點／交點：靠近交叉處自動磁吸，點擊具象化',
+          line: eu.pending.length === 0 ? '線段直尺：點選第一點' : '線段直尺：點選第二點完成線段',
           circle: eu.pending.length === 0 ? '圓：點選圓心' : '圓：點選圓周點',
           compass: eu.pending.length === 0 ? '搬移圓規：點第 1 點量距' : eu.pending.length === 1 ? '搬移圓規：點第 2 點鎖定半徑' : '搬移圓規：點新圓心畫圓',
-          perp: eu.pending.length === 0 ? '垂線：先點參考直線' : '垂線：再點通過點',
-          perpBisector: eu.pending.length === 0 ? '中垂線：點端點 A' : '中垂線：點端點 B',
-          pan: '拖曳畫布，滾輪縮放',
+          perp: eu.pending.length === 0 ? '垂線：先點參考直線' : '垂線：再點要通過的點',
         };
-        document.getElementById('cue-chip').textContent = `目標：在數線上作出 ${eu.targetLabel}　｜　${toolHints[eu.tool]}`;
+        document.getElementById('cue-chip').textContent = `${lv.goal}　｜　${toolHints[eu.tool]}`;
+
         document.querySelectorAll('#euclidea-levels .preset-btn').forEach((b) => {
           const i = Number(b.dataset.lvl);
           b.classList.toggle('active', i === eu.levelIdx);
           b.classList.toggle('solved', solvedSet.has(i));
         });
-        document.getElementById('free-n-wrap').classList.toggle('hidden', eu.levelIdx !== 6);
+        document.getElementById('free-n-wrap').classList.toggle('hidden', eu.levelIdx !== 5);
       }
 
       function setMode(m) {
-        mode = m;
-        demo.playing = false;
+        mode = m; demo.playing = false;
         document.getElementById('btn-mode-demo').classList.toggle('active', m === 'demo');
         document.getElementById('btn-mode-euclidea').classList.toggle('active', m === 'euclidea');
         document.getElementById('demo-controls').classList.toggle('hidden', m !== 'demo');
@@ -1333,82 +1327,127 @@
         document.getElementById('hint-box').classList.remove('show');
         document.getElementById('victory-banner').classList.remove('show');
         if (m === 'euclidea') {
-          if (eu.points.length === 0) loadLevel(0);
-          else updateEuHUD();
-        } else {
-          updateDemoHUD();
-        }
+          if (eu.nodes.length === 0) loadLevel(0);
+          else updateEuclideaHUD();
+        } else { updateDemoHUD(); }
         render();
       }
 
       function setTool(t) {
         eu.tool = t; eu.pending = [];
         document.querySelectorAll('#euclidea-dock .tool-btn[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
-        canvas.style.cursor = t === 'pan' ? 'grab' : 'crosshair';
-        updateEuHUD();
-        render();
+        canvas.style.cursor = t === 'move' ? 'grab' : 'crosshair';
+        updateEuclideaHUD(); render();
       }
 
-      // Events
+      // =========================================================
+      // 5. Unified Pointer Events
+      // =========================================================
       function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
       canvas.addEventListener('pointerdown', (e) => {
         if (mode !== 'euclidea') return;
         const p = getSP(e);
-        if (e.button === 1 || eu.tool === 'pan') {
+        if (e.button === 1) {
+          eu.panning = true; eu.panStart = { x: p.x, y: p.y, ox: eu.ox, oy: eu.oy };
+          canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return;
+        }
+        if (eu.tool === 'move') {
+          const snap = findSnap(p.x, p.y, false);
+          if (snap.type === 'existingPoint' && snap.draggable) {
+            eu.draggingNodeId = snap.id;
+            canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return;
+          }
           eu.panning = true; eu.panStart = { x: p.x, y: p.y, ox: eu.ox, oy: eu.oy };
           canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return;
         }
         handleEuClick(p.x, p.y);
       });
+
       canvas.addEventListener('pointermove', (e) => {
         if (mode !== 'euclidea') return;
         const p = getSP(e);
+        if (eu.draggingNodeId) {
+          const node = eu.nodes.find((n) => n.id === eu.draggingNodeId);
+          const w = s2w(p.x, p.y);
+          if (node) {
+            if (node.kind === 'free') { node.x = w.x; node.y = w.y; }
+            else if (node.kind === 'onLine') {
+              const l = eu.evalMap.get(node.lineId);
+              if (l && l.geom === 'line') {
+                const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len2 = dx * dx + dy * dy;
+                if (len2 > 1e-12) node.t = ((w.x - l.x1) * dx + (w.y - l.y1) * dy) / len2;
+              }
+            } else if (node.kind === 'onCircle') {
+              const c = eu.evalMap.get(node.circleId);
+              if (c && c.geom === 'circle') node.ang = Math.atan2(w.y - c.cy, w.x - c.cx);
+            }
+            recompute(); render();
+          }
+          return;
+        }
         if (eu.panning && eu.panStart) {
           eu.ox = eu.panStart.ox + (p.x - eu.panStart.x);
           eu.oy = eu.panStart.oy + (p.y - eu.panStart.y);
           render(); return;
         }
-        eu.hoverSnap = findSnap(p.x, p.y, eu.tool === 'perp' && eu.pending.length === 0);
+        const needLine = eu.tool === 'perp' && eu.pending.length === 0;
+        eu.hoverSnap = findSnap(p.x, p.y, needLine);
+        if (eu.tool === 'move') {
+          canvas.style.cursor = eu.hoverSnap.type === 'existingPoint' && eu.hoverSnap.draggable ? 'move' : 'grab';
+        }
         render();
       });
+
       canvas.addEventListener('pointerup', () => {
-        if (eu.panning) { eu.panning = false; canvas.style.cursor = eu.tool === 'pan' ? 'grab' : 'crosshair'; }
+        if (eu.draggingNodeId) { eu.draggingNodeId = null; canvas.style.cursor = 'grab'; checkVictory(); }
+        if (eu.panning) { eu.panning = false; canvas.style.cursor = eu.tool === 'move' ? 'grab' : 'crosshair'; }
       });
+
       canvas.addEventListener('wheel', (e) => {
         if (mode !== 'euclidea') return;
         e.preventDefault();
         const p = getSP(e), before = s2w(p.x, p.y);
-        eu.scale = Math.max(50, Math.min(700, eu.scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+        eu.scale = Math.max(50, Math.min(800, eu.scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
         eu.ox = p.x - before.x * eu.scale; eu.oy = p.y + before.y * eu.scale;
         render();
       }, { passive: false });
 
+      // Wire Controls
       document.getElementById('btn-mode-demo').addEventListener('click', () => setMode('demo'));
       document.getElementById('btn-mode-euclidea').addEventListener('click', () => setMode('euclidea'));
 
-      document.getElementById('btn-m-semi').addEventListener('click', () => {
-        demo.method = 'semi'; demo.playing = false;
-        document.getElementById('btn-m-semi').classList.add('active');
-        document.getElementById('btn-m-spiral').classList.remove('active');
-        setDemoStage(0, false);
-      });
-      document.getElementById('btn-m-spiral').addEventListener('click', () => {
-        demo.method = 'spiral'; demo.playing = false;
-        document.getElementById('btn-m-spiral').classList.add('active');
-        document.getElementById('btn-m-semi').classList.remove('active');
-        setDemoStage(0, false);
+      document.querySelectorAll('#demo-controls .method-pill').forEach((b) => {
+        b.addEventListener('click', () => {
+          demo.method = b.dataset.method;
+          document.querySelectorAll('#demo-controls .method-pill').forEach((x) => x.classList.toggle('active', x === b));
+          demo.playing = false; setDemoStage(0, false);
+        });
       });
       document.getElementById('inp-n').addEventListener('change', (e) => {
         demo.n = clampInt(e.target.value, 2, 12, 5);
         e.target.value = demo.n;
-        demo.playing = false;
-        setDemoStage(0, false);
+        demo.playing = false; setDemoStage(0, false);
       });
+
+      document.getElementById('btn-prev-stage').addEventListener('click', () => { demo.playing = false; setDemoStage(demo.stage - 1, false); });
+      document.getElementById('btn-next-stage').addEventListener('click', () => { demo.playing = false; setDemoStage(demo.stage + 1, true); });
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        const maxS = getDemoMaxStage();
+        if (demo.stage === maxS && demo.t >= 1) { demo.stage = 1; demo.t = 0; demo.playing = true; }
+        else { if (demo.stage === 0) { demo.stage = 1; demo.t = 0; } demo.playing = !demo.playing; }
+        updateDemoHUD();
+      });
+      document.getElementById('btn-demo-reset').addEventListener('click', () => { demo.playing = false; setDemoStage(0, false); });
 
       document.getElementById('btn-poe-toggle').addEventListener('click', () => {
         demo.poeVisible = !demo.poeVisible;
         document.getElementById('btn-poe-toggle').classList.toggle('active', demo.poeVisible);
         render();
+      });
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        document.getElementById('hint-text').textContent = LEVELS[eu.levelIdx].hint;
+        document.getElementById('hint-box').classList.toggle('show');
       });
       document.getElementById('btn-sound').addEventListener('click', () => {
         soundEnabled = !soundEnabled;
@@ -1417,24 +1456,16 @@
         document.getElementById('btn-sound').classList.toggle('active', soundEnabled);
         if (soundEnabled) SFX.snap();
       });
-      document.getElementById('btn-hint').addEventListener('click', () => {
-        document.getElementById('hint-text').textContent = LEVELS[eu.levelIdx].hint;
-        document.getElementById('hint-box').classList.toggle('show');
-      });
-
-      document.getElementById('btn-prev-stage').addEventListener('click', () => { demo.playing = false; setDemoStage(demo.stage - 1, false); });
-      document.getElementById('btn-next-stage').addEventListener('click', () => { demo.playing = false; setDemoStage(demo.stage + 1, true); });
-      document.getElementById('btn-play-pause').addEventListener('click', () => {
-        const maxS = getDemoMaxStage();
-        if (demo.stage >= maxS && demo.t >= 1) { demo.stage = 1; demo.t = 0; demo.playing = true; }
-        else { if (demo.stage === 0) { demo.stage = 1; demo.t = 0; } demo.playing = !demo.playing; }
-        updateDemoHUD();
-      });
-      document.getElementById('btn-demo-reset').addEventListener('click', () => { demo.playing = false; setDemoStage(0, false); });
 
       document.querySelectorAll('#euclidea-levels .preset-btn').forEach((b) => b.addEventListener('click', () => loadLevel(Number(b.dataset.lvl))));
-      document.getElementById('free-n').addEventListener('change', () => loadLevel(6));
+      document.getElementById('free-n').addEventListener('change', () => loadLevel(5));
       document.querySelectorAll('#euclidea-dock .tool-btn[data-tool]').forEach((b) => b.addEventListener('click', () => { if (!b.disabled) setTool(b.dataset.tool); }));
+
+      document.getElementById('btn-dim-circles').addEventListener('click', () => {
+        eu.dimCircles = !eu.dimCircles;
+        document.getElementById('btn-dim-circles').classList.toggle('soft-active', eu.dimCircles);
+        render();
+      });
       document.getElementById('btn-undo').addEventListener('click', () => { if (!eu.history.length) return; eu.redoStack.push(snapshotEu()); restoreEu(eu.history.pop()); });
       document.getElementById('btn-redo').addEventListener('click', () => { if (!eu.redoStack.length) return; eu.history.push(snapshotEu()); restoreEu(eu.redoStack.pop()); });
       document.getElementById('btn-clear').addEventListener('click', () => loadLevel(eu.levelIdx));

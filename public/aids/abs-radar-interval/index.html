@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>絕對值雷達區間機：中心半徑與距離差｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --rose: #f43f5e;
+      --rose-soft: #fff1f2;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+    .preset-btn.solved::after { content: " ★"; color: var(--amber); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .cue-bar {
+      position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      max-width: min(94vw, 780px);
+    }
+
+    .formula-pill {
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 7px 16px;
+      box-shadow: var(--shadow-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px; font-weight: 800; color: var(--ink);
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    }
+
+    .cue-chip {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      font-size: 13px; font-weight: 600; padding: 6px 14px;
+      border-radius: 999px; box-shadow: var(--shadow-sm); text-align: center;
+    }
+
+    .bottom-dock {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 7px 12px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 20px); overflow-x: auto;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border); background: #fff; color: #334155;
+      font-size: 12.5px; font-weight: 700; padding: 6px 11px; border-radius: 10px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+      font-family: ui-monospace, "Noto Sans TC", monospace;
+    }
+    .mini-btn:hover { background: #f8fafc; border-color: #cbd5e1; color: var(--ink); }
+    .mini-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .cta-btn:hover { background: #4338ca; }
+    .cta-btn.success { background: var(--emerald); }
+
+    .stat-chip {
+      font-size: 12.5px; font-weight: 800; font-family: ui-monospace, Menlo, monospace;
+      padding: 5px 11px; border-radius: 10px; background: #f1f5f9; color: var(--ink);
+      white-space: nowrap;
+    }
+    .stat-chip.a { background: #eef2ff; color: #3730a3; }
+    .stat-chip.r { background: #fffbeb; color: #92400e; }
+
+    .toast {
+      position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(8px);
+      background: rgba(15, 23, 42, 0.92); color: #fff;
+      font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 999px;
+      box-shadow: var(--shadow-md); pointer-events: none; z-index: 30;
+      opacity: 0; transition: all 0.22s; text-align: center; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.warn { background: #be123c; }
+
+    .win-badge {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
+      background: rgba(255, 255, 255, 0.98); border: 2px solid #6ee7b7;
+      border-radius: 22px; padding: 20px 26px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      z-index: 40; text-align: center; max-width: min(90vw, 440px);
+      opacity: 0; pointer-events: none; transition: all 0.25s;
+    }
+    .win-badge.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .win-badge h3 { margin: 0 0 6px; font-size: 18px; color: #065f46; }
+    .win-badge p { margin: 0 0 14px; font-size: 13px; color: #334155; line-height: 1.55; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-demo" class="mode-btn active" type="button">雷達與Z字探索</button>
+        <button id="btn-challenge" class="mode-btn" type="button">5★ 雷達闖關</button>
+      </div>
+
+      <div id="demo-views" class="pill-group">
+        <button class="preset-btn active" data-view="radar" type="button">雷達半徑 |x−a| 與 r</button>
+        <button class="preset-btn" data-view="diff" type="button">距離差 Z 字階梯</button>
+      </div>
+
+      <div id="challenge-levels" class="pill-group hidden">
+        <button class="preset-btn active" data-lvl="0" type="button">① 對稱區間</button>
+        <button class="preset-btn" data-lvl="1" type="button">② 外部警戒</button>
+        <button class="preset-btn" data-lvl="2" type="button">③ 係數還原</button>
+        <button class="preset-btn" data-lvl="3" type="button">④ 距離差頂點</button>
+        <button class="preset-btn" data-lvl="4" type="button">⑤ 雙絕對值解</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：隱藏／顯示不等式或下方折線圖">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          解答
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）" style="width:32px;padding:0;justify-content:center;">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cue Bar -->
+    <div class="cue-bar">
+      <div id="formula-pill" class="formula-pill"></div>
+      <div id="cue-chip" class="cue-chip hidden"></div>
+    </div>
+
+    <!-- Bottom Dock -->
+    <div id="bottom-dock" class="bottom-dock"></div>
+
+    <!-- Toast & Win -->
+    <div id="toast" class="toast"></div>
+    <div id="win-card" class="win-badge">
+      <h3 id="win-title">通關！</h3>
+      <p id="win-desc"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button id="btn-win-stay" class="mini-btn" type="button">留在此關</button>
+        <button id="btn-win-next" class="cta-btn success" type="button">下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const SLUG = 'abs-radar-interval';
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- Audio ---
+  let soundOn = false, audioCtx = null;
+  function tone(freq, dur = 0.075, type = 'triangle', vol = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch {}
+  }
+  const sfxSnap = () => tone(780, 0.045, 'sine', 0.05);
+  const sfxWrong = () => { tone(230, 0.12, 'sawtooth', 0.05, 0); tone(185, 0.14, 'sawtooth', 0.05, 0.09); };
+  const sfxWin = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.07));
+
+  const solved = new Set();
+  function reportStars() {
+    try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: Math.min(5, solved.size) }, '*'); } catch {}
+  }
+
+  // --- State ---
+  let mode = 'demo'; // 'demo' | 'challenge'
+  let demoView = 'radar'; // 'radar' | 'diff'
+  let showPOE = true;
+
+  // Radar state (Demo)
+  let rCenter = 2.0;
+  let rRadius = 4.0;
+  let rOp = '<='; // '<' | '<=' | '>' | '>='
+  let rScaleK = 1; // 1 or 2 (to illustrate |2x - 2a| <= 2r!)
+  let rProbe = 4.5;
+
+  // Distance diff state (Demo): |x - dA| - |x - dB|
+  let dA = 1;
+  let dB = 6;
+  let dX = 3.5;
+
+  // Challenge state
+  let lvlIdx = 0;
+  let ch = {
+    // Lv.0: target (-1, 7) -> center=3, r=4, op='<'
+    a0: 0, r0: 2, op0: '<',
+    // Lv.1: target x <= -2 or x >= 6 -> center=2, r=4, op='>='
+    a1: 0, r1: 2, op1: '<=',
+    // Lv.2: |2x - 6| <= 4 -> center=3, r=2, op='<='
+    a2: 6, r2: 4, op2: '<=',
+    // Lv.3: max of |x-1| - |x-7| -> drag P to x >= 7
+    x3: 2.0,
+    // Lv.4: |x-1| + |x-5| <= 8 -> interval [-1, 7]
+    L4: 0, R4: 6
+  };
+
+  let handles = [];
+  let activeDrag = null;
+  let hoverId = null;
+  let W = 900, H = 560, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const X_MIN = -8, X_MAX = 10;
+
+  let toastTimer = null;
+  function showToast(msg, kind = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+  function showWin(title, desc) {
+    solved.add(lvlIdx);
+    updateLevelBtns();
+    reportStars();
+    sfxWin();
+    document.getElementById('win-title').textContent = title;
+    document.getElementById('win-desc').textContent = desc;
+    document.getElementById('btn-win-next').textContent = lvlIdx < 4 ? '下一關 →' : '🎉 5★ 雷達全制霸！重玩';
+    document.getElementById('win-card').classList.add('show');
+  }
+  function hideWin() { document.getElementById('win-card').classList.remove('show'); }
+
+  function fmt(v) {
+    if (Math.abs(v - Math.round(v)) < 1e-4) return String(Math.round(v));
+    return v.toFixed(1).replace(/\.0$/, '');
+  }
+  function fmtAbs(a, k = 1) {
+    const ka = k * a;
+    const xPart = k === 1 ? 'x' : `${k}x`;
+    if (Math.abs(ka) < 1e-4) return `|${xPart}|`;
+    return ka > 0 ? `|${xPart} − ${fmt(ka)}|` : `|${xPart} + ${fmt(-ka)}|`;
+  }
+  function opSym(op) {
+    return op === '<=' ? '≤' : (op === '>=' ? '≥' : op);
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(320, rect.width);
+    H = Math.max(320, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resize);
+
+  // Coordinate mapping on main number line
+  function lineGeom() {
+    const padX = Math.max(40, W * 0.08);
+    const x0 = padX, x1 = W - padX;
+    const toX = (v) => x0 + ((v - X_MIN) / (X_MAX - X_MIN)) * (x1 - x0);
+    const fromX = (px) => X_MIN + ((px - x0) / (x1 - x0)) * (X_MAX - X_MIN);
+    return { x0, x1, toX, fromX };
+  }
+
+  function drawTag(text, x, y, bg, fg, border = null) {
+    ctx.save();
+    ctx.font = '800 12px ui-monospace, "Noto Sans TC", monospace';
+    const tw = ctx.measureText(text).width;
+    const w = tw + 16, h = 23;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+    ctx.fill();
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.4; ctx.stroke(); }
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawHandle(id, x, y, color, label, hollow = false) {
+    handles.push({ id, x, y, r: 26 });
+    const isHot = activeDrag === id || hoverId === id;
+    ctx.save();
+    if (isHot) {
+      ctx.beginPath();
+      ctx.arc(x, y, 20, 0, Math.PI * 2);
+      ctx.fillStyle = color + '26';
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, isHot ? 11.5 : 10, 0, Math.PI * 2);
+    ctx.fillStyle = hollow ? '#ffffff' : color;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = hollow ? color : '#ffffff';
+    ctx.stroke();
+
+    if (label) {
+      ctx.fillStyle = hollow ? color : '#ffffff';
+      ctx.font = '800 11px ui-monospace, "Noto Sans TC", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x, y + 0.5);
+    }
+    ctx.restore();
+  }
+
+  function drawNumberLine(axisY) {
+    const { x0, x1, toX } = lineGeom();
+    ctx.save();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x0 - 16, axisY);
+    ctx.lineTo(x1 + 16, axisY);
+    ctx.stroke();
+
+    // Right arrowhead
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(x1 + 22, axisY);
+    ctx.lineTo(x1 + 12, axisY - 5);
+    ctx.lineTo(x1 + 12, axisY + 5);
+    ctx.closePath();
+    ctx.fill();
+
+    for (let v = X_MIN; v <= X_MAX; v++) {
+      const tx = toX(v);
+      const isZero = v === 0;
+      ctx.strokeStyle = isZero ? '#334155' : '#cbd5e1';
+      ctx.lineWidth = isZero ? 2.4 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tx, axisY - (isZero ? 9 : 6));
+      ctx.lineTo(tx, axisY + (isZero ? 9 : 6));
+      ctx.stroke();
+
+      ctx.fillStyle = isZero ? '#0f172a' : '#64748b';
+      ctx.font = `${isZero ? '800' : '700'} 11.5px ui-monospace, Menlo, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(String(v), tx, axisY + 13);
+    }
+    ctx.restore();
+  }
+
+  // --- Radar Visualization Renderer ---
+  function drawRadarScene(center, radius, op, opts = {}) {
+    const {
+      targetBand = null, // { L, R, op } ghost target in challenge!
+      probeX = null,
+      showInfo = showPOE,
+      idPrefix = 'R'
+    } = opts;
+
+    const { x0, x1, toX } = lineGeom();
+    const axisY = H * 0.58;
+    const isInner = op === '<' || op === '<=';
+    const isClosed = op === '<=' || op === '>=';
+    const L = center - radius;
+    const R = center + radius;
+    const cX = toX(center), lX = toX(L), rX = toX(R);
+
+    ctx.save();
+
+    // Optional target ghost band (for Lv.1 & Lv.2)
+    if (targetBand) {
+      const tL = toX(targetBand.L), tR = toX(targetBand.R);
+      const tInner = targetBand.op === '<' || targetBand.op === '<=';
+      const tClosed = targetBand.op === '<=' || targetBand.op === '>=';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      if (tInner) {
+        ctx.fillRect(tL, axisY - 46, tR - tL, 92);
+        ctx.strokeRect(tL, axisY - 46, tR - tL, 92);
+      } else {
+        ctx.fillRect(x0 - 16, axisY - 46, Math.max(0, tL - (x0 - 16)), 92);
+        ctx.strokeRect(x0 - 16, axisY - 46, Math.max(0, tL - (x0 - 16)), 92);
+        ctx.fillRect(tR, axisY - 46, Math.max(0, (x1 + 16) - tR), 92);
+        ctx.strokeRect(tR, axisY - 46, Math.max(0, (x1 + 16) - tR), 92);
+      }
+      ctx.setLineDash([]);
+      drawTag(
+        tInner ? `目標解區間：${targetBand.L} ${opSym(targetBand.op)} x ${opSym(targetBand.op)} ${targetBand.R}` : `目標解：x ${tClosed ? '≤' : '<'} ${targetBand.L} 或 x ${tClosed ? '≥' : '>'} ${targetBand.R}`,
+        W / 2, axisY - 68, '#ecfdf5', '#047857', '#6ee7b7'
+      );
+    }
+
+    // Radar semicircular pulse waves centered at a
+    const rPx = Math.abs(rX - cX);
+    if (isInner) {
+      const grad = ctx.createRadialGradient(cX, axisY, 4, cX, axisY, Math.max(10, rPx));
+      grad.addColorStop(0, 'rgba(79, 70, 229, 0.24)');
+      grad.addColorStop(1, 'rgba(79, 70, 229, 0.05)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cX, axisY, rPx, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Outside warning beams
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+      ctx.fillRect(x0 - 16, axisY - 30, Math.max(0, lX - (x0 - 16)), 30);
+      ctx.fillRect(rX, axisY - 30, Math.max(0, (x1 + 16) - rX), 30);
+    }
+
+    // Radar arc outline
+    ctx.strokeStyle = isInner ? '#4f46e5' : '#f43f5e';
+    ctx.lineWidth = 2;
+    ctx.setLineDash(isClosed ? [] : [6, 5]);
+    ctx.beginPath();
+    ctx.arc(cX, axisY, rPx, Math.PI, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Number line underneath
+    drawNumberLine(axisY);
+
+    // Highlight active solution ray/segment directly on number line
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = isInner ? '#4f46e5' : '#f43f5e';
+    if (isInner) {
+      ctx.beginPath(); ctx.moveTo(lX, axisY); ctx.lineTo(rX, axisY); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(x0 - 14, axisY); ctx.lineTo(lX, axisY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rX, axisY); ctx.lineTo(x1 + 14, axisY); ctx.stroke();
+    }
+
+    // Radius arrows (left and right from center a)
+    const arrY = axisY - Math.min(72, Math.max(36, rPx * 0.42));
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(cX, arrY); ctx.lineTo(rX, arrY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cX, arrY); ctx.lineTo(lX, arrY); ctx.stroke();
+    if (showInfo && rPx > 28) {
+      drawTag(`r = ${fmt(radius)}`, (cX + rX) / 2, arrY - 16, '#fffbeb', '#92400e', '#fcd34d');
+      drawTag(`r = ${fmt(radius)}`, (cX + lX) / 2, arrY - 16, '#fffbeb', '#92400e', '#fcd34d');
+    }
+
+    // Center tower stem
+    ctx.strokeStyle = '#4f46e5';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(cX, axisY); ctx.lineTo(cX, axisY - Math.min(130, Math.max(54, rPx * 0.72))); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Probe point x (Demo only)
+    if (probeX !== null) {
+      const pX = toX(probeX);
+      const dist = Math.abs(probeX - center);
+      const pass = op === '<' ? dist < radius - 1e-4
+        : op === '<=' ? dist <= radius + 1e-4
+        : op === '>' ? dist > radius + 1e-4
+        : dist >= radius - 1e-4;
+
+      // Distance bar below axis
+      const barY = axisY + 46;
+      ctx.strokeStyle = pass ? '#10b981' : '#94a3b8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(cX, barY); ctx.lineTo(pX, barY); ctx.stroke();
+      drawTag(`|x−a| = ${fmt(dist)} ${pass ? '✓ 命中解區間' : '✗ 區間外'}`, (cX + pX) / 2, barY + 20, pass ? '#ecfdf5' : '#f1f5f9', pass ? '#047857' : '#64748b', pass ? '#6ee7b7' : '#cbd5e1');
+      drawHandle('PROBE', pX, barY, pass ? '#10b981' : '#64748b', 'x');
+    }
+
+    // Endpoints L and R handles (hollow if strict < or >, filled if <= or >=)
+    const endColor = isInner ? '#4f46e5' : '#f43f5e';
+    drawHandle(idPrefix + '_L', lX, axisY, endColor, fmt(L), !isClosed);
+    drawHandle(idPrefix + '_R', rX, axisY, endColor, fmt(R), !isClosed);
+    // Center anchor handle (raised slightly so it never overlaps L/R when r is small)
+    drawHandle(idPrefix + '_C', cX, axisY - 26, '#0f172a', 'a');
+    if (showInfo) {
+      drawTag(`中心 a = ${fmt(center)}`, cX, axisY - 54, '#eef2ff', '#3730a3', '#c7d2fe');
+    }
+    ctx.restore();
+  }
+
+  // --- Distance Diff Z-Shape & Double-Abs U-Shape Renderer ---
+  function drawPiecewiseScene(a, b, xVal, isSumMode, opts = {}) {
+    const {
+      showGraph = showPOE,
+      limitY = null, // for Lv.5: y <= 8 horizontal cut line
+      selL = null, selR = null, // user-dragged interval on Lv.5
+      allowDragAB = false
+    } = opts;
+
+    const { x0, x1, toX } = lineGeom();
+    const axisY = H * 0.34;
+    const aX = toX(a), bX = toX(b), pX = toX(xVal);
+    const d1 = Math.abs(xVal - a), d2 = Math.abs(xVal - b);
+    const valY = isSumMode ? d1 + d2 : d1 - d2;
+
+    ctx.save();
+    drawNumberLine(axisY);
+
+    // Distance bars above number line
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#4f46e5';
+    ctx.beginPath(); ctx.moveTo(aX, axisY - 24); ctx.lineTo(pX, axisY - 24); ctx.stroke();
+    ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath(); ctx.moveTo(bX, axisY - 38); ctx.lineTo(pX, axisY - 38); ctx.stroke();
+
+    if (Math.abs(pX - aX) > 22) drawTag(`|x−A|=${fmt(d1)}`, (aX + pX) / 2, axisY - 56, '#eef2ff', '#3730a3');
+    if (Math.abs(pX - bX) > 22) drawTag(`|x−B|=${fmt(d2)}`, (bX + pX) / 2, axisY - 78, '#fff1f2', '#be123c');
+
+    // For Lv.5: highlight user's selected interval [selL, selR] on the number line!
+    if (selL !== null && selR !== null) {
+      const sLX = toX(selL), sRX = toX(selR);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(sLX, axisY); ctx.lineTo(sRX, axisY); ctx.stroke();
+      drawHandle('LV4_L', sLX, axisY, '#10b981', fmt(selL));
+      drawHandle('LV4_R', sRX, axisY, '#10b981', fmt(selR));
+    }
+
+    // Points A, B, P
+    if (allowDragAB) {
+      drawHandle('DA', aX, axisY, '#4f46e5', 'A');
+      drawHandle('DB', bX, axisY, '#f43f5e', 'B');
+    } else {
+      ctx.beginPath(); ctx.arc(aX, axisY, 6, 0, Math.PI * 2); ctx.fillStyle = '#4f46e5'; ctx.fill();
+      ctx.beginPath(); ctx.arc(bX, axisY, 6, 0, Math.PI * 2); ctx.fillStyle = '#f43f5e'; ctx.fill();
+      drawTag(`A(${a})`, aX, axisY + 34, '#eef2ff', '#3730a3');
+      drawTag(`B(${b})`, bX, axisY + 34, '#fff1f2', '#be123c');
+    }
+    if (selL === null) {
+      drawHandle('DP', pX, axisY, '#0f172a', 'P');
+    }
+
+    // Bottom graph area
+    const gy = H * 0.48, gh = Math.max(120, H - gy - 90);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x0 - 16, gy, (x1 - x0) + 32, gh, 16);
+    ctx.fill(); ctx.stroke();
+
+    if (!showGraph) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '800 14px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('POE 盲測模式：折線圖已隱藏，請拖動上方 P 點觀察數值並預測圖形形狀！', W / 2, gy + gh / 2);
+      ctx.restore();
+      return;
+    }
+
+    const yMin = isSumMode ? 0 : -10;
+    const yMax = isSumMode ? 16 : 10;
+    const toGY = (yv) => gy + gh - 20 - ((yv - yMin) / (yMax - yMin)) * (gh - 40);
+
+    // Zero line
+    const zeroY = toGY(0);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x0, zeroY); ctx.lineTo(x1, zeroY); ctx.stroke();
+
+    // Upper & lower ceiling lines for diff Z-graph
+    if (!isSumMode) {
+      const cap = Math.abs(b - a);
+      [cap, -cap].forEach(c => {
+        const cy = toGY(c);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+        ctx.setLineDash([]);
+        drawTag(c >= 0 ? `上限 +|A−B| = +${fmt(cap)}` : `下限 −|A−B| = −${fmt(cap)}`, x1 - 76, cy + (c >= 0 ? -12 : 13), '#fffbeb', '#92400e');
+      });
+    }
+
+    // Horizontal threshold line y = limitY for Lv.5!
+    if (limitY !== null) {
+      const ly = toGY(limitY);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(x0, ly); ctx.lineTo(x1, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      drawTag(`門檻 y = ${limitY}`, x1 - 46, ly - 14, '#fff1f2', '#be123c', '#fecdd3');
+    }
+
+    // Plot curve
+    ctx.strokeStyle = '#4f46e5';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const xv = X_MIN + (i / 180) * (X_MAX - X_MIN);
+      const yv = isSumMode ? (Math.abs(xv - a) + Math.abs(xv - b)) : (Math.abs(xv - a) - Math.abs(xv - b));
+      const sx = toX(xv), sy = Math.max(gy + 12, Math.min(gy + gh - 12, toGY(yv)));
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+
+    // Vertical projection & current dot
+    if (selL === null) {
+      const curY = toGY(valY);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pX, axisY); ctx.lineTo(pX, curY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath(); ctx.arc(pX, curY, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#4f46e5'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      drawTag(`f(${fmt(xVal)}) = ${fmt(valY)}`, pX, curY - 18, '#eef2ff', '#3730a3', '#c7d2fe');
+    } else {
+      // Vertical guide lines from selL and selR down to graph
+      [selL, selR].forEach(sv => {
+        const sx = toX(sv);
+        const yv = Math.abs(sv - a) + Math.abs(sv - b);
+        const sy = toGY(yv);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(sx, axisY); ctx.lineTo(sx, sy); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#10b981'; ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+
+  // --- Main Render & HUD ---
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    handles = [];
+    const fPill = document.getElementById('formula-pill');
+    const cueChip = document.getElementById('cue-chip');
+    const dock = document.getElementById('bottom-dock');
+
+    if (mode === 'demo') {
+      cueChip.classList.add('hidden');
+      if (demoView === 'radar') {
+        drawRadarScene(rCenter, rRadius, rOp, { probeX: rProbe, showInfo: showPOE, idPrefix: 'R' });
+        const L = rCenter - rRadius, R = rCenter + rRadius;
+        const isInner = rOp === '<' || rOp === '<=';
+        const isClosed = rOp === '<=' || rOp === '>=';
+        const sym = opSym(rOp);
+
+        if (!showPOE) {
+          fPill.innerHTML = `<span style="color:#64748b">POE 預測模式：先看數線圖形，請學生口答「絕對值不等式」與「區間範圍」再點開解答！</span>`;
+        } else {
+          const absExpr = `${fmtAbs(rCenter, rScaleK)} ${sym} ${fmt(rScaleK * rRadius)}`;
+          const intExpr = isInner
+            ? `${fmt(L)} ${sym} x ${sym} ${fmt(R)}`
+            : `x ${isClosed ? '≤' : '<'} ${fmt(L)} 或 x ${isClosed ? '≥' : '>'} ${fmt(R)}`;
+          fPill.innerHTML = `
+            <span style="color:#4f46e5">${absExpr}</span>
+            <span style="color:#94a3b8">⟺</span>
+            <span style="color:${isInner ? '#047857' : '#be123c'}">${intExpr}</span>
+          `;
+        }
+
+        dock.innerHTML = `
+          ${['<', '<=', '>', '>='].map(op => `
+            <button class="mini-btn ${rOp === op ? 'active' : ''}" data-op="${op}">${opSym(op)}</button>
+          `).join('')}
+          <button class="mini-btn ${rScaleK === 2 ? 'active' : ''}" id="btn-scale-k">係數 ×2 (${rScaleK === 2 ? '開' : '關'})</button>
+          <span class="stat-chip a">a = ${fmt(rCenter)}</span>
+          <span class="stat-chip r">r = ${fmt(rRadius)}</span>
+          <button class="mini-btn" id="btn-reset">重置</button>
+        `;
+        dock.querySelectorAll('[data-op]').forEach(b => {
+          b.onclick = () => { rOp = b.dataset.op; sfxSnap(); render(); };
+        });
+        document.getElementById('btn-scale-k').onclick = () => { rScaleK = rScaleK === 1 ? 2 : 1; sfxSnap(); render(); };
+        document.getElementById('btn-reset').onclick = () => { rCenter = 2; rRadius = 4; rOp = '<='; rScaleK = 1; rProbe = 4.5; render(); };
+      } else {
+        drawPiecewiseScene(dA, dB, dX, false, { showGraph: showPOE, allowDragAB: true });
+        const diffVal = Math.abs(dX - dA) - Math.abs(dX - dB);
+        const cap = Math.abs(dB - dA);
+        fPill.innerHTML = `
+          <span>f(x) = ${fmtAbs(dA)} − ${fmtAbs(dB)}</span>
+          <span style="color:#94a3b8">｜</span>
+          <span style="color:#4f46e5">f(${fmt(dX)}) = ${fmt(diffVal)}</span>
+          <span style="color:#94a3b8">｜</span>
+          <span style="color:#b45309">範圍 [−${fmt(cap)}, +${fmt(cap)}]</span>
+        `;
+        dock.innerHTML = `
+          <span class="stat-chip a">A = ${dA}</span>
+          <span class="stat-chip" style="background:#fff1f2;color:#be123c">B = ${dB}</span>
+          <button class="mini-btn" id="d-left">拉到左側平底</button>
+          <button class="mini-btn" id="d-mid">拉到中間斜坡</button>
+          <button class="mini-btn" id="d-right">拉到右側平頂</button>
+        `;
+        document.getElementById('d-left').onclick = () => { dX = Math.min(dA, dB) - 3; sfxSnap(); render(); };
+        document.getElementById('d-mid').onclick = () => { dX = (dA + dB) / 2; sfxSnap(); render(); };
+        document.getElementById('d-right').onclick = () => { dX = Math.max(dA, dB) + 3; sfxSnap(); render(); };
+      }
+    } else {
+      // Challenge Mode
+      cueChip.classList.remove('hidden');
+
+      if (lvlIdx === 0) {
+        drawRadarScene(ch.a0, ch.r0, ch.op0, { targetBand: { L: -1, R: 7, op: '<' }, showInfo: true, idPrefix: 'C0' });
+        fPill.innerHTML = `<span>你的雷達：</span><span style="color:#4f46e5">${fmtAbs(ch.a0)} ${opSym(ch.op0)} ${fmt(ch.r0)}</span>`;
+        cueChip.textContent = '關卡 ①：拖動中心 a 與邊界點，並選對符號（空心/實心），精準覆蓋綠色區間 −1 < x < 7！';
+        dock.innerHTML = `
+          ${['<', '<=', '>', '>='].map(op => `<button class="mini-btn ${ch.op0 === op ? 'active' : ''}" data-cop="${op}">${opSym(op)}</button>`).join('')}
+          <button class="cta-btn" id="ch-verify">確認鎖定</button>
+        `;
+        dock.querySelectorAll('[data-cop]').forEach(b => b.onclick = () => { ch.op0 = b.dataset.cop; sfxSnap(); render(); });
+        document.getElementById('ch-verify').onclick = () => {
+          if (Math.abs(ch.a0 - 3) < 0.1 && Math.abs(ch.r0 - 4) < 0.1 && ch.op0 === '<') {
+            showWin('★ 關卡 ① 通關！', '完美！對稱區間 (−1, 7) 的中點是 a = (−1+7)/2 = 3，半寬是 r = (7−(−1))/2 = 4，因此等價於 |x − 3| < 4！');
+          } else {
+            sfxWrong();
+            showToast('還沒完全重合喔！檢查中心點 a = (−1+7)/2、半徑 r，以及是否為空心「<」！', 'warn');
+          }
+        };
+      } else if (lvlIdx === 1) {
+        drawRadarScene(ch.a1, ch.r1, ch.op1, { targetBand: { L: -2, R: 6, op: '>=' }, showInfo: true, idPrefix: 'C1' });
+        fPill.innerHTML = `<span>你的雷達：</span><span style="color:#be123c">${fmtAbs(ch.a1)} ${opSym(ch.op1)} ${fmt(ch.r1)}</span>`;
+        cueChip.textContent = '關卡 ②：反推外部警戒區「x ≤ −2 或 x ≥ 6」，請調對中心 a、半徑 r 與符號！';
+        dock.innerHTML = `
+          ${['<', '<=', '>', '>='].map(op => `<button class="mini-btn ${ch.op1 === op ? 'active' : ''}" data-cop="${op}">${opSym(op)}</button>`).join('')}
+          <button class="cta-btn" id="ch-verify">確認鎖定</button>
+        `;
+        dock.querySelectorAll('[data-cop]').forEach(b => b.onclick = () => { ch.op1 = b.dataset.cop; sfxSnap(); render(); });
+        document.getElementById('ch-verify').onclick = () => {
+          if (Math.abs(ch.a1 - 2) < 0.1 && Math.abs(ch.r1 - 4) < 0.1 && ch.op1 === '>=') {
+            showWin('★★ 關卡 ② 通關！', '太準了！「大於等於在兩邊」：中心 a = (−2+6)/2 = 2、半徑 r = 4，即 |x − 2| ≥ 4！');
+          } else {
+            sfxWrong();
+            showToast('注意：兩側延伸需切換成「≥」（實心），且中點為 (−2+6)/2 = 2！', 'warn');
+          }
+        };
+      } else if (lvlIdx === 2) {
+        drawRadarScene(ch.a2, ch.r2, ch.op2, { showInfo: true, idPrefix: 'C2' });
+        fPill.innerHTML = `<span>題目不等式：</span><span style="color:#4f46e5">|2x − 6| ≤ 4</span><span style="color:#94a3b8">｜</span><span>你的區間：[${fmt(ch.a2 - ch.r2)}, ${fmt(ch.a2 + ch.r2)}]</span>`;
+        cueChip.textContent = '關卡 ③：破解係數陷阱！把 |2x − 6| ≤ 4 的真正解區間在數線上拉出來（小心別忘記除以 2！）';
+        dock.innerHTML = `
+          <span class="stat-chip a">a = ${fmt(ch.a2)}</span>
+          <span class="stat-chip r">r = ${fmt(ch.r2)}</span>
+          <button class="cta-btn" id="ch-verify">送出解區間</button>
+        `;
+        document.getElementById('ch-verify').onclick = () => {
+          if (Math.abs(ch.a2 - 3) < 0.1 && Math.abs(ch.r2 - 2) < 0.1) {
+            showWin('★★★ 關卡 ③ 通關！', '漂亮！|2x − 6| ≤ 4 兩邊同除以 2 還原成 |x − 3| ≤ 2，因此真正中心是 3、半徑是 2，解為 1 ≤ x ≤ 5！');
+          } else if (Math.abs(ch.a2 - 6) < 0.1 && Math.abs(ch.r2 - 4) < 0.1) {
+            sfxWrong();
+            showToast('踩到經典陷阱啦！x 前面有係數 2，必須先把整個不等式同除以 2 還原成 |x − a| ≤ r！', 'warn');
+          } else {
+            sfxWrong();
+            showToast('先把 |2x − 6| ≤ 4 提出 2 變成 2|x − 3| ≤ 4，再除以 2 看看中心與半徑是多少！', 'warn');
+          }
+        };
+      } else if (lvlIdx === 3) {
+        drawPiecewiseScene(1, 7, ch.x3, false, { showGraph: false, allowDragAB: false });
+        const dv = Math.abs(ch.x3 - 1) - Math.abs(ch.x3 - 7);
+        fPill.innerHTML = `<span>f(x) = |x − 1| − |x − 7|</span><span style="color:#94a3b8">｜</span><span style="color:#4f46e5">目前值 = ${fmt(dv)}</span>`;
+        cueChip.textContent = '關卡 ④：盲測距離差！拖動數線上的 P 點，把 f(x) = |x−1| − |x−7| 拉到最大值平台後確認！';
+        dock.innerHTML = `
+          <span class="stat-chip">P(x) = ${fmt(ch.x3)}</span>
+          <button class="cta-btn" id="ch-verify">鎖定最大值！</button>
+        `;
+        document.getElementById('ch-verify').onclick = () => {
+          if (ch.x3 >= 6.95) {
+            showWin('★★★★ 關卡 ④ 通關！', '答對！只要 x ≥ 7，(x−1) − (x−7) 的 x 就會完全抵銷，恆等於兩定點距離 +6，這就是 Z 字階梯的平頂上限！');
+          } else {
+            sfxWrong();
+            showToast(`目前差值只有 ${fmt(dv)}，繼續把 P 往右拉超過 B(7) 看看！`, 'warn');
+          }
+        };
+      } else if (lvlIdx === 4) {
+        drawPiecewiseScene(1, 5, 3, true, { showGraph: true, limitY: 8, selL: ch.L4, selR: ch.R4 });
+        fPill.innerHTML = `<span>解不等式：</span><span style="color:#4f46e5">|x − 1| + |x − 5| ≤ 8</span><span style="color:#94a3b8">｜</span><span style="color:#047857">你的區間 [${fmt(ch.L4)}, ${fmt(ch.R4)}]</span>`;
+        cueChip.textContent = '關卡 ⑤：對照下方 U 字型折線與紅線 y = 8 的交點，拖動兩個綠色端點圈出完整解區間！';
+        dock.innerHTML = `
+          <span class="stat-chip">左端 = ${fmt(ch.L4)}</span>
+          <span class="stat-chip">右端 = ${fmt(ch.R4)}</span>
+          <button class="cta-btn" id="ch-verify">鎖定第 5 顆星！</button>
+        `;
+        document.getElementById('ch-verify').onclick = () => {
+          const L = Math.min(ch.L4, ch.R4), R = Math.max(ch.L4, ch.R4);
+          if (Math.abs(L - (-1)) < 0.15 && Math.abs(R - 7) < 0.15) {
+            showWin('★★★★★ 5★ 雷達全制霸！', '太厲害了！U 字型折線平底高為 4，往左右每偏 1 單位總距離增加 2，因此多出 4 單位高度正好左右各外擴 2 格 → 解區間為 −1 ≤ x ≤ 7！');
+          } else {
+            sfxWrong();
+            showToast('觀察下方藍色折線與紅色虛線 y = 8 相交的兩個 x 座標，把綠色端點對準那裡！', 'warn');
+          }
+        };
+      }
+    }
+  }
+
+  // --- Pointer Events ---
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const pt = e.touches ? e.touches[0] : e;
+    return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+  }
+  function hitTest(px, py) {
+    let best = null, bestD = Infinity;
+    for (const h of handles) {
+      const d = Math.hypot(px - h.x, py - h.y);
+      if (d <= h.r && d < bestD) { best = h.id; bestD = d; }
+    }
+    return best;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const { x, y } = getPos(e);
+    const h = hitTest(x, y);
+    if (h) { activeDrag = h; canvas.style.cursor = 'grabbing'; e.preventDefault(); }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    const { x, y } = getPos(e);
+    if (!activeDrag) {
+      const h = hitTest(x, y);
+      if (h !== hoverId) { hoverId = h; canvas.style.cursor = h ? 'grab' : 'default'; render(); }
+      return;
+    }
+    e.preventDefault();
+    const { fromX } = lineGeom();
+    let v = Math.max(X_MIN, Math.min(X_MAX, fromX(x)));
+    const snapHalf = (n) => Math.round(n * 2) / 2;
+    const snapInt = (n) => Math.round(n);
+
+    if (activeDrag === 'R_C') { rCenter = snapHalf(Math.max(-5, Math.min(7, v))); }
+    else if (activeDrag === 'R_L') { rRadius = Math.max(0.5, Math.min(7, snapHalf(rCenter - v))); }
+    else if (activeDrag === 'R_R') { rRadius = Math.max(0.5, Math.min(7, snapHalf(v - rCenter))); }
+    else if (activeDrag === 'PROBE') { rProbe = snapHalf(v); }
+    else if (activeDrag === 'DA') { dA = snapInt(Math.max(-6, Math.min(8, v))); }
+    else if (activeDrag === 'DB') { dB = snapInt(Math.max(-6, Math.min(8, v))); }
+    else if (activeDrag === 'DP') {
+      if (mode === 'demo') dX = snapHalf(v);
+      else ch.x3 = snapHalf(v);
+    }
+    else if (activeDrag === 'C0_C') { ch.a0 = snapInt(Math.max(-5, Math.min(7, v))); }
+    else if (activeDrag === 'C0_L') { ch.r0 = Math.max(1, Math.min(7, snapInt(ch.a0 - v))); }
+    else if (activeDrag === 'C0_R') { ch.r0 = Math.max(1, Math.min(7, snapInt(v - ch.a0))); }
+    else if (activeDrag === 'C1_C') { ch.a1 = snapInt(Math.max(-5, Math.min(7, v))); }
+    else if (activeDrag === 'C1_L') { ch.r1 = Math.max(1, Math.min(7, snapInt(ch.a1 - v))); }
+    else if (activeDrag === 'C1_R') { ch.r1 = Math.max(1, Math.min(7, snapInt(v - ch.a1))); }
+    else if (activeDrag === 'C2_C') { ch.a2 = snapInt(Math.max(-5, Math.min(8, v))); }
+    else if (activeDrag === 'C2_L') { ch.r2 = Math.max(1, Math.min(7, snapInt(ch.a2 - v))); }
+    else if (activeDrag === 'C2_R') { ch.r2 = Math.max(1, Math.min(7, snapInt(v - ch.a2))); }
+    else if (activeDrag === 'LV4_L') { ch.L4 = snapInt(Math.max(-6, Math.min(ch.R4 - 1, v))); }
+    else if (activeDrag === 'LV4_R') { ch.R4 = snapInt(Math.max(ch.L4 + 1, Math.min(9, v))); }
+
+    render();
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (activeDrag) { activeDrag = null; canvas.style.cursor = hoverId ? 'grab' : 'default'; }
+  });
+
+  function updateLevelBtns() {
+    document.querySelectorAll('#challenge-levels .preset-btn').forEach(b => {
+      const i = Number(b.dataset.lvl);
+      b.classList.toggle('active', i === lvlIdx);
+      b.classList.toggle('solved', solved.has(i));
+    });
+  }
+
+  document.getElementById('btn-demo').onclick = () => {
+    mode = 'demo'; hideWin();
+    document.getElementById('btn-demo').classList.add('active');
+    document.getElementById('btn-challenge').classList.remove('active');
+    document.getElementById('demo-views').classList.remove('hidden');
+    document.getElementById('challenge-levels').classList.add('hidden');
+    document.getElementById('btn-poe').classList.remove('hidden');
+    render();
+  };
+  document.getElementById('btn-challenge').onclick = () => {
+    mode = 'challenge'; hideWin();
+    document.getElementById('btn-challenge').classList.add('active');
+    document.getElementById('btn-demo').classList.remove('active');
+    document.getElementById('demo-views').classList.add('hidden');
+    document.getElementById('challenge-levels').classList.remove('hidden');
+    document.getElementById('btn-poe').classList.add('hidden');
+    render();
+  };
+
+  document.querySelectorAll('#demo-views .preset-btn').forEach(b => {
+    b.onclick = () => {
+      demoView = b.dataset.view;
+      document.querySelectorAll('#demo-views .preset-btn').forEach(x => x.classList.toggle('active', x === b));
+      sfxSnap(); render();
+    };
+  });
+
+  document.querySelectorAll('#challenge-levels .preset-btn').forEach(b => {
+    b.onclick = () => {
+      lvlIdx = Number(b.dataset.lvl);
+      hideWin(); updateLevelBtns(); sfxSnap(); render();
+    };
+  });
+
+  document.getElementById('btn-poe').onclick = (e) => {
+    showPOE = !showPOE;
+    e.currentTarget.classList.toggle('active', showPOE);
+    render();
+  };
+  document.getElementById('btn-sound').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+    document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+    if (soundOn) sfxSnap();
+  };
+  document.getElementById('btn-win-stay').onclick = hideWin;
+  document.getElementById('btn-win-next').onclick = () => {
+    hideWin(); lvlIdx = (lvlIdx + 1) % 5; updateLevelBtns(); render();
+  };
+
+  resize();
+})();
+</script>
+</body>
+</html>

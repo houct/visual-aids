@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>√2 無理數無窮遞降劇場｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --rose: #f43f5e;
+      --rose-soft: #fff1f2;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+    .preset-btn.solved::after { content: " ★"; color: var(--amber); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .cue-bar {
+      position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      max-width: min(94vw, 760px);
+    }
+
+    .formula-pill {
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 7px 16px;
+      box-shadow: var(--shadow-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px; font-weight: 800; color: var(--ink);
+      display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    }
+    .formula-pill.contradiction {
+      background: var(--rose-soft); border-color: #fda4af; color: #be123c;
+    }
+
+    .cue-chip {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      font-size: 13px; font-weight: 600; padding: 6px 14px;
+      border-radius: 999px; box-shadow: var(--shadow-sm); text-align: center;
+    }
+
+    .bottom-dock {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 7px 12px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 20px); overflow-x: auto;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border); background: #fff; color: #334155;
+      font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 10px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .mini-btn:hover { background: #f8fafc; border-color: #cbd5e1; color: var(--ink); }
+    .mini-btn.active { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
+
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .cta-btn:hover { background: #4338ca; }
+    .cta-btn.success { background: var(--emerald); }
+    .cta-btn.amber { background: var(--amber); }
+
+    .choice-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      font-size: 13px; font-weight: 800; font-family: ui-monospace, "Noto Sans TC", monospace;
+      padding: 7px 13px; border-radius: 11px; cursor: pointer; transition: all 0.15s;
+    }
+    .choice-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .choice-btn.right { border-color: var(--emerald); background: var(--emerald-soft); color: #047857; }
+    .choice-btn.wrong { border-color: var(--rose); background: var(--rose-soft); color: #be123c; }
+
+    .slider-wrap {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-muted); white-space: nowrap;
+    }
+    .slider-wrap input[type="range"] { width: 150px; accent-color: var(--primary); cursor: pointer; }
+
+    .toast {
+      position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(8px);
+      background: rgba(15, 23, 42, 0.92); color: #fff;
+      font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 999px;
+      box-shadow: var(--shadow-md); pointer-events: none; z-index: 30;
+      opacity: 0; transition: all 0.22s; text-align: center; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.warn { background: #be123c; }
+
+    .win-badge {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
+      background: rgba(255, 255, 255, 0.98); border: 2px solid #6ee7b7;
+      border-radius: 22px; padding: 20px 26px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      z-index: 40; text-align: center; max-width: min(90vw, 440px);
+      opacity: 0; pointer-events: none; transition: all 0.25s;
+    }
+    .win-badge.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .win-badge h3 { margin: 0 0 6px; font-size: 18px; color: #065f46; }
+    .win-badge p { margin: 0 0 14px; font-size: 13px; color: #334155; line-height: 1.55; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-demo" class="mode-btn active" type="button">無窮遞降劇場</button>
+        <button id="btn-challenge" class="mode-btn" type="button">5★ 反證闖關</button>
+      </div>
+
+      <div id="demo-views" class="pill-group">
+        <button class="preset-btn active" data-view="proof" type="button">Tennenbaum 無字反證</button>
+        <button class="preset-btn" data-view="pell" type="button">真實整數破綻實測</button>
+      </div>
+
+      <div id="challenge-levels" class="pill-group hidden">
+        <button class="preset-btn active" data-lvl="0" type="button">① 對角塞入</button>
+        <button class="preset-btn" data-lvl="1" type="button">② 邊長密碼</button>
+        <button class="preset-btn" data-lvl="2" type="button">③ 啟動遞降</button>
+        <button class="preset-btn" data-lvl="3" type="button">④ 抓出破綻</button>
+        <button class="preset-btn" data-lvl="4" type="button">⑤ 為何 √4 有效</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：隱藏／顯示邊長與面積公式">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          標註
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）" style="width:32px;padding:0;justify-content:center;">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cue Bar -->
+    <div class="cue-bar">
+      <div id="formula-pill" class="formula-pill"></div>
+      <div id="cue-chip" class="cue-chip hidden"></div>
+    </div>
+
+    <!-- Bottom Dock -->
+    <div id="bottom-dock" class="bottom-dock"></div>
+
+    <!-- Toast & Win -->
+    <div id="toast" class="toast"></div>
+    <div id="win-card" class="win-badge">
+      <h3 id="win-title">通關！</h3>
+      <p id="win-desc"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button id="btn-win-stay" class="mini-btn" type="button">留在此關</button>
+        <button id="btn-win-next" class="cta-btn success" type="button">下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const SLUG = 'sqrt2-infinite-descent';
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- Audio ---
+  let soundOn = false, audioCtx = null;
+  function tone(freq, dur = 0.08, type = 'triangle', vol = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch {}
+  }
+  const sfxSlide = () => tone(440, 0.09, 'sine', 0.07);
+  const sfxDrop = (lvl) => { tone(560 - lvl * 45, 0.1, 'triangle', 0.09, 0); tone(420 - lvl * 35, 0.14, 'triangle', 0.09, 0.08); };
+  const sfxWrong = () => { tone(220, 0.13, 'sawtooth', 0.05, 0); tone(180, 0.14, 'sawtooth', 0.05, 0.09); };
+  const sfxWin = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.07));
+
+  const solved = new Set();
+  function reportStars() {
+    try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: Math.min(5, solved.size) }, '*'); } catch {}
+  }
+
+  // --- State ---
+  let mode = 'demo'; // 'demo' | 'challenge'
+  let demoView = 'proof'; // 'proof' | 'pell'
+  let showPOE = true;
+
+  // Proof animation state
+  // slideT: 0 (squares side by side) -> 1 (tucked into corners inside big square)
+  let slideT = 1.0;
+  let slideTarget = 1.0;
+  let descentDepth = 0; // 0..6
+  let zoomAnim = 0; // smooth 0->1 zoom pulse on descent
+
+  // Pell real integer approximation chains:
+  // (41,29) -> (17,12) -> (7,5) -> (3,2) -> (1,1)
+  const PELL_CHAINS = [
+    { p: 41, q: 29 },
+    { p: 17, q: 12 },
+    { p: 7, q: 5 },
+    { p: 3, q: 2 },
+    { p: 1, q: 1 }
+  ];
+  let pellStep = 1; // start at 17/12
+
+  // Challenge state
+  let lvlIdx = 0;
+  let chSlide = 0.0;
+  let chDepth = 0;
+  let chPellIdx = 1; // 17/12 -> 7/5 -> 3/2 -> 1/1
+
+  let W = 900, H = 560, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let toastTimer = null;
+  function showToast(msg, kind = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+  function showWin(title, desc) {
+    solved.add(lvlIdx);
+    updateLevelBtns();
+    reportStars();
+    sfxWin();
+    document.getElementById('win-title').textContent = title;
+    document.getElementById('win-desc').textContent = desc;
+    document.getElementById('btn-win-next').textContent = lvlIdx < 4 ? '下一關 →' : '🎉 5★ 完美證明！重玩';
+    document.getElementById('win-card').classList.add('show');
+  }
+  function hideWin() { document.getElementById('win-card').classList.remove('show'); }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(320, rect.width);
+    H = Math.max(320, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resize);
+
+  function drawTag(text, x, y, bg, fg, border = null) {
+    ctx.save();
+    ctx.font = '800 12.5px ui-monospace, "Noto Sans TC", monospace';
+    const tw = ctx.measureText(text).width;
+    const w = tw + 16, h = 24;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+    ctx.fill();
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.4; ctx.stroke(); }
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  // --- Core Tennenbaum Square Geometry Renderer ---
+  // Draws big p×p square and two q×q squares sliding into opposite corners
+  function drawTennenbaum(cx, cy, sizeP, ratioQ, tSlide, opts = {}) {
+    const {
+      pLabel = 'p', qLabel = 'q',
+      pPrimeLabel = '2q−p', qPrimeLabel = 'p−q',
+      showLabels = showPOE,
+      gridN = 0, // if >0 draw integer grid lines (for Pell demo!)
+      isSqrt4 = false
+    } = opts;
+
+    const x0 = cx - sizeP / 2;
+    const y0 = cy - sizeP / 2;
+    const sizeQ = sizeP * ratioQ;
+
+    ctx.save();
+
+    // Big square p × p base
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x0, y0, sizeP, sizeP);
+
+    // Optional integer unit grid inside big square
+    if (gridN > 0 && gridN <= 18) {
+      const cell = sizeP / gridN;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < gridN; i++) {
+        ctx.beginPath(); ctx.moveTo(x0 + i * cell, y0); ctx.lineTo(x0 + i * cell, y0 + sizeP); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, y0 + i * cell); ctx.lineTo(x0 + sizeP, y0 + i * cell); ctx.stroke();
+      }
+    }
+
+    // Two q × q squares positions:
+    // At t=0: detached left and right outside; at t=1: tucked at top-left (x0, y0) and bottom-right (x0+sizeP-sizeQ, y0+sizeP-sizeQ)
+    const ease = tSlide < 0.5 ? 2 * tSlide * tSlide : 1 - Math.pow(-2 * tSlide + 2, 2) / 2;
+    const offset = (1 - ease) * (sizeP * 0.48);
+
+    const q1x = x0 - offset, q1y = y0 - offset * 0.15;
+    const q2x = x0 + sizeP - sizeQ + offset, q2y = y0 + sizeP - sizeQ + offset * 0.15;
+
+    // Top-left q×q
+    ctx.fillStyle = 'rgba(79, 70, 229, 0.22)';
+    ctx.fillRect(q1x, q1y, sizeQ, sizeQ);
+    ctx.strokeStyle = '#4f46e5';
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(q1x, q1y, sizeQ, sizeQ);
+
+    // Bottom-right q×q
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
+    ctx.fillRect(q2x, q2y, sizeQ, sizeQ);
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(q2x, q2y, sizeQ, sizeQ);
+
+    // Outer frame of big p×p square
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x0, y0, sizeP, sizeP);
+
+    // When tucked in (ease > 0.85), highlight Overlap & Empty Corners!
+    if (ease > 0.85) {
+      const alpha = Math.min(1, (ease - 0.85) / 0.15);
+      const ovSide = 2 * sizeQ - sizeP; // 2q - p
+      const emSide = sizeP - sizeQ;     // p - q
+
+      // Two empty corners (top-right and bottom-left) in Emerald!
+      if (emSide > 2) {
+        ctx.fillStyle = `rgba(16, 185, 129, ${0.26 * alpha})`;
+        ctx.strokeStyle = `rgba(5, 150, 105, ${alpha})`;
+        ctx.lineWidth = 2.4;
+
+        // Top-right empty square
+        ctx.fillRect(x0 + sizeQ, y0, emSide, emSide);
+        ctx.strokeRect(x0 + sizeQ, y0, emSide, emSide);
+
+        // Bottom-left empty square
+        ctx.fillRect(x0, y0 + sizeQ, emSide, emSide);
+        ctx.strokeRect(x0, y0 + sizeQ, emSide, emSide);
+
+        if (showLabels && emSide > 32) {
+          drawTag(qPrimeLabel, x0 + sizeQ + emSide / 2, y0 + emSide / 2, '#ecfdf5', '#065f46', '#6ee7b7');
+          drawTag(qPrimeLabel, x0 + emSide / 2, y0 + sizeQ + emSide / 2, '#ecfdf5', '#065f46', '#6ee7b7');
+        }
+      }
+
+      // Central Overlap Square in Amber!
+      if (ovSide > 2) {
+        const ox = x0 + emSide, oy = y0 + emSide;
+        ctx.fillStyle = `rgba(245, 158, 11, ${0.42 * alpha})`;
+        ctx.strokeStyle = `rgba(217, 119, 6, ${alpha})`;
+        ctx.lineWidth = 3;
+        ctx.fillRect(ox, oy, ovSide, ovSide);
+        ctx.strokeRect(ox, oy, ovSide, ovSide);
+
+        if (showLabels && ovSide > 28) {
+          drawTag(`重疊 ${pPrimeLabel}`, ox + ovSide / 2, oy + ovSide / 2, '#fffbeb', '#92400e', '#fcd34d');
+        }
+      } else if (isSqrt4) {
+        // Exact touch at center! Zero overlap!
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#10b981';
+        ctx.fill();
+        drawTag('重疊邊長 = 2q − p = 0（無重疊！）', cx, cy, '#ecfdf5', '#047857', '#6ee7b7');
+      }
+    }
+
+    // Outer dimension labels
+    if (showLabels) {
+      drawTag(`大正方形邊長 = ${pLabel}`, cx, y0 - 18, '#ffffff', '#0f172a', '#cbd5e1');
+      if (ease < 0.85) {
+        drawTag(`q = ${qLabel}`, q1x + sizeQ / 2, q1y + sizeQ / 2, '#eef2ff', '#3730a3');
+        drawTag(`q = ${qLabel}`, q2x + sizeQ / 2, q2y + sizeQ / 2, '#e0f2fe', '#0369a1');
+      } else {
+        drawTag(qLabel, x0 + sizeQ / 2, y0 + sizeP + 18, '#eef2ff', '#3730a3');
+        drawTag(qPrimeLabel, x0 + sizeQ + (sizeP - sizeQ) / 2, y0 + sizeP + 18, '#ecfdf5', '#065f46');
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // --- Right Staircase of Infinite Descent ---
+  function drawDescentLadder(bx, by, bw, bh, depth, isPell = false, pellIdx = 0) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.strokeStyle = depth >= 4 ? '#fda4af' : '#e2e8f0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 18);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 13.5px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(isPell ? '真實整數遞降破綻追蹤' : '正整數無窮遞降階梯', bx + bw / 2, by + 24);
+
+    const floorY = by + bh - 44;
+    const topY = by + 56;
+    const chartH = Math.max(80, floorY - topY);
+
+    // Zero floor (Forbidden barrier for positive integers!)
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(bx + 18, floorY);
+    ctx.lineTo(bx + bw - 18, floorY);
+    ctx.stroke();
+    ctx.fillStyle = '#be123c';
+    ctx.font = '800 11.5px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('正整數底線 0（不可無限往下掉！）', bx + bw / 2, floorY + 18);
+
+    if (!isPell) {
+      // Exponential shrinking bars: p_0, p_1, ..., p_depth
+      const totalSlots = Math.max(5, depth + 1);
+      const barW = Math.min(34, (bw - 44) / totalSlots - 6);
+      const startX = bx + 24;
+      for (let i = 0; i <= depth; i++) {
+        const ratio = Math.pow(Math.SQRT2 - 1, i); // exact ratio (2q-p)/p = √2 - 1 ≈ 0.414!
+        const h = Math.max(10, chartH * Math.pow(0.68, i)); // visual exaggeration so all steps readable
+        const x = startX + i * (barW + 8);
+        const y = floorY - h;
+        const isLast = i === depth;
+
+        ctx.fillStyle = isLast ? '#f59e0b' : '#4f46e5';
+        ctx.globalAlpha = isLast ? 1 : 0.65;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, h, [6, 6, 2, 2]);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = isLast ? '#92400e' : '#334155';
+        ctx.font = '800 11px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(i === 0 ? 'p' : `p${i}`, x + barW / 2, y - 10);
+      }
+
+      if (depth >= 3) {
+        drawTag('⚡ 矛盾！正整數不能無窮變小', bx + bw / 2, by + bh - 14, '#fff1f2', '#be123c', '#fda4af');
+      }
+    } else {
+      // Pell list table
+      const startY = by + 48;
+      PELL_CHAINS.forEach((item, idx) => {
+        const y = startY + idx * 42;
+        if (y + 34 > floorY) return;
+        const isCur = idx === pellIdx;
+        const diff = item.p * item.p - 2 * item.q * item.q;
+        ctx.fillStyle = isCur ? (idx === 4 ? '#fff1f2' : '#eef2ff') : '#f8fafc';
+        ctx.strokeStyle = isCur ? (idx === 4 ? '#f43f5e' : '#4f46e5') : '#e2e8f0';
+        ctx.lineWidth = isCur ? 2 : 1;
+        ctx.beginPath();
+        ctx.roundRect(bx + 14, y, bw - 28, 34, 10);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isCur ? (idx === 4 ? '#be123c' : '#3730a3') : '#475569';
+        ctx.font = '800 12px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`(${item.p}, ${item.q}): ${item.p}²=${item.p * item.p} vs 2·${item.q}²=${2 * item.q * item.q}`, bx + 22, y + 17);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#be123c';
+        ctx.fillText(`差 ${diff > 0 ? '+' + diff : diff}`, bx + bw - 22, y + 17);
+      });
+    }
+    ctx.restore();
+  }
+
+  // --- Main Render ---
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    const topPad = 122, botPad = 88;
+    const usableH = H - topPad - botPad;
+    const isWide = W >= 800;
+
+    const sqCenterX = isWide ? W * 0.36 : W * 0.5;
+    const sqCenterY = topPad + usableH * 0.46;
+    const baseSqSize = Math.min(usableH * 0.66, isWide ? W * 0.40 : W * 0.64, 290);
+
+    const fPill = document.getElementById('formula-pill');
+    const cueChip = document.getElementById('cue-chip');
+    const dock = document.getElementById('bottom-dock');
+    fPill.classList.remove('contradiction');
+
+    if (mode === 'demo') {
+      cueChip.classList.add('hidden');
+
+      if (demoView === 'proof') {
+        const sub = descentDepth === 0 ? '' : String(descentDepth);
+        const nextSub = String(descentDepth + 1);
+        const pulseScale = 1 + zoomAnim * 0.08;
+        drawTennenbaum(sqCenterX, sqCenterY, baseSqSize * pulseScale, 1 / Math.SQRT2, slideT, {
+          pLabel: `p${sub}`, qLabel: `q${sub}`,
+          pPrimeLabel: `p${nextSub} = 2q${sub}−p${sub}`,
+          qPrimeLabel: `q${nextSub} = p${sub}−q${sub}`,
+          showLabels: showPOE
+        });
+
+        if (isWide) {
+          drawDescentLadder(W * 0.65, topPad + 10, Math.min(W * 0.31, 320), Math.min(usableH - 20, 320), descentDepth, false);
+        }
+
+        if (descentDepth >= 4) {
+          fPill.classList.add('contradiction');
+          fPill.innerHTML = `⚡ 矛盾達成！正整數 p > p₁ > p₂ > … > p${descentDepth} 永遠縮不完 ⇒ √2 必為無理數（Q.E.D.）`;
+        } else if (!showPOE) {
+          fPill.innerHTML = `<span style="color:#64748b">POE 觀察：兩塊藍正方形面積和 = 大正方形，猜猜</span> <span style="color:#b45309">中央重疊區</span> <span style="color:#64748b">與</span> <span style="color:#047857">兩塊綠空白角</span> <span style="color:#64748b">面積有何關係？</span>`;
+        } else {
+          fPill.innerHTML = `
+            <span>假設 p${sub}² = 2q${sub}²</span>
+            <span style="color:#94a3b8">⇒</span>
+            <span style="color:#b45309">(2q${sub}−p${sub})²</span> = <span style="color:#047857">2(p${sub}−q${sub})²</span>
+            <span style="color:#64748b;font-size:12px">（第 ${descentDepth} 階）</span>
+          `;
+        }
+
+        dock.innerHTML = `
+          <div class="slider-wrap">
+            <span>塞入角落</span>
+            <input id="sl-slide" type="range" min="0" max="1" step="0.02" value="${slideT.toFixed(2)}" />
+          </div>
+          <button id="btn-descend" class="cta-btn amber" type="button">⬇ 抽出更小整數解（遞降一階）</button>
+          <button id="btn-reset" class="mini-btn" type="button">↺ 回到第 0 階</button>
+        `;
+        document.getElementById('sl-slide').oninput = (e) => {
+          slideT = slideTarget = parseFloat(e.target.value);
+          render();
+        };
+        document.getElementById('btn-descend').onclick = () => {
+          slideT = slideTarget = 1;
+          descentDepth = Math.min(6, descentDepth + 1);
+          zoomAnim = 1;
+          sfxDrop(descentDepth);
+          if (descentDepth === 4) showToast('正整數不可能無窮嚴格遞減！假設「√2 = p/q」徹底瓦解！');
+          animatePulse();
+        };
+        document.getElementById('btn-reset').onclick = () => {
+          descentDepth = 0; slideT = slideTarget = 1; sfxSlide(); render();
+        };
+      } else {
+        // Pell real integer test
+        const cur = PELL_CHAINS[pellStep];
+        const ratio = cur.q / cur.p;
+        drawTennenbaum(sqCenterX, sqCenterY, baseSqSize, ratio, 1.0, {
+          pLabel: `${cur.p}`, qLabel: `${cur.q}`,
+          pPrimeLabel: `${2 * cur.q - cur.p}`, qPrimeLabel: `${cur.p - cur.q}`,
+          showLabels: true,
+          gridN: cur.p <= 17 ? cur.p : 0
+        });
+
+        if (isWide) {
+          drawDescentLadder(W * 0.64, topPad + 10, Math.min(W * 0.32, 330), Math.min(usableH - 20, 320), 0, true, pellStep);
+        }
+
+        const diff = cur.p * cur.p - 2 * cur.q * cur.q;
+        if (pellStep === 4) fPill.classList.add('contradiction');
+        fPill.innerHTML = pellStep === 4
+          ? `💥 徹底穿幫！退到 (1, 1) 時 1² = 1 ≠ 2(1²) = 2，誤差永遠無法歸零！`
+          : `實測逼近分數 ${cur.p}/${cur.q}：${cur.p}² = ${cur.p * cur.p}，2×${cur.q}² = ${2 * cur.q * cur.q}（總差 ${diff > 0 ? '+' + diff : diff} 格！）`;
+
+        dock.innerHTML = `
+          ${PELL_CHAINS.map((it, i) => `
+            <button class="mini-btn ${i === pellStep ? 'active' : ''}" data-pi="${i}">${it.p}/${it.q}</button>
+          `).join('')}
+          <button id="btn-pell-next" class="cta-btn amber" type="button">${pellStep < 4 ? '⬇ 遞降看下一階破綻' : '↺ 重頭看 41/29'}</button>
+        `;
+        dock.querySelectorAll('[data-pi]').forEach(b => {
+          b.onclick = () => { pellStep = Number(b.dataset.pi); sfxDrop(pellStep); render(); };
+        });
+        document.getElementById('btn-pell-next').onclick = () => {
+          pellStep = (pellStep + 1) % 5; sfxDrop(pellStep); render();
+        };
+      }
+    } else {
+      // --- 5-Star Challenge Mode ---
+      cueChip.classList.remove('hidden');
+
+      if (lvlIdx === 0) {
+        drawTennenbaum(W * 0.5, sqCenterY, baseSqSize, 1 / Math.SQRT2, chSlide, {
+          pLabel: 'p', qLabel: 'q', pPrimeLabel: '重疊區', qPrimeLabel: '空白角', showLabels: true
+        });
+        fPill.innerHTML = `<span style="color:#4f46e5">關卡 ①：對角塞入實驗</span>`;
+        cueChip.textContent = '把滑桿一路拉到最右邊，將兩塊 q×q 正方形塞進 p×p 大正方形的對角！';
+        dock.innerHTML = `
+          <div class="slider-wrap">
+            <span>塞入進度</span>
+            <input id="ch0-sl" type="range" min="0" max="1" step="0.02" value="${chSlide.toFixed(2)}" />
+          </div>
+          <button id="ch0-ok" class="cta-btn ${chSlide > 0.96 ? 'success' : ''}" type="button">完成拼貼！</button>
+        `;
+        document.getElementById('ch0-sl').oninput = (e) => { chSlide = parseFloat(e.target.value); render(); };
+        document.getElementById('ch0-ok').onclick = () => {
+          if (chSlide > 0.96) {
+            showWin('★ 關卡 ① 通關！', '因為 2q > p，兩塊 q×q 塞進對角必然在中央「重疊」，同時左右空出兩塊完全一樣的綠色角落！');
+          } else {
+            sfxWrong(); showToast('請把滑桿拉到最右邊讓兩塊正方形完全貼合大正方形的角落！', 'warn');
+          }
+        };
+      } else if (lvlIdx === 1) {
+        drawTennenbaum(W * 0.5, sqCenterY, baseSqSize, 1 / Math.SQRT2, 1.0, {
+          pLabel: 'p', qLabel: 'q', pPrimeLabel: '?', qPrimeLabel: 'p − q', showLabels: true
+        });
+        fPill.innerHTML = `<span style="color:#4f46e5">關卡 ②：推導中央重疊正方形的邊長</span>`;
+        cueChip.textContent = '大正方形邊長為 p，兩塊藍色正方形邊長皆為 q。請問中央橘色「重疊正方形」的邊長是多少？';
+        dock.innerHTML = `
+          <button class="choice-btn" data-a="0">p − q</button>
+          <button class="choice-btn" data-a="1">2q − p</button>
+          <button class="choice-btn" data-a="2">p − 2q</button>
+          <button class="choice-btn" data-a="3">q / 2</button>
+        `;
+        dock.querySelectorAll('.choice-btn').forEach(b => {
+          b.onclick = () => {
+            if (b.dataset.a === '1') {
+              b.classList.add('right');
+              showWin('★★ 關卡 ② 通關！', '精準！兩塊寬度總和為 2q，超出大正方形邊長 p 的部分正好就是中央重疊邊長 2q − p（而且一定是正整數！）。');
+            } else {
+              b.classList.add('wrong'); sfxWrong();
+              showToast('提示：左上 q 加上右下 q 總長為 2q，多出大正方形邊長 p 的那一段就是重疊邊長！', 'warn');
+            }
+          };
+        });
+      } else if (lvlIdx === 2) {
+        drawTennenbaum(sqCenterX, sqCenterY, baseSqSize, 1 / Math.SQRT2, 1.0, {
+          pLabel: chDepth === 0 ? 'p' : `p${chDepth}`, qLabel: chDepth === 0 ? 'q' : `q${chDepth}`,
+          pPrimeLabel: `p${chDepth + 1}`, qPrimeLabel: `q${chDepth + 1}`, showLabels: true
+        });
+        if (isWide) drawDescentLadder(W * 0.65, topPad + 10, Math.min(W * 0.31, 320), Math.min(usableH - 20, 320), chDepth, false);
+        fPill.innerHTML = `<span>已啟動無窮遞降：第 ${chDepth} / 3 階</span>`;
+        cueChip.textContent = '關卡 ③：因為總面積相等，橘色重疊面積 = 兩塊綠色空白面積！連按 3 次「遞降」逼出正整數矛盾！';
+        dock.innerHTML = `
+          <button id="ch2-drop" class="cta-btn amber" type="button">⬇ 遞降一階（目前 ${chDepth}/3）</button>
+        `;
+        document.getElementById('ch2-drop').onclick = () => {
+          chDepth++;
+          sfxDrop(chDepth);
+          render();
+          if (chDepth >= 3) {
+            showWin('★★★ 關卡 ③ 通關！', '不管一開始的整數 (p, q) 多小，都能再造出嚴格更小的正整數解 (2q−p, p−q)！這違反正整數的良序性，因此 √2 不可能是有理數！');
+          }
+        };
+      } else if (lvlIdx === 3) {
+        const cur = PELL_CHAINS[chPellIdx];
+        drawTennenbaum(sqCenterX, sqCenterY, baseSqSize, cur.q / cur.p, 1.0, {
+          pLabel: `${cur.p}`, qLabel: `${cur.q}`,
+          pPrimeLabel: `${2 * cur.q - cur.p}`, qPrimeLabel: `${cur.p - cur.q}`,
+          showLabels: true, gridN: cur.p
+        });
+        if (isWide) drawDescentLadder(W * 0.64, topPad + 10, Math.min(W * 0.32, 330), Math.min(usableH - 20, 320), 0, true, chPellIdx);
+        fPill.innerHTML = `<span>實測逼近 17/12 → 目前 (${cur.p}, ${cur.q})：${cur.p}² = ${cur.p * cur.p} vs 2·${cur.q}² = ${2 * cur.q * cur.q}</span>`;
+        cueChip.textContent = '關卡 ④：有人宣稱 17/12 很接近 √2，請一路遞降縮小它，直到最底層抓出它穿幫的證據！';
+        dock.innerHTML = `
+          <button id="ch3-step" class="cta-btn amber" type="button">⬇ 縮小一階（${cur.p}/${cur.q} → 下一階）</button>
+        `;
+        document.getElementById('ch3-step').onclick = () => {
+          if (chPellIdx < 4) {
+            chPellIdx++;
+            sfxDrop(chPellIdx);
+            render();
+            if (chPellIdx === 4) {
+              showWin('★★★★ 關卡 ④ 通關！', '從 17/12 → 7/5 → 3/2 → 1/1，每一步面積差都保持 ±1 格，最後直接暴露 1² ≠ 2(1²) 的硬傷！');
+            }
+          }
+        };
+      } else if (lvlIdx === 4) {
+        // Why doesn't the same proof break for √4 = 2? (p=2, q=1 -> 2q-p = 0!)
+        drawTennenbaum(W * 0.5, sqCenterY, baseSqSize, 0.5, 1.0, {
+          pLabel: 'p = 2', qLabel: 'q = 1', pPrimeLabel: '0', qPrimeLabel: '1', showLabels: true, gridN: 2, isSqrt4: true
+        });
+        fPill.innerHTML = `<span style="color:#4f46e5">關卡 ⑤：深度思辨！如果把同樣的方法用在有理數 √4 = 2（p=2, q=1）</span>`;
+        cueChip.textContent = '看畫面中的 2×2 正方形！為什麼這套無窮遞降反證法「不會」推翻 √4 = 2？';
+        dock.innerHTML = `
+          <button class="choice-btn" data-a="0">因為 2q − p = 0，重疊正方形消失，遞降自動停止！</button>
+          <button class="choice-btn" data-a="1">因為 2×2 裡放不下兩個 1×1 正方形</button>
+          <button class="choice-btn" data-a="2">因為幾何面積法只對奇數有效</button>
+        `;
+        dock.querySelectorAll('.choice-btn').forEach(b => {
+          b.onclick = () => {
+            if (b.dataset.a === '0') {
+              b.classList.add('right');
+              showWin('★★★★★ 5★ 反證大師！', '太精彩了！當 p = 2, q = 1 時，重疊邊長 2q − p = 0 變成空集合（剛好在正中央點接觸），不會產生更小的「正」整數解，完美驗證了這套幾何反證法的嚴密性！');
+            } else {
+              b.classList.add('wrong'); sfxWrong();
+              showToast('仔細看畫面正中央的綠點：兩塊 1×1 正方形重疊部分的邊長 2q − p 是多少？', 'warn');
+            }
+          };
+        });
+      }
+    }
+  }
+
+  function animatePulse() {
+    if (zoomAnim <= 0.01) { zoomAnim = 0; render(); return; }
+    zoomAnim *= 0.82;
+    render();
+    requestAnimationFrame(animatePulse);
+  }
+
+  function updateLevelBtns() {
+    document.querySelectorAll('#challenge-levels .preset-btn').forEach(b => {
+      const i = Number(b.dataset.lvl);
+      b.classList.toggle('active', i === lvlIdx);
+      b.classList.toggle('solved', solved.has(i));
+    });
+  }
+
+  document.getElementById('btn-demo').onclick = () => {
+    mode = 'demo'; hideWin();
+    document.getElementById('btn-demo').classList.add('active');
+    document.getElementById('btn-challenge').classList.remove('active');
+    document.getElementById('demo-views').classList.remove('hidden');
+    document.getElementById('challenge-levels').classList.add('hidden');
+    document.getElementById('btn-poe').classList.remove('hidden');
+    render();
+  };
+  document.getElementById('btn-challenge').onclick = () => {
+    mode = 'challenge'; hideWin();
+    document.getElementById('btn-challenge').classList.add('active');
+    document.getElementById('btn-demo').classList.remove('active');
+    document.getElementById('demo-views').classList.add('hidden');
+    document.getElementById('challenge-levels').classList.remove('hidden');
+    document.getElementById('btn-poe').classList.add('hidden');
+    render();
+  };
+
+  document.querySelectorAll('#demo-views .preset-btn').forEach(b => {
+    b.onclick = () => {
+      demoView = b.dataset.view;
+      document.querySelectorAll('#demo-views .preset-btn').forEach(x => x.classList.toggle('active', x === b));
+      sfxSlide(); render();
+    };
+  });
+
+  document.querySelectorAll('#challenge-levels .preset-btn').forEach(b => {
+    b.onclick = () => {
+      lvlIdx = Number(b.dataset.lvl);
+      chDepth = 0; chPellIdx = 1;
+      hideWin(); updateLevelBtns(); sfxSlide(); render();
+    };
+  });
+
+  document.getElementById('btn-poe').onclick = (e) => {
+    showPOE = !showPOE;
+    e.currentTarget.classList.toggle('active', showPOE);
+    render();
+  };
+  document.getElementById('btn-sound').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+    document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+    if (soundOn) sfxSlide();
+  };
+  document.getElementById('btn-win-stay').onclick = hideWin;
+  document.getElementById('btn-win-next').onclick = () => {
+    hideWin(); lvlIdx = (lvlIdx + 1) % 5; chDepth = 0; chPellIdx = 1; updateLevelBtns(); render();
+  };
+
+  resize();
+})();
+</script>
+</body>
+</html>
