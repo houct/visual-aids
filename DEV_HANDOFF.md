@@ -3,6 +3,8 @@
 ## 1. 專案現況（Prototype v0.5 — 「數與式」旗艦示範區完成）
 
 - **專案路徑**：`d:\GitHub\visual-aids`
+- **GitHub 儲存庫**：https://github.com/houct/visual-aids
+- **線上正式網址（GitHub Pages 自動部署）**：https://houct.github.io/visual-aids/
 - **技術棧**：Vite 6 + React 18 + TypeScript + Tailwind CSS 3 + `lucide-react` + `qrcode`
 - **收錄規模**：共 **61 款**獨立互動教具（原 56 款遷移 ＋ 5 款新建旗艦，另有 1 款「有理數尺規作圖」已完成旗艦重構）。
 - **「數與式」6 支旗艦級高規格教具（零外部 CDN、雙模式、POE、Web Audio）**：
@@ -71,4 +73,4 @@ d:\GitHub\visual-aids\
 1. ~~**自動化實機縮圖**~~：已完成！共 61 張 960×540 實機封面圖存於 `public/thumbnails/<slug>.jpg`，日後新增教具只需再執行 `node scripts/generate-thumbnails.mjs`。
 2. **人工校正標籤與教學引導**：可依實際教學經驗微調各教具的「手機直／橫向」與專屬教學提問。
 3. **逐批重構其他單元教具**：依 [DESIGN_PHILOSOPHY.md](file:///d:/GitHub/visual-aids/DESIGN_PHILOSOPHY.md) 第 6.2 節旗艦規格，繼續推進「直線與圓」、「多項式」、「三角比」等單元。
-4. **GitHub Pages 自動部署**：加入 `.github/workflows/deploy.yml` 實現推送自動上線。
+4. ~~**GitHub Pages 自動部署**~~：已完成！推送 `main` 即透過 `.github/workflows/deploy.yml` 自動部署至 https://houct.github.io/visual-aids/ 。
