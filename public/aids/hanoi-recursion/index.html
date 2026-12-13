@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>河內塔 - 傳說版</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            /* 配合調整後的高度需求 */
+            min-height: 600px; 
+            /* 優化背景色調，使其更柔和現代 */
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            overflow-x: hidden;
+            user-select: none;
+            margin: 0;
+            padding: 1rem;
+            /* 優化觸控反應，防止雙擊縮放延遲 */
+            touch-action: manipulation;
+        }
+
+        /* 遊戲區域容器 */
+        .game-board {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        /* 柱子區域 - 調整為 300px (8個盤堆疊約 272px，保留頂端空間) */
+        .rod-container {
+            position: relative;
+            height: 300px; 
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+            /* 確保在手機上點擊區域明確 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .rod-container:hover {
+            background-color: rgba(0, 0, 0, 0.03);
+        }
+
+        .rod-container:active {
+            background-color: rgba(0, 0, 0, 0.06);
+        }
+
+        /* 中央的柱子 - 增加 3D 立體感 */
+        .rod-pole {
+            width: 14px;
+            height: 100%;
+            /* 3D 金屬/木質感漸層 */
+            background: linear-gradient(90deg, #94a3b8, #cbd5e1 40%, #e2e8f0 60%, #94a3b8);
+            border-radius: 999px 999px 0 0;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 底部底座 - 增加厚度感 */
+        .base-plate {
+            height: 16px;
+            width: 100%;
+            /* 深色金屬質感 */
+            background: linear-gradient(180deg, #475569, #1e293b);
+            border-radius: 8px;
+            margin-top: -8px;
+            z-index: 10;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        /* 圓盤樣式 - 優化立體感 */
+        .disk {
+            height: 32px; 
+            border-radius: 10px; /* 稍微圓潤一點 */
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            /* 增加過渡效果，讓動作更流暢 */
+            transition: bottom 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        box-shadow 0.2s,
+                        filter 0.2s;
+            /* 內陰影創造倒角效果，外陰影增加層次 */
+            box-shadow: 
+                0 4px 6px -1px rgba(0, 0, 0, 0.3), 
+                inset 0 2px 3px rgba(255, 255, 255, 0.5), 
+                inset 0 -2px 3px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        /* 圓盤顏色 - 調整為更鮮明飽和的漸層 */
+        .disk[data-index="0"] { background: linear-gradient(to bottom, #ef4444, #991b1b); width: 20%; }
+        .disk[data-index="1"] { background: linear-gradient(to bottom, #f97316, #c2410c); width: 30%; }
+        .disk[data-index="2"] { background: linear-gradient(to bottom, #f59e0b, #b45309); width: 40%; }
+        .disk[data-index="3"] { background: linear-gradient(to bottom, #84cc16, #4d7c0f); width: 50%; }
+        .disk[data-index="4"] { background: linear-gradient(to bottom, #10b981, #047857); width: 60%; }
+        .disk[data-index="5"] { background: linear-gradient(to bottom, #06b6d4, #0e7490); width: 70%; }
+        .disk[data-index="6"] { background: linear-gradient(to bottom, #3b82f6, #1d4ed8); width: 80%; }
+        .disk[data-index="7"] { background: linear-gradient(to bottom, #8b5cf6, #5b21b6); width: 90%; }
+
+        /* 選中狀態：更明顯的浮起與發光效果 */
+        .disk.selected {
+            transform: translateX(-50%) translateY(-60px) scale(1.05); /* 浮得更高 */
+            box-shadow: 0 30px 40px -10px rgba(0, 0, 0, 0.4), 
+                        0 0 0 3px rgba(255, 255, 255, 0.9), /* 白色外框 */
+                        0 0 20px rgba(253, 224, 71, 0.7);   /* 黃色光暈 */
+            filter: brightness(1.2);
+            z-index: 50; 
+        }
+
+        /* 錯誤搖晃動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%) translateY(-60px); }
+            25% { transform: translateX(calc(-50% - 6px)) translateY(-60px); }
+            75% { transform: translateX(calc(-50% + 6px)) translateY(-60px); }
+        }
+
+        .disk.shake {
+            animation: shake 0.3s ease-in-out;
+            border-color: #ef4444; /* 紅色邊框警示 */
+        }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            pointer-events: none;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        .toast {
+            background-color: rgba(15, 23, 42, 0.9);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 99px;
+            margin-top: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform: translateY(20px) scale(0.9);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Modal 樣式 */
+        .backdrop {
+            backdrop-filter: blur(4px);
+        }
+
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start">
+
+    <!-- Header & Controls -->
+    <div class="w-full max-w-4xl flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <div class="w-full md:w-auto flex flex-col md:block">
+            <div class="flex items-center justify-between md:justify-start gap-3 mb-1">
+                <h1 class="text-2xl md:text-3xl font-bold text-slate-800 tracking-tight drop-shadow-sm">河內塔 <span class="text-blue-600">Pro</span></h1>
+                <button id="story-btn" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold py-1 px-3 rounded-full transition-colors text-xs flex items-center gap-1 shadow-sm whitespace-nowrap">
+                    <span>📜</span> 相關傳說
+                </button>
+            </div>
+            <p class="text-slate-500 text-sm">點擊選取，點擊放置</p>
+        </div>
+
+        <div class="w-full md:w-auto flex flex-wrap justify-between md:justify-center items-center gap-3 bg-white p-3 rounded-xl shadow-sm border border-slate-100">
+            <div class="flex items-center gap-2 mr-2">
+                <label for="disk-select" class="text-sm font-semibold text-slate-600 whitespace-nowrap">數量:</label>
+                <select id="disk-select" class="bg-slate-100 border-none text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 cursor-pointer hover:bg-slate-200 transition">
+                    <option value="3">3 個 (簡單)</option>
+                    <option value="4">4 個 (標準)</option>
+                    <option value="5" selected>5 個 (中等)</option>
+                    <option value="6">6 個 (困難)</option>
+                    <option value="7">7 個 (大師)</option>
+                    <option value="8">8 個 (瘋狂)</option>
+                </select>
+            </div>
+            
+            <button id="restart-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors text-sm shadow-md active:transform active:scale-95 whitespace-nowrap">
+                重置
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Rules Section -->
+    <div class="w-full max-w-4xl bg-blue-50/80 border border-blue-100 p-4 rounded-xl shadow-sm mb-6 backdrop-blur-sm">
+        <h3 class="font-bold text-slate-800 mb-2 text-sm flex items-center">
+            <svg class="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            遊戲規則
+        </h3>
+        <ul class="text-sm text-slate-700 space-y-1 list-disc list-inside pl-1">
+            <li>目標：將所有圓盤移動到另一根柱子上。</li>
+            <li>限制：一次只能移動一個，且<span class="font-bold text-red-500">大圓盤不能壓在小圓盤上</span>。</li>
+        </ul>
+    </div>
+
+    <!-- Stats -->
+    <div class="w-full max-w-4xl grid grid-cols-2 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500 flex justify-between items-center">
+            <span class="text-slate-500 font-medium text-sm md:text-base">目前步數</span>
+            <span id="move-count" class="text-2xl font-bold text-slate-800">0</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500 flex justify-between items-center">
+            <span class="text-slate-500 font-medium text-sm md:text-base">最佳步數</span>
+            <span id="min-moves" class="text-2xl font-bold text-slate-800">31</span>
+        </div>
+    </div>
+
+    <!-- Game Board -->
+    <!-- 調整手機版 padding 為 p-2, md 以上 p-8，以最大化圓盤顯示空間 -->
+    <div class="game-board w-full max-w-4xl rounded-2xl p-2 md:p-8 relative">
+        <!-- 調整 grid gap 為 gap-1, md 以上 gap-8 -->
+        <div class="grid grid-cols-3 gap-1 md:gap-8 h-[300px]">
+            <!-- Rod 0 -->
+            <div class="rod-container" id="rod-0" onclick="handleRodClick(0)">
+                <div class="rod-pole"></div>
+                <div class="w-full h-full relative z-10" id="rod-content-0"></div>
+            </div>
+            <!-- Rod 1 -->
+            <div class="rod-container" id="rod-1" onclick="handleRodClick(1)">
+                <div class="rod-pole"></div>
+                <div class="w-full h-full relative z-10" id="rod-content-1"></div>
+            </div>
+            <!-- Rod 2 -->
+            <div class="rod-container" id="rod-2" onclick="handleRodClick(2)">
+                <div class="rod-pole"></div>
+                <div class="w-full h-full relative z-10" id="rod-content-2"></div>
+            </div>
+        </div>
+        <div class="base-plate"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Story Modal -->
+    <div id="story-modal" class="fixed inset-0 bg-slate-900/60 backdrop hidden flex items-center justify-center z-50 p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl p-6 md:p-8 max-w-lg w-full shadow-2xl relative overflow-hidden">
+            <!-- Decorative background element -->
+            <div class="absolute top-0 right-0 w-32 h-32 bg-yellow-100 rounded-bl-full -mr-16 -mt-16 opacity-50 z-0"></div>
+            
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-4">
+                    <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        <span>🏛️</span> 世界末日的傳說
+                    </h2>
+                    <button onclick="closeStoryModal()" class="text-slate-400 hover:text-slate-600 transition p-1">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                
+                <div class="prose prose-sm text-slate-600 space-y-3 leading-relaxed">
+                    <p>在古老的印度貝拿勒斯（Benares），有一座即將崩塌的寺廟，裡面供奉著創造神梵天。</p>
+                    <p>神廟的中心有一塊黃銅板，上面插著三根寶石做成的針。創造世界時，梵天在其中一根針上放了 <span class="font-bold text-amber-600">64 片純金圓盤</span>。</p>
+                    <p>日夜不休的僧侶們按照梵天的法則，將圓盤從一根針移到另一根針上。傳說中，當最後一片圓盤被移動完畢，這座塔、寺廟，甚至整個世界都將化為灰燼，這就是「世界末日」。</p>
+                    <div class="bg-slate-50 p-3 rounded-lg border-l-4 border-amber-400 mt-4 text-xs text-slate-500">
+                        <span class="font-bold">趣味冷知識：</span>如果要移動 64 片圓盤，即使每秒移動一次，也需要大約 <span class="font-bold">5845 億年</span> 才能完成，比太陽的壽命還長！
+                    </div>
+                </div>
+
+                <button onclick="closeStoryModal()" class="w-full mt-6 bg-slate-800 text-white font-bold py-3 rounded-xl hover:bg-slate-700 transition shadow-lg">
+                    我知道了，開始挑戰！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="win-modal" class="fixed inset-0 bg-black/60 backdrop hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl transform transition-all scale-100 border-4 border-white">
+            <div id="win-icon-bg" class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
+                <svg id="win-icon-svg" class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h2 id="win-title" class="text-2xl font-bold text-gray-800 mb-2">挑戰成功！</h2>
+            <p class="text-gray-600 mb-6" id="win-message">你完成了挑戰。</p>
+            <div class="flex gap-3">
+                <button onclick="initGame()" class="flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg hover:-translate-y-0.5">
+                    再玩一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        let numDisks = 5; // Default is now 5
+        let rods = [[], [], []];
+        let selectedRodIndex = null;
+        let moves = 0;
+        let isAnimating = false;
+
+        // DOM Elements
+        const moveCountEl = document.getElementById('move-count');
+        const minMovesEl = document.getElementById('min-moves');
+        const diskSelect = document.getElementById('disk-select');
+        const restartBtn = document.getElementById('restart-btn');
+        const storyBtn = document.getElementById('story-btn');
+        const winModal = document.getElementById('win-modal');
+        const winMessage = document.getElementById('win-message');
+        const winTitle = document.getElementById('win-title');
+        const winIconBg = document.getElementById('win-icon-bg');
+        const winIconSvg = document.getElementById('win-icon-svg');
+        const storyModal = document.getElementById('story-modal');
+        
+        const rodContentEls = [
+            document.getElementById('rod-content-0'),
+            document.getElementById('rod-content-1'),
+            document.getElementById('rod-content-2')
+        ];
+
+        // --- Story Modal Logic ---
+        function openStoryModal() {
+            storyModal.classList.remove('hidden');
+            setTimeout(() => storyModal.querySelector('div').classList.remove('scale-95', 'opacity-0'), 10);
+        }
+
+        function closeStoryModal() {
+            storyModal.classList.add('hidden');
+        }
+
+        storyBtn.addEventListener('click', openStoryModal);
+
+        // --- Initialization ---
+
+        function initGame() {
+            numDisks = parseInt(diskSelect.value);
+            rods = [[], [], []];
+            // Initialize Rod 0
+            for (let i = numDisks - 1; i >= 0; i--) {
+                rods[0].push(i);
+            }
+            
+            selectedRodIndex = null;
+            moves = 0;
+            isAnimating = false;
+
+            moveCountEl.textContent = '0';
+            minMovesEl.textContent = Math.pow(2, numDisks) - 1;
+            winModal.classList.add('hidden');
+
+            render();
+        }
+
+        // --- Rendering ---
+
+        function render() {
+            rodContentEls.forEach((el, rodIndex) => {
+                el.innerHTML = '';
+                const rodData = rods[rodIndex];
+                
+                rodData.forEach((diskSizeIndex, positionIndex) => {
+                    const disk = document.createElement('div');
+                    disk.className = 'disk';
+                    disk.dataset.index = diskSizeIndex;
+                    
+                    const minWidth = 20;
+                    const maxWidth = 90;
+                    const step = (maxWidth - minWidth) / (numDisks - 1 || 1);
+                    const width = minWidth + (diskSizeIndex * step);
+                    
+                    disk.style.width = `${width}%`;
+                    // 調整底部距離計算，圓盤高度 32px + 2px 間距 = 34px
+                    disk.style.bottom = `${positionIndex * 34}px`; 
+
+                    if (selectedRodIndex === rodIndex && positionIndex === rodData.length - 1) {
+                        disk.classList.add('selected');
+                    }
+
+                    el.appendChild(disk);
+                });
+            });
+        }
+
+        // --- Interaction Logic ---
+
+        function handleRodClick(rodIndex) {
+            if (isAnimating) return;
+
+            // Scenario 1: Select a disk
+            if (selectedRodIndex === null) {
+                if (rods[rodIndex].length > 0) {
+                    selectedRodIndex = rodIndex;
+                    render();
+                }
+                return;
+            }
+
+            // Scenario 2: Deselect (Clicking same rod)
+            if (selectedRodIndex === rodIndex) {
+                selectedRodIndex = null;
+                render();
+                return;
+            }
+
+            // Scenario 3: Attempt Move
+            attemptMove(selectedRodIndex, rodIndex);
+        }
+
+        function attemptMove(fromIndex, toIndex) {
+            const sourceRod = rods[fromIndex];
+            const targetRod = rods[toIndex];
+            
+            const diskToMove = sourceRod[sourceRod.length - 1];
+            const topTargetDisk = targetRod.length > 0 ? targetRod[targetRod.length - 1] : null;
+
+            // Validation
+            if (topTargetDisk !== null && diskToMove > topTargetDisk) {
+                triggerShake(fromIndex);
+                showToast("⚠️ 大圓盤不能放在小圓盤上面");
+                return;
+            }
+
+            // Execute Move
+            sourceRod.pop();
+            targetRod.push(diskToMove);
+            
+            selectedRodIndex = null;
+            moves++;
+            moveCountEl.textContent = moves;
+            
+            render();
+            checkWin();
+        }
+
+        function triggerShake(rodIndex) {
+            const rodEl = rodContentEls[rodIndex];
+            const diskEl = rodEl.lastElementChild;
+            if (diskEl) {
+                diskEl.classList.remove('selected');
+                // Force reflow to restart animation if needed
+                void diskEl.offsetWidth; 
+                diskEl.classList.add('shake');
+                setTimeout(() => {
+                    diskEl.classList.remove('shake');
+                    // 如果還是選取狀態，加回 selected (這裡邏輯是錯誤移動後通常保持選取狀態方便玩家重試，或取消選取)
+                    // 目前設計：錯誤後保持選取，讓玩家可以選別的柱子，但這裡因為 render() 沒被呼叫，class操作要小心
+                    // 最簡單：重繪一次回復選取狀態
+                    render();
+                }, 300);
+            }
+        }
+
+        // --- Game State Checks ---
+
+        function checkWin() {
+            if (rods[1].length === numDisks || rods[2].length === numDisks) {
+                const minMoves = Math.pow(2, numDisks) - 1;
+                
+                let title = "挑戰成功！";
+                let msg = "";
+                let iconBgClass = "bg-green-100";
+                let iconTextClass = "text-green-600";
+
+                if (moves === minMoves) {
+                    title = "🎉 完美通關！";
+                    msg = `太神了！你僅用了最少步數 <span class="font-bold text-blue-600 text-lg">${moves}</span> 步就完成了！<br><span class="text-sm text-gray-500 mt-2 block">你的智慧堪比梵天寺的高僧！</span>`;
+                    iconBgClass = "bg-yellow-100";
+                    iconTextClass = "text-yellow-600";
+                } else if (moves <= minMoves * 1.3) {
+                    title = "👏 非常出色！";
+                    msg = `你用了 <span class="font-bold text-slate-800">${moves}</span> 步完成。<br>離完美步數 (${minMoves}) 只差一點點！`;
+                    iconBgClass = "bg-blue-100";
+                    iconTextClass = "text-blue-600";
+                } else {
+                    title = "👍 完成挑戰！";
+                    msg = `恭喜！你成功移動了所有圓盤，共用了 <span class="font-bold text-slate-800">${moves}</span> 步。<br>理論最少步數是 ${minMoves}。`;
+                    iconBgClass = "bg-gray-100";
+                    iconTextClass = "text-gray-600";
+                }
+                
+                winTitle.textContent = title;
+                winMessage.innerHTML = msg;
+                
+                winIconBg.className = `w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce ${iconBgClass}`;
+                winIconSvg.className = `w-8 h-8 ${iconTextClass}`;
+
+                setTimeout(() => {
+                    winModal.classList.remove('hidden');
+                }, 300);
+            }
+        }
+
+        // --- Utilities ---
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = message; // Use innerHTML to support emoji/bold
+            
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    if (container.contains(toast)) {
+                        container.removeChild(toast);
+                    }
+                }, 300);
+            }, 2500);
+        }
+
+        // --- Event Listeners ---
+
+        restartBtn.addEventListener('click', initGame);
+        diskSelect.addEventListener('change', initGame);
+
+        // Start game on load
+        initGame();
+
+    </script>
+</body>
+</html>

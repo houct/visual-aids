@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>農夫圍籬笆：最佳化問題 (Optimization)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+    <style>
+        /* 自定義捲軸樣式 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 20px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+        }
+        
+        input[type=range]:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-700">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect, useMemo } = React;
+
+        // --- Lucide Icons ---
+        const Maximize = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>;
+        const Ruler = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>;
+        const TrendingUp = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>;
+        const Trophy = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
+        const Info = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
+        const RefreshCcw = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>;
+        const Calculator = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>;
+        const Variable = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 21s-4-3-4-9 4-9 4-9"/><path d="M16 3s4 3 4 9-4 9-4 9"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>;
+        const ChevronRight = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>;
+        const ArrowDown = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>;
+        const Play = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+        const RotateCcw = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>;
+        const CheckCircle2 = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>;
+
+
+        // --- 子元件：數學推導 ---
+        const MathDerivation = ({ perimeter, maxArea }) => {
+            const [step, setStep] = useState(0);
+            const bottomRef = useRef(null);
+            const halfCoef = perimeter / 4;
+            const termB = perimeter; 
+
+            const steps = [
+                {
+                id: 1,
+                label: "步驟 1：列出函數",
+                content: (
+                    <span>
+                    A(x) = <span className="text-red-500 font-bold">-2</span>x² + <span className="text-blue-600 font-bold">{termB}</span>x
+                    </span>
+                ),
+                },
+                {
+                id: 2,
+                label: "步驟 2：提出係數",
+                content: (
+                    <span>
+                    A(x) = -2(x² - <span className="text-blue-600 font-bold">{termB / 2}</span>x)
+                    </span>
+                ),
+                },
+                {
+                id: 3,
+                label: "步驟 3：配成完全平方",
+                content: (
+                    <span>
+                    A(x) = -2(x² - {termB / 2}x <span className="bg-emerald-100 text-emerald-700 px-1 rounded font-bold">+{halfCoef}²</span> <span className="bg-red-100 text-red-600 px-1 rounded font-bold">-{halfCoef}²</span>)
+                    </span>
+                ),
+                note: `補上 (${termB/2} ÷ 2)² = ${halfCoef}²`,
+                },
+                {
+                id: 4,
+                label: "步驟 4：移項整理",
+                content: (
+                    <span>
+                    A(x) = -2(x² - {termB / 2}x + <span className="text-emerald-600 font-bold">{halfCoef}²</span>) - 2(<span className="text-red-600 font-bold">-{halfCoef}²</span>)
+                    </span>
+                ),
+                },
+                {
+                id: 5,
+                isFinal: true,
+                label: "最終結果：頂點式",
+                content: (
+                    <span>
+                    A(x) = -2(x - <span className="text-emerald-600 font-bold">{halfCoef}</span>)² + <span className="text-purple-600 font-bold">{maxArea}</span>
+                    </span>
+                )
+                }
+            ];
+
+            useEffect(() => { setStep(0); }, [perimeter]);
+            useEffect(() => {
+                if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+            }, [step]);
+
+            return (
+                <div className="flex flex-col h-full bg-slate-50/50">
+                    <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white/80 backdrop-blur-sm z-10 sticky top-0">
+                        <div className="flex items-center gap-2">
+                            <div className="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg"><Variable className="w-4 h-4" /></div>
+                            <div>
+                                <h3 className="text-sm font-bold text-slate-700">逐步推導 (P={perimeter})</h3>
+                                <div className="text-[10px] text-slate-400 font-medium">進度： {step + 1} / {steps.length}</div>
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={() => setStep(0)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"><RotateCcw className="w-4 h-4" /></button>
+                            <button onClick={() => setStep(prev => Math.min(prev + 1, steps.length - 1))} disabled={step === steps.length - 1} className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${step === steps.length - 1 ? 'bg-slate-100 text-slate-300 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md hover:shadow-lg active:scale-95'}`}>{step === 0 ? '開始推導' : '下一步'} <Play className="w-3 h-3 fill-current" /></button>
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-6 space-y-0 custom-scrollbar">
+                        {steps.map((s, index) => {
+                            if (index > step) return null;
+                            return (
+                                <div key={s.id} className="animate-in slide-in-from-bottom-4 fade-in duration-500 fill-mode-backwards">
+                                    <div className={`relative z-10 p-4 rounded-xl border-2 transition-all duration-500 ${s.isFinal ? 'bg-emerald-50 border-emerald-200 shadow-md' : 'bg-white border-slate-100 shadow-sm'}`}>
+                                        <div className="absolute -top-3 left-4 px-2 py-0.5 bg-white text-[10px] font-bold text-slate-400 uppercase tracking-wider border border-slate-100 rounded-md shadow-sm">{s.label}</div>
+                                        <div className={`font-mono text-lg ${s.isFinal ? 'text-slate-800' : 'text-slate-600'}`}>{s.content}</div>
+                                        {s.note && <div className="mt-2 text-xs text-amber-600 flex items-center gap-1 bg-amber-50 p-1.5 rounded"><Info className="w-3 h-3" /> {s.note}</div>}
+                                    </div>
+                                    {index < step && !s.isFinal && (
+                                        <div className="flex flex-col items-center py-1 relative">
+                                            <div className="h-6 w-0.5 bg-slate-200"></div>
+                                            <ArrowDown className="w-4 h-4 text-slate-300 -mt-1" />
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                        <div ref={bottomRef} className="h-4" />
+                        {step === steps.length - 1 && <div className="text-center pb-6 animate-in fade-in zoom-in duration-500 delay-300"><div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold shadow-inner"><CheckCircle2 className="w-4 h-4" /> 推導完成</div></div>}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 主元件 ---
+        const FenceOptimization = () => {
+            const [perimeter, setPerimeter] = useState(100);
+            const [width, setWidth] = useState(10);
+            const [activeTab, setActiveTab] = useState('graph');
+            const svgRef = useRef(null);
+            
+            const [isDragging, setIsDragging] = useState(false);
+            const [isHoveringHandle, setIsHoveringHandle] = useState(false);
+            const dragInfoRef = useRef({ startX: 0, startY: 0, startWidth: 0, svgLeft: 0, svgTop: 0, offsetW: 0 });
+
+            // 顯示用的正規化數值 (保留數學美感)
+            const cleanWidth = Math.round(width * 10) / 10;
+            const length = perimeter - 2 * cleanWidth;
+            const area = parseFloat((cleanWidth * length).toFixed(2));
+            const optimalWidth = perimeter / 4;
+            const maxArea = parseFloat((optimalWidth * (perimeter / 2)).toFixed(2));
+            const isOptimal = Math.abs(cleanWidth - optimalWidth) < 0.05;
+
+            // 滑桿限制
+            const minSlider = 0.5;
+            const maxSlider = perimeter / 2 - 0.5;
+            
+            // 計算滑塊百分比
+            const sliderPercentage = ((width - minSlider) / (maxSlider - minSlider)) * 100;
+
+            const handleDragStart = (e) => {
+                e.preventDefault(); 
+                e.stopPropagation();
+                if (!svgRef.current) return;
+                const svgRect = svgRef.current.getBoundingClientRect();
+                const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                const scale = 4;
+                const mx = (clientX - svgRect.left - 50) / scale;
+                const my = (clientY - svgRect.top - 50) / scale;
+                const projectedWidth = (2 * perimeter - 2 * mx + my) / 5;
+                const offsetW = width - projectedWidth;
+                dragInfoRef.current = { svgLeft: svgRect.left, svgTop: svgRect.top, offsetW: offsetW };
+                setIsDragging(true);
+                document.body.style.cursor = 'grabbing'; 
+            };
+
+            useEffect(() => {
+                const handleGlobalMove = (e) => {
+                    if (!isDragging) return;
+                    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                    if (!clientX || !clientY) return;
+                    const scale = 4;
+                    const mx = (clientX - dragInfoRef.current.svgLeft - 50) / scale;
+                    const my = (clientY - dragInfoRef.current.svgTop - 50) / scale;
+                    const projectedWidth = (2 * perimeter - 2 * mx + my) / 5;
+                    let newWidth = projectedWidth + dragInfoRef.current.offsetW;
+                    
+                    if (newWidth < 0.5) newWidth = 0.5;
+                    if (newWidth > perimeter / 2 - 0.5) newWidth = perimeter / 2 - 0.5;
+                    
+                    setWidth(newWidth);
+                };
+                const handleGlobalUp = () => {
+                    if (isDragging) {
+                        setIsDragging(false);
+                        document.body.style.cursor = 'default';
+                    }
+                };
+                if (isDragging) {
+                    window.addEventListener('mousemove', handleGlobalMove);
+                    window.addEventListener('mouseup', handleGlobalUp);
+                    window.addEventListener('touchmove', handleGlobalMove, { passive: false });
+                    window.addEventListener('touchend', handleGlobalUp);
+                }
+                return () => {
+                    window.removeEventListener('mousemove', handleGlobalMove);
+                    window.removeEventListener('mouseup', handleGlobalUp);
+                    window.removeEventListener('touchmove', handleGlobalMove);
+                    window.removeEventListener('touchend', handleGlobalUp);
+                };
+            }, [isDragging, perimeter]);
+
+            const parabolaPath = useMemo(() => {
+                const points = [];
+                const steps = 60;
+                const maxX = perimeter / 2;
+                for (let i = 0; i <= steps; i++) {
+                    const x = (i / steps) * maxX;
+                    const y = x * (perimeter - 2 * x);
+                    const svgX = (x / (perimeter / 2)) * 320;
+                    const svgY = 220 - (y / maxArea) * 180;
+                    points.push(`${svgX},${svgY}`);
+                }
+                return points.join(' ');
+            }, [perimeter, maxArea]);
+
+            const currentGraphPoint = {
+                x: (cleanWidth / (perimeter / 2)) * 320,
+                y: 220 - (area / maxArea) * 180
+            };
+            const optimalGraphPoint = {
+                x: (optimalWidth / (perimeter / 2)) * 320,
+                y: 220 - (maxArea / maxArea) * 180
+            };
+
+            return (
+                <div className="flex flex-col w-full max-w-6xl mx-auto p-4 md:p-6 gap-6 font-sans bg-slate-50 min-h-screen text-slate-700">
+                
+                {/* 標題與敘述區 */}
+                <header className="flex flex-col bg-white p-5 rounded-3xl shadow-sm border border-slate-100 gap-4">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h1 className="text-2xl font-extrabold text-emerald-800 flex items-center gap-3">
+                                <div className="p-2 bg-emerald-100 rounded-xl text-emerald-600">
+                                <Maximize className="w-6 h-6" />
+                                </div>
+                                農夫圍籬笆
+                                <span className="text-sm font-medium text-slate-400 bg-slate-100 px-3 py-1 rounded-full hidden sm:inline-block">最佳化問題</span>
+                            </h1>
+                        </div>
+                        <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl">
+                            <span className="text-xs font-bold text-slate-500 px-2">總周長 P:</span>
+                            {[60, 80, 100, 120].map(val => (
+                                <button key={val} onClick={() => { setPerimeter(val); setWidth(val/5); }} className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all shadow-sm ${perimeter === val ? 'bg-white text-emerald-600 ring-1 ring-emerald-200 shadow-md' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200 shadow-transparent'}`}>{val}公尺</button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-sm text-slate-600 leading-relaxed">
+                        <span className="font-bold text-emerald-700">問題敘述：</span>
+                        農夫想用長度 <span className="font-bold font-mono text-emerald-600 bg-white px-1.5 py-0.5 rounded border border-emerald-100">{perimeter}</span> 公尺的籬笆，在筆直的河岸邊圍出一個矩形區域（河岸邊不需圍籬）。試問應如何規劃矩形的寬度 <span className="font-serif italic font-bold">x</span>，才能讓圍出的面積最大？
+                    </div>
+                </header>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start h-full">
+                    {/* 左側：幾何互動區 */}
+                    <div className="lg:col-span-7 flex flex-col gap-4 h-full">
+                        <div className="bg-white p-1 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col relative overflow-hidden group">
+                            <div className="absolute top-4 left-4 z-10 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-sm border border-slate-100">
+                                <Ruler className="w-4 h-4 text-blue-500" /> <span className="text-xs font-bold text-slate-600">幾何現場</span>
+                            </div>
+                            {isOptimal && <div className="absolute top-4 right-4 z-10 bg-yellow-400 text-yellow-900 px-4 py-1.5 rounded-full text-sm font-bold animate-bounce shadow-lg flex items-center gap-2"><Trophy className="w-4 h-4 fill-current" /> 達成最大面積！</div>}
+
+                            <div className="relative h-[420px] bg-gradient-to-b from-blue-50 to-emerald-50/50 rounded-t-[1.4rem] touch-none select-none" ref={svgRef} style={{ touchAction: 'none' }}>
+                                <div className="absolute bottom-4 left-4 text-xs text-slate-400 pointer-events-none">* 拖曳橘色控制點調整圍籬</div>
+                                <svg width="100%" height="100%" viewBox="0 0 500 400" className="absolute top-0 left-0">
+                                    <defs>
+                                        <linearGradient id="riverGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3B82F6" stopOpacity="0.8" /><stop offset="100%" stopColor="#60A5FA" stopOpacity="0.6" /></linearGradient>
+                                        <pattern id="grassPattern" patternUnits="userSpaceOnUse" width="40" height="40"><circle cx="2" cy="2" r="1.5" fill="#10B981" fillOpacity="0.1"/><circle cx="22" cy="22" r="1.5" fill="#10B981" fillOpacity="0.1"/></pattern>
+                                    </defs>
+                                    <path d="M0 0 H 500 V 45 Q 250 55 0 45 Z" fill="url(#riverGradient)" />
+                                    <path d="M0 50 Q 50 48, 100 50 T 200 50 T 300 50 T 400 50 T 500 50" fill="none" stroke="white" strokeWidth="2" strokeOpacity="0.5" />
+                                    <text x="250" y="30" textAnchor="middle" fill="white" fontWeight="800" fontSize="14" letterSpacing="2">RIVER (河流)</text>
+                                    <rect x="0" y="50" width="500" height="350" fill="url(#grassPattern)" />
+
+                                    <g transform="translate(50, 50)">
+                                        <rect x="4" y="4" width={length * 4} height={cleanWidth * 4} fill="black" fillOpacity="0.05" rx="4"/>
+                                        <rect x="0" y="0" width={length * 4} height={cleanWidth * 4} fill={isOptimal ? "#FBBF24" : "#6EE7B7"} fillOpacity={isOptimal ? 0.3 : 0.2} stroke={isOptimal ? "#D97706" : "#059669"} strokeWidth="2" strokeDasharray="8 4"/>
+                                        <polyline points={`0,0 0,${cleanWidth * 4} ${length * 4},${cleanWidth * 4} ${length * 4},0`} fill="none" stroke="#78350F" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
+                                        <circle cx="0" cy="0" r="4" fill="#92400E" /><circle cx="0" cy={cleanWidth*4} r="4" fill="#92400E" /><circle cx={length*4} cy={cleanWidth*4} r="4" fill="#92400E" /><circle cx={length*4} cy="0" r="4" fill="#92400E" />
+
+                                        <rect x="-65" y={cleanWidth*2 - 12} width="55" height="24" rx="4" fill="white" fillOpacity="0.8" />
+                                        <text x="-37" y={cleanWidth * 2 + 5} textAnchor="middle" fill="#78350F" fontWeight="bold" fontSize="12">寬度 x</text>
+
+                                        <rect x={length*4 + 10} y={cleanWidth*2 - 12} width="28" height="24" rx="4" fill="white" fillOpacity="0.8" />
+                                        <text x={length*4 + 24} y={cleanWidth * 2 + 5} textAnchor="middle" fill="#78350F" fontWeight="bold" fontSize="12">x</text>
+
+                                        <rect x={length*2 - 50} y={cleanWidth*4 + 10} width="100" height="24" rx="4" fill="white" fillOpacity="0.8" />
+                                        <text x={length * 2} y={cleanWidth * 4 + 26} textAnchor="middle" fill="#78350F" fontWeight="bold" fontSize="12">長度 = {perimeter} - 2x</text>
+                                        <text x={length * 2} y={cleanWidth * 2} textAnchor="middle" fill="#064E3B" fontWeight="900" fontSize="24" opacity="0.4" style={{textShadow: '0 2px 4px rgba(255,255,255,0.8)'}}>{area} m²</text>
+                                    </g>
+                                </svg>
+                            </div>
+                            <div className="bg-white p-5 border-t border-slate-100 rounded-b-[1.4rem]">
+                                <div className="flex items-center gap-4">
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">寬度 (x)</span>
+                                        <span className="text-2xl font-black text-slate-700 font-mono">{cleanWidth.toFixed(1)}</span>
+                                    </div>
+                                    {/* 修正後的滑桿區域：使用內層 relative 和擴大的 input 感應區 */}
+                                    <div className="flex-1 px-3">
+                                        <div className="relative w-full h-10 flex items-center">
+                                            {/* 視覺軌道：填滿內層容器 */}
+                                            <div className="absolute left-0 right-0 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                <div className="h-full bg-emerald-200" style={{width: `${sliderPercentage}%`}}></div>
+                                            </div>
+                                            
+                                            {/* 擴大的 Input：左右各延伸 12px (-left-3) 以覆蓋視覺圓點的凸出部分 */}
+                                            <input 
+                                                type="range" 
+                                                min={minSlider} 
+                                                max={maxSlider} 
+                                                step="0.01" 
+                                                value={width} 
+                                                onChange={(e) => setWidth(parseFloat(e.target.value))} 
+                                                className="absolute -left-3 w-[calc(100%+24px)] h-full opacity-0 cursor-pointer z-20 m-0" 
+                                            />
+                                            
+                                            {/* 視覺圓點：使用 transform 確保中心點對齊 */}
+                                            <div 
+                                                className="absolute w-6 h-6 bg-white border-4 border-emerald-500 rounded-full shadow-md pointer-events-none z-10" 
+                                                style={{
+                                                    left: `${sliderPercentage}%`,
+                                                    transform: 'translateX(-50%)'
+                                                }}
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">最佳解 (目標)</span>
+                                        <span className="text-sm font-bold text-slate-300 font-mono">{(perimeter/4).toFixed(1)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 右側：數據分析區 */}
+                    <div className="lg:col-span-5 h-full flex flex-col">
+                        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col h-[600px] overflow-hidden">
+                            <div className="flex p-2 bg-slate-50 border-b border-slate-100">
+                                <button onClick={() => setActiveTab('graph')} className={`flex-1 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${activeTab === 'graph' ? 'bg-white text-purple-600 shadow-sm ring-1 ring-black/5' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200/50'}`}><TrendingUp className="w-4 h-4" /> 函數圖形</button>
+                                <button onClick={() => setActiveTab('math')} className={`flex-1 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${activeTab === 'math' ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-black/5' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200/50'}`}><Calculator className="w-4 h-4" /> 代數推導</button>
+                            </div>
+
+                            <div className="flex-1 overflow-hidden relative">
+                                {activeTab === 'graph' ? (
+                                    <div className="h-full flex flex-col p-6 animate-in fade-in slide-in-from-right-4 duration-300">
+                                        <div className="mb-2 flex items-baseline justify-between">
+                                            <h3 className="text-sm font-bold text-slate-400 uppercase">拋物線函數 (Parabola)</h3>
+                                            <span className="font-mono text-xs text-purple-400 bg-purple-50 px-2 py-1 rounded">面積函數 A(x) = -2x² + {perimeter}x</span>
+                                        </div>
+                                        <div className="flex-1 relative w-full border-l border-b border-slate-200 mb-4">
+                                            <svg width="100%" height="100%" viewBox="0 0 350 250" className="overflow-visible">
+                                                <g stroke="#F1F5F9" strokeDasharray="4 4">
+                                                    <line x1="0" y1="40" x2="320" y2="40" /><line x1="0" y1="130" x2="320" y2="130" /><line x1="80" y1="0" x2="80" y2="220" /><line x1="160" y1="0" x2="160" y2="220" /><line x1="240" y1="0" x2="240" y2="220" />
+                                                </g>
+                                                <polyline points={parabolaPath} fill="none" stroke="#8B5CF6" strokeWidth="4" strokeLinecap="round" className="drop-shadow-lg" />
+                                                <circle cx={optimalGraphPoint.x} cy={optimalGraphPoint.y} r="4" fill="#DDD6FE" />
+                                                
+                                                {/* 修正點：移除 opacity-0.8 的過渡效果，讓線條更銳利即時 */}
+                                                <line x1={currentGraphPoint.x} y1={currentGraphPoint.y} x2={currentGraphPoint.x} y2="220" stroke="#F87171" strokeDasharray="4" strokeWidth="1.5" />
+                                                <line x1={currentGraphPoint.x} y1={currentGraphPoint.y} x2="0" y2={currentGraphPoint.y} stroke="#F87171" strokeDasharray="4" strokeWidth="1.5" />
+                                                
+                                                {/* 修正點：移除 className="transition-all duration-75"
+                                                    確保數值標籤緊跟著點移動，完全無延遲 
+                                                */}
+                                                <text x={currentGraphPoint.x} y="235" textAnchor="middle" fill="#EF4444" fontSize="10" fontWeight="bold">
+                                                    {cleanWidth}
+                                                </text>
+                                                <text x="5" y={currentGraphPoint.y - 5} textAnchor="start" fill="#EF4444" fontSize="10" fontWeight="bold">
+                                                    {area}
+                                                </text>
+
+                                                {/* 修正點：移除 className="transition-all"
+                                                    確保圓點位置 (cx, cy) 100% 即時更新，解決跟不上的問題 
+                                                */}
+                                                <circle 
+                                                    cx={currentGraphPoint.x} 
+                                                    cy={currentGraphPoint.y} 
+                                                    r={isOptimal ? 8 : 6} 
+                                                    fill={isOptimal ? "#F59E0B" : "#EF4444"} 
+                                                    stroke="white" 
+                                                    strokeWidth="3" 
+                                                />
+                                                
+                                                <text x="330" y="225" fill="#94A3B8" fontSize="10" fontWeight="bold">x</text>
+                                                <text x="-15" y="-10" fill="#94A3B8" fontSize="10" fontWeight="bold">Area</text>
+                                            </svg>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3 mt-auto">
+                                            <div className={`p-4 rounded-2xl border transition-colors ${isOptimal ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-100'}`}>
+                                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">當前面積 A(x)</div>
+                                                <div className={`text-2xl font-black font-mono ${isOptimal ? 'text-amber-600' : 'text-slate-700'}`}>{area.toFixed(2)} <span className="text-sm font-medium opacity-50">m²</span></div>
+                                            </div>
+                                            <div className="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm">
+                                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">最大可能面積</div>
+                                                <div className="text-2xl font-black font-mono text-slate-300">{maxArea.toFixed(2)}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <MathDerivation perimeter={perimeter} maxArea={maxArea} />
+                                )}
+                            </div>
+                        </div>
+                        <div className="mt-4 flex justify-end">
+                            <button onClick={() => setWidth(10)} className="flex items-center gap-2 px-4 py-2 text-slate-500 hover:text-slate-700 hover:bg-white rounded-full text-sm font-medium transition-all shadow-sm active:scale-95"><RefreshCcw className="w-4 h-4" /> 重置寬度</button>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<FenceOptimization />);
+    </script>
+</body>
+</html>

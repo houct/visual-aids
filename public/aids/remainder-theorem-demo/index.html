@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多項式餘式定理動態演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .math-font { font-family: 'Times New Roman', 'Noto Serif TC', serif; }
+        .math-var { font-style: italic; }
+        .math-term { transition: all 0.5s ease; display: inline-block; }
+        
+        .step-enter { 
+            opacity: 0; 
+            transform: translateY(10px); 
+            animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 連接線生長動畫 */
+        .line-grow {
+            animation: growHeight 0.4s ease-out forwards;
+            transform-origin: top;
+        }
+
+        @keyframes growHeight {
+            from { height: 0; opacity: 0; }
+            to { height: 1.5rem; opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        
+        /* Utility to hide scrollbar but keep functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center p-2 sm:p-4">
+
+    <header class="w-full max-w-6xl mb-2 sm:mb-4 text-center shrink-0">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-1">多項式餘式定理</h1>
+        <p class="text-slate-600 text-xs sm:text-sm">從「除法原理」推導：為什麼餘式 <span class="math-font math-var">R</span> 會等於 <span class="math-font"><span class="math-var">f</span>(<span class="math-var">a</span>)</span>？</p>
+    </header>
+
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- Left Column: Inputs & Calculation (4 cols) -->
+        <div class="lg:col-span-4 space-y-3 flex flex-col">
+            
+            <!-- 1. Controls (Top, White Background) -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 order-1">
+                <h3 class="text-xs font-bold text-slate-400 uppercase mb-3 tracking-wider border-b border-slate-100 pb-1">題目設定</h3>
+                
+                <div class="mb-3">
+                    <label class="block text-sm font-bold text-slate-700 mb-1">
+                        <span class="math-font math-var">f</span>(<span class="math-font math-var">x</span>) 係數 (降冪)
+                    </label>
+                    <input type="text" id="inputCoeffs" value="1, -2, -4, 5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none transition text-slate-700 placeholder-slate-400">
+                </div>
+
+                <div class="mb-1">
+                    <label class="block text-sm font-bold text-slate-700 mb-1 flex justify-between">
+                        <span>除式數值 <span class="math-font math-var">a</span></span>
+                        <span class="text-blue-600 font-mono" id="cValueDisplay">a = 3</span>
+                    </label>
+                    <input type="range" id="inputC" min="-5" max="5" step="1" value="3" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <div class="flex justify-between text-xs text-slate-400 mt-1 font-mono">
+                        <span>-5</span><span>0</span><span>+5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Problem Display (Middle, Blue Background) -->
+            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl shadow-sm order-2">
+                <h3 class="text-xs font-bold text-indigo-400 uppercase mb-3 tracking-wider border-b border-indigo-200 pb-1">當前題目</h3>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold whitespace-nowrap mr-2">被除式 <span class="math-font"><span class="math-var">f</span>(<span class="math-var">x</span>)</span></span>
+                        <div class="overflow-x-auto pb-1 no-scrollbar text-right max-w-[180px]">
+                            <span class="math-font text-lg text-indigo-700 font-bold leading-tight whitespace-nowrap" id="displayPoly">...</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold whitespace-nowrap mr-2">除式 <span class="math-font">(<span class="math-var">x</span>-<span class="math-var">a</span>)</span></span>
+                        <span class="math-font text-lg text-slate-600 font-bold bg-white/60 px-2 py-0.5 rounded border border-indigo-100" id="displayDivisor">...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Synthetic Division Calculation (Bottom, Blue Background) -->
+            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl shadow-sm order-3">
+                <h3 class="text-xs font-bold text-indigo-400 uppercase mb-3 tracking-wider border-b border-indigo-200 pb-1">實際運算結果</h3>
+                
+                <div class="mb-3">
+                    <div class="flex items-center mb-2">
+                        <div class="w-2 h-2 rounded-full bg-blue-500 mr-2"></div>
+                        <span class="text-sm font-bold text-slate-700">綜合除法</span>
+                    </div>
+                    <div class="bg-white/60 rounded-lg p-2 overflow-x-auto border border-indigo-100 flex justify-center shadow-sm">
+                        <div class="font-mono text-base text-indigo-900 whitespace-nowrap" id="syntheticDivContainer">
+                            <!-- JS Generated -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3 pt-2 border-t border-indigo-200">
+                    <div class="flex justify-between items-center overflow-hidden">
+                        <span class="text-sm text-slate-500 font-bold whitespace-nowrap mr-2">商式 <span class="math-font"><span class="math-var">Q</span>(<span class="math-var">x</span>)</span></span>
+                        <div class="overflow-x-auto no-scrollbar text-right max-w-[180px]">
+                            <span class="text-base font-bold text-emerald-600 math-font whitespace-nowrap" id="resultQuotient">...</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold">餘式 <span class="math-font math-var">R</span></span>
+                        <span class="text-xl font-bold text-red-600 math-font" id="resultRemainder">0</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Dynamic Derivation (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col h-auto min-h-[50vh] lg:h-[700px]">
+            <!-- Header with Controls -->
+            <div class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center z-10 shadow-sm shrink-0">
+                <h3 class="text-sm font-bold text-slate-600 uppercase tracking-wider flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    觀念推導卷軸
+                </h3>
+                
+                <!-- Step Controls -->
+                <div class="flex space-x-2">
+                    <button id="prevStep" class="px-3 py-1.5 text-xs font-bold text-slate-500 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm">
+                        上一步
+                    </button>
+                    <span class="text-xs font-mono text-slate-400 flex items-center px-3 bg-slate-100 rounded border border-slate-200" id="stepIndicator">1 / 5</span>
+                    <button id="nextStep" class="px-3 py-1.5 text-xs font-bold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition flex items-center">
+                        下一步
+                        <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    </button>
+                    <button id="resetStep" class="ml-1 p-1.5 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-200 transition" title="重置">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Dynamic Content Area -->
+            <div class="flex-1 bg-slate-50/30 relative overflow-hidden">
+                 <div id="derivationContainer" class="absolute inset-0 overflow-y-auto p-4 sm:p-8 flex flex-col items-center space-y-0 pb-20 custom-scroll">
+                    <!-- Content injected here -->
+                 </div>
+                 
+                 <!-- Fade overlay -->
+                 <div class="absolute top-0 left-0 w-full h-4 bg-gradient-to-b from-slate-50/50 to-transparent pointer-events-none"></div>
+            </div>
+
+            <!-- Explanation Footer (Floating) -->
+            <div id="explanationBox" class="p-3 bg-blue-50 border-t border-blue-200 text-center shrink-0 transition-all duration-300">
+                <h4 class="text-xs font-bold text-blue-800 mb-0.5 uppercase" id="expTitle">步驟說明</h4>
+                <p class="text-sm text-blue-900" id="expText">...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State ---
+        let coeffs = [1, -2, -4, 5]; 
+        let aValue = 3; 
+        let currentStep = 0;
+        
+        // Helper to format R with parens if negative
+        const formatR = (r) => {
+            return r < 0 ? `(${r})` : r;
+        };
+
+        // Derivation Steps Data
+        const DERIVATION_STEPS = [
+            {
+                title: "步驟 1：建立等式",
+                transition: null, 
+                desc: "根據除法原理：被除式 = 除式 × 商式 + 餘式。這是恆等式，對任何 x 都成立。",
+                render: (ctx) => {
+                    const rDisplay = formatR(ctx.r);
+                    // Handle x - (-3) => x + 3 logic
+                    const op = ctx.a < 0 ? '+' : '-';
+                    const absA = Math.abs(ctx.a);
+                    
+                    return `
+                    <div class="bg-white p-4 rounded-xl border-2 border-indigo-100 shadow-sm w-full max-w-xl step-enter relative z-10">
+                        <div class="text-[10px] text-indigo-400 font-bold uppercase mb-2 tracking-widest text-center bg-indigo-50 rounded py-1">除法原理恆等式</div>
+                        
+                        <!-- Detailed Labels Row -->
+                        <div class="flex justify-center items-end gap-1 text-center mb-1 overflow-x-auto pb-2 no-scrollbar">
+                            <div class="flex flex-col items-center">
+                                <div class="text-[10px] text-slate-400 font-bold mb-1">被除式</div>
+                                <div class="text-xl md:text-2xl text-slate-800 math-font font-bold">
+                                    <span class="math-var">f</span>(<span class="math-var">x</span>)
+                                </div>
+                            </div>
+                            <div class="text-xl md:text-2xl text-slate-400 py-1 font-sans px-1">=</div>
+                            <div class="flex flex-col items-center">
+                                <div class="text-[10px] text-slate-400 font-bold mb-1">除式</div>
+                                <div class="text-xl md:text-2xl text-slate-800 math-font whitespace-nowrap">
+                                    (<span class="math-var text-blue-600">x</span> ${op} <span class="text-orange-500 font-bold">${absA}</span>)
+                                </div>
+                            </div>
+                            <div class="text-xl md:text-2xl text-slate-400 py-1 font-sans px-1">×</div>
+                            <div class="flex flex-col items-center">
+                                <div class="text-[10px] text-slate-400 font-bold mb-1">商式</div>
+                                <div class="text-xl md:text-2xl text-emerald-600 math-font whitespace-nowrap">
+                                    <span class="math-var">Q</span>(<span class="math-var">x</span>)
+                                </div>
+                            </div>
+                            <div class="text-xl md:text-2xl text-slate-400 py-1 font-sans px-1">+</div>
+                            <div class="flex flex-col items-center">
+                                <div class="text-[10px] text-slate-400 font-bold mb-1">餘式</div>
+                                <div class="text-xl md:text-2xl text-red-600 font-bold math-font whitespace-nowrap">
+                                    ${rDisplay}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `; }
+            },
+            {
+                title: "步驟 2：代入數值",
+                transition: (ctx) => `代入 <span class="math-var">x</span> = <span class="text-orange-500 font-bold">${ctx.a}</span>`,
+                desc: "將 x 替換為 a (即除式為 0 的點)。",
+                render: (ctx) => {
+                    const rDisplay = formatR(ctx.r);
+                    const op = ctx.a < 0 ? '+' : '-';
+                    const absA = Math.abs(ctx.a);
+                    return `
+                    <div class="bg-white p-4 rounded-xl border-2 border-blue-100 shadow-sm w-full max-w-xl step-enter relative z-10">
+                        <div class="text-lg md:text-2xl text-slate-800 math-font text-center overflow-x-auto py-1">
+                            <span class="math-var">f</span>(<span class="text-orange-500 font-bold">${ctx.a}</span>) = 
+                            (<span class="text-orange-500 font-bold">${ctx.a}</span> ${op} <span class="text-orange-500 font-bold">${absA}</span>) ⋅ 
+                            <span class="text-emerald-600 math-var">Q</span>(<span class="text-orange-500 font-bold">${ctx.a}</span>) + 
+                            <span class="text-red-600 font-bold">${rDisplay}</span>
+                        </div>
+                    </div>
+                `; }
+            },
+            {
+                title: "步驟 3：計算括號",
+                transition: (ctx) => {
+                    const op = ctx.a < 0 ? '+' : '-';
+                    return `計算 <span class="math-font">(${ctx.a} ${op} ${Math.abs(ctx.a)})</span>`;
+                },
+                desc: "觀察括號內的運算：結果等於 0。",
+                render: (ctx) => {
+                    const rDisplay = formatR(ctx.r);
+                    return `
+                    <div class="bg-white p-4 rounded-xl border-2 border-blue-100 shadow-sm w-full max-w-xl step-enter relative z-10">
+                        <div class="text-lg md:text-2xl text-slate-800 math-font text-center overflow-x-auto py-1">
+                            <span class="math-var">f</span>(<span class="text-orange-500 font-bold">${ctx.a}</span>) = 
+                            <span class="bg-yellow-100 px-2 rounded text-yellow-700 font-bold inline-block transform scale-110">0</span> ⋅ 
+                            <span class="text-emerald-600 math-var">Q</span>(<span class="text-orange-500 font-bold">${ctx.a}</span>) + 
+                            <span class="text-red-600 font-bold">${rDisplay}</span>
+                        </div>
+                    </div>
+                `; }
+            },
+            {
+                title: "步驟 4：消去項",
+                transition: (ctx) => "0 乘任何數 = 0",
+                desc: "0 乘以任何數皆為 0，因此整項商式被消去。",
+                render: (ctx) => {
+                    const rDisplay = formatR(ctx.r);
+                    return `
+                    <div class="bg-white p-4 rounded-xl border-2 border-blue-100 shadow-sm w-full max-w-xl step-enter relative z-10">
+                        <div class="text-lg md:text-2xl text-slate-800 math-font text-center flex justify-center items-center gap-2 flex-wrap">
+                            <span class="whitespace-nowrap"><span class="math-var">f</span>(<span class="text-orange-500 font-bold">${ctx.a}</span>) = </span>
+                            <span class="relative text-slate-300 line-through decoration-red-400 decoration-4 whitespace-nowrap opacity-60">
+                                0 ⋅ <span class="math-var">Q</span>(<span class="text-orange-500 font-bold">${ctx.a}</span>)
+                            </span>
+                            <span class="whitespace-nowrap"> + <span class="text-red-600 font-bold">${rDisplay}</span></span>
+                        </div>
+                    </div>
+                `; }
+            },
+            {
+                title: "步驟 5：結論",
+                transition: (ctx) => "整理結果",
+                desc: "得證：函數值 f(a) 等於餘式 R。",
+                render: (ctx) => {
+                    const rDisplay = formatR(ctx.r);
+                    return `
+                    <div class="bg-green-50 p-6 rounded-xl border-4 border-green-200 shadow-lg w-full max-w-xl step-enter relative z-10 transform transition-transform hover:scale-105">
+                        <div class="text-center mb-2">
+                            <span class="bg-green-200 text-green-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">餘式定理得證</span>
+                        </div>
+                        <div class="text-3xl md:text-4xl text-green-800 math-font font-bold text-center whitespace-nowrap overflow-x-auto">
+                            <span class="math-var">f</span>(<span class="text-orange-600">${ctx.a}</span>) = <span class="text-red-600">${rDisplay}</span>
+                        </div>
+                         <p class="text-center text-green-700 mt-2 text-sm font-medium">
+                            (餘式 <span class="math-var font-bold">R</span> = <span class="text-red-600 font-bold">${ctx.r}</span>)
+                        </p>
+                    </div>
+                `; }
+            }
+        ];
+
+        // --- Core Math Logic ---
+        function getSyntheticDivision(coefficients, k) {
+            if (coefficients.length === 0) return { quotient: [], remainder: 0, products: [] };
+            
+            let current = coefficients[0];
+            const steps = [current];
+            const products = [];
+            
+            for (let i = 1; i < coefficients.length; i++) {
+                const product = current * k;
+                products.push(product);
+                current = coefficients[i] + product;
+                steps.push(current);
+            }
+            return {
+                quotient: steps.slice(0, -1),
+                remainder: steps[steps.length - 1],
+                products: products
+            };
+        }
+
+        // --- Formatting Helpers ---
+        function toSuperscript(num) {
+            const map = {0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+            return num.toString().split('').map(d => map[d]||d).join('');
+        }
+
+        function formatPolynomialString(coefficients, funcName = 'f(x)', varName = 'x') {
+            const n = coefficients.length - 1;
+            if (n < 0) return `${funcName} = 0`;
+
+            let str = "";
+            let hasTerm = false;
+            
+            coefficients.forEach((c, i) => {
+                if (Math.abs(c) < 1e-10) return; 
+                hasTerm = true;
+                const power = n - i;
+                
+                let sign = c > 0 ? " + " : " - ";
+                if (str === "" && c > 0) sign = "";
+                if (str === "" && c < 0) sign = "-";
+                
+                const absC = Math.abs(c);
+                let coeffStr = (Math.abs(absC - 1) < 1e-10 && power > 0) ? "" : Number(absC.toFixed(2));
+                
+                let term = "";
+                if (power > 1) term = `<span class="math-var">${varName}</span>${toSuperscript(power)}`;
+                else if (power === 1) term = `<span class="math-var">${varName}</span>`;
+                
+                str += `${sign}${coeffStr}${term}`;
+            });
+            
+            if (!hasTerm) str = "0";
+            
+            const formattedFuncName = funcName ? `<span class="math-var">${funcName.replace('(', '</span>(').replace(')', ')')}</span>` : '';
+            
+            return funcName ? `${formattedFuncName} = ${str}` : str;
+        }
+
+        function updateUI() {
+            // 1. Calculations
+            const result = getSyntheticDivision(coeffs, aValue);
+            const remainder = result.remainder;
+            const remainderFormatted = Number(remainder.toFixed(4));
+            const aDisplay = Number(aValue);
+
+            // 2. Left Column Updates
+            document.getElementById('displayPoly').innerHTML = formatPolynomialString(coeffs, '', 'x'); 
+            
+            const signChar = aValue >= 0 ? "-" : "+";
+            const valChar = Math.abs(aValue);
+            document.getElementById('displayDivisor').innerHTML = `<span class="math-var">x</span> ${signChar} ${valChar}`;
+
+            document.getElementById('cValueDisplay').textContent = `a = ${aDisplay}`;
+            document.getElementById('resultRemainder').textContent = remainderFormatted;
+
+            // 3. Synthetic Table (Taiwan Style)
+            let tableHTML = `<table class="border-collapse text-center inline-block math-font text-lg">`;
+            
+            // Row 1: Coeffs | c
+            tableHTML += `<tr>`;
+            coeffs.forEach(c => tableHTML += `<td class="px-3 py-1 min-w-[2.5rem]">${c}</td>`);
+            tableHTML += `<td class="pl-2 py-1 border-l-2 border-slate-800 font-bold text-blue-600 text-left align-top" rowspan="2">${aDisplay}</td>`;
+            tableHTML += `</tr>`;
+            
+            // Row 2: Products
+            tableHTML += `<tr>`;
+            tableHTML += `<td class="px-3 py-1"></td>`; 
+            result.products.forEach(p => tableHTML += `<td class="px-3 py-1 text-slate-500">${Number(p.toFixed(2))}</td>`);
+            tableHTML += `</tr>`;
+            
+            // Line
+            tableHTML += `<tr><td colspan="${coeffs.length}" class="border-t-2 border-slate-800 h-1"></td><td></td></tr>`;
+
+            // Row 3: Results
+            tableHTML += `<tr>`;
+            result.quotient.forEach(q => tableHTML += `<td class="px-3 py-1 font-bold text-emerald-600">${Number(q.toFixed(2))}</td>`);
+            tableHTML += `<td class="px-3 py-1 font-bold text-red-600 border-l-2 border-slate-400">${remainderFormatted}</td>`;
+            tableHTML += `<td></td>`;
+            tableHTML += `</tr>`;
+            
+            tableHTML += `</table>`;
+            document.getElementById('syntheticDivContainer').innerHTML = tableHTML;
+
+            // Quotient String
+            let qPolyStr = formatPolynomialString(result.quotient, '', 'x'); 
+            document.getElementById('resultQuotient').innerHTML = qPolyStr;
+
+            // 4. Re-render Flow (Pass current a and r)
+            reRenderFlow(aDisplay, remainderFormatted, false); 
+        }
+
+        // Flow Rendering Logic
+        function reRenderFlow(a, r, animate = true) {
+            const container = document.getElementById('derivationContainer');
+            const expBox = document.getElementById('explanationBox');
+            const expTitle = document.getElementById('expTitle');
+            const expText = document.getElementById('expText');
+            const stepInd = document.getElementById('stepIndicator');
+            
+            const stepData = DERIVATION_STEPS[currentStep];
+            const ctx = { a: a, r: r };
+            
+            if (!stepData || !stepData.render) return;
+            
+            const newHTML = stepData.render(ctx);
+
+            stepInd.textContent = `${currentStep + 1} / ${DERIVATION_STEPS.length}`;
+            document.getElementById('prevStep').disabled = currentStep === 0;
+            document.getElementById('nextStep').disabled = currentStep === DERIVATION_STEPS.length - 1;
+
+            container.innerHTML = ''; 
+
+            for (let i = 0; i <= currentStep; i++) {
+                const s = DERIVATION_STEPS[i];
+                const div = document.createElement('div');
+                div.className = "w-full flex justify-center";
+                
+                // Transition Arrow
+                if (i > 0) {
+                    const transDiv = document.createElement('div');
+                    transDiv.className = "flex flex-col items-center my-1 w-full";
+                    
+                    let tText = (typeof s.transition === 'function') ? s.transition(ctx) : s.transition;
+                    const arrowClass = (animate && i === currentStep) ? 'line-grow' : 'h-6 opacity-100';
+
+                    transDiv.innerHTML = `
+                        <div class="w-0.5 bg-slate-300 ${arrowClass}"></div>
+                        <div class="bg-slate-100 px-3 py-0.5 rounded-full border border-slate-300 text-[10px] font-bold text-slate-500 flex items-center shadow-sm z-20">
+                            <span class="mr-1">↓</span> ${tText}
+                        </div>
+                        <div class="w-0.5 bg-slate-300 ${arrowClass}"></div>
+                    `;
+                    container.appendChild(transDiv);
+                }
+
+                div.innerHTML = s.render(ctx);
+                
+                if (animate && i === currentStep) {
+                    div.firstElementChild.classList.add('step-enter');
+                } else {
+                    const child = div.firstElementChild;
+                    if(child) {
+                        child.classList.remove('step-enter');
+                        child.style.opacity = '1';
+                        child.style.transform = 'none';
+                    }
+                }
+                container.appendChild(div);
+            }
+
+            // Explanation Update
+            if (animate) {
+                expBox.classList.remove('opacity-100', 'translate-y-0');
+                expBox.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => {
+                    expTitle.textContent = stepData.title; 
+                    expText.textContent = stepData.desc; 
+                    
+                    expBox.classList.remove('opacity-0', 'translate-y-4');
+                    expBox.classList.add('opacity-100', 'translate-y-0');
+                }, 100);
+            } else {
+                expTitle.textContent = stepData.title;
+                expText.textContent = stepData.desc;
+                expBox.classList.remove('opacity-0', 'translate-y-4');
+                expBox.classList.add('opacity-100', 'translate-y-0');
+            }
+
+            // Auto scroll to bottom
+            if (animate) {
+                setTimeout(() => {
+                    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+                }, 100);
+            }
+        }
+
+        // --- Handlers ---
+        
+        function changeStep(delta) {
+            const next = currentStep + delta;
+            if (next >= 0 && next < DERIVATION_STEPS.length) {
+                currentStep = next;
+                const result = getSyntheticDivision(coeffs, aValue);
+                reRenderFlow(aValue, Number(result.remainder.toFixed(4)), true);
+            }
+        }
+
+        function handleInput() {
+            const raw = document.getElementById('inputCoeffs').value;
+            // Split by comma or space
+            const arr = raw.split(/[\s,]+/).filter(s => s !== "").map(n => parseFloat(n));
+            
+            if (arr.some(isNaN) || arr.length === 0) return;
+            
+            coeffs = arr;
+            updateUI();
+        }
+
+        function handleCInput() {
+            aValue = parseFloat(document.getElementById('inputC').value);
+            updateUI();
+        }
+
+        document.getElementById('inputCoeffs').addEventListener('input', handleInput);
+        document.getElementById('inputC').addEventListener('input', handleCInput);
+        
+        document.getElementById('prevStep').addEventListener('click', () => changeStep(-1));
+        document.getElementById('nextStep').addEventListener('click', () => changeStep(1));
+        document.getElementById('resetStep').addEventListener('click', () => {
+            currentStep = 0;
+            updateUI();
+        });
+
+        // Init
+        updateUI();
+
+    </script>
+</body>
+</html>

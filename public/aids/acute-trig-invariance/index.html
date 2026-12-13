@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三角比不變性實驗室</title>
+  
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 載入 React 與 ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- 載入 Babel (用於在瀏覽器端即時編譯 JSX) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // 【修正】引入 useEffect
+    const { useState, useRef, useEffect } = React;
+
+    // 自定義 Icons (取代原本的 lucide-react 避免模組依賴錯誤)
+    const InfoIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    );
+    const MousePointer2Icon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"></path></svg>
+    );
+    const SaveIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+    );
+    const RotateCcwIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+    );
+
+    const App = () => {
+      // 狀態管理
+      const [angle, setAngle] = useState(30); 
+      const [hypotenuse, setHypotenuse] = useState(200); 
+      const [isDragging, setIsDragging] = useState(false);
+      const [records, setRecords] = useState([]); 
+      
+      const svgRef = useRef(null);
+      
+      // 快取 SVG 反矩陣與拖曳偏移量
+      const dragCtxRef = useRef({ 
+        inv: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, 
+        offset: 0 
+      });
+
+      // 【效能修正】使用 useRef 紀錄拖曳狀態，供給底層原生事件讀取
+      const isDraggingRef = useRef(false);
+
+      // 同步 React State 到 Ref
+      useEffect(() => {
+        isDraggingRef.current = isDragging;
+      }, [isDragging]);
+
+      // 【效能修正】加入原生 touchmove 攔截器
+      // 徹底解決手機瀏覽器(如 iOS Safari)在拖曳時判斷捲動造成的卡頓與事件丟失
+      useEffect(() => {
+        const preventTouchScroll = (e) => {
+          if (isDraggingRef.current) {
+            e.preventDefault(); // 只要在拖曳中，強制禁止手機瀏覽器的任何捲動或整理手勢
+          }
+        };
+        // 必須設定 passive: false 才能正確攔截預設行為
+        document.addEventListener('touchmove', preventTouchScroll, { passive: false });
+        return () => {
+          document.removeEventListener('touchmove', preventTouchScroll);
+        };
+      }, []);
+
+      // SVG 畫布常數
+      const width = 600;
+      const height = 400;
+      const origin = { x: 100, y: 300 }; 
+      const maxHyp = 450;
+      const minHyp = 50;
+
+      // 計算數學數值
+      const rad = (angle * Math.PI) / 180;
+      const opposite = hypotenuse * Math.sin(rad);
+      const adjacent = hypotenuse * Math.cos(rad);
+
+      // 計算頂點座標
+      const ptA = origin;
+      const ptB = { x: origin.x + adjacent, y: origin.y };
+      const ptC = { x: origin.x + adjacent, y: origin.y - opposite };
+
+      // 滑鼠拖曳邏輯
+      const handlePointerDown = (e) => {
+        if (!svgRef.current) return;
+        setIsDragging(true);
+        e.target.setPointerCapture(e.pointerId);
+          
+        const ctm = svgRef.current.getScreenCTM();
+        let inv = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+        if (ctm) inv = ctm.inverse();
+        
+        const svgX = inv.a * e.clientX + inv.c * e.clientY + inv.e;
+        const svgY = inv.b * e.clientX + inv.d * e.clientY + inv.f;
+        
+        const dx = svgX - origin.x;
+        const dy = origin.y - svgY;
+        const projectedLength = dx * Math.cos(rad) + dy * Math.sin(rad);
+        
+        dragCtxRef.current = { inv, offset: projectedLength - hypotenuse };
+      };
+
+      const handlePointerMove = (e) => {
+        if (!isDragging) return;
+        
+        const { inv, offset } = dragCtxRef.current;
+        
+        const svgX = inv.a * e.clientX + inv.c * e.clientY + inv.e;
+        const svgY = inv.b * e.clientX + inv.d * e.clientY + inv.f;
+        
+        const dx = svgX - origin.x;
+        const dy = origin.y - svgY; 
+        
+        const projectedLength = dx * Math.cos(rad) + dy * Math.sin(rad);
+        const newHypotenuse = projectedLength - offset;
+        
+        setHypotenuse(Math.min(Math.max(newHypotenuse, minHyp), maxHyp));
+      };
+
+      const handlePointerUp = (e) => {
+        setIsDragging(false);
+        if (e.target.hasPointerCapture(e.pointerId)) {
+          e.target.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      const saveRecord = () => {
+        const newRecord = {
+          id: Date.now(),
+          angle,
+          hypotenuse: hypotenuse.toFixed(1), 
+          opposite: opposite.toFixed(1),
+          adjacent: adjacent.toFixed(1),
+          sin: Math.sin(rad).toFixed(4),
+          cos: Math.cos(rad).toFixed(4),
+          tan: Math.tan(rad).toFixed(4)
+        };
+        setRecords([newRecord, ...records]);
+      };
+
+      const clearRecords = () => setRecords([]);
+      const fmt = (num) => Number(num).toFixed(1);
+
+      // 生成扇形路徑 (用於角度標示)
+      const angleArcRadius = 50;
+      const arcX = origin.x + angleArcRadius * Math.cos(rad);
+      const arcY = origin.y - angleArcRadius * Math.sin(rad);
+      const anglePath = `M ${origin.x} ${origin.y} L ${origin.x + angleArcRadius} ${origin.y} A ${angleArcRadius} ${angleArcRadius} 0 0 0 ${arcX} ${arcY} Z`;
+
+      // 計算角度標籤的動態中心點位置 (放大偏移量以適應大字體)
+      const midRad = rad / 2;
+      const angleTextX = origin.x + (angleArcRadius + 28) * Math.cos(midRad);
+      const angleTextY = origin.y - (angleArcRadius + 28) * Math.sin(midRad);
+
+      return (
+        <div className="w-full min-h-screen bg-slate-50 p-3 md:p-8 pb-32 md:pb-24 font-sans text-slate-800 overflow-x-hidden box-border">
+          <div className="max-w-6xl mx-auto space-y-4 md:space-y-6">
+            
+            <header className="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+              <h1 className="text-xl md:text-3xl font-bold text-slate-800 mb-2 leading-tight">📐 相似直角三角形的邊長比值不變性</h1>
+              <p className="text-slate-600 flex items-start gap-2 text-xs md:text-base leading-relaxed">
+                <InfoIcon className="w-4 h-4 md:w-5 md:h-5 text-blue-500 shrink-0 mt-0.5" />
+                <span>
+                  <strong>操作說明：</strong> 調整「角度」並拖曳「藍色端點」來改變大小。
+                  紀錄數據觀察：只要角度固定，不論三角形如何縮放，<strong>邊長比值 (sin, cos, tan) 恆不變</strong>。
+                </span>
+              </p>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+              
+              <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div className="bg-slate-50 px-4 py-2.5 md:py-3 border-b border-slate-200 flex justify-between items-center">
+                  <h2 className="text-sm md:text-base font-semibold text-slate-700">互動幾何畫布</h2>
+                  <div className={`flex items-center gap-1.5 md:gap-2 text-xs md:text-sm transition-colors ${isDragging ? 'text-blue-600 font-bold' : 'text-slate-500'}`}>
+                    <MousePointer2Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isDragging ? 'animate-bounce' : ''}`} /> 
+                    {isDragging ? '拖曳中...' : '拖曳藍色端點'}
+                  </div>
+                </div>
+                
+                <div className="relative flex-1 flex items-center justify-center p-2 md:p-4 bg-slate-100/50 shadow-inner max-h-[50vh] md:max-h-none overflow-hidden">
+                  <svg 
+                    ref={svgRef}
+                    viewBox={`0 0 ${width} ${height}`}
+                    preserveAspectRatio="xMidYMid meet"
+                    className="w-full h-full md:h-auto object-contain bg-white rounded-xl shadow-sm border border-slate-200/60"
+                  >
+                    <defs>
+                      <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" strokeWidth="1" />
+                      </pattern>
+                      <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse" x={origin.x} y={origin.y}>
+                        <rect width="100" height="100" fill="url(#smallGrid)" />
+                        <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" strokeWidth="2" />
+                      </pattern>
+                      <linearGradient id="triGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.05" />
+                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.25" />
+                      </linearGradient>
+                    </defs>
+
+                    <rect width="100%" height="100%" fill="url(#grid)" rx="12" />
+
+                    <line x1={0} y1={origin.y} x2={width} y2={origin.y} stroke="#cbd5e1" strokeWidth="2" />
+                    <line x1={origin.x} y1={0} x2={origin.x} y2={height} stroke="#cbd5e1" strokeWidth="2" />
+
+                    <path d={anglePath} fill="#fef3c7" stroke="#f59e0b" strokeWidth="2" />
+                    
+                    <text x={angleTextX} y={angleTextY} fill="#d97706" fontSize="24" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">
+                      {angle}°
+                    </text>
+
+                    <polygon 
+                      points={`${ptB.x},${ptB.y} ${ptB.x - 20},${ptB.y} ${ptB.x - 20},${ptB.y - 20} ${ptB.x},${ptB.y - 20}`}
+                      fill="#f1f5f9" stroke="#94a3b8" strokeWidth="2" strokeLinejoin="round"
+                    />
+
+                    <polygon 
+                      points={`${ptA.x},${ptA.y} ${ptB.x},${ptB.y} ${ptC.x},${ptC.y}`}
+                      fill="url(#triGradient)" stroke="none"
+                    />
+
+                    {/* 鄰邊 */}
+                    <line x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y} stroke="#16a34a" strokeWidth="4" strokeLinecap="round" />
+                    <text x={(ptA.x + ptB.x)/2} y={ptB.y + 28} fill="#15803d" fontSize="20" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">
+                      鄰邊 = {fmt(adjacent)}
+                    </text>
+
+                    {/* 對邊 */}
+                    <line x1={ptB.x} y1={ptB.y} x2={ptC.x} y2={ptC.y} stroke="#dc2626" strokeWidth="4" strokeLinecap="round" />
+                    <text x={ptB.x + 20} y={(ptB.y + ptC.y)/2} fill="#b91c1c" fontSize="20" fontWeight="bold" dominantBaseline="middle">
+                      對邊 = {fmt(opposite)}
+                    </text>
+
+                    {/* 斜邊 */}
+                    <line x1={ptA.x} y1={ptA.y} x2={ptC.x} y2={ptC.y} stroke="#2563eb" strokeWidth="4" strokeLinecap="round" />
+                    <g transform={`translate(${(ptA.x + ptC.x)/2 - 30 * Math.sin(rad)}, ${(ptA.y + ptC.y)/2 - 30 * Math.cos(rad)}) rotate(${-angle})`}>
+                      <text x="0" y="0" fill="#1d4ed8" fontSize="20" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">
+                        斜邊 = {fmt(hypotenuse)}
+                      </text>
+                    </g>
+
+                    <circle cx={ptA.x} cy={ptA.y} r="6" fill="#1e293b" />
+                    <circle cx={ptB.x} cy={ptB.y} r="6" fill="#1e293b" />
+                    
+                    <g transform={`translate(${ptC.x}, ${ptC.y})`}>
+                      {isDragging && (
+                        <circle cx="0" cy="0" r="28" fill="#60a5fa" opacity="0.3" className="animate-pulse" />
+                      )}
+                      <circle 
+                        cx="0" cy="0" 
+                        r={isDragging ? 16 : 12} 
+                        fill="#3b82f6" 
+                        stroke="#ffffff"
+                        strokeWidth="3"
+                        className="pointer-events-none transition-all duration-75"
+                      />
+                      <circle cx="0" cy="0" r="4" fill="#ffffff" className="pointer-events-none" />
+                    </g>
+
+                    {/* 【UI修正】將隱形感應範圍再加大到 80，包容各種胖手指快速滑動的誤差 */}
+                    <circle 
+                      cx={ptC.x} cy={ptC.y} 
+                      r="80" 
+                      fill="transparent" 
+                      style={{ touchAction: 'none' }}
+                      className={`cursor-pointer ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                      onPointerDown={handlePointerDown}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={handlePointerUp}
+                      onPointerCancel={handlePointerUp}
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-4 md:gap-6">
+                <div className="space-y-3 md:space-y-4">
+                  <h3 className="text-base md:text-lg font-bold text-slate-800 border-b pb-2">設定參數</h3>
+                  
+                  <div>
+                    <label className="flex justify-between text-xs md:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
+                      <span>角度 (θ)</span>
+                      <span className="text-amber-600 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded">{angle}°</span>
+                    </label>
+                    <input 
+                      type="range" min="10" max="80" step="1" 
+                      value={angle} 
+                      onChange={(e) => setAngle(Number(e.target.value))}
+                      className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="flex justify-between text-xs md:text-sm font-semibold text-slate-700 mb-1.5 md:mb-2">
+                      <span>斜邊長度</span>
+                      <span className="text-blue-600 bg-blue-50 px-2 py-0.5 border border-blue-200 rounded">{fmt(hypotenuse)}</span>
+                    </label>
+                    <input 
+                      type="range" min={minHyp} max={maxHyp} step="1" 
+                      value={hypotenuse} 
+                      onChange={(e) => setHypotenuse(Number(e.target.value))}
+                      className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 p-3 md:p-4 rounded-xl border border-slate-200 space-y-2 md:space-y-4 shadow-inner">
+                  <h3 className="text-xs md:text-sm font-bold text-slate-500 uppercase tracking-wider text-center border-b border-slate-200 pb-1.5 md:pb-2">即時三角比值</h3>
+                  
+                  <div className="flex items-center justify-between text-xs md:text-sm">
+                    <div className="flex items-center gap-1.5 md:gap-2">
+                      <span className="font-mono bg-red-100 text-red-700 px-1.5 rounded shadow-sm border border-red-200">對</span>/
+                      <span className="font-mono bg-blue-100 text-blue-700 px-1.5 rounded shadow-sm border border-blue-200">斜</span>
+                      <span className="font-bold text-slate-700 w-12 md:w-16">sin({angle}°)</span>
+                    </div>
+                    <div className="font-mono font-bold text-base md:text-lg text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+                      {Math.sin(rad).toFixed(4)}
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between text-xs md:text-sm">
+                    <div className="flex items-center gap-1.5 md:gap-2">
+                      <span className="font-mono bg-green-100 text-green-700 px-1.5 rounded shadow-sm border border-green-200">鄰</span>/
+                      <span className="font-mono bg-blue-100 text-blue-700 px-1.5 rounded shadow-sm border border-blue-200">斜</span>
+                      <span className="font-bold text-slate-700 w-12 md:w-16">cos({angle}°)</span>
+                    </div>
+                    <div className="font-mono font-bold text-base md:text-lg text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+                      {Math.cos(rad).toFixed(4)}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs md:text-sm">
+                    <div className="flex items-center gap-1.5 md:gap-2">
+                      <span className="font-mono bg-red-100 text-red-700 px-1.5 rounded shadow-sm border border-red-200">對</span>/
+                      <span className="font-mono bg-green-100 text-green-700 px-1.5 rounded shadow-sm border border-green-200">鄰</span>
+                      <span className="font-bold text-slate-700 w-12 md:w-16">tan({angle}°)</span>
+                    </div>
+                    <div className="font-mono font-bold text-base md:text-lg text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+                      {Math.tan(rad).toFixed(4)}
+                    </div>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={saveRecord}
+                  className="w-full py-2.5 md:py-3 mt-auto bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg active:scale-[0.98] text-sm md:text-base"
+                >
+                  <SaveIcon className="w-4 h-4 md:w-5 md:h-5" />
+                  紀錄當前數據
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+              <div className="flex justify-between items-center mb-3 md:mb-4">
+                <h2 className="text-lg md:text-xl font-bold text-slate-800">📊 實驗數據紀錄表</h2>
+                <button 
+                  onClick={clearRecords}
+                  disabled={records.length === 0}
+                  className="text-xs md:text-sm text-slate-500 hover:text-red-600 flex items-center gap-1 disabled:opacity-30 transition-colors bg-slate-100 hover:bg-red-50 px-2.5 py-1.5 rounded-lg"
+                >
+                  <RotateCcwIcon className="w-3.5 h-3.5 md:w-4 md:h-4" /> 清空
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm max-h-[300px] overflow-y-auto">
+                <table className="w-full text-xs md:text-sm text-left whitespace-nowrap">
+                  <thead className="text-slate-700 uppercase bg-slate-100 border-b border-slate-200 sticky top-0 z-10">
+                    <tr>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold bg-slate-100">角度 θ</th>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold text-blue-700 bg-slate-100">斜邊</th>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold text-green-700 bg-slate-100">鄰邊</th>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold text-red-700 border-r border-slate-200 bg-slate-100">對邊</th>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold bg-indigo-50">sin</th>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold bg-indigo-50">cos</th>
+                      <th className="px-3 py-2 md:px-4 md:py-3 font-bold bg-indigo-50">tan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {records.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" className="px-4 py-8 text-center text-slate-400 bg-slate-50/50">
+                          尚未紀錄任何數據。
+                        </td>
+                      </tr>
+                    ) : (
+                      records.map((r) => (
+                        <tr key={r.id} className="hover:bg-blue-50/50 transition-colors bg-white">
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-bold text-amber-600">{r.angle}°</td>
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-mono text-blue-600">{r.hypotenuse}</td>
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-mono text-green-600">{r.adjacent}</td>
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-mono text-red-600 border-r border-slate-200">{r.opposite}</td>
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-mono font-bold text-slate-700 bg-indigo-50/30">{r.sin}</td>
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-mono font-bold text-slate-700 bg-indigo-50/30">{r.cos}</td>
+                          <td className="px-3 py-2.5 md:px-4 md:py-3 font-mono font-bold text-slate-700 bg-indigo-50/30">{r.tan}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              
+              <div className="mt-4 md:mt-5 p-3 md:p-4 bg-amber-50 text-amber-900 rounded-xl text-xs md:text-sm border border-amber-200/60 flex items-start gap-2 md:gap-3 shadow-sm leading-relaxed">
+                <span className="text-lg md:text-xl shrink-0">💡</span>
+                <div>
+                  <strong className="block mb-0.5 md:mb-1 text-amber-800">教學引導：</strong> 
+                  試著保持角度不變，紀錄不同尺寸的三角形。觀察右側欄位，你會發現：<span className="font-bold border-b border-amber-400 pb-0.5">只要角度一樣，三角形放得再大，它的邊長比值永遠固定。</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

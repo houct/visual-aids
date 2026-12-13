@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>弧度量 (Radian) 動態展開器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['\\(', '\\)']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=KaTeX_Math:ital@1&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f1f5f9;
+            color: #334155;
+        }
+        
+        .math-tex {
+            font-family: 'KaTeX_Math', 'Times New Roman', serif;
+            font-style: italic;
+        }
+
+        /* 客製化滑桿 */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 pb-20 md:p-8 md:pb-12">
+
+    <div class="max-w-6xl mx-auto w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-indigo-700 text-white p-6 text-center">
+            <h1 class="text-2xl md:text-3xl font-bold tracking-wider mb-2">弧度量 (Radian) 動態展開器</h1>
+            <p class="text-indigo-100 text-sm md:text-base">觀察弧長如何「拉直」成為數線，直觀理解 \(1 \text{ 弧度}\) 的幾何意義</p>
+        </header>
+
+        <div class="flex flex-col lg:flex-row flex-1">
+            
+            <!-- Left Panel: Canvas Area -->
+            <div class="flex-1 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 relative min-h-[350px] sm:min-h-[400px] lg:min-h-[600px] flex flex-col">
+                <canvas id="mainCanvas" class="w-full h-full absolute inset-0 touch-none"></canvas>
+            </div>
+
+            <!-- Right Panel: Control & Info Area -->
+            <div class="w-full lg:w-[400px] bg-white p-6 flex flex-col gap-6 overflow-y-auto">
+                
+                <!-- Angle Control -->
+                <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100">
+                    <div class="flex justify-between items-end mb-4">
+                        <h3 class="font-bold text-indigo-900 text-lg">圓心角控制</h3>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold text-indigo-600" id="display-deg">0.0°</div>
+                            <div class="text-sm text-indigo-400 font-medium"><span id="display-rad">0.00</span> 弧度</div>
+                        </div>
+                    </div>
+                    
+                    <input type="range" id="angle-slider" min="0" max="360" value="57.3" step="0.1" class="w-full mb-6">
+                    
+                    <!-- Preset Buttons -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button class="preset-btn py-2 px-3 bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-600 hover:text-white transition-colors text-sm font-medium shadow-sm" data-deg="57.2958">1 弧度 (約 57.3°)</button>
+                        <button class="preset-btn py-2 px-3 bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-600 hover:text-white transition-colors text-sm font-medium shadow-sm" data-deg="90">90° (\(\pi/2\))</button>
+                        <button class="preset-btn py-2 px-3 bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-600 hover:text-white transition-colors text-sm font-medium shadow-sm" data-deg="180">180° (\(\pi\))</button>
+                        <button class="preset-btn py-2 px-3 bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-600 hover:text-white transition-colors text-sm font-medium shadow-sm" data-deg="360">360° (\(2\pi\))</button>
+                    </div>
+
+                    <button id="btn-animate" class="w-full mt-4 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-bold transition-colors shadow-md flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> 自動播放展開過程
+                    </button>
+                </div>
+
+                <!-- Mathematical Explanation -->
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 flex-1">
+                    <h3 class="font-bold text-slate-800 text-lg mb-3 border-b border-slate-200 pb-2">數學觀念解析</h3>
+                    
+                    <div class="space-y-4 text-slate-600 text-sm leading-relaxed">
+                        <p>
+                            <span class="font-bold text-indigo-600">弧度本質上是一個「比例」</span><br>
+                            定義為：圓弧長度 \(s\) 與半徑 \(r\) 的比值。
+                        </p>
+                        
+                        <div class="bg-white p-3 rounded shadow-sm border border-slate-100 text-center">
+                            <p class="text-xl font-bold text-slate-800">
+                                \(\theta = \frac{s}{r}\)
+                            </p>
+                        </div>
+
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li>當圓弧長度等於半徑 (\(s=r\))，圓心角即為 <strong class="text-indigo-600">1 弧度</strong> (約 \(57.3^\circ\))。</li>
+                            <li>當硬幣向右<strong class="text-rose-500">無滑動滾動</strong>時，紅線即為圓弧長度 \(s\) 在尺上留下的軌跡。</li>
+                            <li>直觀結論：<strong class="text-rose-500">滾動的距離 (圓弧長度) 是幾個 \(r\)</strong>，角度是多少弧度。</li>
+                            <li>一整圈圓周長為 \(2\pi r\)，故完整一圈為 \(2\pi\) 弧度。</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('angle-slider');
+        const displayDeg = document.getElementById('display-deg');
+        const displayRad = document.getElementById('display-rad');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+        const btnAnimate = document.getElementById('btn-animate');
+
+        // State Variables
+        let currentDeg = parseFloat(slider.value);
+        let isAnimating = false;
+        let animationFrameId;
+        let targetDeg = null;
+        let smoothAnimFrameId = null;
+
+        // Virtual Coordinate System (for responsive scaling)
+        const VIRTUAL_WIDTH = 1000;
+        const VIRTUAL_HEIGHT = 600;
+        let scaleRatio = 1;
+
+        // Geometric Constants
+        const R = 130; // Radius
+        const RULER_Y = 480; // Y position of the horizontal ruler
+        const RULER_START_X = 80; // Starting X of the ruler
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            // Handle high-DPI displays for crisp rendering
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            
+            // Determine scale to fit virtual dimensions into actual dimensions
+            const scaleX = rect.width / VIRTUAL_WIDTH;
+            const scaleY = rect.height / VIRTUAL_HEIGHT;
+            scaleRatio = Math.min(scaleX, scaleY);
+            
+            // Center the virtual canvas within the physical canvas if it's wider
+            const offsetX = (rect.width - VIRTUAL_WIDTH * scaleRatio) / 2;
+            const offsetY = (rect.height - VIRTUAL_HEIGHT * scaleRatio) / 2;
+
+            ctx.setTransform(dpr * scaleRatio, 0, 0, dpr * scaleRatio, offsetX * dpr, offsetY * dpr);
+            draw();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        slider.addEventListener('input', (e) => {
+            if (isAnimating) stopAnimation();
+            if (smoothAnimFrameId) {
+                cancelAnimationFrame(smoothAnimFrameId);
+                targetDeg = null;
+            }
+            currentDeg = parseFloat(e.target.value);
+            updateUI();
+            draw();
+        });
+
+        function smoothAnimateLoop() {
+            if (targetDeg === null) return;
+            const diff = targetDeg - currentDeg;
+            if (Math.abs(diff) < 0.2) {
+                currentDeg = targetDeg;
+                slider.value = currentDeg;
+                updateUI();
+                draw();
+                targetDeg = null;
+                return;
+            }
+            currentDeg += diff * 0.04;
+            slider.value = currentDeg;
+            updateUI();
+            draw();
+            smoothAnimFrameId = requestAnimationFrame(smoothAnimateLoop);
+        }
+
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (isAnimating) stopAnimation();
+                const btnTarget = parseFloat(e.currentTarget.dataset.deg);
+                targetDeg = btnTarget;
+                if (smoothAnimFrameId) cancelAnimationFrame(smoothAnimFrameId);
+                smoothAnimateLoop();
+            });
+        });
+
+        btnAnimate.addEventListener('click', () => {
+            if (isAnimating) {
+                stopAnimation();
+            } else {
+                startAnimation();
+            }
+        });
+
+        function updateUI() {
+            const rad = currentDeg * Math.PI / 180;
+            displayDeg.innerHTML = `${currentDeg.toFixed(1)}&deg;`;
+            // Keep Pi notation format if close to standard angles
+            if (Math.abs(currentDeg - 90) < 0.1) displayRad.innerHTML = "&pi;/2 (1.57)";
+            else if (Math.abs(currentDeg - 180) < 0.1) displayRad.innerHTML = "&pi; (3.14)";
+            else if (Math.abs(currentDeg - 270) < 0.1) displayRad.innerHTML = "3&pi;/2 (4.71)";
+            else if (Math.abs(currentDeg - 360) < 0.1) displayRad.innerHTML = "2&pi; (6.28)";
+            else displayRad.innerHTML = rad.toFixed(2);
+        }
+
+        function startAnimation() {
+            isAnimating = true;
+            if (smoothAnimFrameId) {
+                cancelAnimationFrame(smoothAnimFrameId);
+                targetDeg = null;
+            }
+            btnAnimate.innerHTML = '<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> 暫停播放';
+            btnAnimate.classList.replace('bg-amber-500', 'bg-rose-500');
+            btnAnimate.classList.replace('hover:bg-amber-600', 'hover:bg-rose-600');
+            
+            // If already at 360, reset to 0
+            if (currentDeg >= 360) {
+                currentDeg = 0;
+            }
+            animateLoop();
+        }
+
+        function stopAnimation() {
+            isAnimating = false;
+            cancelAnimationFrame(animationFrameId);
+            btnAnimate.innerHTML = '<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> 自動播放展開過程';
+            btnAnimate.classList.replace('bg-rose-500', 'bg-amber-500');
+            btnAnimate.classList.replace('hover:bg-rose-600', 'hover:bg-amber-600');
+            slider.value = currentDeg;
+        }
+
+        function animateLoop() {
+            if (!isAnimating) return;
+            currentDeg += 1.5; // Speed of animation
+            if (currentDeg >= 360) {
+                currentDeg = 360;
+                slider.value = currentDeg;
+                updateUI();
+                draw();
+                stopAnimation();
+                return;
+            }
+            slider.value = currentDeg;
+            updateUI();
+            draw();
+            animationFrameId = requestAnimationFrame(animateLoop);
+        }
+
+        function draw() {
+            // Clear entire virtual space
+            ctx.clearRect(-1000, -1000, 3000, 3000);
+            
+            const rad = currentDeg * Math.PI / 180;
+            
+            // Rolling math
+            const rollDistance = R * rad;
+            const CX = RULER_START_X + rollDistance;
+            const CY = RULER_Y - R;
+
+            // 1. Draw "Radius Ruler"
+            drawRuler();
+
+            // 2. Draw Unrolled Arc on the Ruler (Ground trace)
+            if (rad > 0) {
+                ctx.beginPath();
+                ctx.moveTo(RULER_START_X, RULER_Y);
+                ctx.lineTo(CX, RULER_Y);
+                ctx.strokeStyle = '#ef4444'; // rose-500
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Measurement label on unrolled arc
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 20px "Noto Sans TC"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`圓弧長度 s = ${(rad).toFixed(2)} r`, RULER_START_X + rollDistance / 2, RULER_Y + 30);
+            }
+
+            // 3. Draw Rolling Circle
+            ctx.save();
+            ctx.translate(CX, CY);
+
+            // Draw unit circle background
+            ctx.beginPath();
+            ctx.arc(0, 0, R, 0, Math.PI * 2);
+            ctx.strokeStyle = '#cbd5e1'; // slate-300
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#f8fafc'; // slate-50
+            ctx.fill();
+
+            // Draw center dot
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#334155';
+            ctx.fill();
+
+            // The angle corresponding to the ground contact point is PI/2 (straight down)
+            const contactAngle = Math.PI / 2;
+            // The starting point P0 has rotated clockwise by `rad`, so its angle is PI/2 + rad
+            const startPointAngle = Math.PI / 2 + rad;
+
+            // Draw radius to current contact point
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(R * Math.cos(contactAngle), R * Math.sin(contactAngle));
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Draw radius to start point P0
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(R * Math.cos(startPointAngle), R * Math.sin(startPointAngle));
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw start point P0 marker
+            const p0X = R * Math.cos(startPointAngle);
+            const p0Y = R * Math.sin(startPointAngle);
+            ctx.beginPath();
+            ctx.arc(p0X, p0Y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+            ctx.fillStyle = '#334155';
+            ctx.font = 'italic bold 22px "Times New Roman"';
+            ctx.textAlign = 'right';
+            ctx.fillText('P', p0X - 12, p0Y - 12);
+
+            // Draw Radius Label 'r'
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'italic 24px "Times New Roman"';
+            ctx.textAlign = 'center';
+            ctx.fillText('r', (R / 2) * Math.cos(startPointAngle) - 12, (R / 2) * Math.sin(startPointAngle) - 12);
+
+            // Draw Angle Arc (Sector)
+            if (rad > 0) {
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                // Draw arc from contactAngle to startPointAngle
+                ctx.arc(0, 0, 40, contactAngle, startPointAngle, false);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(79, 70, 229, 0.15)'; // indigo-600 low opacity
+                ctx.fill();
+                
+                // Angle Label 'θ'
+                const midRad = contactAngle + rad / 2;
+                const labelDist = rad < Math.PI/4 ? 60 : 55;
+                ctx.fillStyle = '#4f46e5';
+                ctx.font = 'italic 22px "Times New Roman"';
+                ctx.fillText('θ', labelDist * Math.cos(midRad), labelDist * Math.sin(midRad) + 6);
+            }
+
+            // Draw the curved arc 's' on the circle
+            if (rad > 0) {
+                ctx.beginPath();
+                ctx.arc(0, 0, R, contactAngle, startPointAngle, false);
+                ctx.strokeStyle = '#ef4444'; // rose-500
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawRuler() {
+            const rulerLength = R * 2 * Math.PI + 40; 
+            
+            // Draw base line
+            ctx.beginPath();
+            ctx.moveTo(RULER_START_X, RULER_Y);
+            ctx.lineTo(RULER_START_X + rulerLength, RULER_Y);
+            ctx.strokeStyle = '#94a3b8'; // slate-400
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw ticks and labels
+            ctx.fillStyle = '#475569'; // slate-600
+            ctx.font = '18px "Times New Roman"';
+            ctx.textAlign = 'center';
+
+            for (let i = 0; i <= 6; i++) {
+                const tickX = RULER_START_X + i * R;
+                
+                // Tick mark
+                ctx.beginPath();
+                ctx.moveTo(tickX, RULER_Y - 10);
+                ctx.lineTo(tickX, RULER_Y + 10);
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Label
+                let label = i === 0 ? '0' : `${i}r`;
+                ctx.fillText(label, tickX, RULER_Y + 35);
+            }
+            
+            // Special tick for 2 Pi
+            const tick2PiX = RULER_START_X + 2 * Math.PI * R;
+            ctx.beginPath();
+            ctx.moveTo(tick2PiX, RULER_Y - 14);
+            ctx.lineTo(tick2PiX, RULER_Y + 14);
+            ctx.strokeStyle = '#4f46e5'; // indigo
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#4f46e5';
+            ctx.font = 'bold 18px "Times New Roman"';
+            ctx.fillText('2πr', tick2PiX, RULER_Y + 35);
+            
+            // Label explaining the ruler
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '18px "Noto Sans TC"';
+            ctx.textAlign = 'left';
+            ctx.fillText('半徑尺 (以 r 為單位)', RULER_START_X, RULER_Y + 65);
+        }
+
+        // Initialize
+        setTimeout(() => {
+            resizeCanvas();
+            updateUI();
+        }, 100);
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>點的對稱大挑戰 V3</title>
+  
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 載入 React 和 ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- 載入 Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      background-color: transparent; 
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .noselect {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- 圖示元件 ---
+    const IconRefresh = ({ size = 18, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+    );
+    const IconCheck = ({ size = 18, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>
+    );
+
+    // --- 主程式 ---
+    function App() {
+      // 狀態
+      const [p, setP] = useState({ x: 4, y: 3 }); 
+      const [modes, setModes] = useState({
+        x: false,      
+        y: false,      
+        origin: false, 
+        line: false,   
+        lineNeg: false 
+      });
+      const [isDragging, setIsDragging] = useState(false);
+
+      // 畫布設定
+      const svgSize = 600;
+      const range = 10; 
+      const scale = svgSize / (2 * range);
+
+      // 坐標轉換函數
+      const toScreen = (val) => (val + range) * scale;
+      const toMath = (val) => val / scale - range;
+      const toScreenY = (val) => (range - val) * scale;
+      const toMathY = (val) => range - val / scale;
+
+      // 拖曳處理
+      const svgRef = useRef(null);
+
+      const handlePointerDown = (e) => {
+        setIsDragging(true);
+        updatePoint(e);
+      };
+
+      const handlePointerMove = (e) => {
+        if (!isDragging) return;
+        updatePoint(e);
+      };
+
+      const handlePointerUp = () => {
+        setIsDragging(false);
+      };
+
+      const updatePoint = (e) => {
+        const svg = svgRef.current;
+        if (!svg) return;
+        const rect = svg.getBoundingClientRect();
+        
+        let clientX = e.clientX;
+        let clientY = e.clientY;
+        
+        if (e.touches && e.touches.length > 0) {
+          clientX = e.touches[0].clientX;
+          clientY = e.touches[0].clientY;
+        }
+
+        const screenX = clientX - rect.left;
+        const screenY = clientY - rect.top;
+
+        let mathX = toMath(screenX);
+        let mathY = toMathY(screenY);
+
+        // 吸附整數格點 (0.5 step)
+        mathX = Math.round(mathX * 2) / 2;
+        mathY = Math.round(mathY * 2) / 2;
+
+        if (mathX > range) mathX = range;
+        if (mathX < -range) mathX = -range;
+        if (mathY > range) mathY = range;
+        if (mathY < -range) mathY = -range;
+
+        setP({ x: mathX, y: mathY });
+      };
+
+      const randomPoint = () => {
+        const rx = Math.floor(Math.random() * 10) - 5;
+        const ry = Math.floor(Math.random() * 10) - 5;
+        setP({ x: rx === 0 ? 3 : rx, y: ry === 0 ? 4 : ry });
+      };
+
+      const toggleMode = (key) => {
+        setModes(prev => ({ ...prev, [key]: !prev[key] }));
+      };
+
+      // --- 幾何標記繪製元件 ---
+      const SymmetryVisuals = ({ type, p }) => {
+        let symP = { x: 0, y: 0 }; 
+        let midP = { x: 0, y: 0 }; 
+        let color = "";
+        let label = "";
+        let showRightAngle = false;
+        let angle = 0; 
+
+        const mx = p.x;
+        const my = p.y;
+
+        switch (type) {
+          case 'x':
+            symP = { x: mx, y: -my };
+            midP = { x: mx, y: 0 };
+            color = "#dc2626"; // red
+            label = `(${mx}, ${-my})`;
+            showRightAngle = true;
+            angle = 0;
+            break;
+          case 'y':
+            symP = { x: -mx, y: my };
+            midP = { x: 0, y: my };
+            color = "#16a34a"; // green
+            label = `(${-mx}, ${my})`;
+            showRightAngle = true;
+            angle = 90; 
+            break;
+          case 'origin':
+            symP = { x: -mx, y: -my };
+            midP = { x: 0, y: 0 };
+            color = "#9333ea"; // purple
+            label = `(${-mx}, ${-my})`;
+            showRightAngle = false;
+            break;
+          case 'line':
+            symP = { x: my, y: mx }; 
+            midP = { x: (mx+my)/2, y: (mx+my)/2 };
+            color = "#ea580c"; // orange
+            label = `(${my}, ${mx})`;
+            showRightAngle = true;
+            angle = 45;
+            break;
+          case 'lineNeg':
+            symP = { x: -my, y: -mx };
+            midP = { x: (mx-my)/2, y: (my-mx)/2 };
+            color = "#06b6d4"; // cyan
+            label = `(${-my}, ${-mx})`;
+            showRightAngle = true;
+            angle = -45; // 或 135
+            break;
+          default: return null;
+        }
+
+        const sx = toScreen(symP.x);
+        const sy = toScreenY(symP.y);
+        const px = toScreen(p.x);
+        const py = toScreenY(p.y);
+        const mix = toScreen(midP.x);
+        const miy = toScreenY(midP.y);
+
+        const isSame = (Math.abs(p.x - symP.x) < 0.01 && Math.abs(p.y - symP.y) < 0.01);
+
+        // 計算等長記號位置
+        const mark1 = { x: (px + mix) / 2, y: (py + miy) / 2 };
+        const mark2 = { x: (sx + mix) / 2, y: (sy + miy) / 2 };
+        
+        const markSize = 6;
+        const dx = sx - px;
+        const dy = sy - py;
+        const lineAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+        return (
+          <g className="fade-in">
+            {/* 連接線 */}
+            {!isSame && (
+              <line 
+                x1={px} y1={py} x2={sx} y2={sy} 
+                stroke={color} 
+                strokeWidth="2" 
+                strokeDasharray="5,3" 
+                opacity="0.6"
+              />
+            )}
+            
+            {/* 直角記號: 修正為單一角落 */}
+            {showRightAngle && !isSame && (
+              <g transform={`translate(${mix}, ${miy}) rotate(${angle})`}>
+                 {/* 使用 path 繪製單一角落 (L型)
+                    原本是矩形 rect，現在改為 polyline
+                    M -10 0 : 從軸線上一點開始
+                    L -10 -10 : 轉角
+                    L 0 -10 : 到另一軸線
+                    這樣就在 "左上" (相對旋轉後) 形成一個直角標記
+                 */}
+                 <polyline points="-10,0 -10,-10 0,-10" fill="none" stroke={color} strokeWidth="1.5" />
+                 {/* 中心點 */}
+                 <circle r="1.5" fill={color} />
+              </g>
+            )}
+
+            {/* 等長記號 */}
+            {!isSame && (
+              <g stroke={color} strokeWidth="2" strokeLinecap="round">
+                {/* Mark 1 */}
+                <line 
+                  x1={mark1.x - markSize * Math.sin(lineAngle * Math.PI / 180)} 
+                  y1={mark1.y + markSize * Math.cos(lineAngle * Math.PI / 180)}
+                  x2={mark1.x + markSize * Math.sin(lineAngle * Math.PI / 180)} 
+                  y2={mark1.y - markSize * Math.cos(lineAngle * Math.PI / 180)}
+                />
+                {/* Mark 2 */}
+                <line 
+                  x1={mark2.x - markSize * Math.sin(lineAngle * Math.PI / 180)} 
+                  y1={mark2.y + markSize * Math.cos(lineAngle * Math.PI / 180)}
+                  x2={mark2.x + markSize * Math.sin(lineAngle * Math.PI / 180)} 
+                  y2={mark2.y - markSize * Math.cos(lineAngle * Math.PI / 180)}
+                />
+              </g>
+            )}
+
+            {/* 對稱點 */}
+            <circle cx={sx} cy={sy} r="6" fill="white" stroke={color} strokeWidth="3" />
+            
+            {/* 坐標標籤 */}
+            <g transform={`translate(${sx + 10}, ${sy - 10})`}>
+              <rect x="-4" y="-14" width="76" height="20" rx="4" fill="rgba(255,255,255,0.85)" />
+              <text fontSize="12" fontWeight="bold" fill="#333" className="select-none">{label}</text>
+            </g>
+          </g>
+        );
+      };
+
+      return (
+        <div className="w-full min-h-screen bg-slate-50 p-4 font-sans text-slate-800 flex flex-col items-center select-none"
+             onPointerUp={handlePointerUp}>
+          
+          <header className="w-full max-w-4xl mb-6 text-center">
+            <h1 className="text-3xl font-bold text-indigo-600 mb-2">點的對稱大挑戰</h1>
+            <p className="text-slate-600">
+              拖曳藍色的點 <span className="font-bold text-blue-600">P</span>，觀察幾何對稱的<span className="font-bold text-red-500">垂直</span>與<span className="font-bold text-green-600">等距</span>特性。
+            </p>
+          </header>
+
+          <div className="flex flex-wrap justify-center gap-8 w-full max-w-[1100px]">
+            
+            {/* 左側：圖形區 */}
+            <div className="w-full max-w-[600px] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden relative">
+              
+              <div className="absolute top-4 left-4 z-10 flex gap-2">
+                <button 
+                  onClick={randomPoint}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg shadow-sm hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
+                >
+                  <IconRefresh size={16} /> 隨機生成點 P
+                </button>
+              </div>
+
+              <svg 
+                ref={svgRef}
+                viewBox={`0 0 ${svgSize} ${svgSize}`} 
+                className="w-full h-auto touch-none cursor-crosshair bg-slate-50"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+              >
+                <defs>
+                  <pattern id="grid" width={scale} height={scale} patternUnits="userSpaceOnUse">
+                    <path d={`M ${scale} 0 L 0 0 0 ${scale}`} fill="none" stroke="#e2e8f0" strokeWidth="1"/>
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#grid)" />
+
+                <line x1={0} y1={svgSize/2} x2={svgSize} y2={svgSize/2} stroke="#64748b" strokeWidth="2" />
+                <line x1={svgSize/2} y1={0} x2={svgSize/2} y2={svgSize} stroke="#64748b" strokeWidth="2" />
+                
+                <text x={svgSize/2 - 15} y={svgSize/2 + 20} fill="#64748b" fontSize="14">O</text>
+                <text x={svgSize - 20} y={svgSize/2 + 20} fill="#64748b" fontSize="14">x</text>
+                <text x={svgSize/2 + 10} y={20} fill="#64748b" fontSize="14">y</text>
+
+                {/* y=x */}
+                {modes.line && (
+                  <g>
+                    <line 
+                      x1={0} y1={svgSize} x2={svgSize} y2={0} 
+                      stroke="#fb923c" strokeWidth="3" strokeDasharray="8,4" 
+                      opacity="0.4"
+                    />
+                    <text x={svgSize-40} y={40} fill="#fb923c" fontSize="14" fontWeight="bold">y=x</text>
+                  </g>
+                )}
+                
+                {/* y=-x */}
+                {modes.lineNeg && (
+                  <g>
+                    <line 
+                      x1={0} y1={0} x2={svgSize} y2={svgSize} 
+                      stroke="#06b6d4" strokeWidth="3" strokeDasharray="8,4" 
+                      opacity="0.4"
+                    />
+                    <text x={svgSize-40} y={svgSize-10} fill="#06b6d4" fontSize="14" fontWeight="bold">y=-x</text>
+                  </g>
+                )}
+
+                {modes.x && <SymmetryVisuals type="x" p={p} />}
+                {modes.y && <SymmetryVisuals type="y" p={p} />}
+                {modes.origin && <SymmetryVisuals type="origin" p={p} />}
+                {modes.line && <SymmetryVisuals type="line" p={p} />}
+                {modes.lineNeg && <SymmetryVisuals type="lineNeg" p={p} />}
+
+                {/* 主角點 P */}
+                <g style={{ cursor: 'move' }}>
+                  <circle 
+                    cx={toScreen(p.x)} cy={toScreenY(p.y)} r="25" 
+                    fill="#3b82f6" opacity="0.1" 
+                    className={isDragging ? "animate-pulse" : ""}
+                  />
+                  <circle 
+                    cx={toScreen(p.x)} cy={toScreenY(p.y)} r="6" 
+                    fill="#2563eb" stroke="white" strokeWidth="2" 
+                  />
+                  <g transform={`translate(${toScreen(p.x) + 10}, ${toScreenY(p.y) - 10})`}>
+                    <rect x="-5" y="-18" width="80" height="24" rx="4" fill="rgba(37, 99, 235, 0.9)" />
+                    <text x="35" y="0" textAnchor="middle" dominantBaseline="middle" fill="white" fontSize="13" fontWeight="bold">
+                      P({p.x}, {p.y})
+                    </text>
+                  </g>
+                </g>
+
+              </svg>
+            </div>
+
+            {/* 右側：控制面板 */}
+            <div className="w-full max-w-[350px] flex flex-col gap-4">
+              
+              <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-100 text-indigo-900 shadow-sm">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-sm uppercase tracking-wider opacity-70">目前的點 P</h3>
+                  <span className="text-3xl font-mono font-bold text-indigo-600">({p.x}, {p.y})</span>
+                </div>
+              </div>
+
+              <div className="bg-white p-5 rounded-xl shadow-md border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                  <span className="w-1 h-6 bg-indigo-500 rounded-full"></span>
+                  選擇對稱模式
+                </h2>
+                
+                <div className="space-y-3">
+                  {/* X軸 */}
+                  <button 
+                    onClick={() => toggleMode('x')}
+                    className={`w-full flex flex-col items-start p-3 rounded-lg border transition-all ${
+                      modes.x 
+                        ? 'bg-red-50 border-red-200 text-red-700 shadow-sm ring-1 ring-red-200' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-full flex justify-between items-center">
+                      <span className="font-bold flex items-center gap-2">關於 X 軸對稱</span>
+                      {modes.x && <IconCheck className="text-red-500" />}
+                    </div>
+                    <div className="text-xs opacity-70 mt-0.5 w-full text-left">變換: (a, b) → (a, -b)</div>
+                    {modes.x && (
+                      <div className="mt-2 w-full bg-white/60 p-2 rounded text-sm font-mono font-bold border border-red-100 text-center">
+                        P({p.x}, {p.y}) → ({p.x}, {-p.y})
+                      </div>
+                    )}
+                  </button>
+
+                  {/* Y軸 */}
+                  <button 
+                    onClick={() => toggleMode('y')}
+                    className={`w-full flex flex-col items-start p-3 rounded-lg border transition-all ${
+                      modes.y 
+                        ? 'bg-green-50 border-green-200 text-green-700 shadow-sm ring-1 ring-green-200' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-full flex justify-between items-center">
+                      <span className="font-bold flex items-center gap-2">關於 Y 軸對稱</span>
+                      {modes.y && <IconCheck className="text-green-500" />}
+                    </div>
+                    <div className="text-xs opacity-70 mt-0.5 w-full text-left">變換: (a, b) → (-a, b)</div>
+                    {modes.y && (
+                      <div className="mt-2 w-full bg-white/60 p-2 rounded text-sm font-mono font-bold border border-green-100 text-center">
+                        P({p.x}, {p.y}) → ({-p.x}, {p.y})
+                      </div>
+                    )}
+                  </button>
+
+                  {/* 原點 */}
+                  <button 
+                    onClick={() => toggleMode('origin')}
+                    className={`w-full flex flex-col items-start p-3 rounded-lg border transition-all ${
+                      modes.origin 
+                        ? 'bg-purple-50 border-purple-200 text-purple-700 shadow-sm ring-1 ring-purple-200' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-full flex justify-between items-center">
+                      <span className="font-bold flex items-center gap-2">關於 原點 對稱</span>
+                      {modes.origin && <IconCheck className="text-purple-500" />}
+                    </div>
+                    <div className="text-xs opacity-70 mt-0.5 w-full text-left">變換: (a, b) → (-a, -b)</div>
+                    {modes.origin && (
+                      <div className="mt-2 w-full bg-white/60 p-2 rounded text-sm font-mono font-bold border border-purple-100 text-center">
+                        P({p.x}, {p.y}) → ({-p.x}, {-p.y})
+                      </div>
+                    )}
+                  </button>
+
+                  {/* y=x */}
+                  <button 
+                    onClick={() => toggleMode('line')}
+                    className={`w-full flex flex-col items-start p-3 rounded-lg border transition-all ${
+                      modes.line 
+                        ? 'bg-orange-50 border-orange-200 text-orange-700 shadow-sm ring-1 ring-orange-200' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-full flex justify-between items-center">
+                      <span className="font-bold flex items-center gap-2">關於直線 y = x 對稱</span>
+                      {modes.line && <IconCheck className="text-orange-500" />}
+                    </div>
+                    <div className="text-xs opacity-70 mt-0.5 w-full text-left">變換: (a, b) → (b, a)</div>
+                    {modes.line && (
+                      <div className="mt-2 w-full bg-white/60 p-2 rounded text-sm font-mono font-bold border border-orange-100 text-center">
+                        P({p.x}, {p.y}) → ({p.y}, {p.x})
+                      </div>
+                    )}
+                  </button>
+
+                  {/* y=-x */}
+                  <button 
+                    onClick={() => toggleMode('lineNeg')}
+                    className={`w-full flex flex-col items-start p-3 rounded-lg border transition-all ${
+                      modes.lineNeg 
+                        ? 'bg-cyan-50 border-cyan-200 text-cyan-700 shadow-sm ring-1 ring-cyan-200' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-full flex justify-between items-center">
+                      <span className="font-bold flex items-center gap-2">關於直線 y = -x 對稱</span>
+                      {modes.lineNeg && <IconCheck className="text-cyan-500" />}
+                    </div>
+                    <div className="text-xs opacity-70 mt-0.5 w-full text-left">變換: (a, b) → (-b, -a)</div>
+                    {modes.lineNeg && (
+                      <div className="mt-2 w-full bg-white/60 p-2 rounded text-sm font-mono font-bold border border-cyan-100 text-center">
+                        P({p.x}, {p.y}) → ({-p.y}, {-p.x})
+                      </div>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* 觀察重點 */}
+              <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 text-slate-700 text-sm">
+                <h3 className="font-bold mb-1">💡 觀察重點</h3>
+                <ul className="list-disc list-inside space-y-1 opacity-80">
+                  <li>對稱點連線會被對稱軸<strong>垂直平分</strong> (除了原點對稱)。</li>
+                  <li>試著將點 P 移動到軸上，看看會發生什麼事？</li>
+                </ul>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

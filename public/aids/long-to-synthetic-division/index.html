@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>長除法演變至綜合除法</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .serif { font-family: 'Noto Serif TC', serif; }
+        canvas { touch-action: pan-y; }
+        .btn { transition: all 0.2s; }
+        .btn:active { transform: scale(0.95); }
+        input:focus { outline: 2px solid #4f46e5; outline-offset: 1px; }
+        
+        /* 自定義捲軸 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-[100dvh] flex flex-col items-center p-2">
+
+    <header class="w-full max-w-5xl mb-2 text-center pt-2 shrink-0">
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-1">長除法 <span class="text-slate-400 mx-2">➝</span> 綜合除法</h1>
+        <p class="text-slate-600 text-sm">從原理到速算的演變過程解析</p>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 flex flex-col md:flex-row flex-1 md:flex-none h-full md:h-auto">
+        
+        <!-- Controls & Info -->
+        <div class="w-full md:w-80 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col justify-between z-10 overflow-y-auto max-h-[40vh] md:max-h-none shrink-0">
+            
+            <!-- 1. Current Problem Badge -->
+            <div class="mb-4 bg-indigo-50 border border-indigo-200 px-4 py-3 rounded-xl shadow-sm">
+                <p class="text-xs text-indigo-500 font-bold mb-1 uppercase tracking-wide">當前演示題目</p>
+                <p id="equationBadge" class="text-lg text-indigo-900 font-serif italic break-words leading-snug">
+                    (2x³ - 7x² + 6x + 5) ÷ (x - 3)
+                </p>
+            </div>
+
+            <!-- 2. Input Section -->
+            <div class="mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="text-xs font-bold text-slate-500 uppercase mb-3 tracking-wider border-b border-slate-100 pb-2">題目設定</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">被除式係數 (逗號分隔)</label>
+                        <input type="text" id="inputDividend" value="2, -7, 6, 5" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-base md:text-sm font-mono text-slate-700 placeholder-slate-400 focus:border-indigo-500 transition-colors">
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="flex-1">
+                            <label class="block text-xs font-medium text-slate-600 mb-1">除數 k (x-k)</label>
+                            <input type="number" id="inputK" value="3" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-base md:text-sm font-mono text-slate-700 focus:border-indigo-500 transition-colors">
+                        </div>
+                        <div class="flex items-end">
+                            <button id="updateBtn" class="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition shadow-sm h-[42px] md:h-[38px]">
+                                設定
+                            </button>
+                        </div>
+                    </div>
+                    <p id="inputError" class="text-xs text-red-500 hidden">格式錯誤，請檢查輸入。</p>
+                </div>
+            </div>
+
+            <!-- 3. Info Section -->
+            <div>
+                <div class="mb-4">
+                    <div class="text-xs font-bold text-slate-400 uppercase mb-2 tracking-wider">當前階段</div>
+                    <div class="flex justify-between items-center relative mb-2 px-1">
+                        <!-- Background Line -->
+                        <div class="absolute top-1/2 left-0 w-full h-1 bg-slate-200 -z-20 rounded"></div>
+                        <!-- Active Progress Line -->
+                        <div id="progressBar" class="absolute top-1/2 left-0 h-1 bg-indigo-600 -z-10 rounded transition-none" style="width: 0%"></div>
+                        <!-- Dots -->
+                        <div id="progressDots" class="w-full flex justify-between relative z-10"></div>
+                    </div>
+                    <h2 id="stageTitle" class="text-lg font-bold text-slate-800 transition-all duration-300">載入中...</h2>
+                </div>
+                
+                <div class="mb-6">
+                    <p id="stageDesc" class="text-sm text-slate-600 leading-relaxed text-justify">
+                        ...
+                    </p>
+                </div>
+            </div>
+
+            <!-- 4. Playback Controls -->
+            <div class="flex flex-col gap-3">
+                <div class="flex gap-3">
+                    <button id="prevBtn" class="btn flex-1 py-2.5 px-4 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 font-medium disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+                        上一步
+                    </button>
+                    <button id="nextBtn" class="btn flex-1 py-2.5 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+                        下一步
+                    </button>
+                </div>
+                <button id="replayBtn" class="btn w-full py-2 px-4 text-slate-500 hover:text-indigo-600 text-xs flex items-center justify-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    重播此階段
+                </button>
+            </div>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="flex-1 relative bg-slate-50/50 min-h-[50vh] md:h-auto md:min-h-[600px] overflow-hidden cursor-grab active:cursor-grabbing" id="canvasContainer">
+            <canvas id="mainCanvas" class="block w-full h-full"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // --- Global Variables ---
+        let canvas, ctx, canvasContainer;
+        let logicalWidth = 0;
+        let logicalHeight = 0;
+        
+        function initGlobals() {
+            canvas = document.getElementById('mainCanvas');
+            ctx = canvas.getContext('2d');
+            canvasContainer = document.getElementById('canvasContainer');
+        }
+
+        // --- Config & Constants ---
+        const STAGES = [
+            { title: "1. 標準長除法", desc: "這是完整的長除法運算。我們需要同時處理係數與變數 x，過程較為繁瑣，且佔用較多書寫空間。" },
+            { title: "2. 分離係數", desc: "由於 x 的次方是按順序排列的，我們可以將 x 省略不寫，只保留「係數」。這樣畫面會清爽許多，且不影響計算邏輯。" },
+            { title: "3. 省略重複項", desc: "觀察長除法過程，紅色的數字其實是上方數字的重複抄寫，用來相減抵銷的。既然結果一定是 0，這些重複的步驟可以省略不寫。" },
+            { title: "4. 變號轉加法", desc: "長除法是用「減法」，容易因負負得正算錯。綜合除法將除數 (x-k) 的 -k 改為 +k，並將運算改為「加法」，降低出錯率。" },
+            { title: "5. 壓縮為綜合除法", desc: "既然運算簡化了，我們可以將上方的「商式」移到底部，將整個版面向上壓縮，形成經典的「綜合除法」兩列式架構。" }
+        ];
+
+        const C_TEXT = '#1e293b'; // Slate 800
+        const C_FADE = '#94a3b8'; // Slate 400
+        const C_ACCENT = '#4f46e5'; // Indigo 600
+        const C_RED = '#ef4444'; // Red 500
+        const C_GREEN = '#059669'; // Emerald 600
+
+        // --- State ---
+        let atoms = [];
+        let currentStage = 0;
+        let targetStage = 0;
+        let progress = 0;
+        let isAnimating = false;
+        let layoutScale = 1;
+        let panX = 0, panY = 0;
+
+        // User Input State
+        let dividend = [2, -7, 6, 5];
+        let divisorK = 3;
+
+        // --- Helpers ---
+        function toSuperscript(num) {
+            const map = {0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+            return num.toString().split('').map(d => map[d]||d).join('');
+        }
+
+        function formatEquation(coeffs, k) {
+            const n = coeffs.length - 1;
+            let str = "(";
+            coeffs.forEach((c, i) => {
+                if (c === 0) return;
+                let sign = c > 0 ? "+" : "-";
+                if (i === 0 && c > 0) sign = "";
+                let val = Math.abs(c);
+                if (val === 1 && n-i > 0) val = "";
+                let pow = n - i;
+                let xPart = pow > 0 ? (pow > 1 ? `x${toSuperscript(pow)}` : "x") : "";
+                str += `${sign}${val}${xPart}`;
+            });
+            str += `) ÷ (x ${k >= 0 ? '-' : '+'} ${Math.abs(k)})`;
+            return str;
+        }
+
+        function formatNum(n, showPlus = false) {
+            if (n >= 0 && showPlus) return `+${n}`;
+            return String(n);
+        }
+
+        // --- Atom Generator (Dynamic Logic) ---
+        function initAtoms() {
+            atoms = [];
+            
+            const create = (id, val, type, stagesConfig) => {
+                atoms.push({
+                    id, 
+                    initialVal: String(val), // Store initial for fallback
+                    val: String(val), 
+                    type, 
+                    config: stagesConfig,
+                    curr: { 
+                        x:0, y:0, alpha:0, color: C_TEXT, scale: 1,
+                        morph: { active: false, from: '', to: '', t: 0, colorFrom: C_TEXT, colorTo: C_TEXT }
+                    } 
+                });
+            };
+
+            const divX = 2; 
+            const divY = 1; 
+
+            // 1. Dividend Row
+            dividend.forEach((c, i) => {
+                create(`div_c_${i}`, c, 'coeff', {
+                    0: {x: divX + i, y: divY, alpha: 1},
+                    4: {x: divX + i, y: divY, alpha: 1}
+                });
+                const pow = (dividend.length - 1) - i;
+                if (pow > 0) {
+                    const vStr = pow === 1 ? 'x' : `x${toSuperscript(pow)}`;
+                    create(`div_v_${i}`, vStr, 'var', {
+                        0: {x: divX + i + 0.3, y: divY, alpha: 1},
+                        1: {alpha: 0} // Fade out at Stage 1
+                    });
+                }
+                if (i > 0 && c >= 0) { 
+                     create(`div_s_${i}`, '+', 'sign', {
+                        0: {x: divX + i - 0.4, y: divY, alpha: 1},
+                        1: {alpha: 1} 
+                    });
+                }
+            });
+
+            // 2. Divisor (x - k)
+            create('dvr_x', 'x', 'var', {
+                0: {x: 0, y: divY, alpha: 1},
+                1: {alpha: 0}
+            });
+            
+            const dvrSign = divisorK >= 0 ? '-' : '+';
+            create('dvr_s', dvrSign, 'sign', {
+                0: {x: 0.5, y: divY, alpha: 1},
+                3: {alpha: 0} // Sign vanishes when k flips
+            });
+            
+            const absKStr = String(Math.abs(divisorK));
+            const targetKStr = divisorK >= 0 ? `+${divisorK}` : `${divisorK}`;
+            
+            create('dvr_k', absKStr, 'coeff', {
+                0: {x: 1, y: divY, alpha: 1, color: C_TEXT, val: absKStr},
+                3: {val: targetKStr, color: C_ACCENT} 
+            });
+
+            // 3. Calculation Loop
+            let currentPoly = [...dividend];
+            const stepsCount = dividend.length - 1;
+
+            for(let i = 0; i < stepsCount; i++) {
+                const q = currentPoly[i];
+
+                // Quotient Term
+                const qPow = (dividend.length - 2) - i;
+                const qStr = (i > 0 && q >= 0) ? `+${q}` : String(q);
+
+                create(`quo_c_${i}`, qStr, 'coeff', {
+                    0: {x: divX + i, y: 0, alpha: 1, color: C_TEXT},
+                    4: {x: divX + i, y: 3, alpha: 1, color: C_GREEN} // Bottom
+                });
+                if (qPow > 0) {
+                    const vStr = qPow === 1 ? 'x' : `x${toSuperscript(qPow)}`;
+                    create(`quo_v_${i}`, vStr, 'var', {
+                        0: {x: divX + i + 0.4, y: 0, alpha: 1},
+                        1: {alpha: 0} // Fade out at Stage 1
+                    });
+                }
+
+                // Calc Step
+                const valLong = q * (-divisorK);
+                const valSyn = q * divisorK;
+                const rowBase = 2 + i * 2;
+                
+                // Repeated Leading Term
+                const leadPow = (dividend.length - 1) - i;
+                create(`cal_lead_${i}`, q, 'coeff', {
+                    0: {x: divX + i, y: rowBase, alpha: 1, color: C_FADE},
+                    2: {alpha: 0}
+                });
+                if (leadPow > 0) {
+                    const vStr = leadPow === 1 ? 'x' : `x${toSuperscript(leadPow)}`;
+                    create(`cal_leadv_${i}`, vStr, 'var', {
+                        0: {x: divX + i + 0.3, y: rowBase, alpha: 1, color: C_FADE},
+                        1: {alpha: 0} // Fade at Stage 1
+                    });
+                }
+
+                // Multiply Term
+                const colX = divX + i + 1;
+                const termPow = leadPow - 1;
+                
+                // Ensure sign is shown for calculation terms
+                const valLongStr = formatNum(valLong, true); 
+                const valSynStr = formatNum(valSyn, true);
+
+                create(`cal_term_${i}`, valLongStr, 'coeff', {
+                    0: {x: colX, y: rowBase, alpha: 1, val: valLongStr, color: C_TEXT},
+                    3: {val: valSynStr, color: C_ACCENT},
+                    4: {y: 2} // Synthetic Row 2
+                });
+                if (termPow > 0) {
+                    const vStr = termPow === 1 ? 'x' : `x${toSuperscript(termPow)}`;
+                    create(`cal_termv_${i}`, vStr, 'var', {
+                        0: {x: colX + 0.4, y: rowBase, alpha: 1},
+                        1: {alpha: 0} // Fade out at Stage 1
+                    });
+                }
+
+                // Result Term
+                const nextVal = currentPoly[i+1] - valLong;
+                currentPoly[i+1] = nextVal; 
+
+                if (i < stepsCount - 1) {
+                    create(`inter_${i}`, nextVal, 'coeff', {
+                        0: {x: colX, y: rowBase + 1, alpha: 1},
+                        4: {alpha: 0}
+                    });
+                    if (termPow > 0) {
+                        const vStr = termPow === 1 ? 'x' : `x${toSuperscript(termPow)}`;
+                        create(`inter_v_${i}`, vStr, 'var', {
+                            0: {x: colX + 0.3, y: rowBase + 1, alpha: 1},
+                            1: {alpha: 0}
+                        });
+                    }
+                    
+                    // Bring Down Term
+                    if (i + 2 < dividend.length) {
+                         const bdVal = dividend[i+2];
+                         const bdPow = (dividend.length - 1) - (i+2);
+                         const bdStr = formatNum(bdVal, true); 
+                         
+                         create(`bd_${i}`, bdStr, 'coeff', {
+                            0: {x: colX + 1, y: rowBase + 1, alpha: 1, color: C_FADE},
+                            2: {alpha: 0}
+                         });
+                         if (bdPow > 0) {
+                             const vStr = bdPow === 1 ? 'x' : `x${toSuperscript(bdPow)}`;
+                             create(`bd_v_${i}`, vStr, 'var', {
+                                0: {x: colX + 1.4, y: rowBase + 1, alpha: 1, color: C_FADE},
+                                1: {alpha: 0} // Fade out at Stage 1
+                             });
+                         }
+                    }
+                } else {
+                    // Remainder
+                    create('rem', nextVal, 'coeff', {
+                        0: {x: colX, y: rowBase + 1, alpha: 1, color: C_RED},
+                        4: {x: colX, y: 3, alpha: 1, color: C_RED}
+                    });
+                }
+            }
+
+            // Lines
+            create('bracket', '', 'line_bracket', {
+                0: {alpha: 1},
+                4: {alpha: 0}
+            });
+            create('syn_line', '', 'line_syn', {
+                0: {alpha: 0},
+                4: {alpha: 1}
+            });
+        }
+
+        // --- Animation Logic ---
+        
+        function getProp(atom, stage, prop) {
+            // 1. Check config
+            if (atom.config[stage] && atom.config[stage][prop] !== undefined) {
+                return atom.config[stage][prop];
+            }
+            // 2. Fallback to previous stages
+            for (let s = stage - 1; s >= 0; s--) {
+                if (atom.config[s] && atom.config[s][prop] !== undefined) {
+                    return atom.config[s][prop];
+                }
+            }
+            // 3. Fallback to initial value
+            if (prop === 'val') return atom.initialVal;
+            
+            return null; 
+        }
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function easeInOut(t) { return t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+
+        function updateAtoms(t) {
+            atoms.forEach(atom => {
+                ['x', 'y', 'alpha', 'scale'].forEach(prop => {
+                    const start = getProp(atom, currentStage, prop);
+                    const end = getProp(atom, targetStage, prop);
+                    if (start !== null && end !== null) {
+                        atom.curr[prop] = lerp(start, end, t);
+                    }
+                });
+
+                // Morphing
+                const startVal = getProp(atom, currentStage, 'val');
+                const endVal = getProp(atom, targetStage, 'val');
+                const startColor = getProp(atom, currentStage, 'color') || C_TEXT;
+                const endColor = getProp(atom, targetStage, 'color') || C_TEXT;
+
+                if (startVal !== endVal) {
+                    atom.curr.morph.active = true;
+                    atom.curr.morph.from = startVal;
+                    atom.curr.morph.to = endVal;
+                    atom.curr.morph.t = t;
+                    atom.curr.morph.colorFrom = startColor;
+                    atom.curr.morph.colorTo = endColor;
+                    
+                    if (t > 0.5) {
+                        atom.val = endVal;
+                        atom.curr.color = endColor;
+                    } else {
+                        atom.val = startVal;
+                        atom.curr.color = startColor;
+                    }
+                } else {
+                    atom.curr.morph.active = false;
+                    atom.val = startVal;
+                    atom.curr.color = (t < 0.5) ? startColor : endColor;
+                }
+            });
+        }
+
+        function draw() {
+            const w = logicalWidth;
+            const h = logicalHeight;
+            
+            ctx.clearRect(0, 0, w, h);
+
+            // Auto-scale logic
+            const neededWidth = (dividend.length + 4) * 80;
+            const scaleFit = Math.min(1, (w - 40) / neededWidth);
+            const actualScale = Math.max(0.6, scaleFit) * layoutScale;
+
+            const colW = 80 * actualScale;
+            const rowH = 60 * actualScale;
+            
+            const totalCols = dividend.length + 2;
+            const startX = (w - totalCols * colW) / 2 + panX;
+            const startY = 60 + panY; 
+
+            atoms.forEach(atom => {
+                if (atom.curr.alpha < 0.01) return;
+
+                if (atom.type === 'coeff' || atom.type === 'var' || atom.type === 'sign') {
+                    const x = startX + atom.curr.x * colW;
+                    const y = startY + atom.curr.y * rowH;
+                    
+                    if (isAnimating && atom.curr.morph.active) {
+                        const m = atom.curr.morph;
+                        // Fade Out OLD
+                        ctx.save();
+                        ctx.globalAlpha = atom.curr.alpha * (1 - m.t);
+                        ctx.fillStyle = m.colorFrom;
+                        ctx.font = `bold ${24 * actualScale * atom.curr.scale}px 'Noto Sans TC'`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(m.from, x, y);
+                        ctx.restore();
+
+                        // Fade In NEW
+                        ctx.save();
+                        ctx.globalAlpha = atom.curr.alpha * m.t;
+                        ctx.fillStyle = m.colorTo;
+                        ctx.font = `bold ${24 * actualScale * atom.curr.scale}px 'Noto Sans TC'`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(m.to, x, y);
+                        ctx.restore();
+                    } else {
+                        ctx.save();
+                        ctx.globalAlpha = atom.curr.alpha;
+                        ctx.fillStyle = atom.curr.color;
+                        ctx.font = `bold ${24 * actualScale * atom.curr.scale}px 'Noto Sans TC'`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(atom.val, x, y);
+                        ctx.restore();
+                    }
+                } 
+                else if (atom.type === 'line_bracket') {
+                    ctx.save();
+                    ctx.globalAlpha = atom.curr.alpha;
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 2 * actualScale;
+                    
+                    const divStart = startX + 1.8 * colW; 
+                    const divEnd = startX + (dividend.length + 2.2) * colW;
+                    const topY = startY + 0.5 * rowH;
+                    const arcY = startY + 1.5 * rowH;
+
+                    ctx.beginPath();
+                    ctx.moveTo(divStart, startY + 1.5 * rowH); // Use explicit Y to fix line
+                    ctx.quadraticCurveTo(divStart - 10 * actualScale, topY, divStart, topY);
+                    ctx.lineTo(divEnd, topY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                else if (atom.type === 'line_syn') {
+                    ctx.save();
+                    ctx.globalAlpha = atom.curr.alpha;
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 2 * actualScale;
+                    
+                    const lineX = startX + 1.5 * colW;
+                    const topY = startY + 0.5 * rowH;
+                    const midY = startY + 2.5 * rowH;
+                    const lineEnd = startX + (dividend.length + 2.2) * colW;
+
+                    ctx.beginPath();
+                    ctx.moveTo(lineX, topY);
+                    ctx.lineTo(lineX, midY);
+                    ctx.lineTo(lineEnd, midY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            // Draw calculation lines
+            if (currentStage < 4 && targetStage < 4) {
+                ctx.save();
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1 * actualScale;
+                const op = 1 - (isAnimating && targetStage === 4 ? progress : 0);
+                ctx.globalAlpha = op;
+
+                const lineXStart = startX + 2 * colW;
+                
+                for(let i=0; i < dividend.length - 1; i++) {
+                    const calId = `cal_term_${i}`;
+                    const calAtom = atoms.find(a => a.id === calId);
+                    
+                    if (calAtom && calAtom.curr.alpha > 0.1) {
+                        const lineY = startY + (2.5 + i * 2) * rowH;
+                        const lineX1 = startX + (2 + i) * colW - (10 * actualScale);
+                        const lineW = 2 * colW;
+                        ctx.beginPath();
+                        ctx.moveTo(lineX1, lineY);
+                        ctx.lineTo(lineX1 + lineW, lineY);
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            }
+        }
+
+        function loop() {
+            if (isAnimating) {
+                // Speed adjustment
+                let speed = 0.015; // Default
+                if (targetStage === 4) speed = 0.01; // Faster compression (Stage 5)
+                if (targetStage === 3) speed = 0.012; // Moderate sign change (Stage 4)
+                
+                progress += speed;
+                
+                if (progress >= 1) {
+                    progress = 1;
+                    isAnimating = false;
+                    currentStage = targetStage;
+                    updateControls();
+                }
+                updateAtoms(easeInOut(progress));
+                
+                // Sync progress bar
+                const visualStage = lerp(currentStage, targetStage, easeInOut(progress));
+                const percent = (visualStage / (STAGES.length - 1)) * 100;
+                const bar = document.getElementById('progressBar');
+                if (bar) bar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+            }
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // --- Controls ---
+        function updateText(stageIndex) {
+            document.getElementById('stageTitle').textContent = STAGES[stageIndex].title;
+            document.getElementById('stageDesc').textContent = STAGES[stageIndex].desc;
+        }
+
+        function updateControls() {
+            const dotsContainer = document.getElementById('progressDots');
+            dotsContainer.innerHTML = '';
+            
+            const progressBar = document.getElementById('progressBar');
+            if (progressBar && !isAnimating) {
+                const percent = (currentStage / (STAGES.length - 1)) * 100;
+                progressBar.style.width = `${percent}%`;
+            }
+            
+            STAGES.forEach((_, i) => {
+                const d = document.createElement('div');
+                let limit = currentStage;
+                if (isAnimating && targetStage < currentStage) {
+                    limit = targetStage;
+                }
+
+                const isActive = i <= limit;
+                d.className = `h-5 w-5 rounded-full border-2 border-white shadow-sm transition-colors duration-300 z-10 ${isActive ? 'bg-indigo-600 scale-110' : 'bg-slate-300'}`;
+                dotsContainer.appendChild(d);
+            });
+
+            document.getElementById('prevBtn').disabled = currentStage === 0 || isAnimating;
+            document.getElementById('nextBtn').disabled = currentStage === 4 || isAnimating;
+            
+            document.getElementById('inputDividend').disabled = isAnimating;
+            document.getElementById('inputK').disabled = isAnimating;
+            document.getElementById('updateBtn').disabled = isAnimating;
+        }
+
+        function setStage(idx) {
+            if (isAnimating || idx === currentStage) return;
+            targetStage = idx;
+            progress = 0;
+            isAnimating = true;
+            
+            updateText(idx);
+            updateControls();
+        }
+
+        // --- Init & Events ---
+        
+        initGlobals();
+
+        document.getElementById('nextBtn').onclick = () => setStage(currentStage + 1);
+        document.getElementById('prevBtn').onclick = () => setStage(currentStage - 1);
+        document.getElementById('replayBtn').onclick = () => {
+            if(isAnimating) return;
+            const saved = currentStage;
+            if(saved === 0) {
+                updateAtoms(0);
+                draw();
+                return;
+            }
+            currentStage = saved - 1;
+            targetStage = saved;
+            progress = 0;
+            
+            updateText(targetStage); 
+            updateControls(); 
+            updateAtoms(0); 
+            
+            setTimeout(() => { 
+                isAnimating = true; 
+            }, 50);
+        };
+
+        function updateProblem() {
+            const divInput = document.getElementById('inputDividend').value;
+            const kInput = document.getElementById('inputK').value;
+            const errEl = document.getElementById('inputError');
+
+            try {
+                const newDiv = divInput.split(',').map(x => {
+                    const n = parseFloat(x.trim());
+                    if(isNaN(n)) throw new Error();
+                    return n;
+                });
+                const newK = parseFloat(kInput);
+                if(isNaN(newK)) throw new Error();
+                if(newDiv.length < 2) throw new Error();
+
+                dividend = newDiv;
+                divisorK = newK;
+                errEl.classList.add('hidden');
+                
+                currentStage = 0;
+                targetStage = 0;
+                progress = 0;
+                isAnimating = false;
+                
+                document.getElementById('equationBadge').textContent = formatEquation(dividend, divisorK);
+                
+                initAtoms();
+                updateAtoms(0);
+                draw();
+                updateText(0);
+                updateControls();
+
+            } catch (e) {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('updateBtn').onclick = updateProblem;
+
+        function handleResize() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvasContainer.getBoundingClientRect();
+            
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            
+            logicalWidth = rect.width;
+            logicalHeight = rect.height;
+            
+            layoutScale = rect.width < 600 ? 0.8 : 1.0;
+            panX = 0; panY = 0;
+            
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            
+            draw();
+        }
+
+        let isDragging = false;
+        let lastX = 0, lastY = 0;
+        
+        const startDrag = (x, y) => { isDragging = true; lastX = x; lastY = y; };
+        const moveDrag = (x, y) => {
+            if(isDragging) {
+                panX += (x - lastX);
+                panY += (y - lastY);
+                lastX = x; lastY = y;
+                if(!isAnimating) draw();
+            }
+        };
+        const endDrag = () => { isDragging = false; };
+
+        canvas.addEventListener('mousedown', e => startDrag(e.offsetX, e.offsetY));
+        canvas.addEventListener('mousemove', e => moveDrag(e.offsetX, e.offsetY));
+        canvas.addEventListener('mouseup', endDrag);
+        canvas.addEventListener('mouseleave', endDrag);
+
+        canvas.addEventListener('touchstart', e => {
+            const r = canvas.getBoundingClientRect();
+            startDrag(e.touches[0].clientX - r.left, e.touches[0].clientY - r.top);
+        });
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            const r = canvas.getBoundingClientRect();
+            moveDrag(e.touches[0].clientX - r.left, e.touches[0].clientY - r.top);
+        });
+        canvas.addEventListener('touchend', endDrag);
+
+        window.addEventListener('resize', handleResize);
+        initAtoms();
+        handleResize();
+        updateAtoms(0);
+        updateText(0);
+        updateControls();
+        loop();
+
+    </script>
+</body>
+</html>

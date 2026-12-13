@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>圓周率 15-Puzzle</title>
+    
+    <!-- 引入 Tailwind CSS 進行樣式渲染 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 與 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 以在瀏覽器中編譯 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* 提升 iframe 嵌入體驗：移除預設邊界、禁止下拉更新與選取文字 */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #020617; /* 對應 bg-slate-950 */
+            overscroll-behavior-y: contain;
+            -webkit-touch-callout: none;
+        }
+        /* 隱藏原生捲軸讓畫面更像 App，但保留滾動能力 */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        // ----------------------------------------------------
+        // SVG Icons (替換原先的 lucide-react 套件以支援純 HTML)
+        // ----------------------------------------------------
+        const Clock = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const Move = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="19 9 22 12 19 15"/><polyline points="9 19 12 22 15 19"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/></svg>
+        );
+        const RotateCcw = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        );
+        const Trophy = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C15.15 18.75 16 20.24 16 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        );
+
+        // ----------------------------------------------------
+        // 遊戲邏輯與元件
+        // ----------------------------------------------------
+        
+        // 圓周率前15位字元 (15個字符剛好對應 15-Puzzle 的磚塊)
+        const TARGET_CHARS = ['3', '.', '1', '4', '1', '5', '9', '2', '6', '5', '3', '5', '8', '9', '7', ''];
+        const TARGET_STRING = "3.1415926535897";
+
+        // 取得上下左右相鄰的格子 Index
+        const getNeighbors = (index) => {
+            const neighbors = [];
+            const row = Math.floor(index / 4);
+            const col = index % 4;
+            if (row > 0) neighbors.push(index - 4); // 上
+            if (row < 3) neighbors.push(index + 4); // 下
+            if (col > 0) neighbors.push(index - 1); // 左
+            if (col < 3) neighbors.push(index + 1); // 右
+            return neighbors;
+        };
+
+        // 檢查是否達成勝利條件
+        const isWinningState = (currentBoard) => {
+            if (currentBoard[15] !== 15) return false;
+            const currentStr = currentBoard.map(id => id === 15 ? '' : TARGET_CHARS[id]).join('');
+            return currentStr === TARGET_STRING;
+        };
+
+        // 產生隨機打亂且保證有解的盤面
+        const generateShuffledBoard = () => {
+            let b;
+            do {
+                b = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+                let empty = 15;
+                let lastEmpty = -1;
+                
+                for (let i = 0; i < 300; i++) {
+                    const neighbors = getNeighbors(empty).filter(n => n !== lastEmpty);
+                    const nextEmpty = neighbors.length > 0 
+                        ? neighbors[Math.floor(Math.random() * neighbors.length)]
+                        : getNeighbors(empty)[0];
+                    
+                    [b[empty], b[nextEmpty]] = [b[nextEmpty], b[empty]];
+                    lastEmpty = empty;
+                    empty = nextEmpty;
+                }
+                
+                while (empty % 4 !== 3) {
+                    let nextEmpty = empty + 1;
+                    [b[empty], b[nextEmpty]] = [b[nextEmpty], b[empty]];
+                    empty = nextEmpty;
+                }
+                while (Math.floor(empty / 4) !== 3) {
+                    let nextEmpty = empty + 4;
+                    [b[empty], b[nextEmpty]] = [b[nextEmpty], b[empty]];
+                    empty = nextEmpty;
+                }
+            } while (isWinningState(b)); 
+            
+            return b;
+        };
+
+        function App() {
+            const [board, setBoard] = useState(generateShuffledBoard());
+            const [moves, setMoves] = useState(0);
+            const [time, setTime] = useState(0);
+            const [isPlaying, setIsPlaying] = useState(false);
+            const [isWon, setIsWon] = useState(false);
+            const [showWinModal, setShowWinModal] = useState(false);
+            const [touchStart, setTouchStart] = useState(null);
+            const containerRef = useRef(null);
+
+            // 解決 iframe 嵌入時，需要先點擊畫面才能使用鍵盤的問題
+            useEffect(() => {
+                if (containerRef.current) {
+                    containerRef.current.focus();
+                }
+            }, []);
+
+            // 計算由左至右、由上至下依序完成的連續數量
+            let correctCount = 0;
+            for (let i = 0; i < 15; i++) {
+                if (board[i] === 15) break; 
+                if (TARGET_CHARS[board[i]] === TARGET_CHARS[i]) {
+                    correctCount++;
+                } else {
+                    break; 
+                }
+            }
+
+            // 處理磚塊點擊與移動邏輯
+            const handleTileClick = useCallback((index) => {
+                if (isWon) return;
+
+                setBoard((prevBoard) => {
+                    const emptyIndex = prevBoard.indexOf(15);
+                    const neighbors = getNeighbors(emptyIndex);
+
+                    if (neighbors.includes(index)) {
+                        const newBoard = [...prevBoard];
+                        [newBoard[index], newBoard[emptyIndex]] = [newBoard[emptyIndex], newBoard[index]];
+                        
+                        setMoves(m => m + 1);
+                        setIsPlaying(prev => !prev ? true : prev);
+                        
+                        return newBoard;
+                    }
+                    return prevBoard;
+                });
+            }, [isWon]);
+
+            // 初始化/重啟遊戲
+            const initializeGame = useCallback(() => {
+                setBoard(generateShuffledBoard());
+                setMoves(0);
+                setTime(0);
+                setIsWon(false);
+                setShowWinModal(false);
+                setIsPlaying(false);
+                if (containerRef.current) containerRef.current.focus();
+            }, []);
+
+            // 檢查勝利狀態
+            useEffect(() => {
+                if (moves > 0 && isWinningState(board)) {
+                    setIsWon(true);
+                    setIsPlaying(false);
+                    
+                    const timer = setTimeout(() => {
+                        setShowWinModal(true);
+                    }, 2000);
+                    
+                    return () => clearTimeout(timer);
+                }
+            }, [board, moves]);
+
+            // 計時器
+            useEffect(() => {
+                let interval;
+                if (isPlaying && !isWon) {
+                    interval = setInterval(() => {
+                        setTime(t => t + 1);
+                    }, 1000);
+                }
+                return () => clearInterval(interval);
+            }, [isPlaying, isWon]);
+
+            const formatTime = (seconds) => {
+                const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                return `${m}:${s}`;
+            };
+
+            // 鍵盤操控支援
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if (isWon) return;
+                    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                        e.preventDefault();
+                    } else {
+                        return;
+                    }
+                    
+                    const emptyIndex = board.indexOf(15);
+                    const row = Math.floor(emptyIndex / 4);
+                    const col = emptyIndex % 4;
+                    let targetIndex = -1;
+
+                    if (e.key === 'ArrowUp' && row < 3) targetIndex = emptyIndex + 4;
+                    else if (e.key === 'ArrowDown' && row > 0) targetIndex = emptyIndex - 4;
+                    else if (e.key === 'ArrowLeft' && col < 3) targetIndex = emptyIndex + 1;
+                    else if (e.key === 'ArrowRight' && col > 0) targetIndex = emptyIndex - 1;
+
+                    if (targetIndex !== -1) {
+                        handleTileClick(targetIndex);
+                    }
+                };
+
+                const currentContainer = containerRef.current;
+                if (currentContainer) {
+                    currentContainer.addEventListener('keydown', handleKeyDown);
+                }
+                return () => {
+                    if (currentContainer) {
+                        currentContainer.removeEventListener('keydown', handleKeyDown);
+                    }
+                };
+            }, [board, isWon, handleTileClick]);
+
+            // 手機滑動操控支援
+            const handleTouchStart = (e) => setTouchStart({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+            
+            const handleTouchEnd = (e) => {
+                if (!touchStart || isWon) return;
+                
+                const touchEnd = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+                const dx = touchEnd.x - touchStart.x;
+                const dy = touchEnd.y - touchStart.y;
+                
+                if (Math.abs(dx) < 30 && Math.abs(dy) < 30) return;
+
+                const emptyIndex = board.indexOf(15);
+                const row = Math.floor(emptyIndex / 4);
+                const col = emptyIndex % 4;
+                let targetIndex = -1;
+
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    if (dx > 0 && col > 0) targetIndex = emptyIndex - 1; 
+                    else if (dx < 0 && col < 3) targetIndex = emptyIndex + 1; 
+                } else {
+                    if (dy > 0 && row > 0) targetIndex = emptyIndex - 4; 
+                    else if (dy < 0 && row < 3) targetIndex = emptyIndex + 4; 
+                }
+
+                if (targetIndex !== -1) handleTileClick(targetIndex);
+                setTouchStart(null);
+            };
+
+            return (
+                <div 
+                    ref={containerRef}
+                    tabIndex={0}
+                    className="w-full h-[100dvh] bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-5 text-slate-200 font-sans outline-none overflow-x-hidden overflow-y-auto"
+                >
+                    <div className="w-full max-w-[420px] flex-shrink-0 my-auto py-2">
+                        
+                        {/* 標題與提示 */}
+                        <div className="flex flex-col items-center mb-4 sm:mb-6 select-none">
+                            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 mb-2 sm:mb-3 drop-shadow-sm text-center">
+                                圓周率 15-Puzzle
+                            </h1>
+                            <div className="bg-slate-900/50 px-3 py-1.5 sm:py-2 rounded-full border border-slate-800">
+                                <p className="text-slate-400 text-[10px] sm:text-xs font-medium tracking-wide">
+                                    目標： <span className="text-slate-300 font-mono text-sm sm:text-base">{TARGET_STRING}</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* 數據統計儀表板 */}
+                        <div className="flex justify-between items-center mb-4 sm:mb-6 bg-slate-900 px-4 py-3 sm:py-4 rounded-2xl shadow-inner border border-slate-800 select-none">
+                            <div className="flex items-center gap-2 w-1/2">
+                                <div className="p-2 bg-slate-800 rounded-xl text-indigo-400 shadow-sm"><Move size={18} className="sm:w-5 sm:h-5" /></div>
+                                <div>
+                                    <p className="text-[9px] sm:text-[10px] text-slate-500 uppercase font-bold tracking-wider">移動次數</p>
+                                    <p className="text-lg sm:text-xl md:text-2xl font-mono font-semibold leading-tight">{moves}</p>
+                                </div>
+                            </div>
+                            <div className="w-px h-8 sm:h-10 bg-slate-800"></div>
+                            <div className="flex items-center gap-2 w-1/2 justify-end">
+                                <div className="text-right">
+                                    <p className="text-[9px] sm:text-[10px] text-slate-500 uppercase font-bold tracking-wider">花費時間</p>
+                                    <p className="text-lg sm:text-xl md:text-2xl font-mono font-semibold leading-tight">{formatTime(time)}</p>
+                                </div>
+                                <div className="p-2 bg-slate-800 rounded-xl text-cyan-400 shadow-sm"><Clock size={18} className="sm:w-5 sm:h-5" /></div>
+                            </div>
+                        </div>
+
+                        {/* 遊戲盤面 */}
+                        <div 
+                            className="relative w-full aspect-square bg-slate-800 rounded-2xl shadow-2xl p-1.5 sm:p-2 border-[4px] sm:border-[5px] border-slate-900 mb-5 sm:mb-6 overflow-hidden touch-none"
+                            onTouchStart={handleTouchStart}
+                            onTouchEnd={handleTouchEnd}
+                        >
+                            {board.map((tileId, index) => {
+                                const isEmpty = tileId === 15;
+                                const char = TARGET_CHARS[tileId];
+                                const row = Math.floor(index / 4);
+                                const col = index % 4;
+                                const isCorrectSequence = !isWon && index < correctCount;
+
+                                const top = `calc(${row * 25}% + 3px)`;
+                                const left = `calc(${col * 25}% + 3px)`;
+                                const width = 'calc(25% - 6px)';
+                                const height = 'calc(25% - 6px)';
+
+                                if (isEmpty) return null;
+
+                                return (
+                                    <div
+                                        key={tileId}
+                                        onClick={() => handleTileClick(index)}
+                                        className={`absolute flex items-center justify-center rounded-xl cursor-pointer transition-all duration-300 ease-out select-none z-10 touch-manipulation
+                                        ${isWon 
+                                            ? 'bg-emerald-400 text-emerald-950 shadow-[0_3px_0_0_#10b981] sm:shadow-[0_4px_0_0_#10b981] scale-[1.02]' 
+                                            : isCorrectSequence
+                                                ? 'bg-cyan-200 text-cyan-950 shadow-[0_3px_0_0_#67e8f9] sm:shadow-[0_4px_0_0_#67e8f9] hover:bg-cyan-100 active:scale-[0.96] active:shadow-[0_0px_0_0_#67e8f9] active:translate-y-[2px]'
+                                                : 'bg-slate-100 text-slate-800 shadow-[0_3px_0_0_rgba(148,163,184,1)] sm:shadow-[0_4px_0_0_rgba(148,163,184,1)] hover:bg-white active:scale-[0.96] active:shadow-[0_0px_0_0_rgba(148,163,184,1)] active:translate-y-[2px]'}`}
+                                        style={{ top, left, width, height }}
+                                    >
+                                        <span className={`font-black pointer-events-none ${char === '.' ? '-translate-y-2 sm:-translate-y-3 text-4xl sm:text-6xl' : 'text-2xl sm:text-4xl'}`}>
+                                            {char}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+
+                            {/* 勝利結算畫面 */}
+                            {showWinModal && (
+                                <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center text-white z-20 transition-opacity duration-500">
+                                    <div className="bg-slate-900 p-5 sm:p-6 w-[85%] max-w-[280px] sm:max-w-[320px] rounded-3xl border border-slate-800 flex flex-col items-center text-center shadow-2xl transform scale-100 animate-in zoom-in-95 duration-300">
+                                        <Trophy className="w-14 h-14 sm:w-16 sm:h-16 text-yellow-400 mb-3 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />
+                                        <h2 className="text-xl sm:text-2xl md:text-3xl font-black mb-4 sm:mb-5 text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-500">恭喜完成！</h2>
+                                        
+                                        <div className="space-y-2 mb-5 sm:mb-6 text-slate-300 w-full">
+                                            <p className="text-sm sm:text-base flex justify-between px-2">
+                                                <span>總移動次數</span>
+                                                <span className="font-mono text-yellow-400 font-bold">{moves}</span>
+                                            </p>
+                                            <p className="text-sm sm:text-base flex justify-between px-2">
+                                                <span>總花費時間</span>
+                                                <span className="font-mono text-yellow-400 font-bold">{formatTime(time)}</span>
+                                            </p>
+                                        </div>
+
+                                        <button
+                                            onClick={initializeGame}
+                                            className="flex items-center justify-center gap-2 w-full py-2.5 sm:py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm sm:text-base transition-colors shadow-lg shadow-indigo-900/50"
+                                        >
+                                            <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
+                                            再玩一次
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 控制列 */}
+                        <div className="flex justify-center select-none">
+                            <button
+                                onClick={initializeGame}
+                                className="group flex items-center gap-2 px-6 sm:px-8 py-2.5 sm:py-3 bg-slate-800 hover:bg-slate-700 rounded-xl sm:rounded-2xl font-bold transition-all border border-slate-700 hover:border-slate-600 shadow-lg text-slate-300 hover:text-white touch-manipulation"
+                            >
+                                <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400 group-hover:-rotate-180 transition-transform duration-500" />
+                                <span className="text-sm sm:text-base tracking-wide">打亂重來</span>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        }
+
+        // 渲染 React App 至 DOM
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

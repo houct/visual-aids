@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>正負面積抵銷互動教具</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* 自定義滑桿樣式補充 */
+        .range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            margin-top: -7px; /* 修正垂直對齊 */
+            pointer-events: auto; /* 關鍵修正：讓滑塊可以接收點擊事件 */
+        }
+        .range-input::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            pointer-events: auto; /* 關鍵修正：讓滑塊可以接收點擊事件 */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 p-4">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // 內嵌圖示組件
+        const Calculator = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        );
+        const RefreshCw = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        );
+        const TrendingUp = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        );
+        const TrendingDown = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>
+        );
+        const FunctionSquare = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3"/><path d="M9 11.2h5.7"/></svg>
+        );
+
+        const SignedAreaExplainer = () => {
+            const functions = {
+                cubic: {
+                    id: 'cubic',
+                    label: 'f(x) = x³ - x',
+                    expression: (x) => Math.pow(x, 3) - x,
+                    desc: '三次函數：經典的對稱正負抵銷',
+                    defaultRange: [-1.5, 1.5],
+                    yScaleFactor: 3,
+                    xDomainWidth: 5, // 顯示寬度約 5 (-2.5 ~ 2.5)
+                    sliderMin: -2.5,
+                    sliderMax: 2.5,
+                    sliderStep: 0.1,
+                    integrate: (a, b) => {
+                        const F = (x) => (Math.pow(x, 4) / 4) - (Math.pow(x, 2) / 2);
+                        return F(b) - F(a);
+                    },
+                    getArea: (a, b) => {
+                        const F = (x) => (Math.pow(x, 4) / 4) - (Math.pow(x, 2) / 2);
+                        const roots = [-1, 0, 1];
+                        const splits = [a, ...roots.filter(r => r > a && r < b), b];
+                        let sum = 0;
+                        for (let i = 0; i < splits.length - 1; i++) {
+                            sum += Math.abs(F(splits[i+1]) - F(splits[i]));
+                        }
+                        return sum;
+                    }
+                },
+                cubic_neg: {
+                    id: 'cubic_neg',
+                    label: 'f(x) = -x³ + 4x',
+                    expression: (x) => -Math.pow(x, 3) + 4 * x,
+                    desc: '三次函數：觀察根為 0, ±2 的對稱抵銷',
+                    defaultRange: [-2, 2],
+                    yScaleFactor: 8, // 峰值約 3.08，需要較大的縮放因子(Max Y ~4)
+                    xDomainWidth: 7, // 顯示寬度加大以容納 ±2 及外圍
+                    sliderMin: -3.5,
+                    sliderMax: 3.5,
+                    sliderStep: 0.1,
+                    integrate: (a, b) => {
+                        // F(x) = -x^4/4 + 2x^2
+                        const F = (x) => (-Math.pow(x, 4) / 4) + (2 * Math.pow(x, 2));
+                        return F(b) - F(a);
+                    },
+                    getArea: (a, b) => {
+                        const F = (x) => (-Math.pow(x, 4) / 4) + (2 * Math.pow(x, 2));
+                        const roots = [-2, 0, 2];
+                        const splits = [a, ...roots.filter(r => r > a && r < b), b];
+                        let sum = 0;
+                        for (let i = 0; i < splits.length - 1; i++) {
+                            sum += Math.abs(F(splits[i+1]) - F(splits[i]));
+                        }
+                        return sum;
+                    }
+                },
+                linear: {
+                    id: 'linear',
+                    label: 'f(x) = x',
+                    expression: (x) => x,
+                    desc: '線性函數：觀察原點對稱的三角形面積',
+                    defaultRange: [-1, 1],
+                    yScaleFactor: 3,
+                    xDomainWidth: 5,
+                    sliderMin: -2.5,
+                    sliderMax: 2.5,
+                    sliderStep: 0.1, 
+                    integrate: (a, b) => {
+                        const F = (x) => (Math.pow(x, 2) / 2);
+                        return F(b) - F(a);
+                    },
+                    getArea: (a, b) => {
+                        const F = (x) => (Math.pow(x, 2) / 2);
+                        const roots = [0];
+                        const splits = [a, ...roots.filter(r => r > a && r < b), b];
+                        let sum = 0;
+                        for (let i = 0; i < splits.length - 1; i++) {
+                            sum += Math.abs(F(splits[i+1]) - F(splits[i]));
+                        }
+                        return sum;
+                    }
+                },
+                signum: {
+                    id: 'signum',
+                    label: 'f(x) = |x| / x',
+                    expression: (x) => {
+                        if (Math.abs(x) < 1e-9) return 0; 
+                        return x > 0 ? 1 : -1; 
+                    },
+                    desc: '符號函數：矩形面積的直接加總',
+                    defaultRange: [-1, 1],
+                    yScaleFactor: 4,
+                    xDomainWidth: 5,
+                    sliderMin: -2.5,
+                    sliderMax: 2.5,
+                    sliderStep: 0.1,
+                    integrate: (a, b) => {
+                        return Math.abs(b) - Math.abs(a);
+                    },
+                    getArea: (a, b) => {
+                        return b - a;
+                    }
+                },
+                sine: {
+                    id: 'sine',
+                    label: 'f(x) = sin(x)',
+                    expression: (x) => Math.sin(x),
+                    desc: '正弦函數：週期性的正負變化',
+                    defaultRange: [-Math.PI, Math.PI],
+                    yScaleFactor: 3, // 此值在 equalAspect: true 時將被忽略
+                    xDomainWidth: 14, 
+                    sliderMin: -2 * Math.PI,
+                    sliderMax: 2 * Math.PI,
+                    sliderStep: Math.PI / 8,
+                    equalAspect: true, // 啟用 1:1 比例
+                    integrate: (a, b) => {
+                        const F = (x) => -Math.cos(x);
+                        return F(b) - F(a);
+                    },
+                    getArea: (a, b) => {
+                        const F = (x) => -Math.cos(x);
+                        // 根在 k*pi
+                        const roots = [-2*Math.PI, -Math.PI, 0, Math.PI, 2*Math.PI];
+                        const splits = [a, ...roots.filter(r => r > a && r < b), b];
+                        let sum = 0;
+                        for (let i = 0; i < splits.length - 1; i++) {
+                            sum += Math.abs(F(splits[i+1]) - F(splits[i]));
+                        }
+                        return sum;
+                    }
+                },
+                cosine: {
+                    id: 'cosine',
+                    label: 'f(x) = cos(x)',
+                    expression: (x) => Math.cos(x),
+                    desc: '餘弦函數：圖形平移後的正負變化',
+                    defaultRange: [-Math.PI, Math.PI],
+                    yScaleFactor: 3,
+                    xDomainWidth: 14,
+                    sliderMin: -2 * Math.PI,
+                    sliderMax: 2 * Math.PI,
+                    sliderStep: Math.PI / 8,
+                    equalAspect: true, // 啟用 1:1 比例
+                    integrate: (a, b) => {
+                        const F = (x) => Math.sin(x);
+                        return F(b) - F(a);
+                    },
+                    getArea: (a, b) => {
+                        const F = (x) => Math.sin(x);
+                        // 根在 pi/2 + k*pi
+                        const roots = [-2.5*Math.PI, -1.5*Math.PI, -0.5*Math.PI, 0.5*Math.PI, 1.5*Math.PI, 2.5*Math.PI];
+                        const splits = [a, ...roots.filter(r => r > a && r < b), b];
+                        let sum = 0;
+                        for (let i = 0; i < splits.length - 1; i++) {
+                            sum += Math.abs(F(splits[i+1]) - F(splits[i]));
+                        }
+                        return sum;
+                    }
+                }
+            };
+
+            const [selectedFunc, setSelectedFunc] = useState('cubic');
+            const [range, setRange] = useState([-1.5, 1.5]);
+            const canvasRef = useRef(null);
+
+            const currentConfig = functions[selectedFunc];
+            const currentF = currentConfig.expression;
+            
+            const integralValue = currentConfig.integrate(range[0], range[1]);
+            const areaValue = currentConfig.getArea(range[0], range[1]);
+
+            // 格式化顯示數值
+            const displayBound = (val) => {
+                 return val.toFixed(2);
+            };
+
+            // ----------------------------------------------------
+            // 修正：浮點數滑桿邏輯 (解決無法拖曳到 2pi 的問題)
+            // ----------------------------------------------------
+            
+            // 計算總步數 (Integer Steps)
+            const sliderMin = currentConfig.sliderMin;
+            const sliderMax = currentConfig.sliderMax;
+            const sliderStep = currentConfig.sliderStep;
+            
+            // 使用 Math.round 避免浮點數誤差導致少算一步
+            const totalSteps = Math.round((sliderMax - sliderMin) / sliderStep);
+
+            // 數值 -> 滑桿刻度 (0 ~ totalSteps)
+            const valToSlider = (val) => {
+                return Math.round((val - sliderMin) / sliderStep);
+            };
+
+            // 滑桿刻度 -> 數值
+            const sliderToVal = (stepVal) => {
+                // 如果是最大刻度，直接回傳 sliderMax，確保精準
+                if (stepVal >= totalSteps) return sliderMax;
+                if (stepVal <= 0) return sliderMin;
+                return sliderMin + stepVal * sliderStep;
+            };
+
+            const draw = useCallback(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+                
+                const width = rect.width;
+                const height = rect.height;
+
+                // 使用設定的 xDomainWidth 計算縮放
+                const domainHalfWidth = currentConfig.xDomainWidth / 2;
+                const scaleX = width / currentConfig.xDomainWidth; 
+                
+                // 修正：如果是 equalAspect (三角函數)，則 scaleY 強制等於 scaleX
+                const scaleY = currentConfig.equalAspect ? scaleX : height / currentConfig.yScaleFactor; 
+                
+                const offsetX = width / 2;
+                const offsetY = height / 2;
+
+                ctx.clearRect(0, 0, width, height);
+                
+                // 格線繪製
+                ctx.strokeStyle = '#e5e7eb';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                
+                // 決定格線間距
+                const gridStep = currentConfig.xDomainWidth > 10 ? 1 : 0.5; 
+                const gridLimitX = Math.ceil(domainHalfWidth) + 1;
+                const gridLimitY = Math.ceil((height / 2) / scaleY) + 1; // 根據實際 Y 範圍繪製
+
+                // 垂直格線
+                for (let i = -gridLimitX; i <= gridLimitX; i += gridStep) {
+                    const x = offsetX + i * scaleX;
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                }
+                // 水平格線
+                for (let i = -gridLimitY; i <= gridLimitY; i += (currentConfig.equalAspect ? 1 : 0.5)) {
+                    const y = offsetY - i * scaleY;
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                }
+                ctx.stroke();
+
+                // 座標軸
+                ctx.strokeStyle = '#374151';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, offsetY);
+                ctx.lineTo(width, offsetY);
+                ctx.moveTo(offsetX, 0);
+                ctx.lineTo(offsetX, height);
+                ctx.stroke();
+                
+                // X軸座標標記
+                ctx.font = '12px sans-serif';
+                ctx.fillStyle = '#6b7280';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                
+                // 特殊處理三角函數的標記 (以 PI 為單位)
+                if (currentConfig.xDomainWidth > 10) {
+                     const piMarkers = [-2, -1, 1, 2];
+                     piMarkers.forEach(k => {
+                        const val = k * Math.PI;
+                        const px = offsetX + val * scaleX;
+                        if (px > 0 && px < width) {
+                             ctx.fillText(`${k}π`, px, offsetY + 5);
+                             ctx.beginPath();
+                             ctx.moveTo(px, offsetY);
+                             ctx.lineTo(px, offsetY + 4);
+                             ctx.stroke();
+                        }
+                     });
+                } else {
+                    for (let i = -Math.floor(domainHalfWidth); i <= Math.floor(domainHalfWidth); i++) {
+                        if (i === 0) continue;
+                        ctx.fillText(i, offsetX + i * scaleX, offsetY + 5);
+                    }
+                }
+
+                // Y軸座標標記
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                if (currentConfig.equalAspect) {
+                     for (let i = -Math.floor(gridLimitY); i <= Math.floor(gridLimitY); i++) {
+                        if (i === 0) continue;
+                        const py = offsetY - i * scaleY;
+                        if (py > 0 && py < height) {
+                             ctx.fillText(i, offsetX - 5, py);
+                             ctx.beginPath();
+                             ctx.moveTo(offsetX, py);
+                             ctx.lineTo(offsetX - 4, py);
+                             ctx.stroke();
+                        }
+                     }
+                }
+
+
+                const [start, end] = range;
+                
+                // 藍色區域 (y > 0)
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.5)'; 
+                ctx.beginPath();
+                const drawStep = currentConfig.xDomainWidth > 10 ? 0.02 : 0.01;
+                
+                let firstPoint = true;
+                for (let x = start; x <= end; x += drawStep) {
+                    const y = currentF(x);
+                    if (y >= 0) {
+                        const canvasX = offsetX + x * scaleX;
+                        const canvasY = offsetY - y * scaleY;
+                        if (firstPoint) {
+                        ctx.moveTo(canvasX, offsetY);
+                        firstPoint = false;
+                        }
+                        ctx.lineTo(canvasX, canvasY);
+                        ctx.lineTo(canvasX, offsetY);
+                    } else {
+                        firstPoint = true; 
+                    }
+                }
+                ctx.fill();
+
+                // 紅色區域 (y < 0)
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
+                ctx.beginPath();
+                firstPoint = true;
+                for (let x = start; x <= end; x += drawStep) {
+                    const y = currentF(x);
+                    if (y < 0) {
+                        const canvasX = offsetX + x * scaleX;
+                        const canvasY = offsetY - y * scaleY;
+                        if (firstPoint) {
+                        ctx.moveTo(canvasX, offsetY);
+                        firstPoint = false;
+                        }
+                        ctx.lineTo(canvasX, canvasY);
+                        ctx.lineTo(canvasX, offsetY);
+                    } else {
+                        firstPoint = true;
+                    }
+                }
+                ctx.fill();
+
+                // 繪製函數曲線
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                let isDrawing = false;
+                
+                const drawLimit = domainHalfWidth + 0.5;
+                for (let x = -drawLimit; x <= drawLimit; x += drawStep) {
+                    const y = currentF(x);
+                    const canvasX = offsetX + x * scaleX;
+                    const canvasY = offsetY - y * scaleY;
+
+                    if (!isDrawing) {
+                        ctx.moveTo(canvasX, canvasY);
+                        isDrawing = true;
+                    } else {
+                        const prevY = currentF(x - drawStep);
+                        const jumpThreshold = 2.0;
+                        
+                        if (Math.abs(y - prevY) > jumpThreshold && selectedFunc === 'signum') {
+                            ctx.moveTo(canvasX, canvasY);
+                        } else {
+                            ctx.lineTo(canvasX, canvasY);
+                        }
+                    }
+                }
+                ctx.stroke();
+
+                // 額外繪製：針對 signum 函數的 x=0 處空心圓
+                if (selectedFunc === 'signum') {
+                    const circleRadius = 4;
+                    
+                    // 點 (0, 1)
+                    ctx.beginPath();
+                    ctx.arc(offsetX, offsetY - scaleY, circleRadius, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#111827';
+                    ctx.stroke();
+
+                    // 點 (0, -1)
+                    ctx.beginPath();
+                    ctx.arc(offsetX, offsetY + scaleY, circleRadius, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.strokeStyle = '#111827';
+                    ctx.stroke();
+                }
+
+                // 區間邊界
+                ctx.strokeStyle = '#4b5563';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 2]); 
+                
+                // Line a
+                ctx.beginPath();
+                ctx.moveTo(offsetX + start * scaleX, 0);
+                ctx.lineTo(offsetX + start * scaleX, height);
+                ctx.stroke();
+                
+                // Line b
+                ctx.beginPath();
+                ctx.moveTo(offsetX + end * scaleX, 0);
+                ctx.lineTo(offsetX + end * scaleX, height);
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+
+                // 標記 a, b 
+                // 邏輯修改：針對三角函數(圖形範圍大)將標籤移至底部，避免遮擋
+                // 若 equalAspect 為真，表示是三角函數類
+                const labelY = (currentConfig.equalAspect) ? height - 30 : offsetY + 30;
+                
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textBaseline = 'middle'; 
+                ctx.textAlign = 'center'; 
+
+                // Label a
+                const xA = offsetX + start * scaleX;
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.fillRect(xA - 15, labelY - 10, 30, 20); 
+                ctx.fillStyle = '#1f2937';
+                ctx.fillText(`a`, xA, labelY);
+
+                // Label b
+                const xB = offsetX + end * scaleX;
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.fillRect(xB - 15, labelY - 10, 30, 20);
+                ctx.fillStyle = '#1f2937';
+                ctx.fillText(`b`, xB, labelY);
+
+            }, [range, currentConfig, currentF, selectedFunc]);
+
+            useEffect(() => {
+                draw();
+                window.addEventListener('resize', draw);
+                return () => window.removeEventListener('resize', draw);
+            }, [draw]);
+
+            // 修改：使用整數刻度處理 range change
+            const handleRangeChange = (index, sliderVal) => {
+                const val = sliderToVal(parseInt(sliderVal, 10));
+                
+                const newRange = [...range];
+                newRange[index] = val;
+                
+                // 碰撞檢測
+                if (index === 0 && val > range[1]) newRange[1] = val;
+                if (index === 1 && val < range[0]) newRange[0] = val;
+                
+                setRange(newRange);
+            };
+
+            // 用於滑桿顯示的整數值
+            const sliderVal0 = valToSlider(range[0]);
+            const sliderVal1 = valToSlider(range[1]);
+
+            // 計算百分比 (基於整數刻度，確保對齊)
+            const percent1 = ((sliderVal0) / totalSteps) * 100;
+            const percent2 = ((sliderVal1) / totalSteps) * 100;
+
+            return (
+                <div className="flex flex-col items-center w-full max-w-4xl mx-auto p-4 font-sans bg-gray-50 rounded-xl shadow-lg border border-gray-100">
+                    <style>{`
+                        .range-slider-container {
+                            position: relative;
+                            height: 24px;
+                        }
+                        .range-track {
+                            position: absolute;
+                            top: 50%;
+                            transform: translateY(-50%);
+                            height: 6px;
+                            width: 100%;
+                            background-color: #e5e7eb;
+                            border-radius: 9999px;
+                            z-index: 1;
+                        }
+                        .range-track-active {
+                            position: absolute;
+                            top: 50%;
+                            transform: translateY(-50%);
+                            height: 6px;
+                            background-color: #3b82f6;
+                            border-radius: 9999px;
+                            z-index: 2;
+                        }
+                        .range-input {
+                            position: absolute;
+                            top: 0; 
+                            left: 0;
+                            width: 100%;
+                            height: 100%;
+                            -webkit-appearance: none;
+                            background: transparent;
+                            pointer-events: none;
+                            z-index: 3;
+                            margin: 0;
+                        }
+                        .range-input:focus {
+                            outline: none;
+                        }
+                    `}</style>
+
+                    <div className="w-full mb-6 text-center">
+                        <h1 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
+                        <Calculator className="w-6 h-6 text-blue-600" />
+                        正負面積的抵銷 (Signed Area)
+                        </h1>
+                        <p className="text-gray-600">
+                        選擇函數並拖動區間，觀察定積分與幾何面積的差異。
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row w-full gap-6">
+                        
+                        <div className="flex-1 bg-white p-2 rounded-xl border border-gray-200 shadow-sm relative" style={{ minHeight: '400px' }}>
+                        <canvas 
+                            ref={canvasRef} 
+                            className="w-full h-full rounded-lg"
+                            style={{ width: '100%', height: '100%' }}
+                        />
+                        <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-gray-200 text-xs shadow-md z-10">
+                            <div className="flex items-center gap-2 mb-1.5">
+                            <div className="w-4 h-4 bg-blue-500 opacity-50 border border-blue-600 rounded-sm"></div>
+                            <span className="font-medium text-gray-600">正面積 (x軸上方)</span>
+                            </div>
+                            <div className="flex items-center gap-2 mb-1.5">
+                            <div className="w-4 h-4 bg-red-500 opacity-50 border border-red-600 rounded-sm"></div>
+                            <span className="font-medium text-gray-600">負面積 (x軸下方)</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                            <div className="w-4 h-1 border-b-2 border-dashed border-gray-500"></div>
+                            <span className="font-medium text-gray-600">積分範圍 [a, b]</span>
+                            </div>
+                        </div>
+                        </div>
+
+                        <div className="w-full md:w-80 flex flex-col gap-4">
+                        
+                        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase mb-3 tracking-wider flex items-center gap-2">
+                            <FunctionSquare className="w-4 h-4" /> 選擇函數 f(x)
+                            </h3>
+                            <div className="space-y-2">
+                            <select 
+                                value={selectedFunc}
+                                onChange={(e) => {
+                                    setSelectedFunc(e.target.value);
+                                    setRange(functions[e.target.value].defaultRange);
+                                }}
+                                className="w-full p-2 bg-gray-50 border border-gray-300 rounded-lg text-gray-800 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
+                            >
+                                {Object.values(functions).map(f => (
+                                <option key={f.id} value={f.id}>{f.label}</option>
+                                ))}
+                            </select>
+                            <p className="text-xs text-gray-500 mt-1">
+                                {functions[selectedFunc].desc}
+                            </p>
+                            </div>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase mb-4 tracking-wider">計算結果</h3>
+                            
+                            <div className="mb-5 bg-blue-50/50 p-3 rounded-lg border border-blue-100">
+                            <div className="flex justify-between items-center mb-1">
+                                <span className="text-gray-700 text-sm font-medium flex items-center gap-2">
+                                <TrendingUp className="w-4 h-4 text-blue-600" /> 定積分值
+                                </span>
+                                <span className={`text-3xl font-mono font-bold ${Math.abs(integralValue) < 0.0001 ? 'text-gray-400' : (integralValue > 0 ? 'text-blue-600' : 'text-red-600')}`}>
+                                {Math.abs(integralValue) < 0.0001 ? "0.0000" : integralValue.toFixed(4)}
+                                </span>
+                            </div>
+                            <div className="text-sm text-gray-500 font-serif italic text-right font-semibold">
+                                ∫ f(x) dx
+                            </div>
+                            </div>
+
+                            <div className="bg-purple-50/50 p-3 rounded-lg border border-purple-100">
+                            <div className="flex justify-between items-center mb-1">
+                                <span className="text-gray-700 text-sm font-medium flex items-center gap-2">
+                                <TrendingDown className="w-4 h-4 text-purple-600" /> 幾何面積
+                                </span>
+                                <span className="text-3xl font-mono font-bold text-purple-600">
+                                {areaValue.toFixed(4)}
+                                </span>
+                            </div>
+                            <div className="text-sm text-gray-500 font-serif italic text-right font-semibold">
+                                ∫ |f(x)| dx
+                            </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-4">
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">區間設定 [a, b]</h3>
+                            
+                            <div className="px-2 pt-2 pb-6">
+                                <div className="flex justify-between text-sm text-gray-600 font-mono mb-2">
+                                    <span>a = {displayBound(range[0])}</span>
+                                    <span>b = {displayBound(range[1])}</span>
+                                </div>
+                                
+                                <div className="range-slider-container">
+                                    <div className="range-track"></div>
+                                    <div 
+                                        className="range-track-active"
+                                        style={{
+                                            left: `${Math.min(percent1, percent2)}%`,
+                                            width: `${Math.abs(percent2 - percent1)}%`
+                                        }}
+                                    ></div>
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={totalSteps}
+                                        step={1}
+                                        value={sliderVal0}
+                                        onChange={(e) => handleRangeChange(0, e.target.value)}
+                                        className="range-input"
+                                    />
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={totalSteps}
+                                        step={1}
+                                        value={sliderVal1}
+                                        onChange={(e) => handleRangeChange(1, e.target.value)}
+                                        className="range-input"
+                                    />
+                                </div>
+                                <div className="flex justify-between text-xs text-gray-400 mt-2 font-mono">
+                                    <span>{displayBound(sliderMin)}</span>
+                                    <span>0</span>
+                                    <span>{displayBound(sliderMax)}</span>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                            <button 
+                                onClick={() => setRange(functions[selectedFunc].defaultRange)}
+                                className="px-3 py-2 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-center gap-1 col-span-2"
+                            >
+                                <RefreshCw className="w-3 h-3" /> 重置區間
+                            </button>
+                            </div>
+                        </div>
+                        
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<SignedAreaExplainer />);
+    </script>
+</body>
+</html>

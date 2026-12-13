@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>無理數顯微鏡：十分逼近法</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            touch-action: manipulation;
+            margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
+            /* 修正：允許在 iframe 中自然滾動，不強制 100vh 鎖死 */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .math-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        canvas {
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            background-color: white;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            /* 修正：移除 height: auto，改由父容器控制 */
+            touch-action: none; 
+        }
+
+        .btn-option {
+            transition: all 0.2s;
+        }
+        .btn-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .btn-option.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .click-hint {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body class="max-w-5xl mx-auto w-full">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-microscope text-blue-500"></i> 無理數顯微鏡
+            </h1>
+            <p class="text-slate-500 text-sm">點擊數線上的 <span class="bg-yellow-100 text-yellow-700 px-1 rounded font-bold border border-yellow-200">黃色區間</span> 進行放大</p>
+        </div>
+
+        <!-- Number Selector -->
+        <div class="flex bg-white p-1 rounded-lg border border-slate-200 shadow-sm overflow-x-auto w-full md:w-auto">
+            <button onclick="setTarget('sqrt2')" id="btn-sqrt2" class="btn-option active px-4 py-2 rounded-md font-bold math-font text-slate-600 flex-1 md:flex-none">√2</button>
+            <button onclick="setTarget('sqrt3')" id="btn-sqrt3" class="btn-option px-4 py-2 rounded-md font-bold math-font text-slate-600 flex-1 md:flex-none">√3</button>
+            <button onclick="setTarget('sqrt5')" id="btn-sqrt5" class="btn-option px-4 py-2 rounded-md font-bold math-font text-slate-600 flex-1 md:flex-none">√5</button>
+            <button onclick="setTarget('pi')" id="btn-pi" class="btn-option px-4 py-2 rounded-md font-bold math-font text-slate-600 flex-1 md:flex-none">π</button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col gap-4 relative w-full">
+        
+        <!-- Canvas Container -->
+        <!-- 修正：Canvas 改為 absolute 填滿這個 relative 容器，確保 aspect-ratio 生效 -->
+        <div class="relative w-full aspect-[2/1] md:aspect-[3/1] bg-white rounded-2xl shadow-sm border border-slate-100 p-1 group overflow-hidden">
+            <canvas id="mainCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+            
+            <!-- Reset/Back Button -->
+            <button onclick="zoomOut()" id="btn-back" class="absolute top-4 left-4 bg-white/90 backdrop-blur border border-slate-200 text-slate-600 px-3 py-1 rounded-full text-sm font-bold shadow-sm hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity" disabled>
+                <i class="fa-solid fa-magnifying-glass-minus mr-1"></i> 返回上一層
+            </button>
+
+            <!-- Current Level Indicator -->
+            <div class="absolute top-4 right-4 bg-blue-50/90 backdrop-blur text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 shadow-sm">
+                放大倍率: <span id="zoom-level">1x</span>
+            </div>
+            
+            <!-- Interaction Hint Overlay -->
+            <div id="hint-overlay" class="absolute bottom-8 left-1/2 -translate-x-1/2 pointer-events-none transition-opacity duration-500 opacity-0">
+                <div class="bg-yellow-500 text-white text-xs px-3 py-1 rounded-full shadow-lg font-bold click-hint whitespace-nowrap">
+                    點擊這裡放大 <i class="fa-solid fa-arrow-up ml-1"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info & Calculation Panel -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Target Info -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">當前目標</div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span id="target-symbol" class="text-3xl font-bold text-slate-800 math-font">√2</span>
+                    <span class="text-slate-400">=</span>
+                    <span id="target-value" class="text-xl text-slate-600 math-font break-all">1.41421356...</span>
+                </div>
+                <div class="mt-3 text-sm text-slate-500">
+                    目前所在區間：
+                    <span id="current-interval" class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded font-bold math-font border border-yellow-200 inline-block mt-1">[1, 2]</span>
+                </div>
+            </div>
+
+            <!-- Verification Logic -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-inner">
+                <div class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">區間驗證 (平方檢查)</div>
+                <div class="space-y-2 text-sm math-font">
+                    <div class="flex justify-between items-center p-2 bg-white rounded border border-slate-100 opacity-50">
+                        <span><span class="lower-bound">1</span>² = <span class="lower-sq">1</span></span>
+                        <span class="text-red-400 text-xs font-bold whitespace-nowrap ml-2">太小</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-yellow-50 rounded border border-yellow-200 shadow-sm border-l-4 border-l-yellow-400">
+                        <span class="font-bold text-slate-800 text-xs sm:text-sm">
+                            <span class="lower-bound">1.4</span>² < 2 < <span class="upper-bound">1.5</span>²
+                        </span>
+                        <span class="text-green-600 text-xs font-bold whitespace-nowrap ml-2"><i class="fa-solid fa-check"></i> 命中</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2 bg-white rounded border border-slate-100 opacity-50">
+                        <span><span class="upper-bound">2</span>² = <span class="upper-sq">4</span></span>
+                        <span class="text-red-400 text-xs font-bold whitespace-nowrap ml-2">太大</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const hintOverlay = document.getElementById('hint-overlay');
+        
+        // --- State ---
+        let currentTarget = Math.SQRT2;
+        let currentSymbol = "√2";
+        let currentRange = { start: 1, end: 2 };
+        
+        // Animation State
+        let isAnimating = false;
+        let animationStartRange = null; 
+        let animationEndRange = null;
+        let animationType = 'NONE'; 
+        
+        // Highlight Override State (for Stage 2 animation)
+        let highlightOverride = null; 
+        
+        let zoomHistory = []; 
+        
+        // High DPI setup
+        let pixelRatio = window.devicePixelRatio || 1;
+        let width, height;
+
+        // --- Constants ---
+        const COLORS = {
+            axis: '#94a3b8',
+            tick: '#64748b',
+            text: '#475569',
+            highlight: 'rgba(250, 204, 21, 0.25)', 
+            highlightBorder: '#eab308', 
+            targetPoint: '#ef4444' 
+        };
+
+        // --- Initialization ---
+        function resize() {
+            const rect = canvas.getBoundingClientRect();
+            // 修正：如果 Canvas 被隱藏或尚未渲染，rect 可能為 0，這時使用預設值避免錯誤
+            width = rect.width || 300;
+            height = rect.height || 150;
+            
+            canvas.width = width * pixelRatio;
+            canvas.height = height * pixelRatio;
+            ctx.scale(pixelRatio, pixelRatio);
+            draw();
+            updateHintPosition();
+        }
+        window.addEventListener('resize', resize);
+        // 修正：確保在所有資源載入後再調整一次大小 (解決 Google Sites iframe 載入延遲問題)
+        window.addEventListener('load', resize);
+
+        function setTarget(key) {
+            zoomHistory = [];
+            document.getElementById('btn-back').disabled = true;
+            
+            document.querySelectorAll('.btn-option').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${key}`).classList.add('active');
+
+            switch(key) {
+                case 'sqrt2':
+                    currentTarget = Math.SQRT2;
+                    currentSymbol = "√2";
+                    currentRange = { start: 1, end: 2 };
+                    break;
+                case 'sqrt3':
+                    currentTarget = Math.sqrt(3);
+                    currentSymbol = "√3";
+                    currentRange = { start: 1, end: 2 };
+                    break;
+                case 'sqrt5':
+                    currentTarget = Math.sqrt(5);
+                    currentSymbol = "√5";
+                    currentRange = { start: 2, end: 3 };
+                    break;
+                case 'pi':
+                    currentTarget = Math.PI;
+                    currentSymbol = "π";
+                    currentRange = { start: 3, end: 4 };
+                    break;
+            }
+
+            isAnimating = false;
+            highlightOverride = null;
+            updateInfoPanel();
+            draw();
+            
+            hintOverlay.style.opacity = '1';
+            updateHintPosition();
+        }
+
+        // --- Logic ---
+        
+        function getTargetInterval(rangeStart, rangeEnd) {
+            const step = (rangeEnd - rangeStart) / 10;
+            const precision = Math.max(0, -Math.floor(Math.log10(step)) + 2);
+            
+            for(let i=0; i<10; i++) {
+                let s = rangeStart + i * step;
+                let e = rangeStart + (i+1) * step;
+                
+                s = parseFloat(s.toFixed(precision));
+                e = parseFloat(e.toFixed(precision));
+                
+                if (currentTarget >= s && currentTarget < e) {
+                    return { start: s, end: e, index: i };
+                }
+            }
+            return { start: rangeStart, end: rangeEnd, index: 0 }; 
+        }
+
+        // --- Animation Logic ---
+
+        function easeInOutQuint(t) {
+            return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+        }
+        
+        function easeOutQuart(t) {
+            return 1 - Math.pow(1 - t, 4);
+        }
+
+        function startAnimation(newRange, type) {
+            isAnimating = true;
+            animationType = type;
+            highlightOverride = null; 
+            
+            animationStartRange = { ...currentRange };
+            animationEndRange = { ...newRange };
+            
+            const startTime = performance.now();
+            const zoomDuration = 1200; 
+
+            function loop(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / zoomDuration, 1);
+                const eased = easeInOutQuint(progress);
+
+                drawAnimated(eased);
+
+                if (progress < 1) {
+                    requestAnimationFrame(loop);
+                } else {
+                    currentRange = animationEndRange;
+                    
+                    if (type === 'ZOOM_IN') {
+                        highlightOverride = { start: currentRange.start, end: currentRange.end };
+                        const nextTarget = getTargetInterval(currentRange.start, currentRange.end);
+                        startHighlightShrink(highlightOverride, nextTarget);
+                    } else {
+                        isAnimating = false;
+                        draw(); 
+                        updateInfoPanel();
+                        updateHintPosition();
+                    }
+                }
+            }
+            requestAnimationFrame(loop);
+        }
+        
+        function startHighlightShrink(startInt, endInt) {
+            const startTime = performance.now();
+            const duration = 600; 
+            
+            function shrinkLoop(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = easeOutQuart(progress);
+                
+                const currStart = startInt.start + (endInt.start - startInt.start) * eased;
+                const currEnd = startInt.end + (endInt.end - startInt.end) * eased;
+                
+                highlightOverride = { start: currStart, end: currEnd };
+                
+                drawScene(currentRange, 1.0, currentRange.start, currentRange.end, false);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(shrinkLoop);
+                } else {
+                    isAnimating = false;
+                    highlightOverride = null; 
+                    draw(); 
+                    updateInfoPanel();
+                    updateHintPosition();
+                }
+            }
+            requestAnimationFrame(shrinkLoop);
+        }
+
+        // --- Drawing ---
+
+        function draw() {
+            drawScene(currentRange, 1.0, 0, 0); 
+        }
+
+        function drawAnimated(t) {
+            const referenceRange = animationStartRange;
+            
+            const viewL = animationStartRange.start + (animationEndRange.start - animationStartRange.start) * t;
+            const viewR = animationStartRange.end + (animationEndRange.end - animationStartRange.end) * t;
+            
+            drawScene(referenceRange, 1.0, viewL, viewR, true);
+        }
+
+        function drawScene(renderRange, opacity, viewL, viewR, isAnim = false) {
+            // 清除畫布
+            ctx.clearRect(0, 0, width, height);
+            
+            const marginX = 40;
+            // 修正：使用 getBoundingClientRect 取得的 width (物理像素/pixelRatio) 來計算邏輯寬度
+            // 或者更簡單：直接使用我們在 resize() 中計算好的全域 width (物理像素)
+            // 這裡 width 是 canvas.width (物理像素)，所以所有繪圖參數都應該基於物理像素
+            // 但為了讓邏輯更清晰，我們通常在 scale 之後使用「邏輯座標」
+            // 這裡的 width 變數在 resize() 中被設為 rect.width (邏輯像素) 嗎？
+            // 看 resize(): width = rect.width; canvas.width = width * pixelRatio; ctx.scale...
+            // 所以 ctx 下的操作是用邏輯像素 width。這沒問題。
+            
+            const drawWidth = width - marginX * 2;
+            const centerY = height / 2;
+
+            if (!isAnim) {
+                viewL = renderRange.start;
+                viewR = renderRange.end;
+            }
+
+            const viewWidth = viewR - viewL;
+            function valToX(val) {
+                const ratio = (val - viewL) / viewWidth;
+                return marginX + ratio * drawWidth;
+            }
+
+            // 1. Draw Axis
+            ctx.beginPath();
+            ctx.moveTo(marginX, centerY);
+            ctx.lineTo(width - marginX, centerY);
+            ctx.strokeStyle = COLORS.axis;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 2. Highlight Logic
+            let highlightInterval;
+            
+            if (highlightOverride) {
+                highlightInterval = highlightOverride;
+            }
+            else if (isAnim && animationType === 'ZOOM_OUT') {
+                 highlightInterval = { start: animationStartRange.start, end: animationStartRange.end };
+            } else {
+                 highlightInterval = getTargetInterval(renderRange.start, renderRange.end);
+            }
+
+            const hX = valToX(highlightInterval.start);
+            const hW = valToX(highlightInterval.end) - hX;
+            
+            ctx.fillStyle = COLORS.highlight;
+            ctx.fillRect(hX, centerY - 50, hW, 100);
+            ctx.strokeStyle = COLORS.highlightBorder;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(hX, centerY - 50, hW, 100);
+
+            // 3. Ticks
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.font = "bold 14px 'JetBrains Mono'";
+            
+            const step = (renderRange.end - renderRange.start) / 10;
+            const decimals = Math.max(0, -Math.floor(Math.log10(renderRange.end - renderRange.start)) + 1);
+
+            for (let i = 0; i <= 10; i++) {
+                const val = renderRange.start + i * step;
+                const x = valToX(val);
+                
+                if (x < -100 || x > width + 100) continue;
+
+                const label = val.toFixed(decimals);
+
+                ctx.beginPath();
+                ctx.moveTo(x, centerY - 10);
+                ctx.lineTo(x, centerY + 10);
+                ctx.strokeStyle = COLORS.tick;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = COLORS.text;
+                let yOffset = 25;
+                if (drawWidth < 400 && i % 2 !== 0) yOffset = 45;
+                
+                ctx.fillText(label, x, centerY + yOffset);
+            }
+
+            // 4. Target Dot
+            const targetX = valToX(currentTarget);
+            ctx.beginPath();
+            ctx.arc(targetX, centerY, 6, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.targetPoint;
+            ctx.fill();
+            
+            ctx.fillStyle = COLORS.targetPoint;
+            ctx.font = "bold 16px 'JetBrains Mono'";
+            ctx.fillText(currentSymbol, targetX, centerY - 35);
+        }
+
+        // --- Interaction ---
+
+        function updateHintPosition() {
+            if (hintOverlay.style.opacity === '0') return;
+
+            const rangeWidth = currentRange.end - currentRange.start;
+            const marginX = 40;
+            const drawWidth = width - marginX * 2;
+            const targetInt = getTargetInterval(currentRange.start, currentRange.end);
+            
+            const ratioStart = (targetInt.start - currentRange.start) / rangeWidth;
+            const ratioEnd = (targetInt.end - currentRange.start) / rangeWidth;
+            
+            const hX = marginX + ratioStart * drawWidth;
+            const hW = (ratioEnd - ratioStart) * drawWidth;
+            const centerX = hX + hW / 2;
+            
+            hintOverlay.style.left = `${centerX}px`;
+            hintOverlay.style.bottom = `${height/2 - 70}px`; 
+        }
+
+        function handleInput(e) {
+            if (isAnimating) return;
+
+            const rect = canvas.getBoundingClientRect();
+            let clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+            if (clientX === undefined) return;
+
+            const x = clientX - rect.left;
+            
+            // 修正：使用 rect.width (邏輯寬度) 來計算比例，而不是 global width (可能尚未更新)
+            const logicalWidth = rect.width;
+            
+            const marginX = 40;
+            const logicalDrawWidth = logicalWidth - marginX * 2;
+            
+            const rangeWidth = currentRange.end - currentRange.start;
+            const clickRatio = (x - marginX) / logicalDrawWidth;
+            const clickValue = currentRange.start + clickRatio * rangeWidth;
+
+            const targetInt = getTargetInterval(currentRange.start, currentRange.end);
+            
+            const tolerance = rangeWidth * 0.05; 
+            if (clickValue >= targetInt.start - tolerance && clickValue <= targetInt.end + tolerance) {
+                zoomIn();
+            }
+        }
+
+        function zoomIn() {
+            hintOverlay.style.opacity = '0';
+            
+            zoomHistory.push({...currentRange});
+            document.getElementById('btn-back').disabled = false;
+
+            const targetInt = getTargetInterval(currentRange.start, currentRange.end);
+            const newRange = { start: targetInt.start, end: targetInt.end };
+            
+            startAnimation(newRange, 'ZOOM_IN');
+        }
+
+        function zoomOut() {
+            if (zoomHistory.length === 0) return;
+            
+            const prev = zoomHistory.pop();
+            if (zoomHistory.length === 0) {
+                document.getElementById('btn-back').disabled = true;
+            }
+
+            startAnimation(prev, 'ZOOM_OUT');
+        }
+
+        function updateInfoPanel() {
+            document.getElementById('target-symbol').innerText = currentSymbol;
+            document.getElementById('target-value').innerText = currentTarget.toFixed(10) + "...";
+            
+            const rangeWidth = currentRange.end - currentRange.start;
+            const precision = Math.max(0, -Math.floor(Math.log10(rangeWidth)) + 1);
+            
+            const targetInt = getTargetInterval(currentRange.start, currentRange.end);
+            const lower = targetInt.start.toFixed(precision);
+            const upper = targetInt.end.toFixed(precision);
+            
+            document.getElementById('current-interval').innerText = `[${currentRange.start.toFixed(Math.max(0, precision-1))}, ${currentRange.end.toFixed(Math.max(0, precision-1))}]`;
+            
+            const zoomLevel = Math.round(1 / rangeWidth);
+            document.getElementById('zoom-level').innerText = zoomLevel < 1000000 ? zoomLevel + "x" : "MAX";
+
+            const lVal = parseFloat(lower);
+            const uVal = parseFloat(upper);
+            const targetSqInt = Math.round(currentTarget*currentTarget); 
+            const sqPrecision = precision * 2; 
+            
+            document.querySelector('.lower-bound').innerText = lower;
+            document.querySelector('.upper-bound').innerText = upper;
+            document.querySelector('.lower-sq').innerText = (lVal*lVal).toFixed(sqPrecision < 2 ? 0 : Math.min(8, sqPrecision));
+            document.querySelector('.upper-sq').innerText = (uVal*uVal).toFixed(sqPrecision < 2 ? 0 : Math.min(8, sqPrecision));
+
+            const middleRow = document.querySelector('.bg-yellow-50 span.font-bold');
+            if (currentSymbol === "π") {
+                document.querySelector('.text-xs.uppercase').innerText = "區間驗證 (數值檢查)";
+                middleRow.innerHTML = `${lower} < π < ${upper}`;
+                document.querySelector('.lower-sq').parentElement.parentElement.style.opacity = '0.2';
+                document.querySelector('.upper-sq').parentElement.parentElement.style.opacity = '0.2';
+            } else {
+                document.querySelector('.text-xs.uppercase').innerText = "區間驗證 (平方檢查)";
+                middleRow.innerHTML = `${lower}² < ${targetSqInt} < ${upper}²`;
+                document.querySelector('.lower-sq').parentElement.parentElement.style.opacity = '0.5';
+                document.querySelector('.upper-sq').parentElement.parentElement.style.opacity = '0.5';
+            }
+        }
+
+        // --- Listeners ---
+        canvas.addEventListener('mousedown', handleInput);
+        canvas.addEventListener('touchstart', (e) => handleInput(e), {passive: false});
+
+        setTimeout(() => {
+            setTarget('sqrt2');
+        }, 100);
+
+    </script>
+</body>
+</html>

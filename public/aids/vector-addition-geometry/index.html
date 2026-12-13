@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>向量加法：平行四邊形法 vs 三角形法 (v4.0)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f4f8;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .canvas-container {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            position: relative;
+            cursor: default; 
+        }
+
+        .canvas-container.interactive {
+            cursor: pointer;
+        }
+        .canvas-container.dragging {
+            cursor: grabbing;
+        }
+
+        .btn-mode {
+            transition: all 0.2s;
+        }
+        
+        .btn-mode.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .math-text {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 py-4 px-6 flex-none z-10">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">向量加法幾何意義</h1>
+                <p class="text-slate-500 text-sm mt-1">核心概念：<span class="math-text">a + b</span> 的幾何意義</p>
+            </div>
+            <div class="flex gap-2">
+                <!-- Buttons Swapped -->
+                <button id="btnParallelogram" class="btn-mode active px-4 py-2 rounded-lg border border-slate-300 font-medium text-sm hover:bg-slate-50">
+                    平行四邊形法
+                </button>
+                <button id="btnTriangle" class="btn-mode px-4 py-2 rounded-lg border border-slate-300 font-medium text-sm hover:bg-slate-50">
+                    三角形法
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col md:flex-row overflow-hidden max-w-6xl mx-auto w-full p-4 gap-4">
+        
+        <!-- Canvas Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <div class="canvas-container flex-grow relative overflow-hidden" id="canvasWrapper">
+                <canvas id="vectorCanvas"></canvas>
+                
+                <!-- Overlay Legend -->
+                <div class="absolute top-4 left-4 bg-white/90 backdrop-blur-sm p-3 rounded-lg border border-slate-100 shadow-sm text-sm pointer-events-none">
+                    <div class="flex items-center gap-2 mb-1">
+                        <div class="w-8 h-1 bg-red-500 rounded-full"></div>
+                        <span class="math-text text-xl text-red-600 leading-none pb-1">a</span>
+                    </div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <div class="w-8 h-1 bg-blue-500 rounded-full"></div>
+                        <span class="math-text text-xl text-blue-600 leading-none pb-1">b</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-1 bg-green-500 rounded-full"></div>
+                        <span class="math-text text-xl text-green-600 leading-none pb-1">a+b</span>
+                    </div>
+                </div>
+
+                <!-- Toast -->
+                <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800/80 text-white px-4 py-2 rounded-full text-xs pointer-events-none backdrop-blur-sm shadow-lg">
+                    拖動圓點吸附格線，觀察向量變化
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Info Panel -->
+        <div class="md:w-72 flex-none flex flex-col gap-4">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-700 mb-4 border-b pb-2">當前模式解析</h3>
+                <div id="modeDescription" class="text-sm text-slate-600 leading-relaxed space-y-2">
+                    <!-- Content injected by JS -->
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex-grow">
+                <h3 class="font-bold text-slate-700 mb-4 border-b pb-2">向量數值 (格子點)</h3>
+                <div class="space-y-4 font-mono text-sm">
+                    <div class="flex justify-between items-center text-red-600 bg-red-50 p-2 rounded border border-red-100">
+                        <span class="math-text text-lg">a</span>
+                        <span id="valA">(0, 0)</span>
+                    </div>
+                    <div class="flex justify-between items-center text-blue-600 bg-blue-50 p-2 rounded border border-blue-100">
+                        <span class="math-text text-lg">b</span>
+                        <span id="valB">(0, 0)</span>
+                    </div>
+                    <div class="border-t border-slate-200 my-2"></div>
+                    <div class="flex justify-between items-center text-green-700 bg-green-50 p-2 rounded border border-green-200">
+                        <span class="math-text text-lg">a+b</span>
+                        <span id="valSum">(0, 0)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Constants
+        const canvas = document.getElementById('vectorCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasWrapper');
+        const btnTriangle = document.getElementById('btnTriangle');
+        const btnParallelogram = document.getElementById('btnParallelogram');
+        const modeDesc = document.getElementById('modeDescription');
+        const valA = document.getElementById('valA');
+        const valB = document.getElementById('valB');
+        const valSum = document.getElementById('valSum');
+
+        // Config
+        const GRID_SIZE = 40; // Pixels per grid unit
+        const POINT_RADIUS = 6;
+        const HIT_RADIUS = 15;
+
+        // State
+        let width, height;
+        let centerX, centerY;
+        let mode = 'parallelogram'; // Default mode
+        
+        // Vectors (dx, dy in grid units)
+        // Initial Values Updated: a=(3,2), b=(-2,5)
+        const vecA = {
+            startX: 0, startY: 0,
+            dx: 3, dy: 2, 
+            color: '#ef4444',
+            label: 'a',
+            isDraggingStart: false, isDraggingEnd: false
+        };
+
+        const vecB = {
+            startX: 0, startY: 0, 
+            dx: -2, dy: 5, 
+            color: '#3b82f6',
+            label: 'b',
+            isDraggingStart: false, isDraggingEnd: false
+        };
+
+        // Interaction state
+        let isMouseDown = false;
+        
+        // Descriptions
+        const descriptions = {
+            triangle: `
+                <p><strong>三角形法 (Tail-to-Head)</strong></p>
+                <p class="mt-2 text-xs text-slate-500">將 <span class="math-text text-xl font-bold text-blue-600">b</span> 的始點平移連接到 <span class="math-text text-xl font-bold text-red-600">a</span> 的終點。</p>
+                <p class="text-xs text-slate-500"><span class="math-text text-xl font-bold text-green-600">a+b</span> 由 <span class="math-text text-xl font-bold text-red-600">a</span> 的始點指向 <span class="math-text text-xl font-bold text-blue-600">b</span> 的終點。</p>
+            `,
+            parallelogram: `
+                <p><strong>平行四邊形法 (Common Tail)</strong></p>
+                <p class="mt-2 text-xs text-slate-500">將兩向量的始點重合於同一點。</p>
+                <p class="text-xs text-slate-500">以兩向量為鄰邊作平行四邊形，<span class="math-text text-xl font-bold text-green-600">a+b</span> 為共始點的對角線。</p>
+            `
+        };
+
+        // --- Core Functions ---
+
+        function init() {
+            window.addEventListener('resize', resize);
+            resize(); 
+            
+            // Set initial positions
+            vecA.startX = 0; 
+            vecA.startY = 0; 
+            
+            updateModeUI();
+            requestAnimationFrame(draw);
+        }
+
+        function resize() {
+            width = container.clientWidth;
+            height = container.clientHeight;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+
+            centerX = Math.floor(width / 2 / GRID_SIZE) * GRID_SIZE + (width % GRID_SIZE)/2;
+            centerY = Math.floor(height / 2 / GRID_SIZE) * GRID_SIZE + (height % GRID_SIZE)/2;
+            centerY += GRID_SIZE; // Shift origin down slightly
+            
+            draw();
+        }
+
+        // --- Coordinate Helpers ---
+
+        function toPxX(gridX) { return centerX + gridX * GRID_SIZE; }
+        function toPxY(gridY) { return centerY - gridY * GRID_SIZE; } 
+
+        function toGridX(px) { return Math.round((px - centerX) / GRID_SIZE); }
+        function toGridY(py) { return Math.round((centerY - py) / GRID_SIZE); }
+
+        // --- Drawing ---
+
+        // Helper to draw label text on canvas with outline
+        function drawVectorLabel(text, x, y, color) {
+            ctx.font = "bold italic 22px 'Times New Roman'";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.strokeStyle = "rgba(255,255,255,0.9)";
+            ctx.lineWidth = 4;
+            ctx.strokeText(text, x, y);
+            ctx.fillStyle = color;
+            ctx.fillText(text, x, y);
+        }
+
+        function drawGridAndAxes() {
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#e2e8f0'; 
+            ctx.beginPath();
+
+            // Grid
+            const startX = centerX % GRID_SIZE;
+            for (let x = startX; x < width; x += GRID_SIZE) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, height);
+            }
+            const startY = centerY % GRID_SIZE;
+            for (let y = startY; y < height; y += GRID_SIZE) {
+                ctx.moveTo(0, y); ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+
+            // Axes
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#94a3b8'; 
+            ctx.beginPath();
+            // X Axis
+            ctx.moveTo(0, centerY); ctx.lineTo(width, centerY);
+            // Y Axis
+            ctx.moveTo(centerX, 0); ctx.lineTo(centerX, height);
+            ctx.stroke();
+
+            // Arrow tips for axes and Labels
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 16px "Times New Roman", serif';
+            
+            // X arrow and label
+            ctx.beginPath(); ctx.moveTo(width, centerY); ctx.lineTo(width-10, centerY-5); ctx.lineTo(width-10, centerY+5); ctx.fill();
+            ctx.fillText("X", width - 20, centerY - 15);
+            
+            // Y arrow and label
+            ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX-5, 10); ctx.lineTo(centerX+5, 10); ctx.fill();
+            ctx.fillText("Y", centerX + 15, 20);
+
+            // Origin Label
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px sans-serif';
+            ctx.fillText('O', centerX - 15, centerY + 15);
+
+            // Ticks
+            ctx.textAlign = 'center';
+            for (let i = -15; i <= 15; i++) {
+                if (i === 0) continue;
+                // X ticks
+                const xPos = centerX + i * GRID_SIZE;
+                if (xPos > 0 && xPos < width) {
+                    if (width - xPos > 30) ctx.fillText(i, xPos, centerY + 20);
+                }
+                // Y ticks
+                const yPos = centerY - i * GRID_SIZE;
+                if (yPos > 0 && yPos < height) {
+                    if (yPos > 30) ctx.fillText(i, centerX - 15, yPos + 4);
+                }
+            }
+        }
+
+        function drawArrow(fromX, fromY, toX, toY, color, width = 3, isDashed = false, label = "") {
+            const headLen = 12;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            if (isDashed) ctx.setLineDash([5, 5]);
+            else ctx.setLineDash([]);
+            ctx.lineTo(toX, toY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            ctx.setLineDash([]); 
+
+            // Arrow Head
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(toX, toY);
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // Label
+            if (label) {
+                const midX = (fromX + toX) / 2;
+                const midY = (fromY + toY) / 2;
+                
+                // Offset label perpendicular to vector direction
+                const offset = 25; 
+                // Determine direction to push label based on angle to avoid crossing other lines
+                // Simple logic: Push "outwards" relative to origin or just consistent perpendicular
+                const labelX = midX - offset * Math.sin(angle);
+                const labelY = midY + offset * Math.cos(angle);
+                
+                drawVectorLabel(label, labelX, labelY, color);
+            }
+        }
+
+        function drawPoint(px, py, color, isActive) {
+            ctx.beginPath();
+            ctx.arc(px, py, POINT_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+
+            if (isActive) {
+                ctx.beginPath();
+                ctx.arc(px, py, POINT_RADIUS + 4, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            drawGridAndAxes();
+
+            // Constraint Logic
+            if (mode === 'triangle') {
+                vecB.startX = vecA.startX + vecA.dx;
+                vecB.startY = vecA.startY + vecA.dy;
+            } else {
+                vecB.startX = vecA.startX;
+                vecB.startY = vecA.startY;
+            }
+
+            // Calculate pixel positions
+            const aStartPx = { x: toPxX(vecA.startX), y: toPxY(vecA.startY) };
+            const aEndPx   = { x: toPxX(vecA.startX + vecA.dx), y: toPxY(vecA.startY + vecA.dy) };
+            
+            const bStartPx = { x: toPxX(vecB.startX), y: toPxY(vecB.startY) };
+            const bEndPx   = { x: toPxX(vecB.startX + vecB.dx), y: toPxY(vecB.startY + vecB.dy) };
+
+            // Draw Auxiliary Lines for Parallelogram
+            if (mode === 'parallelogram') {
+                // Line parallel to B from A's end
+                const p1 = aEndPx;
+                const p2 = { x: toPxX(vecA.startX + vecA.dx + vecB.dx), y: toPxY(vecA.startY + vecA.dy + vecB.dy) };
+                drawArrow(p1.x, p1.y, p2.x, p2.y, 'rgba(59, 130, 246, 0.3)', 2, true);
+
+                // Line parallel to A from B's end
+                const p3 = bEndPx;
+                drawArrow(p3.x, p3.y, p2.x, p2.y, 'rgba(239, 68, 68, 0.3)', 2, true);
+            }
+
+            // Draw Resultant Vector (Green)
+            const resEndGridX = vecA.startX + vecA.dx + vecB.dx;
+            const resEndGridY = vecA.startY + vecA.dy + vecB.dy;
+            drawArrow(aStartPx.x, aStartPx.y, toPxX(resEndGridX), toPxY(resEndGridY), '#22c55e', 4, false, 'a+b');
+
+            // Draw Vector A
+            drawArrow(aStartPx.x, aStartPx.y, aEndPx.x, aEndPx.y, vecA.color, 3, false, 'a');
+            
+            // Draw Vector B
+            drawArrow(bStartPx.x, bStartPx.y, bEndPx.x, bEndPx.y, vecB.color, 3, false, 'b');
+
+            // Draw Interaction Points
+            drawPoint(aStartPx.x, aStartPx.y, '#64748b', vecA.isDraggingStart || vecB.isDraggingStart); 
+            drawPoint(aEndPx.x, aEndPx.y, vecA.color, vecA.isDraggingEnd);
+            drawPoint(bEndPx.x, bEndPx.y, vecB.color, vecB.isDraggingEnd);
+
+            // Update Text
+            valA.textContent = `(${vecA.dx}, ${vecA.dy})`;
+            valB.textContent = `(${vecB.dx}, ${vecB.dy})`;
+            valSum.textContent = `(${vecA.dx + vecB.dx}, ${vecA.dy + vecB.dy})`;
+        }
+
+        // --- Interaction Logic ---
+
+        function getMouseGridPos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: toGridX(evt.clientX - rect.left),
+                y: toGridY(evt.clientY - rect.top)
+            };
+        }
+        
+        function getMouseRawPx(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: evt.clientX - rect.left,
+                y: evt.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const raw = getMouseRawPx(e);
+            
+            // Cursor Hover Logic
+            const aStart = { x: toPxX(vecA.startX), y: toPxY(vecA.startY) };
+            const aEnd = { x: toPxX(vecA.startX + vecA.dx), y: toPxY(vecA.startY + vecA.dy) };
+            
+            let bStartX, bStartY;
+            if (mode === 'triangle') {
+                bStartX = vecA.startX + vecA.dx; bStartY = vecA.startY + vecA.dy;
+            } else {
+                bStartX = vecA.startX; bStartY = vecA.startY;
+            }
+            const bEnd = { x: toPxX(bStartX + vecB.dx), y: toPxY(bStartY + vecB.dy) };
+
+            const distAStart = Math.hypot(raw.x - aStart.x, raw.y - aStart.y);
+            const distAEnd = Math.hypot(raw.x - aEnd.x, raw.y - aEnd.y);
+            const distBEnd = Math.hypot(raw.x - bEnd.x, raw.y - bEnd.y);
+
+            if (distAStart < HIT_RADIUS || distAEnd < HIT_RADIUS || distBEnd < HIT_RADIUS) {
+                container.classList.add('interactive');
+            } else {
+                container.classList.remove('interactive');
+            }
+
+            // Dragging Logic
+            if (!isMouseDown) return;
+            
+            const gridPos = getMouseGridPos(e);
+            
+            // Snap Logic applied here
+            const snapX = Math.round(gridPos.x);
+            const snapY = Math.round(gridPos.y);
+
+            if (isDragging === 'base') {
+                vecA.startX = snapX;
+                vecA.startY = snapY;
+            } 
+            else if (isDragging === 'tipA') {
+                const newDx = snapX - vecA.startX;
+                const newDy = snapY - vecA.startY;
+                vecA.dx = newDx;
+                vecA.dy = newDy;
+            } 
+            else if (isDragging === 'tipB') {
+                let targetBaseX, targetBaseY;
+                if (mode === 'triangle') {
+                    targetBaseX = vecA.startX + vecA.dx;
+                    targetBaseY = vecA.startY + vecA.dy;
+                } else {
+                    targetBaseX = vecA.startX;
+                    targetBaseY = vecA.startY;
+                }
+                
+                vecB.dx = snapX - targetBaseX;
+                vecB.dy = snapY - targetBaseY;
+            }
+
+            draw();
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            const raw = getMouseRawPx(e);
+            const aStart = { x: toPxX(vecA.startX), y: toPxY(vecA.startY) };
+            const aEnd = { x: toPxX(vecA.startX + vecA.dx), y: toPxY(vecA.startY + vecA.dy) };
+            
+            let bStartX, bStartY;
+            if (mode === 'triangle') {
+                bStartX = vecA.startX + vecA.dx; bStartY = vecA.startY + vecA.dy;
+            } else {
+                bStartX = vecA.startX; bStartY = vecA.startY;
+            }
+            const bEnd = { x: toPxX(bStartX + vecB.dx), y: toPxY(bStartY + vecB.dy) };
+
+            // Check B End first
+            if (Math.hypot(raw.x - bEnd.x, raw.y - bEnd.y) < HIT_RADIUS) {
+                isDragging = 'tipB';
+                container.classList.add('dragging');
+                isMouseDown = true;
+                return;
+            }
+            // Check A End
+            if (Math.hypot(raw.x - aEnd.x, raw.y - aEnd.y) < HIT_RADIUS) {
+                isDragging = 'tipA';
+                container.classList.add('dragging');
+                isMouseDown = true;
+                return;
+            }
+            // Check Start
+            if (Math.hypot(raw.x - aStart.x, raw.y - aStart.y) < HIT_RADIUS) {
+                isDragging = 'base';
+                container.classList.add('dragging');
+                isMouseDown = true;
+                return;
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isMouseDown = false;
+            vecA.isDraggingStart = false;
+            vecA.isDraggingEnd = false;
+            vecB.isDraggingEnd = false;
+            container.classList.remove('dragging');
+        });
+
+        // UI Handlers
+        btnTriangle.addEventListener('click', () => setMode('triangle'));
+        btnParallelogram.addEventListener('click', () => setMode('parallelogram'));
+
+        function updateModeUI() {
+            if (mode === 'triangle') {
+                btnTriangle.classList.add('active');
+                btnParallelogram.classList.remove('active');
+                modeDesc.innerHTML = `
+                    <p><strong>三角形法 (Tail-to-Head)</strong></p>
+                    <p class="mt-2 text-xs text-slate-500">將 <span class="math-text text-xl font-bold text-blue-600">b</span> 的始點平移連接到 <span class="math-text text-xl font-bold text-red-600">a</span> 的終點。</p>
+                    <p class="text-xs text-slate-500"><span class="math-text text-xl font-bold text-green-600">a+b</span> 由 <span class="math-text text-xl font-bold text-red-600">a</span> 的始點指向 <span class="math-text text-xl font-bold text-blue-600">b</span> 的終點。</p>
+                `;
+            } else {
+                btnParallelogram.classList.add('active');
+                btnTriangle.classList.remove('active');
+                modeDesc.innerHTML = `
+                    <p><strong>平行四邊形法 (Common Tail)</strong></p>
+                    <p class="mt-2 text-xs text-slate-500">將兩向量的始點重合於同一點。</p>
+                    <p class="text-xs text-slate-500">以兩向量為鄰邊作平行四邊形，<span class="math-text text-xl font-bold text-green-600">a+b</span> 為共始點的對角線。</p>
+                `;
+            }
+        }
+
+        function setMode(newMode) {
+            mode = newMode;
+            updateModeUI();
+            draw();
+        }
+
+        // Boot
+        init();
+
+    </script>
+</body>
+</html>

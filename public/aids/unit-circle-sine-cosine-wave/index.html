@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>單位圓與三角函數同步繪圖機</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e1e;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+        h2 {
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+        .controls {
+            margin-bottom: 15px;
+            background: #2d2d2d;
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .canvas-container {
+            position: relative;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+            border-radius: 4px;
+            background-color: #000;
+            cursor: crosshair;
+        }
+        canvas {
+            display: block;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #007acc;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #005f9e;
+        }
+        button.active {
+            background-color: #da3b01;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .legend-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 14px;
+        }
+        .legend-label input {
+            cursor: pointer;
+            accent-color: #555;
+        }
+        .color-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        .info-panel {
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 16px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>單位圓與正弦/餘弦波同步繪圖機</h2>
+
+    <div class="controls">
+        <button id="btnPlayPause">自動旋轉 (Play)</button>
+        <button id="btnReset">重置 (Reset)</button>
+        
+        <div class="checkbox-group">
+            <label class="legend-label">
+                <input type="checkbox" id="chkShowSin" checked>
+                <div class="color-box" style="background-color: #ff4d4d;"></div>
+                <span>顯示 sin(x)</span>
+            </label>
+            <label class="legend-label">
+                <input type="checkbox" id="chkShowCos" checked>
+                <div class="color-box" style="background-color: #4d94ff;"></div>
+                <span>顯示 cos(x)</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="mainCanvas" width="900" height="400"></canvas>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+        角度 θ: 0.00 rad (0°) | sin(θ): 0.00 | cos(θ): 1.00
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const btnReset = document.getElementById('btnReset');
+        const chkShowSin = document.getElementById('chkShowSin');
+        const chkShowCos = document.getElementById('chkShowCos');
+        const infoPanel = document.getElementById('infoPanel');
+
+        // 配置參數
+        const circleCenter = { x: 150, y: 200 };
+        const radius = 100;
+        const graphOrigin = { x: 350, y: 200 };
+        const graphWidth = 500;
+        const scaleX = 60; // 每個單位(弧度)在x軸的像素寬度
+
+        // 狀態變數
+        let angle = 0; // 當前角度 (弧度)
+        let isAnimating = false;
+        let isDragging = false;
+        let hasInteracted = false; // 是否已經互動過(用於隱藏提示)
+        let animationId;
+        
+        // 顯示開關
+        let showSin = true;
+        let showCos = true;
+
+        function init() {
+            // 綁定 checkbox 事件
+            chkShowSin.addEventListener('change', (e) => {
+                showSin = e.target.checked;
+                render();
+            });
+            chkShowCos.addEventListener('change', (e) => {
+                showCos = e.target.checked;
+                render();
+            });
+
+            render();
+        }
+
+        // 核心繪圖函數
+        function render() {
+            // 清空畫布
+            ctx.fillStyle = '#121212';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 1. 繪製單位圓區域
+            drawUnitCircleArea();
+
+            // 2. 繪製右側函數圖形坐標系
+            drawGraphAxes();
+
+            // 3. 計算當前點 P 的位置
+            const px = circleCenter.x + radius * Math.cos(angle);
+            const py = circleCenter.y - radius * Math.sin(angle);
+
+            // 4. 繪製波形軌跡
+            drawWaveForms();
+
+            // 5. 繪製動態連接線與三角形 (含直角標記)
+            drawDynamicElements(px, py);
+
+            // 6. 繪製互動提示 (如果尚未互動)
+            if (!hasInteracted && !isAnimating) {
+                drawInteractionHint(px, py);
+            }
+
+            // 更新資訊面板
+            updateInfo();
+        }
+
+        function drawUnitCircleArea() {
+            ctx.save();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#555';
+            
+            // 圓
+            ctx.beginPath();
+            ctx.arc(circleCenter.x, circleCenter.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 圓心軸
+            ctx.beginPath();
+            ctx.moveTo(circleCenter.x - radius - 20, circleCenter.y);
+            ctx.lineTo(circleCenter.x + radius + 20, circleCenter.y);
+            ctx.moveTo(circleCenter.x, circleCenter.y - radius - 20);
+            ctx.lineTo(circleCenter.x, circleCenter.y + radius + 20);
+            ctx.strokeStyle = '#333';
+            ctx.stroke();
+
+            // 標記 (Y軸上下)
+            ctx.fillStyle = '#888';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('1', circleCenter.x + 10, circleCenter.y - radius - 5);
+            ctx.fillText('-1', circleCenter.x + 15, circleCenter.y + radius + 15);
+
+            // 標記 (X軸左右) - NEW
+            ctx.textAlign = 'left';
+            ctx.fillText('1', circleCenter.x + radius + 5, circleCenter.y + 5);
+            ctx.textAlign = 'right';
+            ctx.fillText('-1', circleCenter.x - radius - 5, circleCenter.y + 5);
+
+            ctx.restore();
+        }
+
+        function drawGraphAxes() {
+            ctx.save();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#555';
+
+            // X 軸
+            ctx.beginPath();
+            ctx.moveTo(graphOrigin.x, graphOrigin.y);
+            ctx.lineTo(canvas.width - 20, graphOrigin.y);
+            ctx.stroke();
+
+            // Y 軸
+            ctx.beginPath();
+            ctx.moveTo(graphOrigin.x, 50);
+            ctx.lineTo(graphOrigin.x, 350);
+            ctx.stroke();
+
+            // 水平線 y=1, y=-1
+            ctx.beginPath();
+            ctx.strokeStyle = '#444';
+            ctx.setLineDash([5, 5]);
+            
+            // y=1
+            const y1 = graphOrigin.y - radius;
+            ctx.moveTo(graphOrigin.x - 20, y1);
+            ctx.lineTo(canvas.width - 20, y1);
+            
+            // y=-1
+            const yMinus1 = graphOrigin.y + radius;
+            ctx.moveTo(graphOrigin.x - 20, yMinus1);
+            ctx.lineTo(canvas.width - 20, yMinus1);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 關鍵刻度
+            ctx.fillStyle = '#aaa';
+            ctx.font = '14px Consolas';
+            ctx.textAlign = 'center';
+
+            const ticks = [
+                { val: Math.PI / 2, label: 'π/2' },
+                { val: Math.PI, label: 'π' },
+                { val: 3 * Math.PI / 2, label: '3π/2' },
+                { val: 2 * Math.PI, label: '2π' },
+                { val: 5 * Math.PI / 2, label: '5π/2' },
+                { val: 3 * Math.PI, label: '3π' }
+            ];
+
+            ticks.forEach(tick => {
+                const xPos = graphOrigin.x + tick.val * scaleX;
+                if (xPos < canvas.width) {
+                    ctx.beginPath();
+                    ctx.moveTo(xPos, graphOrigin.y - 5);
+                    ctx.lineTo(xPos, graphOrigin.y + 5);
+                    ctx.strokeStyle = '#555';
+                    ctx.stroke();
+                    ctx.fillText(tick.label, xPos, graphOrigin.y + 25);
+                    
+                    // 垂直格線
+                    ctx.beginPath();
+                    ctx.moveTo(xPos, 50);
+                    ctx.lineTo(xPos, 350);
+                    ctx.strokeStyle = '#222';
+                    ctx.stroke();
+                }
+            });
+
+            // Y軸刻度 Label
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#aaa';
+            ctx.font = '12px Arial';
+            ctx.fillText('1', graphOrigin.x - 10, y1 + 4);
+            ctx.fillText('-1', graphOrigin.x - 10, yMinus1 + 4);
+            
+            // 水平線標籤
+            ctx.fillStyle = '#666';
+            ctx.fillText('y=1', canvas.width - 30, y1 - 5);
+            ctx.fillText('y=-1', canvas.width - 30, yMinus1 + 15);
+
+            ctx.restore();
+        }
+
+        function drawWaveForms() {
+            // 背景參考線
+            ctx.save();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#333';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            if (showSin) {
+                for (let x = 0; x < graphWidth; x+=5) {
+                    const rad = x / scaleX;
+                    const y = graphOrigin.y - radius * Math.sin(rad);
+                    if (x === 0) ctx.moveTo(graphOrigin.x + x, y);
+                    else ctx.lineTo(graphOrigin.x + x, y);
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.lineWidth = 3;
+
+            // Sin 軌跡 - 紅色
+            if (showSin) {
+                ctx.strokeStyle = '#ff4d4d';
+                ctx.beginPath();
+                for (let r = 0; r <= angle; r += 0.05) {
+                    const drawX = graphOrigin.x + r * scaleX;
+                    if (drawX > canvas.width) break;
+                    const drawY = graphOrigin.y - radius * Math.sin(r);
+                    if (r === 0) ctx.moveTo(drawX, drawY);
+                    else ctx.lineTo(drawX, drawY);
+                }
+                const currentX = graphOrigin.x + angle * scaleX;
+                if (currentX <= canvas.width) {
+                    ctx.lineTo(currentX, graphOrigin.y - radius * Math.sin(angle));
+                }
+                ctx.stroke();
+            }
+
+            // Cos 軌跡 - 藍色
+            if (showCos) {
+                ctx.strokeStyle = '#4d94ff';
+                ctx.beginPath();
+                for (let r = 0; r <= angle; r += 0.05) {
+                    const drawX = graphOrigin.x + r * scaleX;
+                    if (drawX > canvas.width) break;
+                    const drawY = graphOrigin.y - radius * Math.cos(r);
+                    if (r === 0) ctx.moveTo(drawX, drawY);
+                    else ctx.lineTo(drawX, drawY);
+                }
+                const currentX = graphOrigin.x + angle * scaleX;
+                if (currentX <= canvas.width) {
+                    ctx.lineTo(currentX, graphOrigin.y - radius * Math.cos(angle));
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawDynamicElements(px, py) {
+            ctx.save();
+
+            // 1. 單位圓上的三角形與直角標記
+            ctx.beginPath();
+            ctx.moveTo(circleCenter.x, circleCenter.y);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+
+            const footX = px; 
+            const footY = circleCenter.y; 
+
+            // 直角標記
+            const markSize = 10;
+            const dirX = (circleCenter.x > footX) ? 1 : -1;
+            const dirY = (py < footY) ? -1 : 1;
+            
+            if (Math.abs(px - circleCenter.x) > 1 && Math.abs(py - circleCenter.y) > 1) {
+                ctx.beginPath();
+                ctx.moveTo(footX + dirX * markSize, footY);
+                ctx.lineTo(footX + dirX * markSize, footY + dirY * markSize);
+                ctx.lineTo(footX, footY + dirY * markSize);
+                ctx.strokeStyle = '#aaa';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            const currentSinVal = Math.sin(angle).toFixed(2);
+            const currentCosVal = Math.cos(angle).toFixed(2);
+            
+            // Sin 線 (垂直股) - 單位圓
+            if (showSin) {
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                ctx.lineTo(footX, footY);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#ff4d4d';
+                ctx.stroke();
+                
+                // 標示數值 (單位圓上的鉛直線旁)
+                ctx.fillStyle = '#ff4d4d';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = (px > circleCenter.x) ? 'left' : 'right';
+                ctx.fillText(currentSinVal, px + (px > circleCenter.x ? 5 : -5), (py + footY) / 2);
+            }
+
+            // Cos 線 (水平股)
+            if (showCos) {
+                ctx.beginPath();
+                ctx.moveTo(circleCenter.x, circleCenter.y);
+                ctx.lineTo(footX, footY);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#4d94ff';
+                ctx.stroke();
+
+                // 標示數值 (單位圓上的水平線旁) - NEW
+                ctx.fillStyle = '#4d94ff';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(currentCosVal, (circleCenter.x + px) / 2, circleCenter.y + 15);
+            }
+
+            // 2. 連結線與圖形點
+            const graphX = graphOrigin.x + angle * scaleX;
+            
+            if (graphX <= canvas.width) {
+                const sinY = graphOrigin.y - radius * Math.sin(angle);
+                
+                // Sin 連結線
+                if (showSin) {
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(graphX, sinY);
+                    ctx.strokeStyle = '#ff4d4d';
+                    ctx.setLineDash([5, 5]);
+                    ctx.lineWidth = 1;
+                    ctx.globalAlpha = 0.6;
+                    ctx.stroke();
+
+                    // 波形上的鉛直線 (落到X軸)
+                    ctx.beginPath();
+                    ctx.moveTo(graphX, sinY);
+                    ctx.lineTo(graphX, graphOrigin.y);
+                    ctx.strokeStyle = '#ff4d4d';
+                    ctx.setLineDash([]); 
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = 0.8;
+                    ctx.stroke();
+
+                    // 標示數值 (波形上的y值)
+                    ctx.globalAlpha = 1;
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#ff4d4d';
+                    const textY = sinY + (sinY < graphOrigin.y ? -5 : 15);
+                    ctx.fillText(currentSinVal, graphX, textY);
+
+                    // 標示 x 坐標 (θ值)
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 12px Consolas';
+                    ctx.fillText(angle.toFixed(2), graphX, graphOrigin.y + 20);
+
+                    // 圖形上的點
+                    ctx.beginPath();
+                    ctx.arc(graphX, sinY, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ff4d4d';
+                    ctx.fill();
+                }
+
+                // Cos 連結線 (示意)
+                if (showCos) {
+                    const cosY = graphOrigin.y - radius * Math.cos(angle);
+                    // 為了不讓畫面太亂，Cos通常不畫橫向連結線，直接畫點
+                    ctx.beginPath();
+                    ctx.arc(graphX, cosY, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#4d94ff';
+                    ctx.fill();
+
+                    // 標示數值 (波形上的y值) - NEW
+                    ctx.fillStyle = '#4d94ff';
+                    ctx.textAlign = 'center';
+                    const textY_Cos = cosY + (cosY < graphOrigin.y ? -10 : 20);
+                    ctx.fillText(currentCosVal, graphX, textY_Cos);
+                }
+            }
+
+            // 3. 圓上的點 P
+            ctx.beginPath();
+            ctx.arc(px, py, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('P', px + 10, py - 10);
+
+            // 4. 角度弧線 θ 與 動態標籤
+            const arcRadius = 25;
+            ctx.beginPath();
+            ctx.arc(circleCenter.x, circleCenter.y, arcRadius, 0, -angle, true);
+            ctx.strokeStyle = '#ffff00';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            ctx.stroke();
+            
+            if (Math.abs(angle) > 0.1) {
+                let halfAngle = angle / 2;
+                const labelX = circleCenter.x + (arcRadius + 15) * Math.cos(halfAngle);
+                const labelY = circleCenter.y - (arcRadius + 15) * Math.sin(halfAngle);
+                
+                ctx.fillStyle = '#ffff00';
+                ctx.font = 'bold 14px Consolas';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                // 顯示 θ 與 數值 - NEW
+                const deg = (angle * 180 / Math.PI).toFixed(0);
+                const rad = angle.toFixed(2);
+                ctx.fillText(`θ=${rad}`, labelX + 15, labelY);
+            }
+
+            ctx.restore();
+        }
+
+        function drawInteractionHint(px, py) {
+            ctx.save();
+            ctx.font = '16px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowBlur = 4;
+            
+            const hintText = "← 拖曳這裡";
+            ctx.fillText(hintText, px + 15, py + 5);
+            
+            ctx.beginPath();
+            ctx.arc(px, py, 15, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function updateInfo() {
+            let displayAngle = angle % (2 * Math.PI);
+            if (displayAngle < 0) displayAngle += 2 * Math.PI;
+            
+            const degrees = (displayAngle * 180 / Math.PI).toFixed(1);
+            const rad = displayAngle.toFixed(2);
+            const sinVal = Math.sin(angle).toFixed(2);
+            const cosVal = Math.cos(angle).toFixed(2);
+
+            let infoText = `角度 θ: ${rad} rad (${degrees}°)`;
+            if (showSin) infoText += ` | sin(θ): ${sinVal}`;
+            if (showCos) infoText += ` | cos(θ): ${cosVal}`;
+
+            infoPanel.innerText = infoText;
+        }
+
+        function update() {
+            if (isAnimating) {
+                angle += 0.02;
+                if ((graphOrigin.x + angle * scaleX) > canvas.width + 50) {
+                    angle = 0;
+                }
+                render();
+                animationId = requestAnimationFrame(update);
+            }
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            isAnimating = !isAnimating;
+            if (isAnimating) {
+                hasInteracted = true;
+                btnPlayPause.innerText = "暫停 (Pause)";
+                btnPlayPause.classList.add('active');
+                update();
+            } else {
+                btnPlayPause.innerText = "自動旋轉 (Play)";
+                btnPlayPause.classList.remove('active');
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            isAnimating = false;
+            btnPlayPause.innerText = "自動旋轉 (Play)";
+            btnPlayPause.classList.remove('active');
+            cancelAnimationFrame(animationId);
+            angle = 0;
+            hasInteracted = false;
+            render();
+        });
+
+        function handleInput(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = x - rect.left;
+            const mouseY = y - rect.top;
+
+            const dx = mouseX - circleCenter.x;
+            const dy = -(mouseY - circleCenter.y);
+
+            let newAngle = Math.atan2(dy, dx); 
+            if (newAngle < 0) newAngle += 2 * Math.PI;
+            
+            angle = newAngle;
+            render();
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const dx = e.clientX - rect.left - circleCenter.x;
+            const dy = e.clientY - rect.top - circleCenter.y;
+            if (Math.sqrt(dx*dx + dy*dy) < radius + 30) {
+                isDragging = true;
+                hasInteracted = true;
+                isAnimating = false;
+                btnPlayPause.innerText = "自動旋轉 (Play)";
+                btnPlayPause.classList.remove('active');
+                cancelAnimationFrame(animationId);
+                handleInput(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                handleInput(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const dx = touch.clientX - rect.left - circleCenter.x;
+            const dy = touch.clientY - rect.top - circleCenter.y;
+            if (Math.sqrt(dx*dx + dy*dy) < radius + 30) {
+                isDragging = true;
+                hasInteracted = true;
+                isAnimating = false;
+                btnPlayPause.innerText = "自動旋轉 (Play)";
+                btnPlayPause.classList.remove('active');
+                cancelAnimationFrame(animationId);
+                handleInput(touch.clientX, touch.clientY);
+            }
+        }, {passive: false});
+
+        window.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                e.preventDefault();
+                handleInput(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, {passive: false});
+
+        window.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        init();
+
+    </script>
+</body>
+</html>

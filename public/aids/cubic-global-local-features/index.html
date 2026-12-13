@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三次函數特徵實驗室</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 與 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body { margin: 0; padding: 0; background-color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+        /* 隱藏滾動條但保留功能 (可選) */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        
+        /* 針對 Range Input 的優化 */
+        input[type=range] {
+            -webkit-appearance: none; /* Hides the slider so that custom slider can be made */
+            background: transparent; /* Otherwise white in Chrome */
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #475569; /* slate-600 */
+            cursor: pointer;
+            margin-top: -8px; /* You need to specify a margin in Chrome, but in Firefox and IE it is automatic */
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0; /* slate-200 */
+            border-radius: 4px;
+        }
+        
+        /* Rose Theme Slider */
+        .slider-rose::-webkit-slider-thumb { background: #e11d48; } /* rose-600 */
+        .slider-rose::-webkit-slider-runnable-track { background: #fecdd3; } /* rose-200 */
+
+        /* Slate Theme Slider (Default) */
+        .slider-slate::-webkit-slider-thumb { background: #475569; } /* slate-600 */
+        .slider-slate::-webkit-slider-runnable-track { background: #e2e8f0; } /* slate-200 */
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 圖示元件定義 (替代 lucide-react) ---
+        const IconBase = ({ children, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const TrendingUp = ({ className }) => (
+            <IconBase className={className}>
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                <polyline points="17 6 23 6 23 12" />
+            </IconBase>
+        );
+        const TrendingDown = ({ className }) => (
+            <IconBase className={className}>
+                <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+                <polyline points="17 18 23 18 23 12" />
+            </IconBase>
+        );
+        const GitMerge = ({ className }) => (
+            <IconBase className={className}>
+                <circle cx="18" cy="18" r="3" />
+                <circle cx="6" cy="6" r="3" />
+                <path d="M6 21V9a9 9 0 0 0 9 9" />
+            </IconBase>
+        );
+        const Eye = ({ className }) => (
+            <IconBase className={className}>
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+            </IconBase>
+        );
+        const ZoomOut = ({ className }) => (
+            <IconBase className={className}>
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <line x1="8" y1="11" x2="14" y2="11" />
+            </IconBase>
+        );
+        const Maximize = ({ className }) => (
+            <IconBase className={className}>
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+            </IconBase>
+        );
+        const ZoomIn = ({ className }) => (
+            <IconBase className={className}>
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <line x1="11" y1="8" x2="11" y2="14" />
+                <line x1="8" y1="11" x2="14" y2="11" />
+            </IconBase>
+        );
+        const Info = ({ className }) => (
+            <IconBase className={className}>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+            </IconBase>
+        );
+        const ListIcon = ({ className }) => (
+            <IconBase className={className}>
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+            </IconBase>
+        );
+        const XIcon = ({ className }) => (
+            <IconBase className={className}>
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+            </IconBase>
+        );
+        const MoveHorizontal = ({ className }) => (
+            <IconBase className={className}>
+                <polyline points="18 8 22 12 18 16" />
+                <polyline points="6 8 2 12 6 16" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+            </IconBase>
+        );
+        const Lightbulb = ({ className }) => (
+            <IconBase className={className}>
+                <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .5 2 1.5 3 1 1 1.5 1.5 1.5 2.5" />
+                <path d="M9 18h6" />
+                <path d="M10 22h4" />
+            </IconBase>
+        );
+
+        // --- 自定義圖示 ---
+        const DynamicCurveIcon = ({ a, p, className }) => {
+            let d = "";
+            if (a > 0) {
+                if (p < 0) {
+                    d = "M 3 21 C 7 -6 17 30 21 3";
+                } else {
+                    d = "M 5 21 Q 10 12 12 12 T 19 3";
+                }
+            } else {
+                if (p > 0) {
+                    d = "M 3 3 C 7 30 17 -6 21 21";
+                } else {
+                    d = "M 5 3 Q 10 12 12 12 T 19 21";
+                }
+            }
+            return (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    <path d={d} />
+                </svg>
+            );
+        };
+
+        // --- 主程式元件 ---
+        const CubicFunctionLab = () => {
+            const [a, setA] = useState(1);
+            const [p, setP] = useState(-3);
+            const [zoomLevel, setZoomLevel] = useState(0.8); 
+            const [showGlobal, setShowGlobal] = useState(true); 
+            const [showLocal, setShowLocal] = useState(true);   
+            const [showMain, setShowMain] = useState(true);
+            const [showLegend, setShowLegend] = useState(true);
+            const [isAnimating, setIsAnimating] = useState(false);
+            const [dragX, setDragX] = useState(1.5); 
+            const [isDragging, setIsDragging] = useState(false);
+            
+            const svgRef = useRef(null);
+            const animationRef = useRef(null);
+
+            const canvasWidth = 800;
+            const canvasHeight = 650;
+            const originX = canvasWidth / 2;
+            const originY = canvasHeight / 2;
+
+            const baseRange = 6; 
+            const xRange = baseRange / zoomLevel; 
+            const pixelsPerUnit = (canvasWidth / 2) / xRange;
+            const yRange = (canvasHeight / 2) / pixelsPerUnit;
+
+            const toCanvasX = (x) => originX + x * pixelsPerUnit;
+            const toCanvasY = (y) => originY - y * pixelsPerUnit;
+            const toMathX = (cx) => (cx - originX) / pixelsPerUnit;
+
+            useEffect(() => {
+                return () => {
+                    if (animationRef.current) cancelAnimationFrame(animationRef.current);
+                };
+            }, []);
+
+            // 輔助函數：取得觸控或滑鼠的 X 座標
+            const getClientX = (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    return e.touches[0].clientX;
+                }
+                return e.clientX;
+            };
+
+            const handleStart = (e) => {
+                if (!showLegend) return;
+                setIsDragging(true);
+                updateDragPosition(e);
+            };
+
+            const handleMove = (e) => {
+                if (isDragging) {
+                    // 防止在拖曳時捲動頁面
+                    updateDragPosition(e);
+                }
+            };
+
+            const handleEnd = () => {
+                setIsDragging(false);
+            };
+
+            const updateDragPosition = (e) => {
+                if (!svgRef.current) return;
+                const rect = svgRef.current.getBoundingClientRect();
+                const clientX = getClientX(e);
+                const mouseX = clientX - rect.left; 
+                
+                const clampedX = Math.max(20, Math.min(canvasWidth - 20, mouseX));
+                const mathX = toMathX(clampedX);
+                setDragX(mathX);
+            };
+
+            const generatePath = (func, color, strokeWidth = 3, dashed = false) => {
+                let pathData = "";
+                const steps = 400; 
+                let hasStarted = false; 
+
+                for (let i = 0; i <= steps; i++) {
+                    const canvasX = (i / steps) * canvasWidth;
+                    const mathX = toMathX(canvasX);
+                    const mathY = func(mathX);
+                    const canvasY = toCanvasY(mathY);
+                    
+                    if (Math.abs(canvasY) > canvasHeight * 100) continue; 
+
+                    if (!hasStarted) {
+                        pathData += `M ${canvasX} ${canvasY}`;
+                        hasStarted = true;
+                    } else {
+                        pathData += ` L ${canvasX} ${canvasY}`;
+                    }
+                }
+
+                if (!hasStarted) return null;
+
+                return (
+                    <path
+                        d={pathData}
+                        stroke={color}
+                        strokeWidth={strokeWidth}
+                        fill="none"
+                        strokeDasharray={dashed ? "5,5" : "none"}
+                        strokeLinecap="round"
+                    />
+                );
+            };
+
+            const handleZoom = (direction) => {
+                let targetZoom;
+                if (direction === 'in') {
+                    targetZoom = Math.min(zoomLevel * 2, 40); 
+                } else if (direction === 'out') {
+                    targetZoom = Math.max(zoomLevel / 2, 0.05); 
+                } else {
+                    targetZoom = 0.8; 
+                }
+
+                if (targetZoom === zoomLevel) return;
+
+                const startZoom = zoomLevel;
+                const startTime = performance.now();
+                const duration = 400; 
+
+                if (animationRef.current) cancelAnimationFrame(animationRef.current);
+                setIsAnimating(true);
+
+                const animate = (time) => {
+                    const elapsed = time - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const ease = 1 - Math.pow(1 - progress, 3);
+                    const currentZoom = startZoom * Math.pow(targetZoom / startZoom, ease);
+                    
+                    setZoomLevel(currentZoom);
+
+                    if (progress < 1) {
+                        animationRef.current = requestAnimationFrame(animate);
+                    } else {
+                        animationRef.current = null;
+                        setIsAnimating(false);
+                    }
+                };
+
+                animationRef.current = requestAnimationFrame(animate);
+            };
+
+            const hasExtrema = (a > 0 && p < 0) || (a < 0 && p > 0);
+            let featureText = "";
+            if (hasExtrema) featureText = "具有極大與極小值 (波浪狀)";
+            else if (p === 0) featureText = "三重點對稱 (反曲點平坦)";
+            else featureText = a > 0 ? "嚴格遞增 (平滑上升)" : "嚴格遞減 (平滑下降)";
+
+            let zoomText = "標準視角 (1:1)";
+            if (zoomLevel < 0.2) zoomText = `廣域特徵 (${zoomLevel.toFixed(2)}x)`;
+            else if (zoomLevel > 2) zoomText = `局部特徵 (${zoomLevel.toFixed(1)}x)`;
+            else zoomText = `標準視角 (${zoomLevel.toFixed(1)}x)`;
+
+            const vecCubicY = a * Math.pow(dragX, 3);
+            const vecLinearY = p * dragX;
+            const vecSumY = vecCubicY + vecLinearY;
+
+            const cx = toCanvasX(dragX);
+            const cy0 = toCanvasY(0);
+            const cyCubic = toCanvasY(vecCubicY);
+            const cyLinear = toCanvasY(vecLinearY);
+            const cySum = toCanvasY(vecSumY);
+
+            return (
+                <div className="flex flex-col w-full max-w-7xl mx-auto p-4 bg-slate-50 min-h-screen font-sans text-slate-700">
+                    <header className="mb-6 text-center">
+                        <h1 className="text-3xl font-extrabold text-slate-800 mb-2 tracking-tight">三次函數 f(x) = ax³ + px 的圖形特徵(廣域/局部)</h1>
+                        <p className="text-slate-500 font-medium">
+                            觀察 <span className="font-mono bg-indigo-50 px-2 py-1 rounded text-indigo-600 border border-indigo-100">f(x) = ax³ + px</span> 如何由兩個函數 <span className="font-mono font-bold text-slate-600">y = ax³</span> 與 <span className="font-mono font-bold text-rose-600">y = px</span> 疊加而成
+                        </p>
+                    </header>
+
+                    <div className="flex flex-col lg:flex-row gap-6 items-start">
+                        <div className="w-full lg:w-1/3 space-y-6">
+                            
+                            <div className="bg-white p-6 rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-100 h-fit">
+                                <div className="flex items-center gap-2 mb-6 text-indigo-700 font-bold text-2xl border-b border-indigo-50 pb-3">
+                                    <TrendingUp className="w-6 h-6" />
+                                    <h3>係數與函數控制</h3>
+                                </div>
+                                
+                                {/* 係數 a */}
+                                <div className="mb-6 p-5 bg-slate-50/80 rounded-xl border border-slate-200 transition-all hover:border-slate-300 hover:shadow-sm relative">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <label className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity select-none group flex-1">
+                                            <input 
+                                                type="checkbox" 
+                                                checked={showGlobal} 
+                                                onChange={(e) => setShowGlobal(e.target.checked)}
+                                                className="w-5 h-5 text-slate-600 rounded focus:ring-slate-500 border-slate-300 cursor-pointer flex-shrink-0"
+                                            />
+                                            <div className="flex flex-wrap items-baseline gap-x-2">
+                                                <span className={`font-mono text-lg font-bold whitespace-nowrap ${showGlobal ? 'text-slate-700' : 'text-slate-400'}`}>
+                                                    y = ax³
+                                                </span>
+                                                <span className="text-base font-sans font-medium text-slate-400 bg-white px-1.5 rounded border border-slate-100">
+                                                    y = {a.toFixed(1)}x³
+                                                </span>
+                                            </div>
+                                        </label>
+                                        <div className={`w-8 h-0.5 border-t-2 border-dashed flex-shrink-0 ml-2 ${showGlobal ? 'border-slate-400' : 'border-slate-200'}`}></div>
+                                    </div>
+                                    
+                                    <div className="flex justify-between mb-2 px-1">
+                                        <span className="text-base text-slate-500 font-medium">係數 a：(廣域)遞增或遞減</span>
+                                        <span className="font-mono text-xl font-bold text-slate-700">{a.toFixed(1)}</span>
+                                    </div>
+                                    <input 
+                                        type="range" 
+                                        min="-5" 
+                                        max="5" 
+                                        step="0.1" 
+                                        value={a} 
+                                        onChange={(e) => { const val = parseFloat(e.target.value); if (val !== 0) setA(val); }} 
+                                        className="slider-slate relative z-10 w-full h-5 bg-slate-200 rounded-lg appearance-none cursor-pointer my-2"
+                                        style={{ touchAction: 'none' }} // 關鍵：防止觸控時捲動頁面
+                                    />
+                                </div>
+
+                                {/* 係數 p */}
+                                <div className="mb-6 p-5 bg-rose-50/50 rounded-xl border border-rose-100 transition-all hover:border-rose-200 hover:shadow-sm relative">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <label className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity select-none group flex-1">
+                                            <input 
+                                                type="checkbox" 
+                                                checked={showLocal} 
+                                                onChange={(e) => setShowLocal(e.target.checked)}
+                                                className="w-5 h-5 text-rose-500 rounded focus:ring-rose-500 border-rose-300 cursor-pointer flex-shrink-0"
+                                            />
+                                            <div className="flex flex-wrap items-baseline gap-x-2">
+                                                <span className={`font-mono text-lg font-bold whitespace-nowrap ${showLocal ? 'text-rose-700' : 'text-slate-400'}`}>
+                                                    y = px
+                                                </span>
+                                                <span className="text-base font-sans font-medium text-rose-600/80 bg-white px-1.5 rounded border border-rose-100">
+                                                    y = {p.toFixed(1)}x
+                                                </span>
+                                            </div>
+                                        </label>
+                                        <div className={`w-8 h-0.5 border-t-2 border-dashed flex-shrink-0 ml-2 ${showLocal ? 'border-rose-400' : 'border-rose-200'}`}></div>
+                                    </div>
+
+                                    <div className="flex justify-between mb-2 px-1">
+                                        <span className="text-base text-rose-600/80 font-medium">係數 p：(局部)中心切線斜率</span>
+                                        <span className="font-mono text-xl font-bold text-rose-700">{p.toFixed(1)}</span>
+                                    </div>
+                                    <input 
+                                        type="range" 
+                                        min="-10" 
+                                        max="10" 
+                                        step="0.1" 
+                                        value={p} 
+                                        onChange={(e) => setP(parseFloat(e.target.value))} 
+                                        className="slider-rose relative z-20 w-full h-5 bg-rose-200 rounded-lg appearance-none cursor-pointer my-2"
+                                        style={{ touchAction: 'none' }} // 關鍵：防止觸控時捲動頁面
+                                    />
+                                </div>
+
+                                {/* 主函數 */}
+                                <div className="p-5 bg-indigo-50/60 rounded-xl border border-indigo-100 transition-all hover:border-indigo-300 hover:shadow-md">
+                                    <div className="flex items-center justify-between mb-2"> 
+                                        <label className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity select-none flex-1">
+                                            <input 
+                                                type="checkbox" 
+                                                checked={showMain} 
+                                                onChange={(e) => setShowMain(e.target.checked)}
+                                                className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-indigo-300 cursor-pointer flex-shrink-0"
+                                            />
+                                            <div className="flex items-center gap-1">
+                                                <span className={`font-mono text-lg font-bold whitespace-nowrap ${showMain ? 'text-indigo-800' : 'text-slate-400'}`}>
+                                                    f(x) = ax³ + px
+                                                </span>
+                                            </div>
+                                        </label>
+                                        <div className={`w-12 h-0.5 border-t-2 flex-shrink-0 ml-2 ${showMain ? 'border-indigo-600' : 'border-indigo-200'}`}></div>
+                                    </div>
+
+                                    <div className="ml-7 mb-4 p-2 bg-indigo-50/50 rounded border border-indigo-100 text-base font-mono font-medium text-indigo-700">
+                                        f(x) = {a.toFixed(1)}x³ {p >= 0 ? '+' : ''}{p.toFixed(1)}x
+                                    </div>
+
+                                    <div className="ml-0 mb-3 p-2 rounded-lg text-base font-bold border flex items-center justify-center gap-2 bg-slate-100 text-slate-600 border-slate-200">
+                                        {a > 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
+                                        {a > 0 ? "廣域趨勢：最終遞增 (右端向上)" : "廣域趨勢：最終遞減 (右端向下)"}
+                                    </div>
+
+                                    <div className={`text-left py-3 px-4 rounded-lg text-base font-bold border flex items-center justify-start gap-3 ${hasExtrema ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+                                        <DynamicCurveIcon a={a} p={p} className="w-6 h-6 flex-shrink-0" />
+                                        <span>{featureText}</span>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        {/* 右側畫布 */}
+                        <div className="w-full lg:w-2/3 bg-white rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-100 overflow-hidden relative select-none flex flex-col">
+                            
+                            <div className="relative flex-grow overflow-hidden">
+                                <div className={`absolute top-4 left-4 z-10 backdrop-blur-md px-4 py-1.5 rounded-full shadow-sm border text-sm font-bold transition-colors
+                                    ${zoomLevel < 0.2 ? 'bg-slate-100/90 border-slate-200 text-slate-600' : 
+                                    zoomLevel > 2 ? 'bg-rose-50/90 border-rose-100 text-rose-600' : 
+                                    'bg-indigo-50/90 border-indigo-100 text-indigo-600'}`}>
+                                    {zoomText}
+                                </div>
+                                
+                                <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 items-end pointer-events-none">
+                                    <button 
+                                        onClick={() => setShowLegend(!showLegend)}
+                                        className="pointer-events-auto bg-white/90 p-2 rounded-lg shadow-sm border border-slate-200 hover:bg-white text-slate-600 transition-colors"
+                                        title={showLegend ? "隱藏向量分析工具" : "開啟向量分析工具"}
+                                    >
+                                        {showLegend ? <XIcon className="w-4 h-4" /> : <ListIcon className="w-4 h-4" />}
+                                    </button>
+
+                                    {showLegend && (
+                                        <div className="bg-slate-900/90 backdrop-blur text-white px-4 py-3 rounded-xl text-sm font-mono shadow-xl border border-slate-700/50 mb-2 min-w-[200px] transition-all animate-in fade-in slide-in-from-top-2 duration-200">
+                                            <div className="font-bold border-b border-slate-700 pb-2 mb-2 flex items-center justify-between">
+                                                <span>x = {dragX.toFixed(2)}</span>
+                                                <span className="text-xs text-slate-400 font-sans uppercase tracking-wider">向量分析</span>
+                                            </div>
+                                            
+                                            <div className="space-y-1.5">
+                                                <div className="flex items-center justify-between gap-3 text-slate-300">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-2 h-2 bg-slate-400 rounded-full"></div>
+                                                        <span>ax³</span>
+                                                    </div>
+                                                    <span>{vecCubicY.toFixed(1)}</span>
+                                                </div>
+                                                
+                                                <div className="flex items-center justify-between gap-3 text-rose-300">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-2 h-2 bg-rose-500 rounded-full"></div>
+                                                        <span>px</span>
+                                                    </div>
+                                                    <span>{vecLinearY.toFixed(1)}</span>
+                                                </div>
+                                                
+                                                {showMain && (
+                                                    <div className="flex items-center justify-between gap-3 font-bold text-indigo-300 pt-2 border-t border-slate-700 mt-1">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"></div>
+                                                            <span>Sum</span>
+                                                        </div>
+                                                        <span className="text-white">{vecSumY.toFixed(1)}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2 pointer-events-auto">
+                                    <button 
+                                        onClick={() => handleZoom('in')} 
+                                        className="p-2 bg-white/90 backdrop-blur rounded-lg shadow border border-slate-200 text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-all active:scale-95"
+                                        title="放大 (局部特徵)"
+                                    >
+                                        <ZoomIn className="w-6 h-6" />
+                                    </button>
+                                    <button 
+                                        onClick={() => handleZoom('reset')} 
+                                        className="p-2 bg-white/90 backdrop-blur rounded-lg shadow border border-slate-200 text-blue-600 hover:bg-blue-50 hover:border-blue-200 transition-all active:scale-95"
+                                        title="重置視角 (1:1)"
+                                    >
+                                        <Maximize className="w-6 h-6" />
+                                    </button>
+                                    <button 
+                                        onClick={() => handleZoom('out')} 
+                                        className="p-2 bg-white/90 backdrop-blur rounded-lg shadow border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-95"
+                                        title="縮小 (廣域特徵)"
+                                    >
+                                        <ZoomOut className="w-6 h-6" />
+                                    </button>
+                                </div>
+
+                                <svg 
+                                    ref={svgRef}
+                                    viewBox={`0 0 ${canvasWidth} ${canvasHeight}`} 
+                                    className={`w-full h-auto flex-grow touch-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px] ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                                    onMouseDown={handleStart} // 修正: 使用統一的 handleStart
+                                    onTouchStart={handleStart}
+                                    onMouseMove={handleMove} // 修正: 使用統一的 handleMove
+                                    onTouchMove={handleMove}
+                                    onMouseUp={handleEnd} // 修正: 使用統一的 handleEnd
+                                    onMouseLeave={handleEnd} // 修正: 使用統一的 handleEnd
+                                    onTouchEnd={handleEnd}
+                                    style={{backgroundColor: '#f8fafc', touchAction: 'none'}} 
+                                >
+                                    <defs>
+                                        <marker id="arrowSlate" markerWidth="10" markerHeight="10" refX="7" refY="2.5" orient="auto" markerUnits="strokeWidth">
+                                            <path d="M0,0 L0,5 L7,2.5 z" fill="#64748b" fillOpacity="0.8" />
+                                        </marker>
+                                        <marker id="arrowRose" markerWidth="10" markerHeight="10" refX="7" refY="2.5" orient="auto" markerUnits="strokeWidth">
+                                            <path d="M0,0 L0,5 L7,2.5 z" fill="#f43f5e" fillOpacity="0.8" />
+                                        </marker>
+                                        <marker id="arrowAxis" markerWidth="10" markerHeight="10" refX="7" refY="2.5" orient="auto" markerUnits="strokeWidth">
+                                            <path d="M0,0 L0,5 L7,2.5 z" fill="#94a3b8" />
+                                        </marker>
+                                    </defs>
+                                    
+                                    <line x1="0" y1={originY} x2={canvasWidth} y2={originY} stroke="#94a3b8" strokeWidth="2" markerEnd="url(#arrowAxis)" />
+                                    <line x1={originX} y1={canvasHeight} x2={originX} y2="0" stroke="#94a3b8" strokeWidth="2" markerEnd="url(#arrowAxis)" />
+                                    
+                                    <text x={canvasWidth - 20} y={originY + 24} className="text-sm font-bold fill-slate-400">x</text>
+                                    <text x={originX + 12} y={20} className="text-sm font-bold fill-slate-400">y</text>
+                                    <text x={canvasWidth - 60} y={originY - 12} className="text-[10px] fill-slate-400 font-mono opacity-60">
+                                        max: {Math.round(xRange)}
+                                    </text>
+                                    <text x={originX + 12} y={canvasHeight - 12} className="text-[10px] fill-slate-400 font-mono opacity-60">
+                                        max: {Math.round(yRange)}
+                                    </text>
+
+                                    {showGlobal && generatePath(x => a * Math.pow(x, 3), "#64748b", 3, true)}
+                                    {showLocal && generatePath(x => p * x, "#f43f5e", 3, true)}
+                                    {showMain && generatePath(x => a * Math.pow(x, 3) + p * x, "#4f46e5", 4)}
+
+                                    {showLegend && (
+                                        <g className="transition-transform duration-75">
+                                            <line 
+                                                x1={cx} y1={0} x2={cx} y2={canvasHeight} 
+                                                stroke="#94a3b8" strokeWidth="1" strokeDasharray="4,4" opacity="0.4" 
+                                            />
+                                            
+                                            {/* 增大觸控熱區：width 由 28 改為 40 */}
+                                            <rect x={cx - 20} y={0} width="40" height={canvasHeight} fill="transparent" style={{pointerEvents: 'all'}} />
+                                            <circle cx={cx} cy={originY} r="4" fill="#64748b" />
+
+                                            {showGlobal && (
+                                                <line 
+                                                    x1={cx} y1={cy0} x2={cx} y2={cyCubic} 
+                                                    stroke="#64748b" strokeWidth="4" strokeOpacity="0.7"
+                                                    markerEnd="url(#arrowSlate)"
+                                                />
+                                            )}
+
+                                            {showLocal && (
+                                                <line 
+                                                    x1={cx} y1={cy0} x2={cx} y2={cyLinear} 
+                                                    stroke="#f43f5e" strokeWidth="4" strokeOpacity="0.7"
+                                                    markerEnd="url(#arrowRose)"
+                                                />
+                                            )}
+
+                                            {showMain && (
+                                                <circle cx={cx} cy={cySum} r="6" fill="#4f46e5" stroke="white" strokeWidth="2" className="drop-shadow-md" />
+                                            )}
+                                        </g>
+                                    )}
+
+                                    {hasExtrema && showMain && zoomLevel === 0.8 && (() => {
+                                        const xExt = Math.sqrt(-p / (3 * a));
+                                        const yExtPlus = a * Math.pow(xExt, 3) + p * xExt;
+                                        const yExtMinus = a * Math.pow(-xExt, 3) + p * (-xExt);
+                                        return (
+                                            <>
+                                                <circle cx={toCanvasX(xExt)} cy={toCanvasY(yExtPlus)} r="4" fill="#f59e0b" stroke="white" strokeWidth="1.5" />
+                                                <circle cx={toCanvasX(-xExt)} cy={toCanvasY(yExtMinus)} r="4" fill="#f59e0b" stroke="white" strokeWidth="1.5" />
+                                            </>
+                                        );
+                                    })()}
+                                </svg>
+                            </div>
+
+                            <div className="bg-indigo-50/50 p-4 border-t border-indigo-100 flex items-start gap-3 backdrop-blur-sm z-20 relative">
+                                <div className="p-2 bg-indigo-100 rounded-lg">
+                                    <Lightbulb className="w-5 h-5 text-indigo-600" />
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-indigo-900 mb-1 text-lg">實驗指南：</h4>
+                                    <p className="text-base text-indigo-800 leading-relaxed">
+                                        {showLegend ? 
+                                        <>
+                                            1. 拖曳鉛直線，觀察 <span className="font-bold text-slate-600">灰色向量 (y=ax³)</span> 與 <span className="font-bold text-rose-600">玫瑰色向量 (y=px)</span> 的疊加。
+                                            <br className="my-2"/>
+                                            2. 操作右下角<strong>縮放</strong>：<strong>放大</strong>看局部線性，<strong>縮小</strong>看廣域趨勢。
+                                        </> :
+                                        <>已進入<strong>純圖形模式</strong>。點擊右上角按鈕可開啟向量實驗面板。</>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<CubicFunctionLab />);
+    </script>
+</body>
+</html>

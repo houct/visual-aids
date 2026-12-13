@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>正切函數與漸近線掃描器</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e1e;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+        h2 {
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+        .controls {
+            margin-bottom: 15px;
+            background: #2d2d2d;
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .canvas-container {
+            position: relative;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+            border-radius: 4px;
+            background-color: #000;
+            cursor: crosshair;
+        }
+        canvas {
+            display: block;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #007acc;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #005f9e;
+        }
+        button.active {
+            background-color: #da3b01;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .legend-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 14px;
+        }
+        .legend-label input {
+            cursor: pointer;
+            accent-color: #555;
+        }
+        .color-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        .info-panel {
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 16px;
+            color: #aaa;
+            text-align: center;
+        }
+        /* 漸近線警告樣式 */
+        .warning {
+            color: #ff4d4d;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>正切函數與漸近線掃描器</h2>
+
+    <div class="controls">
+        <button id="btnPlayPause">自動掃描 (Play)</button>
+        <button id="btnReset">重置 (Reset)</button>
+        
+        <div class="checkbox-group">
+            <label class="legend-label">
+                <input type="checkbox" id="chkShowTanLine" checked>
+                <div class="color-box" style="background-color: #00cc66;"></div>
+                <span>切線</span>
+            </label>
+            <label class="legend-label">
+                <input type="checkbox" id="chkShowCurve" checked>
+                <div class="color-box" style="background-color: #ff9900;"></div>
+                <span>正切曲線 y=tanx</span>
+            </label>
+            <label class="legend-label">
+                <input type="checkbox" id="chkShowAsymptote" checked>
+                <div class="color-box" style="background-color: #ff4d4d;"></div>
+                <span>漸近線</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="mainCanvas" width="900" height="500"></canvas>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+        角度 θ: 0.00 rad (0°) | tan(θ): 0.00
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const btnReset = document.getElementById('btnReset');
+        const infoPanel = document.getElementById('infoPanel');
+        
+        const chkShowTanLine = document.getElementById('chkShowTanLine');
+        const chkShowCurve = document.getElementById('chkShowCurve');
+        const chkShowAsymptote = document.getElementById('chkShowAsymptote');
+
+        // 配置參數
+        const circleCenter = { x: 150, y: 250 };
+        const radius = 80;
+        const graphOrigin = { x: 350, y: 250 };
+        const graphWidth = 500;
+        const scaleX = 60; // x軸縮放 (1 rad = 60px)
+        const scaleY = radius; 
+
+        // 狀態變數
+        let angle = 0; 
+        let isAnimating = false;
+        let isDragging = false;
+        let hasInteracted = false;
+        let animationId;
+        
+        // 顯示設定
+        let showTanLine = true;
+        let showCurve = true;
+        let showAsymptote = true;
+
+        function init() {
+            chkShowTanLine.addEventListener('change', e => { showTanLine = e.target.checked; render(); });
+            chkShowCurve.addEventListener('change', e => { showCurve = e.target.checked; render(); });
+            chkShowAsymptote.addEventListener('change', e => { showAsymptote = e.target.checked; render(); });
+            
+            render();
+        }
+
+        function render() {
+            // 清空畫布
+            ctx.fillStyle = '#121212';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 1. 繪製單位圓與切線
+            drawUnitCircleSystem();
+
+            // 2. 繪製右側座標系
+            drawGraphAxes();
+
+            // 3. 計算關鍵點
+            const px = circleCenter.x + radius * Math.cos(angle);
+            const py = circleCenter.y - radius * Math.sin(angle); 
+            
+            const tanVal = Math.tan(angle);
+            const clampedTan = Math.max(-10, Math.min(10, tanVal));
+            
+            const tx = circleCenter.x + radius;
+            const ty = circleCenter.y - radius * clampedTan;
+
+            // 4. 繪製波形
+            if (showCurve) {
+                drawTanWave();
+            }
+
+            // 5. 繪製動態幾何
+            drawDynamicElements(px, py, tx, ty, tanVal);
+
+            // 6. 提示
+            if (!hasInteracted && !isAnimating) {
+                drawInteractionHint(px, py);
+            }
+
+            updateInfo(tanVal);
+        }
+
+        function drawUnitCircleSystem() {
+            ctx.save();
+            ctx.lineWidth = 2;
+            
+            // 單位圓
+            ctx.beginPath();
+            ctx.arc(circleCenter.x, circleCenter.y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#555';
+            ctx.stroke();
+
+            // 圓心軸
+            ctx.beginPath();
+            ctx.moveTo(circleCenter.x - radius - 20, circleCenter.y);
+            ctx.lineTo(circleCenter.x + radius + 40, circleCenter.y); 
+            ctx.moveTo(circleCenter.x, circleCenter.y - radius - 20);
+            ctx.lineTo(circleCenter.x, circleCenter.y + radius + 20);
+            ctx.strokeStyle = '#333';
+            ctx.stroke();
+
+            // 綠色切線 x=1
+            if (showTanLine) {
+                ctx.beginPath();
+                ctx.moveTo(circleCenter.x + radius, 0);
+                ctx.lineTo(circleCenter.x + radius, canvas.height);
+                ctx.strokeStyle = '#00cc66';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                
+                // 標示切線
+                ctx.fillStyle = '#00cc66';
+                ctx.font = '12px Arial';
+                ctx.fillText('x=1', circleCenter.x + radius + 5, 20);
+            }
+
+            // 標示原點
+            ctx.fillStyle = '#888';
+            ctx.fillText('O', circleCenter.x - 15, circleCenter.y + 15);
+            
+            // 標示單位圓四個端點 1, -1
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // 右 (1, 0)
+            ctx.fillText('1', circleCenter.x + radius + 10, circleCenter.y + 15);
+            // 左 (-1, 0)
+            ctx.fillText('-1', circleCenter.x - radius - 10, circleCenter.y + 15);
+            // 上 (0, 1)
+            ctx.fillText('1', circleCenter.x + 10, circleCenter.y - radius - 10);
+            // 下 (0, -1)
+            ctx.fillText('-1', circleCenter.x + 10, circleCenter.y + radius + 10);
+
+            ctx.restore();
+        }
+
+        function drawGraphAxes() {
+            ctx.save();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#555';
+
+            // X 軸
+            ctx.beginPath();
+            ctx.moveTo(graphOrigin.x, graphOrigin.y);
+            ctx.lineTo(canvas.width, graphOrigin.y);
+            ctx.stroke();
+
+            // Y 軸
+            ctx.beginPath();
+            ctx.moveTo(graphOrigin.x, 0);
+            ctx.lineTo(graphOrigin.x, canvas.height);
+            ctx.stroke();
+
+            // 漸近線
+            if (showAsymptote) {
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ff4d4d'; // 紅色
+                ctx.setLineDash([8, 6]);
+
+                const asymptotes = [Math.PI/2, 3*Math.PI/2, 5*Math.PI/2, -Math.PI/2];
+                asymptotes.forEach(val => {
+                    const xPos = graphOrigin.x + val * scaleX;
+                    if (xPos > graphOrigin.x && xPos < canvas.width) {
+                        ctx.beginPath();
+                        ctx.moveTo(xPos, 0);
+                        ctx.lineTo(xPos, canvas.height);
+                        ctx.stroke();
+                        
+                        // 標示
+                        ctx.fillStyle = '#ff4d4d';
+                        ctx.font = '12px Consolas';
+                        ctx.textAlign = 'center';
+                        let label = "";
+                        if (val === Math.PI/2) label = "π/2";
+                        else if (val === 3*Math.PI/2) label = "3π/2";
+                        else if (val === 5*Math.PI/2) label = "5π/2";
+                        ctx.fillText(label, xPos, graphOrigin.y + 20);
+                    }
+                });
+            }
+
+            // 刻度
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#555';
+            ctx.fillStyle = '#aaa';
+            const ticks = [Math.PI, 2*Math.PI, 3*Math.PI];
+            ticks.forEach(val => {
+                const xPos = graphOrigin.x + val * scaleX;
+                if (xPos < canvas.width) {
+                    ctx.beginPath();
+                    ctx.moveTo(xPos, graphOrigin.y - 5);
+                    ctx.lineTo(xPos, graphOrigin.y + 5);
+                    ctx.stroke();
+                    let label = (val === Math.PI) ? "π" : (val === 2*Math.PI) ? "2π" : "3π";
+                    ctx.fillText(label, xPos, graphOrigin.y + 20);
+                }
+            });
+
+            ctx.restore();
+        }
+
+        function drawTanWave() {
+            ctx.save();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ff9900'; // Orange
+            ctx.beginPath();
+            
+            let firstPoint = true;
+            for (let px = 0; px < graphWidth; px += 2) {
+                const r = px / scaleX; // 弧度
+                
+                if (Math.abs(Math.cos(r)) < 0.05) {
+                    firstPoint = true;
+                    continue;
+                }
+
+                const yVal = Math.tan(r);
+                const plotY = graphOrigin.y - yVal * scaleY;
+
+                if (plotY < -100 || plotY > canvas.height + 100) {
+                    firstPoint = true;
+                    continue;
+                }
+
+                if (firstPoint) {
+                    ctx.moveTo(graphOrigin.x + px, plotY);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(graphOrigin.x + px, plotY);
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawDynamicElements(px, py, tx, ty, tanVal) {
+            ctx.save();
+            
+            // 判斷是否接近漸近線
+            const isAsymptote = Math.abs(Math.cos(angle)) < 0.01;
+
+            if (isAsymptote) {
+                // 畫一條垂直線表示射向無限
+                ctx.beginPath();
+                ctx.moveTo(circleCenter.x, 0);
+                ctx.lineTo(circleCenter.x, canvas.height);
+                ctx.strokeStyle = '#ff4d4d';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([10, 5]);
+                ctx.stroke();
+            } else {
+                // 射線：圓心 -> T點
+                if (showTanLine) {
+                    ctx.beginPath();
+                    ctx.moveTo(circleCenter.x, circleCenter.y);
+                    ctx.lineTo(tx, ty);
+                    ctx.strokeStyle = '#aaa'; 
+                    ctx.setLineDash([2, 2]);
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // 實線強調：切線上的截距段
+                    ctx.beginPath();
+                    ctx.moveTo(tx, circleCenter.y); 
+                    ctx.lineTo(tx, ty);             
+                    ctx.strokeStyle = '#ff9900'; 
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([]);
+                    ctx.stroke();
+
+                    // --- 直角標記 (Right Angle Mark) ---
+                    // 位置：單位圓切點處 (circleCenter.x + radius, circleCenter.y)
+                    // 方向：根據交點T在上方或下方決定
+                    const tanX = circleCenter.x + radius;
+                    const tanY = circleCenter.y;
+                    const markSize = 12;
+                    const dirY = (ty < tanY) ? -1 : 1; // -1: T在上方, 1: T在下方
+
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#aaa';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([]);
+                    // 從切線上的點開始
+                    ctx.moveTo(tanX, tanY + dirY * markSize);
+                    // 往左畫
+                    ctx.lineTo(tanX - markSize, tanY + dirY * markSize);
+                    // 往回畫到半徑上
+                    ctx.lineTo(tanX - markSize, tanY);
+                    ctx.stroke();
+                    // ---------------------------------
+
+                    // 標示紅色線段長 (切線段長度)
+                    ctx.fillStyle = '#ff9900';
+                    ctx.font = 'bold 12px Consolas';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    const midY = (circleCenter.y + ty) / 2;
+                    const labelX = tx + 8;
+                    if (Math.abs(tanVal) < 10) {
+                        ctx.fillText(tanVal.toFixed(2), labelX, midY);
+                    }
+
+                    // 交點 T
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ff9900';
+                    ctx.fill();
+                }
+
+                // 2. 投影到右側圖形
+                const graphX = graphOrigin.x + angle * scaleX;
+                
+                if (graphX < canvas.width && ty > -1000 && ty < 2000) {
+                    // 連結線
+                    ctx.beginPath();
+                    ctx.moveTo(tx, ty);
+                    ctx.lineTo(graphX, ty);
+                    ctx.strokeStyle = '#ff9900';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([5, 5]);
+                    ctx.globalAlpha = 0.5;
+                    ctx.stroke();
+
+                    // 圖形上的點 (改為紅點)
+                    ctx.beginPath();
+                    ctx.arc(graphX, ty, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ff4d4d'; // Red
+                    ctx.globalAlpha = 1;
+                    ctx.fill();
+                    
+                    // 增加紅色光暈
+                    ctx.beginPath();
+                    ctx.arc(graphX, ty, 8, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255, 77, 77, 0.4)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([]);
+                    ctx.stroke();
+
+                    // --- 標示紅點 Y 坐標 (tanθ 值) ---
+                    ctx.fillStyle = '#ff4d4d';
+                    ctx.font = 'bold 12px Consolas';
+                    ctx.textAlign = 'left'; 
+                    ctx.textBaseline = 'middle';
+                    
+                    let labelX = graphX + 10;
+                    let labelY = ty;
+                    
+                    if (labelX > canvas.width - 40) {
+                        labelX = graphX - 45;
+                    }
+                    
+                    const textStr = tanVal.toFixed(2);
+                    const textMetrics = ctx.measureText(textStr);
+                    const textWidth = textMetrics.width;
+                    
+                    // 文字背景框
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                    ctx.fillRect(labelX - 4, labelY - 10, textWidth + 8, 20);
+                    ctx.restore();
+
+                    ctx.fillStyle = '#ff4d4d';
+                    ctx.fillText(textStr, labelX, labelY);
+                    // ---------------------------------
+
+                    // 標示 x 坐標 (θ值)
+                    ctx.beginPath();
+                    ctx.moveTo(graphX, ty);
+                    ctx.lineTo(graphX, graphOrigin.y);
+                    ctx.strokeStyle = '#aaa';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([2, 2]);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 12px Consolas';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    let currentAngleRad = angle;
+                    ctx.fillText(currentAngleRad.toFixed(2), graphX, graphOrigin.y + 5);
+                }
+            }
+
+            // 3. 圓上的點 P 與半徑
+            ctx.beginPath();
+            ctx.moveTo(circleCenter.x, circleCenter.y);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(px, py, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+
+            // 4. 角度弧線 θ 與 動態標籤
+            const arcRadius = 25;
+            ctx.beginPath();
+            ctx.arc(circleCenter.x, circleCenter.y, arcRadius, 0, -angle, true);
+            ctx.strokeStyle = '#ffff00';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            if (Math.abs(angle) > 0.1) {
+                const halfAngle = angle / 2;
+                const labelDist = arcRadius + 25;
+                const lx = circleCenter.x + labelDist * Math.cos(halfAngle);
+                const ly = circleCenter.y - labelDist * Math.sin(halfAngle);
+
+                ctx.fillStyle = '#ffff00';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = 'bold 12px Consolas';
+                ctx.fillText(`θ=${angle.toFixed(2)}`, lx, ly);
+            }
+
+            ctx.restore();
+        }
+
+        function drawInteractionHint(px, py) {
+            ctx.save();
+            ctx.font = '16px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowBlur = 4;
+            
+            const hintText = "← 拖曳旋轉";
+            ctx.fillText(hintText, px + 15, py + 5);
+            
+            ctx.beginPath();
+            ctx.arc(px, py, 15, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function updateInfo(tanVal) {
+            let displayAngle = angle;
+            const degrees = (displayAngle * 180 / Math.PI).toFixed(1);
+            const rad = displayAngle.toFixed(2);
+            
+            let tanText = tanVal.toFixed(2);
+            if (Math.abs(tanVal) > 100) tanText = (tanVal > 0) ? "+∞" : "-∞";
+
+            const isAsymptote = Math.abs(Math.cos(angle)) < 0.05;
+            if (isAsymptote) {
+                infoPanel.innerHTML = `角度 θ: ${rad} rad (${degrees}°) | <span class="warning">接近漸近線! tan(θ) → ∞</span>`;
+            } else {
+                infoPanel.innerText = `角度 θ: ${rad} rad (${degrees}°) | tan(θ): ${tanText}`;
+            }
+        }
+
+        function update() {
+            if (isAnimating) {
+                angle += 0.015;
+                if ((graphOrigin.x + angle * scaleX) > canvas.width + 50) {
+                    angle = 0;
+                }
+                render();
+                animationId = requestAnimationFrame(update);
+            }
+        }
+
+        function handleInput(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = x - rect.left;
+            const mouseY = y - rect.top;
+
+            const dx = mouseX - circleCenter.x;
+            const dy = -(mouseY - circleCenter.y); 
+
+            let newAngle = Math.atan2(dy, dx); 
+            
+            if (newAngle < 0) newAngle += 2 * Math.PI;
+            
+            angle = newAngle;
+            render();
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            isAnimating = !isAnimating;
+            if (isAnimating) {
+                hasInteracted = true;
+                btnPlayPause.innerText = "暫停 (Pause)";
+                btnPlayPause.classList.add('active');
+                update();
+            } else {
+                btnPlayPause.innerText = "自動掃描 (Play)";
+                btnPlayPause.classList.remove('active');
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            isAnimating = false;
+            btnPlayPause.innerText = "自動掃描 (Play)";
+            btnPlayPause.classList.remove('active');
+            cancelAnimationFrame(animationId);
+            angle = 0;
+            hasInteracted = false;
+            render();
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const dx = e.clientX - rect.left - circleCenter.x;
+            const dy = e.clientY - rect.top - circleCenter.y;
+            if (Math.sqrt(dx*dx + dy*dy) < radius + 50) {
+                isDragging = true;
+                hasInteracted = true;
+                isAnimating = false;
+                btnPlayPause.innerText = "自動掃描 (Play)";
+                btnPlayPause.classList.remove('active');
+                cancelAnimationFrame(animationId);
+                handleInput(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                handleInput(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const dx = touch.clientX - rect.left - circleCenter.x;
+            const dy = touch.clientY - rect.top - circleCenter.y;
+            if (Math.sqrt(dx*dx + dy*dy) < radius + 50) {
+                isDragging = true;
+                hasInteracted = true;
+                isAnimating = false;
+                btnPlayPause.innerText = "自動掃描 (Play)";
+                btnPlayPause.classList.remove('active');
+                cancelAnimationFrame(animationId);
+                handleInput(touch.clientX, touch.clientY);
+            }
+        }, {passive: false});
+
+        window.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                e.preventDefault();
+                handleInput(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, {passive: false});
+
+        window.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        init();
+
+    </script>
+</body>
+</html>

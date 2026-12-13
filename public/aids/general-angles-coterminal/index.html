@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>廣義角旋轉與象限判定實驗室</title>
+  
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 載入 React 與 ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- 載入 Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // 自定義純 SVG Icons
+    const InfoIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    );
+    const MousePointer2Icon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"></path></svg>
+    );
+    const RotateCcwIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+    );
+    const PlusIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    );
+    const MinusIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    );
+
+    const App = () => {
+      const [totalAngle, setTotalAngle] = useState(60);
+      const [isDragging, setIsDragging] = useState(false);
+      
+      const svgRef = useRef(null);
+      const isDraggingRef = useRef(false);
+      const lastAtanRef = useRef(0);
+      const exactTotalAngleRef = useRef(60); 
+
+      useEffect(() => {
+        isDraggingRef.current = isDragging;
+      }, [isDragging]);
+
+      // 全域防滾動鎖定 (優化手機觸控)
+      useEffect(() => {
+        const preventTouchScroll = (e) => {
+          if (isDraggingRef.current) e.preventDefault();
+        };
+        document.addEventListener('touchmove', preventTouchScroll, { passive: false });
+        return () => {
+          document.removeEventListener('touchmove', preventTouchScroll);
+        };
+      }, []);
+
+      // 畫布與幾何常數 (置中設計)
+      const width = 540;
+      const height = 540;
+      const origin = { x: 270, y: 270 };
+      const R = 200; 
+
+      const handlePointerDown = (e) => {
+        if (!svgRef.current) return;
+        setIsDragging(true);
+        e.target.setPointerCapture(e.pointerId);
+        
+        const ctm = svgRef.current.getScreenCTM();
+        if (!ctm) return;
+        const inv = ctm.inverse();
+        
+        const svgX = inv.a * e.clientX + inv.c * e.clientY + inv.e;
+        const svgY = inv.b * e.clientX + inv.d * e.clientY + inv.f;
+        
+        const dx = svgX - origin.x;
+        const dy = origin.y - svgY;
+        lastAtanRef.current = Math.atan2(dy, dx) * (180 / Math.PI);
+        exactTotalAngleRef.current = totalAngle;
+      };
+
+      const handlePointerMove = (e) => {
+        if (!isDragging || !svgRef.current) return;
+        
+        const ctm = svgRef.current.getScreenCTM();
+        if (!ctm) return;
+        const inv = ctm.inverse();
+        
+        const svgX = inv.a * e.clientX + inv.c * e.clientY + inv.e;
+        const svgY = inv.b * e.clientX + inv.d * e.clientY + inv.f;
+        
+        const dx = svgX - origin.x;
+        const dy = origin.y - svgY;
+        
+        const currentAtan = Math.atan2(dy, dx) * (180 / Math.PI);
+        let diff = currentAtan - lastAtanRef.current;
+        
+        if (diff > 180) diff -= 360;
+        if (diff < -180) diff += 360;
+        
+        exactTotalAngleRef.current += diff;
+        lastAtanRef.current = currentAtan;
+
+        // 5度間隔吸附
+        const snappedAngle = Math.round(exactTotalAngleRef.current / 5) * 5;
+        setTotalAngle(snappedAngle);
+      };
+
+      const handlePointerUp = (e) => {
+        setIsDragging(false);
+        if (e.target.hasPointerCapture(e.pointerId)) {
+          e.target.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      let principal = totalAngle % 360;
+      if (principal < 0) principal += 360;
+      if (principal === 360) principal = 0; 
+      
+      const negativeCoterminal = principal === 0 ? -360 : principal - 360;
+      const k = Math.floor(totalAngle / 360);
+
+      let quadrantText = "";
+      let quadrantColor = "text-slate-700";
+      
+      if (principal === 0) { quadrantText = "正向 X 軸 (象限角)"; quadrantColor = "text-slate-500"; }
+      else if (principal < 90) { quadrantText = "第一象限角"; quadrantColor = "text-amber-600"; }
+      else if (principal === 90) { quadrantText = "正向 Y 軸 (象限角)"; quadrantColor = "text-slate-500"; }
+      else if (principal < 180) { quadrantText = "第二象限角"; quadrantColor = "text-emerald-600"; }
+      else if (principal === 180) { quadrantText = "負向 X 軸 (象限角)"; quadrantColor = "text-slate-500"; }
+      else if (principal < 270) { quadrantText = "第三象限角"; quadrantColor = "text-blue-600"; }
+      else if (principal === 270) { quadrantText = "負向 Y 軸 (象限角)"; quadrantColor = "text-slate-500"; }
+      else { quadrantText = "第四象限角"; quadrantColor = "text-purple-600"; }
+
+      const currentRad = (totalAngle * Math.PI) / 180;
+      const ptTerminal = {
+        x: origin.x + R * Math.cos(currentRad),
+        y: origin.y - R * Math.sin(currentRad)
+      };
+
+      const generateSpiral = () => {
+        if (totalAngle === 0) return "";
+        const points = [];
+        const steps = Math.max(20, Math.floor(Math.abs(totalAngle) / 3)); 
+        const baseR = 25; 
+        const maxGrowth = 120; 
+        
+        const totalRotations = Math.abs(totalAngle) / 360;
+        const growthPerRotation = Math.min(15, maxGrowth / Math.max(1, totalRotations));
+
+        for (let i = 0; i <= steps; i++) {
+          const progress = i / steps; 
+          const angleAtStep = progress * totalAngle;
+          const radAtStep = (angleAtStep * Math.PI) / 180;
+          const currentR = baseR + (Math.abs(angleAtStep) / 360) * growthPerRotation;
+          
+          points.push(`${origin.x + currentR * Math.cos(radAtStep)},${origin.y - currentR * Math.sin(radAtStep)}`);
+        }
+        return `M ${origin.x + baseR},${origin.y} L ${points.join(' ')}`;
+      };
+
+      const changeAngle = (delta) => {
+        setTotalAngle(prev => {
+          const newVal = prev + delta;
+          exactTotalAngleRef.current = newVal;
+          return newVal;
+        });
+      };
+
+      return (
+        // 【優化】外層容器更緊湊，確保手機螢幕能塞下更多內容
+        <div className="w-full min-h-[100dvh] bg-slate-50 p-2 md:p-4 pb-20 md:pb-8 font-sans text-slate-800 overflow-x-hidden box-border flex flex-col items-center">
+          <div className="w-full max-w-6xl space-y-3 md:space-y-4">
+            
+            {/* Header (極致緊湊) */}
+            <header className="bg-white p-3 md:p-4 rounded-2xl shadow-sm border border-slate-200">
+              <h1 className="text-base md:text-xl font-bold text-slate-800 mb-1.5 md:mb-2 leading-tight flex items-center gap-1.5">
+                🌀 廣義角與象限判定實驗室
+              </h1>
+              <p className="text-slate-600 text-xs md:text-sm leading-relaxed flex items-start gap-1.5">
+                <InfoIcon className="w-4 h-4 md:w-5 md:h-5 text-indigo-500 shrink-0" />
+                <span>
+                  <strong>操作：</strong>拖曳「藍色終邊」進行旋轉（逆時針為正，順時針為負）。系統將自動計算圈數及<strong>同界角</strong>。
+                </span>
+              </p>
+            </header>
+
+            {/* 【優化】主版面：電腦版為左右雙欄 (3:2)，手機版為上下堆疊 */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 md:gap-4 lg:items-stretch">
+              
+              {/* 左側：畫布區塊 */}
+              <div className="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                <div className="bg-slate-50 px-3 py-2 md:py-2.5 border-b border-slate-200 flex justify-between items-center flex-none">
+                  <h2 className="text-xs md:text-sm font-semibold text-slate-700">互動廣義角轉盤</h2>
+                  <div className={`flex items-center gap-1 text-[11px] md:text-xs transition-colors ${isDragging ? 'text-blue-600 font-bold' : 'text-slate-500'}`}>
+                    <MousePointer2Icon className={`w-3.5 h-3.5 ${isDragging ? 'animate-bounce' : ''}`} /> 
+                    {isDragging ? '撥動中...' : '拖曳終邊圓點'}
+                  </div>
+                </div>
+                
+                {/* 【優化】畫布高度控制：手機版最大 45vh 保留空間給面板，電腦版鎖定約 520px 確保不需捲動 */}
+                <div className="relative flex-1 flex items-center justify-center p-2 bg-slate-100/50 shadow-inner min-h-[280px] max-h-[45vh] lg:max-h-none lg:h-[520px] overflow-hidden">
+                  <svg 
+                    ref={svgRef}
+                    viewBox={`0 0 ${width} ${height}`}
+                    preserveAspectRatio="xMidYMid meet"
+                    className="w-full h-full object-contain drop-shadow-sm"
+                  >
+                    <defs>
+                      <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f8fafc" strokeWidth="1" />
+                      </pattern>
+                      <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse" x={origin.x} y={origin.y}>
+                        <rect width="100" height="100" fill="url(#smallGrid)" />
+                        <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" strokeWidth="2" />
+                      </pattern>
+                      <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+                         <feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity="0.2" />
+                      </filter>
+                      <marker id="arrowHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b" />
+                      </marker>
+                    </defs>
+
+                    <rect width="100%" height="100%" fill="url(#grid)" rx="12" />
+
+                    <line x1={30} y1={origin.y} x2={width - 30} y2={origin.y} stroke="#94a3b8" strokeWidth="2" />
+                    <line x1={origin.x} y1={30} x2={origin.x} y2={height - 30} stroke="#94a3b8" strokeWidth="2" />
+                    
+                    <text x={width - 50} y={origin.y - 15} fill="#94a3b8" fontSize="16" fontWeight="bold">x</text>
+                    <text x={origin.x + 15} y={50} fill="#94a3b8" fontSize="16" fontWeight="bold">y</text>
+                    <text x={width - 80} y={100} fill="#e2e8f0" fontSize="48" fontWeight="bold" opacity="0.6">I</text>
+                    <text x={60} y={100} fill="#e2e8f0" fontSize="48" fontWeight="bold" opacity="0.6">II</text>
+                    <text x={60} y={height - 80} fill="#e2e8f0" fontSize="48" fontWeight="bold" opacity="0.6">III</text>
+                    <text x={width - 90} y={height - 80} fill="#e2e8f0" fontSize="48" fontWeight="bold" opacity="0.6">IV</text>
+                    <text x={origin.x - 18} y={origin.y + 18} fill="#64748b" fontSize="16" fontWeight="bold">O</text>
+
+                    <path 
+                      d={generateSpiral()} 
+                      fill="none" 
+                      stroke="#f59e0b" 
+                      strokeWidth="3" 
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      markerEnd="url(#arrowHead)"
+                    />
+
+                    <line x1={origin.x} y1={origin.y} x2={origin.x + R + 30} y2={origin.y} stroke="#ef4444" strokeWidth="6" strokeLinecap="round" />
+                    <rect x={origin.x + R - 10} y={origin.y + 10} width="50" height="24" fill="white" fillOpacity="0.8" rx="4" />
+                    <text x={origin.x + R + 15} y={origin.y + 26} fill="#b91c1c" fontSize="14" fontWeight="bold" textAnchor="middle">始邊</text>
+
+                    <line x1={origin.x} y1={origin.y} x2={ptTerminal.x} y2={ptTerminal.y} stroke="#3b82f6" strokeWidth="6" strokeLinecap="round" />
+                    
+                    <g transform={`translate(${ptTerminal.x + 25 * Math.cos(currentRad)}, ${ptTerminal.y - 25 * Math.sin(currentRad)})`}>
+                      <rect x="-25" y="-12" width="50" height="24" fill="white" fillOpacity="0.8" rx="4" />
+                      <text x="0" y="1" fill="#1d4ed8" fontSize="14" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">終邊</text>
+                    </g>
+
+                    <g transform={`translate(${ptTerminal.x}, ${ptTerminal.y})`}>
+                      {isDragging && <circle cx="0" cy="0" r="32" fill="#60a5fa" opacity="0.3" className="animate-pulse" />}
+                      <circle cx="0" cy="0" r={isDragging ? 16 : 12} fill="#2563eb" stroke="#ffffff" strokeWidth="3" filter="url(#shadow)" className="pointer-events-none transition-all duration-75" />
+                      <circle cx="0" cy="0" r="4" fill="#ffffff" className="pointer-events-none" />
+                    </g>
+
+                    <circle 
+                      cx={origin.x} cy={origin.y} r={height} fill="transparent" style={{ touchAction: 'none' }}
+                      className={`cursor-pointer ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                      onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              {/* 右側：控制區與教學說明 (整合至同一欄) */}
+              <div className="lg:col-span-2 flex flex-col gap-3 md:gap-4 h-full">
+                
+                {/* 數據面板 */}
+                <div className="bg-white p-3 md:p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-3 flex-none">
+                  
+                  {/* 總角度展示 */}
+                  <div className="bg-slate-800 p-3 md:p-4 rounded-xl border border-slate-700 shadow-inner text-white text-center space-y-1.5">
+                     <div className="text-slate-400 text-xs font-bold uppercase tracking-wider">廣義角 (總旋轉角度)</div>
+                     <div className={`text-4xl md:text-5xl font-mono font-bold tracking-tight ${totalAngle >= 0 ? 'text-amber-400' : 'text-rose-400'}`}>
+                       {totalAngle}°
+                     </div>
+                     <div className={`text-sm font-bold pt-1.5 border-t border-slate-600 ${quadrantColor}`}>
+                       📍 {quadrantText}
+                     </div>
+                  </div>
+
+                  {/* 快捷操作按鈕 */}
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest pl-1">快捷旋轉控制</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button 
+                        onClick={() => changeAngle(360)}
+                        className="flex items-center justify-center gap-1 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg font-bold text-xs md:text-sm transition-colors shadow-sm"
+                      >
+                        <PlusIcon className="w-3.5 h-3.5" /> 轉一圈 (+360°)
+                      </button>
+                      <button 
+                        onClick={() => changeAngle(-360)}
+                        className="flex items-center justify-center gap-1 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-xs md:text-sm transition-colors shadow-sm"
+                      >
+                        <MinusIcon className="w-3.5 h-3.5" /> 退一圈 (-360°)
+                      </button>
+                    </div>
+                    <button 
+                      onClick={() => { setTotalAngle(0); exactTotalAngleRef.current = 0; }}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-bold text-xs md:text-sm transition-colors shadow-md"
+                    >
+                      <RotateCcwIcon className="w-4 h-4" /> 歸零重置 (0°)
+                    </button>
+                  </div>
+
+                  {/* 同界角分析 */}
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                    <h3 className="font-bold text-slate-800 text-xs md:text-sm border-b border-slate-300 pb-1.5">
+                      同界角分析 <span className="font-mono text-[10px] md:text-xs text-slate-500">(360° × k + α)</span>
+                    </h3>
+                    <div className="flex justify-between items-center border-b border-slate-200 border-dashed pb-1.5">
+                      <span className="text-slate-600 text-xs md:text-sm">旋轉圈數 (<span className="font-mono">k</span>)</span>
+                      <span className="font-mono font-bold text-sm md:text-base text-slate-800">{k} <span className="text-xs font-normal text-slate-500">圈</span></span>
+                    </div>
+                    <div className="flex justify-between items-center border-b border-slate-200 border-dashed pb-1.5">
+                      <span className="text-slate-600 font-bold text-xs md:text-sm">最小正同界角</span>
+                      <span className="font-mono font-bold text-base md:text-lg text-blue-600">{principal}°</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-600 font-bold text-xs md:text-sm">最大負同界角</span>
+                      <span className="font-mono font-bold text-base md:text-lg text-red-600">{negativeCoterminal}°</span>
+                    </div>
+                  </div>
+
+                </div>
+                
+                {/* 【優化】教學引導區：移入右側網格，填滿剩餘高度，版面更整齊 */}
+                <div className="bg-indigo-50 p-3 md:p-4 rounded-2xl border border-indigo-100 flex flex-row gap-2.5 items-start shadow-sm flex-1">
+                  <div className="bg-indigo-100 p-1.5 rounded-full shrink-0 shadow-sm border border-indigo-200">
+                    <InfoIcon className="w-4 h-4 text-indigo-600" />
+                  </div>
+                  <div className="space-y-1 text-xs md:text-sm text-indigo-900 leading-relaxed w-full">
+                    <h3 className="font-bold text-indigo-800">什麼是「同界角」？</h3>
+                    <p>只要<strong>「終邊」停在同位置</strong>即為同界角（如：60°、420°、-300°）。</p>
+                    <div className="mt-1.5 pt-1.5 border-t border-indigo-200 space-y-1">
+                      <p>🔹 <strong>最小正同界角：</strong> <span className="font-mono font-bold">0° ≦ θ &lt; 360°</span> 的同界角。</p>
+                      <p>🔹 <strong>最大負同界角：</strong> <span className="font-mono font-bold">-360° ≦ θ &lt; 0°</span> 的同界角。</p>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

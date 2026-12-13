@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>分點公式槓桿實驗室｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s; font-family: ui-monospace, Menlo, monospace;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    /* Formula Overlay Card */
+    .formula-card {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: auto;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1.5px solid var(--border); border-radius: 18px;
+      padding: 10px 18px; box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+      max-width: calc(100vw - 24px);
+    }
+
+    .frac-inline {
+      display: inline-flex; flex-direction: column; align-items: center;
+      font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 14px;
+      line-height: 1.15;
+    }
+    .frac-bar { width: 100%; height: 2px; background: var(--ink); margin: 3px 0; }
+
+    .poe-btn {
+      border: 1.5px dashed #a5b4fc; background: var(--primary-soft); color: var(--primary);
+      font-size: 13px; font-weight: 800; padding: 6px 14px; border-radius: 12px; cursor: pointer;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 8px 16px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 24px);
+    }
+
+    .stepper {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+      padding: 4px 8px; font-size: 12.5px; font-weight: 800;
+    }
+    .stepper button {
+      width: 26px; height: 26px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stepper button:hover { background: #f1f5f9; }
+
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 14px; border-radius: 12px; cursor: pointer; transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .cta-btn:hover { background: #4338ca; }
+    .cta-btn.emerald { background: var(--emerald); }
+    .cta-btn.emerald:hover { background: #059669; }
+
+    .streak-chip {
+      font-size: 12px; font-weight: 800; color: #b45309; background: #fffbeb;
+      border: 1px solid #fde68a; padding: 5px 12px; border-radius: 999px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-explore" class="mode-btn active" type="button">槓桿平衡探索</button>
+        <button id="btn-challenge" class="mode-btn" type="button">平衡調校挑戰</button>
+      </div>
+
+      <div id="ratio-presets" class="pill-group">
+        <button class="preset-btn" data-r="1:1" type="button">1:1 中點</button>
+        <button class="preset-btn" data-r="1:2" type="button">1:2</button>
+        <button class="preset-btn active" data-r="2:3" type="button">2:3</button>
+        <button class="preset-btn" data-r="3:1" type="button">3:1</button>
+        <button class="preset-btn" data-r="4:1" type="button">4:1</button>
+      </div>
+
+      <div class="pill-group">
+        <span id="streak-chip" class="streak-chip hidden">連勝 0</span>
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：顯示／隱藏交叉相乘公式">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          公式
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）" style="width:32px;padding:0;justify-content:center;">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Formula / Challenge Banner -->
+    <div id="formula-card" class="formula-card"></div>
+
+    <!-- Bottom Dock -->
+    <div class="bottom-dock">
+      <div id="explore-controls" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;">
+        <div class="stepper">
+          <span style="color:#10b981;">m (右砝碼)</span>
+          <button id="m-dec" type="button">−</button>
+          <span id="m-val" style="min-width:16px;text-align:center;font-family:ui-monospace,monospace;">2</span>
+          <button id="m-inc" type="button">＋</button>
+        </div>
+
+        <div class="stepper">
+          <span style="color:#4f46e5;">n (左砝碼)</span>
+          <button id="n-dec" type="button">−</button>
+          <span id="n-val" style="min-width:16px;text-align:center;font-family:ui-monospace,monospace;">3</span>
+          <button id="n-inc" type="button">＋</button>
+        </div>
+
+        <button id="btn-auto-bal" class="cta-btn emerald" type="button">⚖ 自動找平衡點</button>
+      </div>
+
+      <div id="challenge-controls" class="hidden" style="display:flex;align-items:center;gap:10px;">
+        <span id="ch-p-readout" style="font-family:ui-monospace,monospace;font-weight:800;font-size:13.5px;color:#334155;">目前支點 P = 0.0</span>
+        <button id="btn-ch-check" class="cta-btn" type="button">確認平衡！</button>
+        <button id="btn-ch-next" class="cta-btn emerald hidden" type="button">下一題 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Subtle Web Audio Synth
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.06, type = 'sine', gain = 0.075, delay = 0) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        balance: () => { tone(659.25, 0.09, 'triangle', 0.07, 0); tone(987.77, 0.14, 'triangle', 0.08, 0.07); },
+        wrong: () => tone(210, 0.14, 'sawtooth', 0.05),
+        win: () => {
+          tone(523.25, 0.12, 'triangle', 0.08, 0);
+          tone(659.25, 0.12, 'triangle', 0.08, 0.09);
+          tone(783.99, 0.18, 'triangle', 0.09, 0.18);
+          tone(1046.5, 0.25, 'triangle', 0.1, 0.27);
+        },
+      };
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      const XMIN = -6, XMAX = 10;
+
+      const state = {
+        mode: 'explore', // explore | challenge
+        a: -2,
+        b: 8,
+        m: 2, // PA : PB = m : n  => weight at A = n, weight at B = m!
+        n: 3,
+        p: 2, // fulcrum position
+        targetP: null, // smooth auto-balance animation target
+        tilt: 0, // visual beam angle in radians
+        poeVisible: true,
+        dragging: null, // 'a' | 'b' | 'p'
+        wasBalanced: true,
+        streak: 0,
+        chSolved: false,
+      };
+
+      function trueBalanceX() {
+        return (state.n * state.a + state.m * state.b) / (state.m + state.n);
+      }
+
+      function isBalanced() {
+        return Math.abs(state.p - trueBalanceX()) < 0.06;
+      }
+
+      function getMetrics() {
+        const padX = Math.max(46, W * 0.09);
+        const usableW = W - padX * 2;
+        const axisY = H * 0.72;
+        const fulcrumTopY = H * 0.56;
+        const xToPx = (x) => padX + ((x - XMIN) / (XMAX - XMIN)) * usableW;
+        const pxToX = (px) => XMIN + ((px - padX) / usableW) * (XMAX - XMIN);
+        return { padX, usableW, axisY, fulcrumTopY, xToPx, pxToX };
+      }
+
+      function updateFormulaCard() {
+        const card = document.getElementById('formula-card');
+        const balX = trueBalanceX();
+        const balStr = Number.isInteger(balX) ? String(balX) : balX.toFixed(2).replace(/\.?0+$/, '');
+
+        if (state.mode === 'challenge') {
+          if (state.chSolved) {
+            card.innerHTML = `
+              <span style="color:#047857;font-weight:800;font-size:15px;">🎉 完美水平平衡！</span>
+              <span style="font-family:ui-monospace,monospace;font-weight:800;font-size:14px;">
+                P = (<span style="color:#4f46e5">${state.n}</span>×(${state.a}) + <span style="color:#10b981">${state.m}</span>×(${state.b})) / (${state.m}+${state.n}) = <strong style="color:#10b981">${balStr}</strong>
+              </span>`;
+          } else {
+            card.innerHTML = `
+              <span style="font-size:14px;font-weight:800;color:#0f172a;">
+                任務：A(${state.a})、B(${state.b})，讓 <span style="color:#10b981">PA</span> : <span style="color:#4f46e5">PB</span> = <strong style="color:#10b981">${state.m}</strong> : <strong style="color:#4f46e5">${state.n}</strong>，拖動支點 P 讓天平水平！
+              </span>`;
+          }
+          document.getElementById('ch-p-readout').textContent = `目前支點 P = ${state.p.toFixed(2).replace(/\.?0+$/, '')}`;
+          return;
+        }
+
+        if (!state.poeVisible) {
+          card.innerHTML = `
+            <span style="font-size:13.5px;font-weight:700;color:#334155;">
+              觀察：當 PA : PB = <strong style="color:#10b981">${state.m}</strong> : <strong style="color:#4f46e5">${state.n}</strong> 時，哪一端比較短、掛的砝碼比較重？
+            </span>
+            <button id="btn-poe-reveal" class="poe-btn" type="button">揭曉交叉相乘公式</button>`;
+          document.getElementById('btn-poe-reveal').addEventListener('click', () => {
+            state.poeVisible = true;
+            document.getElementById('btn-poe').classList.add('active');
+            updateFormulaCard();
+          });
+          return;
+        }
+
+        card.innerHTML = `
+          <div style="font-size:13px;font-weight:800;color:#475569;font-family:ui-monospace,monospace;">
+            PA : PB = <span style="color:#10b981">${state.m}</span> : <span style="color:#4f46e5">${state.n}</span>
+          </div>
+          <div style="color:#cbd5e1;">⇒</div>
+          <div style="display:inline-flex;align-items:center;gap:8px;font-family:ui-monospace,monospace;font-weight:800;font-size:15px;">
+            <span>P =</span>
+            <div class="frac-inline">
+              <div><span style="color:#4f46e5">${state.n}</span>·A + <span style="color:#10b981">${state.m}</span>·B</div>
+              <div class="frac-bar"></div>
+              <div><span style="color:#10b981">${state.m}</span> + <span style="color:#4f46e5">${state.n}</span></div>
+            </div>
+            <span>=</span>
+            <div class="frac-inline">
+              <div><span style="color:#4f46e5">${state.n}</span>(${state.a}) + <span style="color:#10b981">${state.m}</span>(${state.b})</div>
+              <div class="frac-bar"></div>
+              <div>${state.m + state.n}</div>
+            </div>
+            <span>=</span>
+            <span style="color:#10b981;font-size:17px;">${balStr}</span>
+          </div>`;
+      }
+
+      function drawWeightBlock(x, y, mass, label, color, soft) {
+        const size = 28 + mass * 5.5;
+        ctx.save();
+        // Hanging string
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 20);
+        ctx.stroke();
+
+        // Weight trapezoid / rounded box
+        ctx.fillStyle = soft;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(x - size / 2, y + 20, size, size * 0.78, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = '800 14px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${label}=${mass}`, x, y + 20 + size * 0.39);
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        const m = getMetrics();
+        const ax = m.xToPx(state.a);
+        const bx = m.xToPx(state.b);
+        const px = m.xToPx(state.p);
+        const bal = isBalanced();
+
+        // 1. Number Line
+        ctx.save();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(m.padX - 18, m.axisY);
+        ctx.lineTo(W - m.padX + 18, m.axisY);
+        ctx.stroke();
+
+        for (let i = XMIN; i <= XMAX; i++) {
+          const x = m.xToPx(i);
+          const isZero = i === 0;
+          ctx.beginPath();
+          ctx.moveTo(x, m.axisY - (isZero ? 8 : 5));
+          ctx.lineTo(x, m.axisY + (isZero ? 8 : 5));
+          ctx.strokeStyle = isZero ? '#0f172a' : '#94a3b8';
+          ctx.lineWidth = isZero ? 2.2 : 1.4;
+          ctx.stroke();
+
+          ctx.fillStyle = isZero ? '#0f172a' : '#64748b';
+          ctx.font = isZero ? '800 13px ui-monospace, monospace' : '600 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(i), x, m.axisY + 23);
+        }
+
+        // Colored segment AB on number line
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(ax, m.axisY);
+        ctx.lineTo(bx, m.axisY);
+        ctx.stroke();
+
+        // PA segment (emerald = length proportional to m) & PB segment (indigo = length proportional to n)
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(ax, m.axisY);
+        ctx.lineTo(px, m.axisY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(px, m.axisY);
+        ctx.lineTo(bx, m.axisY);
+        ctx.stroke();
+
+        // Vertical guides from axis to beam endpoints
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+        ctx.lineWidth = 1.4;
+        [ax, px, bx].forEach((gx) => {
+          ctx.beginPath();
+          ctx.moveTo(gx, m.fulcrumTopY);
+          ctx.lineTo(gx, m.axisY);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 2. Lever Beam rotated around Fulcrum (px, fulcrumTopY)
+        const leftLenPx = px - ax;
+        const rightLenPx = bx - px;
+        const cosT = Math.cos(state.tilt), sinT = Math.sin(state.tilt);
+        const endA = { x: px - leftLenPx * cosT, y: m.fulcrumTopY - leftLenPx * sinT };
+        const endB = { x: px + rightLenPx * cosT, y: m.fulcrumTopY + rightLenPx * sinT };
+
+        // Draw beam bar
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = bal ? '#10b981' : '#334155';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(endA.x, endA.y);
+        ctx.lineTo(endB.x, endB.y);
+        ctx.stroke();
+
+        // Inner highlight stripe
+        ctx.strokeStyle = bal ? '#6ee7b7' : '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(endA.x, endA.y - 1.5);
+        ctx.lineTo(endB.x, endB.y - 1.5);
+        ctx.stroke();
+        ctx.restore();
+
+        // Hanging Weights: Weight n at A (Indigo), Weight m at B (Emerald)!
+        drawWeightBlock(endA.x, endA.y, state.n, 'n', '#4f46e5', '#eef2ff');
+        drawWeightBlock(endB.x, endB.y, state.m, 'm', '#10b981', '#ecfdf5');
+
+        // Live Torque Labels above left & right arms
+        const leftDist = Math.abs(state.p - state.a);
+        const rightDist = Math.abs(state.b - state.p);
+        const tauL = state.n * leftDist;
+        const tauR = state.m * rightDist;
+
+        ctx.save();
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        const midLx = (endA.x + px) / 2, midLy = (endA.y + m.fulcrumTopY) / 2 - 18;
+        const midRx = (px + endB.x) / 2, midRy = (m.fulcrumTopY + endB.y) / 2 - 18;
+        ctx.fillStyle = '#4f46e5';
+        ctx.fillText(`左力矩 ${state.n}×${leftDist.toFixed(1)} = ${tauL.toFixed(1)}`, midLx, midLy);
+        ctx.fillStyle = '#059669';
+        ctx.fillText(`右力矩 ${state.m}×${rightDist.toFixed(1)} = ${tauR.toFixed(1)}`, midRx, midRy);
+        ctx.restore();
+
+        // 3. Fulcrum Triangle at (px, fulcrumTopY)
+        ctx.save();
+        const fColor = bal ? '#10b981' : '#f59e0b';
+        ctx.fillStyle = fColor;
+        ctx.beginPath();
+        ctx.moveTo(px, m.fulcrumTopY + 3);
+        ctx.lineTo(px - 18, m.fulcrumTopY + 34);
+        ctx.lineTo(px + 18, m.fulcrumTopY + 34);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pivot pin
+        ctx.beginPath();
+        ctx.arc(px, m.fulcrumTopY, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.strokeStyle = fColor;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Status badge above pivot
+        ctx.font = '800 12.5px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = bal ? '#047857' : '#b45309';
+        ctx.fillText(
+          bal ? '⚖ 水平平衡！' : tauL > tauR ? '↙ 左邊太重（支點往左移）' : '↘ 右邊太重（支點往右移）',
+          px,
+          m.fulcrumTopY - 46
+        );
+        ctx.restore();
+
+        // 4. Draggable Handles on Number Line: A, B, P
+        drawAxisPoint(ax, m.axisY, `A(${state.a})`, '#4f46e5', state.mode === 'explore');
+        drawAxisPoint(bx, m.axisY, `B(${state.b})`, '#10b981', state.mode === 'explore');
+        const pTxt = `P(${state.p.toFixed(2).replace(/\.?0+$/, '')})`;
+        drawAxisPoint(px, m.axisY, pTxt, bal ? '#10b981' : '#f59e0b', true, true);
+      }
+
+      function drawAxisPoint(x, y, label, color, draggable, isFulcrum = false) {
+        ctx.save();
+        if (isFulcrum) {
+          ctx.beginPath();
+          ctx.arc(x, y, 13, 0, Math.PI * 2);
+          ctx.fillStyle = color === '#10b981' ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, draggable ? 7 : 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = '800 13px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y + (isFulcrum ? 42 : -14));
+        ctx.restore();
+      }
+
+      // =========================================================
+      // Physics Loop (Smooth Tilt + Auto-Balance Glide)
+      // =========================================================
+      function tick() {
+        if (state.targetP !== null) {
+          const diff = state.targetP - state.p;
+          if (Math.abs(diff) < 0.01) {
+            state.p = state.targetP;
+            state.targetP = null;
+            SFX.balance();
+            updateFormulaCard();
+          } else {
+            state.p += diff * 0.14;
+          }
+        }
+
+        const tauL = state.n * (state.p - state.a);
+        const tauR = state.m * (state.b - state.p);
+        const net = tauR - tauL; // positive => tilts clockwise (right side down)
+        const desiredTilt = Math.max(-0.28, Math.min(0.28, net * 0.022));
+        state.tilt += (desiredTilt - state.tilt) * 0.16;
+
+        render();
+        requestAnimationFrame(tick);
+      }
+
+      // =========================================================
+      // Pointer Interaction
+      // =========================================================
+      function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getSP(e);
+        const m = getMetrics();
+        const px = m.xToPx(state.p), ax = m.xToPx(state.a), bx = m.xToPx(state.b);
+
+        // Fulcrum hit (either triangle or axis P dot)
+        if (Math.hypot(pt.x - px, pt.y - (m.fulcrumTopY + 14)) < 36 || Math.hypot(pt.x - px, pt.y - m.axisY) < 28) {
+          state.dragging = 'p';
+          state.targetP = null;
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+        if (state.mode === 'explore') {
+          if (Math.hypot(pt.x - ax, pt.y - m.axisY) < 28) {
+            state.dragging = 'a';
+            state.targetP = null;
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+          if (Math.hypot(pt.x - bx, pt.y - m.axisY) < 28) {
+            state.dragging = 'b';
+            state.targetP = null;
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getSP(e);
+        const m = getMetrics();
+        if (!state.dragging) {
+          const px = m.xToPx(state.p), ax = m.xToPx(state.a), bx = m.xToPx(state.b);
+          const nearP = Math.hypot(pt.x - px, pt.y - (m.fulcrumTopY + 14)) < 36 || Math.hypot(pt.x - px, pt.y - m.axisY) < 28;
+          const nearAB = state.mode === 'explore' && (Math.hypot(pt.x - ax, pt.y - m.axisY) < 28 || Math.hypot(pt.x - bx, pt.y - m.axisY) < 28);
+          canvas.style.cursor = nearP || nearAB ? 'ew-resize' : 'default';
+          return;
+        }
+
+        const wx = m.pxToX(pt.x);
+        if (state.dragging === 'p') {
+          let nextP = Math.max(state.a + 0.1, Math.min(state.b - 0.1, wx));
+          const balX = trueBalanceX();
+          // Gentle magnetic snap when very close to exact balance!
+          if (Math.abs(nextP - balX) < 0.16) nextP = balX;
+          else nextP = Math.round(nextP * 10) / 10;
+          state.p = nextP;
+
+          const nowBal = isBalanced();
+          if (nowBal && !state.wasBalanced) SFX.balance();
+          state.wasBalanced = nowBal;
+          updateFormulaCard();
+        } else if (state.dragging === 'a') {
+          state.a = Math.max(XMIN, Math.min(state.b - 2, Math.round(wx)));
+          state.p = Math.max(state.a + 0.2, Math.min(state.b - 0.2, state.p));
+          updateFormulaCard();
+        } else if (state.dragging === 'b') {
+          state.b = Math.min(XMAX, Math.max(state.a + 2, Math.round(wx)));
+          state.p = Math.max(state.a + 0.2, Math.min(state.b - 0.2, state.p));
+          updateFormulaCard();
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => { state.dragging = null; });
+
+      // =========================================================
+      // Challenge Generator & Controls
+      // =========================================================
+      function nextChallenge() {
+        const combos = [
+          { a: -4, b: 8, m: 1, n: 2 },
+          { a: -2, b: 8, m: 3, n: 2 },
+          { a: -3, b: 9, m: 1, n: 3 },
+          { a: -5, b: 7, m: 2, n: 1 },
+          { a: -2, b: 6, m: 3, n: 1 },
+          { a: -4, b: 6, m: 2, n: 3 },
+        ];
+        const pick = combos[Math.floor(Math.random() * combos.length)];
+        state.a = pick.a; state.b = pick.b; state.m = pick.m; state.n = pick.n;
+        const bal = trueBalanceX();
+        state.p = bal > (state.a + state.b) / 2 ? state.a + 1 : state.b - 1;
+        state.targetP = null;
+        state.chSolved = false;
+        document.getElementById('btn-ch-check').classList.remove('hidden');
+        document.getElementById('btn-ch-next').classList.add('hidden');
+        updateFormulaCard();
+      }
+
+      function setRatio(mVal, nVal) {
+        state.m = Math.max(1, Math.min(6, mVal));
+        state.n = Math.max(1, Math.min(6, nVal));
+        document.getElementById('m-val').textContent = state.m;
+        document.getElementById('n-val').textContent = state.n;
+        document.querySelectorAll('#ratio-presets .preset-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.r === `${state.m}:${state.n}`);
+        });
+        updateFormulaCard();
+      }
+
+      function setMode(md) {
+        state.mode = md;
+        document.getElementById('btn-explore').classList.toggle('active', md === 'explore');
+        document.getElementById('btn-challenge').classList.toggle('active', md === 'challenge');
+        document.getElementById('ratio-presets').classList.toggle('hidden', md !== 'explore');
+        document.getElementById('explore-controls').classList.toggle('hidden', md !== 'explore');
+        document.getElementById('btn-poe').classList.toggle('hidden', md !== 'explore');
+        document.getElementById('challenge-controls').classList.toggle('hidden', md !== 'challenge');
+        document.getElementById('streak-chip').classList.toggle('hidden', md !== 'challenge');
+
+        if (md === 'challenge') nextChallenge();
+        else { state.a = -2; state.b = 8; setRatio(2, 3); state.p = trueBalanceX(); updateFormulaCard(); }
+      }
+
+      document.getElementById('btn-explore').addEventListener('click', () => setMode('explore'));
+      document.getElementById('btn-challenge').addEventListener('click', () => setMode('challenge'));
+
+      document.querySelectorAll('#ratio-presets .preset-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [mv, nv] = b.dataset.r.split(':').map(Number);
+          setRatio(mv, nv);
+          state.targetP = trueBalanceX();
+        });
+      });
+
+      document.getElementById('m-inc').addEventListener('click', () => setRatio(state.m + 1, state.n));
+      document.getElementById('m-dec').addEventListener('click', () => setRatio(state.m - 1, state.n));
+      document.getElementById('n-inc').addEventListener('click', () => setRatio(state.m, state.n + 1));
+      document.getElementById('n-dec').addEventListener('click', () => setRatio(state.m, state.n - 1));
+      document.getElementById('btn-auto-bal').addEventListener('click', () => { state.targetP = trueBalanceX(); });
+
+      document.getElementById('btn-ch-check').addEventListener('click', () => {
+        if (isBalanced()) {
+          state.p = trueBalanceX();
+          state.chSolved = true;
+          state.streak += 1;
+          document.getElementById('streak-chip').textContent = `連勝 ${state.streak}`;
+          document.getElementById('btn-ch-check').classList.add('hidden');
+          document.getElementById('btn-ch-next').classList.remove('hidden');
+          SFX.win();
+          updateFormulaCard();
+        } else {
+          state.streak = 0;
+          document.getElementById('streak-chip').textContent = '連勝 0';
+          SFX.wrong();
+        }
+      });
+      document.getElementById('btn-ch-next').addEventListener('click', nextChallenge);
+
+      document.getElementById('btn-poe').addEventListener('click', () => {
+        state.poeVisible = !state.poeVisible;
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        updateFormulaCard();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.balance();
+      });
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = r.width; H = r.height;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      updateFormulaCard();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

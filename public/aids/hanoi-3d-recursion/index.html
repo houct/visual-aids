@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>河內塔終極挑戰 3D 版</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 與 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Three.js 與 GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- 引入 KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .custom-range {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+        }
+        .custom-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #4f46e5;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.9) translateY(10px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .anim-pop { animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        /* 確保 3D 畫布本身填滿容器，防止縮在右上角的 Bug */
+        #three-canvas-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- SVG Icons ---
+        const StepForward = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="4" x2="5" y2="20"/><polygon points="9 4 19 12 9 20 9 4"/></svg>;
+        const StepBack = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="19" y1="4" x2="19" y2="20"/><polygon points="15 4 5 12 15 20 15 4"/></svg>;
+        const RotateCcw = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>;
+        const Gamepad2 = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg>;
+        const BookOpen = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+        const CheckCircle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+        const InfoIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
+        const XIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+        const Sparkles = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1-1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M7 5H3"/><path d="M21 17v4"/><path d="M23 19h-4"/></svg>;
+        const ScrollText = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>;
+
+        const MathDisplay = ({ math, displayMode = false, className = "" }) => {
+            try {
+                const html = katex.renderToString(math, { displayMode, throwOnError: false });
+                return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+            } catch (e) {
+                return <span className={className}>{math}</span>;
+            }
+        };
+
+        // 常數設定
+        const DISK_COLORS = [0xef4444, 0xf59e0b, 0xfacc15, 0x10b981, 0x3b82f6, 0x8b5cf6];
+        const MATH_HEADER = "a_n = 2a_{n-1} + 1";
+        
+        // 3D 空間配置常數
+        const PEG_SPACING = 10.5; 
+        const MAX_RADIUS = 4.6;   
+        const MIN_RADIUS = 1.4;
+        const DISK_HEIGHT = 1.3;
+        const PEG_HEIGHT = 10;    
+        const BASE_Y = -3.5;      
+
+        // 取得預設攝影機位置 (精確動態自適應計算)
+        const getDefaultCameraPos = (aspect) => {
+            if (aspect < 1) {
+                // 手機版直式：透過三角函數計算出足以涵蓋底座寬度 (約 36) 的 Z 軸距離
+                // FOV = 40度，一半為 20度。依據水平視角需要：
+                const requiredDistance = 18 / (Math.tan(20 * Math.PI / 180) * aspect);
+                // 適度調整高度 (Y 軸)，讓畫面不至於太過俯視或平視
+                const yOffset = 15 + (1 / aspect) * 6;
+                return { x: 0, y: yOffset, z: requiredDistance * 0.95 }; 
+            } else {
+                // 電腦版或橫式：標準視角
+                return { x: 0, y: 14, z: 32 };
+            }
+        };
+
+        // 動態生成帶有數字的圓盤材質
+        const getDiskMaterials = (diskNumber, colorHex) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#' + colorHex.toString(16).padStart(6, '0');
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 1;
+            ctx.shadowOffsetY = 1;
+            ctx.font = 'bold 80px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            const repetitions = 6;
+            for (let i = 0; i < repetitions; i++) {
+                const x = (i + 0.5) * (canvas.width / repetitions);
+                ctx.fillText(diskNumber.toString(), x, canvas.height / 2 + 5);
+            }
+            
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 16;
+            
+            const sideMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3, metalness: 0.15 });
+            const capMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.15 });
+            return [sideMat, capMat, capMat];
+        };
+
+        function App() {
+            const [n, setN] = useState(3);
+            const [mode, setMode] = useState('play');
+            const [movesCount, setMovesCount] = useState(0);
+            const [isSolved, setIsSolved] = useState(false);
+            const [errorMsg, setErrorMsg] = useState("");
+            
+            const [macroStep, setMacroStep] = useState(0); 
+            const [showInfoModal, setShowInfoModal] = useState(false);
+            const [interactionCount, setInteractionCount] = useState(0);
+
+            const stateRefs = useRef({ mode, isSolved, n });
+            useEffect(() => {
+                stateRefs.current = { mode, isSolved, n };
+            }, [mode, isSolved, n]);
+
+            // 3D 引擎與邏輯狀態
+            const containerRef = useRef(null);
+            const engine = useRef({ initialized: false, scene: null, camera: null, renderer: null, controls: null });
+            const gameLogic = useRef({
+                pegs: [[], [], []],
+                diskMeshes: [],
+                selectedDisk: null,
+                isAnimating: false,
+                isResetting: false
+            });
+
+            const handleInteractionRef = useRef();
+
+            // --- 3D 環境初始化 ---
+            useEffect(() => {
+                if (engine.current.initialized || !containerRef.current) return;
+                
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color('#f8fafc');
+
+                const camera = new THREE.PerspectiveCamera(40, containerRef.current.clientWidth / containerRef.current.clientHeight, 0.1, 1000);
+                
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                
+                // 強制應用 CSS 以確保 Canvas 不會縮在右上角
+                renderer.domElement.style.width = '100%';
+                renderer.domElement.style.height = '100%';
+                renderer.domElement.style.display = 'block';
+                renderer.domElement.style.outline = 'none';
+                
+                containerRef.current.appendChild(renderer.domElement);
+
+                const controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.maxPolarAngle = Math.PI / 2 + 0.1;
+                controls.enablePan = false;
+                controls.enableRotate = false;
+                controls.enableZoom = false;
+                controls.target.set(0, 2, 0); 
+
+                // 光影系統
+                const ambient = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.6);
+                scene.add(ambient);
+                
+                const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                mainLight.position.set(15, 30, 25);
+                mainLight.castShadow = true;
+                mainLight.shadow.mapSize.width = 2048;
+                mainLight.shadow.mapSize.height = 2048;
+                mainLight.shadow.camera.left = -25;
+                mainLight.shadow.camera.right = 25;
+                mainLight.shadow.camera.top = 25;
+                mainLight.shadow.camera.bottom = -25;
+                scene.add(mainLight);
+
+                const fillLight1 = new THREE.DirectionalLight(0xaabbff, 0.4);
+                fillLight1.position.set(-20, 15, 15);
+                scene.add(fillLight1);
+
+                const fillLight2 = new THREE.DirectionalLight(0xffeedd, 0.3);
+                fillLight2.position.set(10, 10, -20);
+                scene.add(fillLight2);
+
+                // --- 建立場景物件 ---
+                const baseGeo = new THREE.BoxGeometry(34, 1, 16); // 加深底座，確保前方標籤不會懸空
+                const baseMat = new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 0.8 });
+                const base = new THREE.Mesh(baseGeo, baseMat);
+                base.position.y = BASE_Y - 0.5;
+                base.receiveShadow = true;
+                scene.add(base);
+
+                const pegGeo = new THREE.CylinderGeometry(0.3, 0.3, PEG_HEIGHT, 16);
+                const pegMat = new THREE.MeshStandardMaterial({ color: 0xd2b48c, roughness: 0.6 });
+                
+                const hitGeo = new THREE.CylinderGeometry(5, 5, PEG_HEIGHT + 6, 16);
+                const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+                // 繪製柱子前方地面上的名稱標籤
+                const labelsText = ['A', 'B', 'C'];
+                const labelGeo = new THREE.PlaneGeometry(2.4, 2.4); 
+
+                for(let i=0; i<3; i++) {
+                    const px = (i - 1) * PEG_SPACING;
+                    
+                    // 1. 實體木柱
+                    const peg = new THREE.Mesh(pegGeo, pegMat);
+                    peg.position.set(px, BASE_Y + PEG_HEIGHT/2, 0);
+                    peg.castShadow = true;
+                    peg.receiveShadow = true;
+                    scene.add(peg);
+                    
+                    // 2. 點擊感應區
+                    const hitbox = new THREE.Mesh(hitGeo, hitMat);
+                    hitbox.position.set(px, BASE_Y + PEG_HEIGHT/2, 0);
+                    hitbox.userData = { pegIndex: i, isHitbox: true };
+                    scene.add(hitbox);
+
+                    // 3. 標籤名牌
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 256; 
+                    canvas.height = 256;
+                    const ctx = canvas.getContext('2d');
+                    
+                    const cx = 128, cy = 128, radius = 110;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.lineWidth = 12;
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#334155';
+                    ctx.font = 'bold 130px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelsText[i], cx, cy + 10); 
+
+                    const tex = new THREE.CanvasTexture(canvas);
+                    tex.anisotropy = 16;
+                    const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+                    const labelMesh = new THREE.Mesh(labelGeo, labelMat);
+                    
+                    labelMesh.rotation.x = -Math.PI / 2;
+                    labelMesh.position.set(px, BASE_Y + 0.02, 6.1); 
+                    scene.add(labelMesh);
+                }
+
+                engine.current = { initialized: true, scene, camera, renderer, controls };
+
+                // 替換原本的 updateCamera，並支援防「縮放 Bug」的機制
+                const updateCameraOnResize = () => {
+                    if(!containerRef.current || !engine.current.renderer || !engine.current.camera) return;
+                    
+                    const width = containerRef.current.clientWidth;
+                    const height = containerRef.current.clientHeight;
+                    
+                    // 防止初始高度為 0 的異常報錯
+                    if (width === 0 || height === 0) return;
+
+                    const aspect = width / height;
+                    engine.current.camera.aspect = aspect;
+                    
+                    // 只有在遊玩模式時，自動強制對齊攝影機位置。若是推導模式，則保留使用者手動旋轉好的視角
+                    if (stateRefs.current.mode === 'play') {
+                        const pos = getDefaultCameraPos(aspect);
+                        engine.current.camera.position.set(pos.x, pos.y, pos.z);
+                    }
+                    
+                    engine.current.camera.updateProjectionMatrix();
+                    
+                    // 關鍵修復：第三個參數 false，代表不覆蓋 Canvas 元素的行內 CSS 尺寸 (保持 100%)
+                    engine.current.renderer.setSize(width, height, false);
+                };
+
+                // 使用 ResizeObserver 監聽容器變動，取代單純的 window resize
+                const resizeObserver = new ResizeObserver(() => {
+                    updateCameraOnResize();
+                });
+                resizeObserver.observe(containerRef.current);
+
+                // 初次呼叫
+                updateCameraOnResize();
+
+                // 點擊事件監聽
+                const raycaster = new THREE.Raycaster();
+                const mouse = new THREE.Vector2();
+
+                const onMouseClick = (event) => {
+                    const currentState = stateRefs.current;
+                    if (currentState.mode !== 'play' || currentState.isSolved || gameLogic.current.isResetting) return;
+                    
+                    const rect = renderer.domElement.getBoundingClientRect();
+                    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersects = raycaster.intersectObjects(scene.children);
+                    
+                    const hit = intersects.find(i => i.object.userData.isHitbox);
+                    if (hit && handleInteractionRef.current) {
+                        handleInteractionRef.current(hit.object.userData.pegIndex);
+                    }
+                };
+                
+                renderer.domElement.addEventListener('pointerdown', onMouseClick);
+
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    controls.update();
+                    renderer.render(scene, camera);
+                };
+                animate();
+
+                return () => {
+                    resizeObserver.disconnect();
+                    renderer.domElement.removeEventListener('pointerdown', onMouseClick);
+                    if (containerRef.current && renderer.domElement.parentNode === containerRef.current) {
+                        containerRef.current.removeChild(renderer.domElement);
+                    }
+                    renderer.dispose();
+                    engine.current.initialized = false;
+                };
+            }, []);
+
+            // --- 視角鎖定切換與重置 ---
+            useEffect(() => {
+                if (engine.current.controls && engine.current.camera) {
+                    const controls = engine.current.controls;
+                    const camera = engine.current.camera;
+                    
+                    controls.enableRotate = (mode === 'auto');
+                    controls.enableZoom = (mode === 'auto');
+
+                    if (mode === 'play' && containerRef.current) {
+                        const width = containerRef.current.clientWidth;
+                        const height = containerRef.current.clientHeight;
+                        if (width > 0 && height > 0) {
+                            const aspect = width / height;
+                            const targetPos = getDefaultCameraPos(aspect);
+                            
+                            // 平滑歸位運鏡
+                            gsap.to(camera.position, {
+                                x: targetPos.x,
+                                y: targetPos.y,
+                                z: targetPos.z,
+                                duration: 1.2,
+                                ease: "power2.inOut",
+                                onUpdate: () => controls.update()
+                            });
+
+                            gsap.to(controls.target, {
+                                x: 0,
+                                y: 2,
+                                z: 0,
+                                duration: 1.2,
+                                ease: "power2.inOut"
+                            });
+                        }
+                    }
+                }
+            }, [mode]);
+
+            // --- 重置遊戲 ---
+            const resetGame = () => {
+                const logic = gameLogic.current;
+                logic.isResetting = true;
+                
+                const { scene } = engine.current;
+                if(!scene) {
+                    logic.isResetting = false;
+                    return;
+                }
+
+                gsap.killTweensOf(scene.children);
+
+                logic.diskMeshes.forEach(mesh => {
+                    if(mesh && mesh.parent) scene.remove(mesh);
+                    if(mesh && mesh.geometry) mesh.geometry.dispose();
+                    if(mesh && mesh.material) {
+                        if(Array.isArray(mesh.material)){
+                            mesh.material.forEach(m => {
+                                if(m.map) m.map.dispose();
+                                m.dispose();
+                            });
+                        } else {
+                            if(mesh.material.map) mesh.material.map.dispose();
+                            mesh.material.dispose();
+                        }
+                    }
+                });
+                
+                const initialPegs = [[], [], []];
+                const diskMeshes = [];
+                
+                for (let d = n; d >= 1; d--) {
+                    initialPegs[0].push(d); 
+                    
+                    const radius = n === 1 ? MAX_RADIUS : MIN_RADIUS + ((d - 1) / (n - 1)) * (MAX_RADIUS - MIN_RADIUS);
+                    
+                    const geometry = new THREE.CylinderGeometry(radius * 0.95, radius, DISK_HEIGHT, 64);
+                    const materials = getDiskMaterials(d, DISK_COLORS[d - 1]);
+                    
+                    const mesh = new THREE.Mesh(geometry, materials);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    mesh.userData = { size: d };
+                    
+                    const level = n - d;
+                    mesh.position.set(-PEG_SPACING, BASE_Y + level * DISK_HEIGHT + DISK_HEIGHT/2, 0);
+                    
+                    scene.add(mesh);
+                    diskMeshes.push(mesh);
+                }
+
+                diskMeshes.sort((a,b) => b.userData.size - a.userData.size);
+
+                gameLogic.current = {
+                    pegs: initialPegs,
+                    diskMeshes: diskMeshes,
+                    selectedDisk: null,
+                    originalPeg: null,
+                    isAnimating: false,
+                    isResetting: false 
+                };
+
+                setMovesCount(0);
+                setIsSolved(false);
+                setErrorMsg("");
+                setMacroStep(0);
+                setInteractionCount(0); 
+            };
+
+            useEffect(() => {
+                resetGame();
+            }, [n]);
+
+            // --- GSAP 動畫核心 ---
+            const animateDiskGroup = (meshes, targetPegIndex, targetBaseLevel, isDropOnly = false, isFast = false) => {
+                return new Promise((resolve) => {
+                    if (!meshes || meshes.length === 0) {
+                        resolve(); 
+                        return;
+                    }
+                    const targetX = (targetPegIndex - 1) * PEG_SPACING;
+                    let completedCount = 0;
+                    
+                    meshes.forEach((mesh, index) => {
+                        if(!mesh || !mesh.position) {
+                            completedCount++;
+                            if (completedCount === meshes.length) resolve();
+                            return;
+                        }
+
+                        const targetY = BASE_Y + (targetBaseLevel + index) * DISK_HEIGHT + DISK_HEIGHT/2;
+                        const topY = BASE_Y + PEG_HEIGHT + 4 + index * DISK_HEIGHT; 
+
+                        const tl = gsap.timeline({ 
+                            onComplete: () => {
+                                completedCount++;
+                                if (completedCount === meshes.length) resolve();
+                            } 
+                        });
+
+                        if (isDropOnly) {
+                            if (isFast) {
+                                if (mesh.position.x !== targetX) {
+                                    tl.to(mesh.position, { x: targetX, duration: 0.1, ease: "power1.inOut", overwrite: "auto" });
+                                }
+                                tl.to(mesh.position, { y: targetY, duration: 0.12, ease: "power2.out", overwrite: "auto" });
+                            } else {
+                                if (mesh.position.x !== targetX) {
+                                    tl.to(mesh.position, { x: targetX, duration: 0.3, ease: "power2.inOut", overwrite: "auto" });
+                                }
+                                tl.to(mesh.position, { y: targetY, duration: 0.4, ease: "bounce.out", overwrite: "auto" });
+                            }
+                        } else {
+                            if (isFast) {
+                                tl.to(mesh.position, { y: topY, duration: 0.08, ease: "power1.out", overwrite: "auto" })
+                                  .to(mesh.position, { x: targetX, duration: 0.1, ease: "power1.inOut", overwrite: "auto" })
+                                  .to(mesh.position, { y: targetY, duration: 0.12, ease: "power2.out", overwrite: "auto" });
+                            } else {
+                                tl.to(mesh.position, { y: topY, duration: 0.25, ease: "power1.inOut", overwrite: "auto" })
+                                  .to(mesh.position, { x: targetX, duration: 0.4, ease: "power2.inOut", overwrite: "auto" })
+                                  .to(mesh.position, { y: targetY, duration: 0.5, ease: "bounce.out", overwrite: "auto" });
+                            }
+                        }
+                    });
+                });
+            };
+
+            // 手動拖曳點擊邏輯 (遊玩模式)
+            handleInteractionRef.current = async (pegIndex) => {
+                const logic = gameLogic.current;
+                const currentN = stateRefs.current.n;
+                if(logic.isResetting) return; 
+                setErrorMsg("");
+
+                if (logic.selectedDisk === null) {
+                    const sourcePeg = logic.pegs[pegIndex];
+                    if (sourcePeg.length === 0) return;
+                    
+                    const diskSize = sourcePeg.pop();
+                    const diskMesh = logic.diskMeshes.find(m => m && m.userData && m.userData.size === diskSize);
+                    
+                    if(!diskMesh) {
+                         sourcePeg.push(diskSize);
+                         return;
+                    }
+
+                    logic.selectedDisk = diskMesh;
+                    logic.originalPeg = pegIndex;
+
+                    gsap.to(diskMesh.position, { y: BASE_Y + PEG_HEIGHT + 4, duration: 0.1, ease: "power2.out", overwrite: "auto" });
+                    gsap.to(diskMesh.rotation, { y: Math.PI * 2, duration: 1, repeat: -1, ease: "linear", overwrite: "auto" });
+
+                } else {
+                    const diskMesh = logic.selectedDisk;
+                    const targetPeg = logic.pegs[pegIndex];
+                    const diskSize = diskMesh.userData.size;
+                    const targetTopDisk = targetPeg.length > 0 ? targetPeg[targetPeg.length - 1] : Infinity;
+
+                    gsap.killTweensOf(diskMesh.rotation);
+                    gsap.to(diskMesh.rotation, { y: 0, duration: 0.1, overwrite: "auto" });
+
+                    if (pegIndex === logic.originalPeg || diskSize < targetTopDisk) {
+                        const targetLevel = targetPeg.length;
+                        targetPeg.push(diskSize);
+                        
+                        if (pegIndex !== logic.originalPeg) {
+                            setMovesCount(c => c + 1);
+                        }
+
+                        if (logic.pegs[2].length === currentN) setIsSolved(true);
+
+                        animateDiskGroup([diskMesh], pegIndex, targetLevel, true, true);
+                    } else {
+                        setErrorMsg("⚠️ 規則：大盤子不能疊在小盤子上面！");
+                        const originalPegArr = logic.pegs[logic.originalPeg];
+                        const originalLevel = originalPegArr.length;
+                        originalPegArr.push(diskSize);
+                        
+                        animateDiskGroup([diskMesh], logic.originalPeg, originalLevel, true, true);
+                    }
+                    
+                    setInteractionCount(c => c + 1); 
+                    logic.selectedDisk = null; 
+                }
+            };
+
+            // 執行巨集步驟推導 (正向：下一步)
+            const executeMacroStep = async () => {
+                const logic = gameLogic.current;
+                if (logic.isResetting || logic.isAnimating) return;
+                const currentN = stateRefs.current.n;
+                const stepIndex = macroStep;
+
+                if (stepIndex >= 4) return;
+
+                logic.isAnimating = true;
+
+                if (stepIndex === 0) {
+                    const movedDisks = logic.pegs[0].splice(1, currentN - 1);
+                    logic.pegs[1].push(...movedDisks);
+                    const meshes = movedDisks.map(size => logic.diskMeshes.find(m => m && m.userData && m.userData.size === size)).filter(Boolean);
+                    
+                    await animateDiskGroup(meshes, 1, 0); 
+                    if(logic.isResetting) return;
+                    
+                    setMovesCount(c => c + Math.pow(2, currentN - 1) - 1);
+                    setMacroStep(1);
+                } else if (stepIndex === 1) {
+                    const diskN = logic.pegs[0].pop();
+                    logic.pegs[2].push(diskN);
+                    const mesh = logic.diskMeshes.find(m => m && m.userData && m.userData.size === diskN);
+                    
+                    if (mesh) await animateDiskGroup([mesh], 2, 0); 
+                    if(logic.isResetting) return;
+                    
+                    setMovesCount(c => c + 1);
+                    setMacroStep(2);
+                } else if (stepIndex === 2) {
+                    const movedDisks = logic.pegs[1].splice(0, currentN - 1);
+                    logic.pegs[2].push(...movedDisks);
+                    const meshes = movedDisks.map(size => logic.diskMeshes.find(m => m && m.userData && m.userData.size === size)).filter(Boolean);
+                    
+                    await animateDiskGroup(meshes, 2, 1); 
+                    if(logic.isResetting) return;
+                    
+                    setMovesCount(c => c + Math.pow(2, currentN - 1) - 1);
+                    setMacroStep(3);
+                } else if (stepIndex === 3) {
+                    setMacroStep(4);
+                    setIsSolved(true);
+                }
+
+                logic.isAnimating = false;
+            };
+
+            // 執行巨集步驟反推 (反向：上一步)
+            const executeReverseStep = async () => {
+                const logic = gameLogic.current;
+                if (logic.isResetting || logic.isAnimating) return;
+                const currentN = stateRefs.current.n;
+                const stepIndex = macroStep;
+
+                if (stepIndex <= 0) return;
+                logic.isAnimating = true;
+
+                if (stepIndex === 4) {
+                    setMacroStep(3);
+                    setIsSolved(false);
+                } else if (stepIndex === 3) {
+                    const movedDisks = logic.pegs[2].splice(-(currentN - 1), currentN - 1);
+                    logic.pegs[1].push(...movedDisks);
+                    const meshes = movedDisks.map(size => logic.diskMeshes.find(m => m && m.userData && m.userData.size === size)).filter(Boolean);
+                    
+                    await animateDiskGroup(meshes, 1, 0); 
+                    if(logic.isResetting) return;
+                    
+                    setMovesCount(c => c - (Math.pow(2, currentN - 1) - 1));
+                    setMacroStep(2);
+                } else if (stepIndex === 2) {
+                    const diskN = logic.pegs[2].pop();
+                    logic.pegs[0].push(diskN);
+                    const mesh = logic.diskMeshes.find(m => m && m.userData && m.userData.size === diskN);
+                    
+                    if (mesh) await animateDiskGroup([mesh], 0, 0); 
+                    if(logic.isResetting) return;
+                    
+                    setMovesCount(c => c - 1);
+                    setMacroStep(1);
+                } else if (stepIndex === 1) {
+                    const movedDisks = logic.pegs[1].splice(0, currentN - 1);
+                    logic.pegs[0].push(...movedDisks);
+                    const meshes = movedDisks.map(size => logic.diskMeshes.find(m => m && m.userData && m.userData.size === size)).filter(Boolean);
+                    
+                    await animateDiskGroup(meshes, 0, 1); 
+                    if(logic.isResetting) return;
+                    
+                    setMovesCount(c => c - (Math.pow(2, currentN - 1) - 1));
+                    setMacroStep(0);
+                }
+
+                logic.isAnimating = false;
+            };
+
+            const sliderPercent = ((n - 3) / (6 - 3)) * 100;
+            const optimalMoves = Math.pow(2, n) - 1;
+
+            return (
+                <React.Fragment>
+                    <div className="w-full min-h-screen p-2 sm:p-4 md:p-6 flex flex-col items-center max-w-5xl mx-auto overflow-x-hidden">
+                        
+                        {/* 標題與全局控制 */}
+                        <header className="w-full bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 mb-4 sm:mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-20 relative">
+                            <div className="space-y-1 flex items-center justify-between w-full md:w-auto">
+                                <div>
+                                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1 flex items-center">
+                                        河內塔終極挑戰 
+                                        <span className="text-sm font-bold bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-md ml-2 relative -top-1">3D</span>
+                                    </h1>
+                                    <MathDisplay math={MATH_HEADER} className="text-indigo-600 font-mono text-xs sm:text-sm font-bold block" />
+                                </div>
+                                
+                                <button 
+                                    onClick={() => setShowInfoModal(true)}
+                                    className="md:hidden flex items-center justify-center w-10 h-10 bg-gradient-to-br from-amber-50 to-orange-50 text-amber-600 hover:from-amber-100 hover:to-orange-100 rounded-xl transition-all shadow-sm border border-amber-200/50 active:scale-95"
+                                >
+                                    <ScrollText className="w-5 h-5" />
+                                </button>
+                            </div>
+                            
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                                <button 
+                                    onClick={() => setShowInfoModal(true)}
+                                    className="hidden md:flex items-center gap-2 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 hover:from-amber-100 hover:to-orange-100 px-4 py-2 rounded-xl text-sm font-bold transition-all shadow-sm border border-amber-200/60 hover:shadow-md hover:-translate-y-0.5"
+                                >
+                                    <Sparkles className="w-4 h-4 text-amber-500" />
+                                    <span>傳說與規則</span>
+                                </button>
+
+                                <div className="flex items-center gap-2">
+                                    <div className="bg-slate-50 px-3 sm:px-4 py-2 rounded-xl border border-slate-100 flex items-center gap-2 sm:gap-3 flex-grow">
+                                        <div className="text-sm font-bold text-slate-600 whitespace-nowrap">n = <span className="text-indigo-600 text-lg">{n}</span></div>
+                                        <input 
+                                            type="range" min="3" max="6" step="1" value={n} 
+                                            onChange={(e)=>setN(parseInt(e.target.value))} 
+                                            disabled={gameLogic.current.isAnimating}
+                                            className="custom-range flex-grow w-16 sm:w-24 disabled:opacity-50"
+                                            style={{ background: `linear-gradient(to right, #4f46e5 ${sliderPercent}%, #e2e8f0 ${sliderPercent}%)` }}
+                                        />
+                                    </div>
+                                    <button 
+                                        onClick={resetGame} 
+                                        title="重新開始"
+                                        className="flex items-center justify-center text-slate-500 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 px-3 py-2 h-[42px] rounded-xl font-bold transition-colors border border-slate-200 active:scale-95 flex-shrink-0"
+                                    >
+                                        <RotateCcw className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                <div className="flex bg-slate-100 p-1 rounded-xl">
+                                    <button 
+                                        onClick={() => { setMode('play'); resetGame(); }}
+                                        className={`flex items-center justify-center flex-1 gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${mode === 'play' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        <Gamepad2 className="w-4 h-4" /> 遊玩
+                                    </button>
+                                    <button 
+                                        onClick={() => { setMode('auto'); resetGame(); }}
+                                        className={`flex items-center justify-center flex-1 gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${mode === 'auto' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        <BookOpen className="w-4 h-4" /> 推導
+                                    </button>
+                                </div>
+                            </div>
+                        </header>
+
+                        {/* 遊戲與控制主區塊 */}
+                        <div className="w-full bg-white rounded-3xl shadow-xl border border-slate-100 flex flex-col relative overflow-hidden mb-6">
+                            
+                            {/* --- 核心 3D 渲染區塊 --- */}
+                            <div 
+                                id="three-canvas-container" 
+                                ref={containerRef}
+                                className={`w-full h-[60vh] min-h-[400px] max-h-[600px] bg-slate-50 relative ${mode === 'play' ? 'cursor-pointer' : ''}`}
+                            >
+                                {/* 左上角：計數器疊加層 */}
+                                <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-10 flex flex-col gap-2 pointer-events-none">
+                                    <div className="bg-slate-900/85 backdrop-blur-md text-white px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl font-mono text-sm sm:text-base font-bold shadow-lg border border-slate-700">
+                                        步數：<span className={movesCount > optimalMoves ? 'text-rose-400' : 'text-emerald-400'}>{movesCount}</span>
+                                    </div>
+                                    {mode === 'play' && (
+                                        <div className="text-slate-600 bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold shadow-sm border border-slate-200 inline-block w-fit">
+                                            最佳解：{optimalMoves} 步
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 中間/下方：提示與錯誤訊息 */}
+                                <div className="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none w-full flex justify-center px-4">
+                                    {errorMsg && <span className="text-rose-500 font-bold text-xs sm:text-sm anim-pop bg-rose-50 border border-rose-200 px-4 py-1.5 rounded-full shadow-md text-center">{errorMsg}</span>}
+                                    {mode === 'play' && !errorMsg && !isSolved && (
+                                        <span className={`text-indigo-500/80 bg-indigo-50/70 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide shadow-sm text-center transition-opacity duration-1000 ${interactionCount >= 2 ? 'opacity-0' : 'opacity-100'}`}>
+                                            點擊柱子上方空間選取，再點擊目標放置
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* 遊玩模式勝利遮罩 */}
+                                {isSolved && mode === 'play' && (
+                                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm anim-pop">
+                                        <div className="bg-emerald-50 border-2 border-emerald-500 p-6 sm:p-8 rounded-3xl shadow-2xl flex flex-col items-center text-center mx-4">
+                                            <CheckCircle className="w-16 h-16 text-emerald-500 mb-4" />
+                                            <h2 className="text-2xl font-bold text-emerald-900 mb-2">挑戰成功！</h2>
+                                            <p className="text-emerald-700 mb-6">
+                                                你使用了 <strong className="text-xl">{movesCount}</strong> 步完成 {n} 層河內塔。<br/>
+                                                {movesCount === optimalMoves ? '🏆 這是完美的最佳解！' : `最佳解是 ${optimalMoves} 步，要挑戰極限嗎？`}
+                                            </p>
+                                            <button onClick={resetGame} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all active:scale-95 pointer-events-auto">
+                                                再玩一次
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* --- 實體排版的推導面板 --- */}
+                            {mode === 'auto' && (
+                                <div className="w-full bg-slate-900 p-3 sm:p-4 border-t-4 border-indigo-500 flex flex-col gap-2 sm:gap-3 z-20 anim-pop">
+                                    
+                                    {/* 面板頂部：標題與按鈕 */}
+                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3 border-b border-slate-700 pb-2 sm:pb-3">
+                                        <div className="text-indigo-300 font-bold text-sm sm:text-base flex items-center gap-2">
+                                            <BookOpen className="w-5 h-5" /> 遞迴關係推導過程 (視角可拖拉觀看)
+                                        </div>
+                                        <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
+                                            {macroStep > 0 && (
+                                                <button 
+                                                    onClick={executeReverseStep} 
+                                                    disabled={gameLogic.current.isAnimating}
+                                                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-md bg-slate-700 text-white hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    <StepBack className="w-4 h-4"/> 上一步
+                                                </button>
+                                            )}
+                                            {macroStep < 4 ? (
+                                                <button 
+                                                    onClick={executeMacroStep} 
+                                                    disabled={gameLogic.current.isAnimating}
+                                                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-md bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    <StepForward className="w-4 h-4"/> ⏭ 單步推導
+                                                </button>
+                                            ) : (
+                                                <button 
+                                                    onClick={resetGame} 
+                                                    disabled={gameLogic.current.isAnimating}
+                                                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-md bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    <RotateCcw className="w-4 h-4"/> 🔄 重新觀察
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* 狀態解說文字 */}
+                                    <div className="bg-slate-800/80 p-2 sm:p-3 rounded-xl min-h-[50px] flex items-center justify-center text-center shadow-inner">
+                                        {macroStep === 0 && (
+                                            <span className="text-slate-400 text-sm sm:text-base">
+                                                點擊「單步推導」，觀察電腦如何完成 <MathDisplay math={`${n}`} /> 個盤子的移動。<br/>
+                                            </span>
+                                        )}
+                                        {macroStep === 1 && (
+                                            <span className="text-white text-sm sm:text-base leading-relaxed">
+                                                <strong>階段一：</strong>將上方 <span className="text-indigo-400 font-bold"><MathDisplay math={`${n-1}`} /></span> 個盤子移至「暫存柱 (B)」，花費 <span className="text-indigo-400 font-bold bg-indigo-900/50 px-2 py-0.5 rounded"><MathDisplay math={`a_{${n-1}} = ${Math.pow(2, n-1) - 1}`} /></span> 步。
+                                            </span>
+                                        )}
+                                        {macroStep === 2 && (
+                                            <span className="text-white text-sm sm:text-base leading-relaxed">
+                                                <strong>階段二：</strong>將最大的底盤 (第 <span className="text-rose-400 font-bold"><MathDisplay math={`${n}`} /></span> 盤) 移至「目標柱 (C)」，花費 <span className="text-rose-400 font-bold bg-rose-900/50 px-2 py-0.5 rounded">1</span> 步。
+                                            </span>
+                                        )}
+                                        {macroStep === 3 && (
+                                            <span className="text-white text-sm sm:text-base leading-relaxed">
+                                                <strong>階段三：</strong>再將 <MathDisplay math={`${n-1}`} /> 個盤子移至「目標柱 (C)」，花費 <span className="text-amber-400 font-bold bg-amber-900/50 px-2 py-0.5 rounded"><MathDisplay math={`a_{${n-1}} = ${Math.pow(2, n-1) - 1}`} /></span> 步。
+                                            </span>
+                                        )}
+                                        {macroStep === 4 && (
+                                            <span className="text-emerald-400 font-bold text-base sm:text-lg">
+                                                🎉 完美達成！成功導出遞迴式。
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* 遞迴公式高亮展示 */}
+                                    <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2 font-mono text-sm sm:text-lg md:text-xl py-1">
+                                        <div className="text-white font-bold flex items-center gap-2">
+                                            <span className="text-slate-400 text-xs sm:text-sm">搬 <MathDisplay math={`${n}`} /> 盤總步數</span>
+                                            <MathDisplay math={`a_{${n}}`} />
+                                        </div>
+                                        <div className="text-slate-500">=</div>
+                                        <div className="flex items-center gap-1 sm:gap-2 bg-slate-950 p-1 sm:p-2 rounded-xl border border-slate-700 shadow-inner flex-wrap justify-center">
+                                            <div className={`transition-all duration-300 px-2 py-0.5 sm:py-1 rounded flex items-center ${macroStep === 1 ? 'bg-indigo-600 text-white scale-110 shadow-lg' : 'text-indigo-400'}`}>
+                                                <MathDisplay math={`a_{${n-1}}`} />
+                                            </div>
+                                            <span className="text-slate-500">+</span>
+                                            <div className={`transition-all duration-300 px-2 py-0.5 sm:py-1 rounded flex items-center ${macroStep === 2 ? 'bg-rose-600 text-white scale-110 shadow-lg' : 'text-rose-400'}`}>
+                                                <MathDisplay math="1" />
+                                            </div>
+                                            <span className="text-slate-500">+</span>
+                                            <div className={`transition-all duration-300 px-2 py-0.5 sm:py-1 rounded flex items-center ${macroStep === 3 ? 'bg-amber-500 text-amber-950 scale-110 shadow-lg' : 'text-amber-400'}`}>
+                                                <MathDisplay math={`a_{${n-1}}`} />
+                                            </div>
+                                        </div>
+                                        {macroStep >= 4 && (
+                                            <React.Fragment>
+                                                <div className="text-slate-500 font-bold">=</div>
+                                                <div className="bg-emerald-600 text-white px-3 py-1 sm:py-1.5 rounded-xl font-bold shadow-[0_0_15px_rgba(16,185,129,0.4)] anim-pop flex items-center">
+                                                    <MathDisplay math={`2a_{${n-1}} + 1 = ${Math.pow(2, n) - 1}`} />
+                                                </div>
+                                            </React.Fragment>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* 傳說與規則 Modal 視窗 */}
+                    {showInfoModal && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm anim-pop">
+                            <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl relative overflow-hidden flex flex-col">
+                                <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-100 px-6 py-5 flex items-center justify-between">
+                                    <h2 className="text-lg sm:text-xl font-bold text-amber-900 flex items-center gap-2">
+                                        <ScrollText className="w-6 h-6 text-amber-600" /> 
+                                        梵天神塔的傳說與規則
+                                    </h2>
+                                    <button onClick={() => setShowInfoModal(false)} className="text-amber-400 hover:text-amber-600 transition-colors p-1.5 rounded-xl hover:bg-amber-200/50">
+                                        <XIcon className="w-5 h-5" />
+                                    </button>
+                                </div>
+                                
+                                <div className="p-4 sm:p-5 text-slate-700 space-y-4 text-sm sm:text-base leading-relaxed overflow-y-auto max-h-[75vh] sm:max-h-[80vh]">
+                                    
+                                    <div className="bg-gradient-to-br from-indigo-50 to-violet-50/50 p-4 sm:p-5 rounded-2xl border border-indigo-100/50 relative mt-2 shadow-sm">
+                                        <div className="absolute -top-4 -left-3 bg-gradient-to-br from-indigo-100 to-indigo-200 w-10 h-10 rounded-full flex items-center justify-center shadow-sm border-2 border-white">
+                                            <Sparkles className="w-5 h-5 text-indigo-600" />
+                                        </div>
+                                        <h3 className="font-bold text-indigo-900 mb-1 text-lg ml-3">古老的傳說</h3>
+                                        <p className="text-indigo-950/80 leading-snug">在古印度的貝拿勒斯神廟中，梵天創造了三根金剛石柱子，其中一根由下往上按大小順序疊著 <strong className="text-indigo-600">64 片黃金圓盤</strong>。祭司們必須日以繼夜地將所有圓盤移到另一根柱子上。傳說當最後一個圓盤放置完成時，世界就會隨之毀滅。</p>
+                                    </div>
+                                    
+                                    <div className="bg-gradient-to-br from-rose-50 to-orange-50/50 p-4 sm:p-5 rounded-2xl border border-rose-100/50 relative shadow-sm">
+                                        <div className="absolute -top-4 -left-3 bg-gradient-to-br from-rose-100 to-rose-200 w-10 h-10 rounded-full flex items-center justify-center shadow-sm border-2 border-white">
+                                            <CheckCircle className="w-5 h-5 text-rose-600" />
+                                        </div>
+                                        <h3 className="font-bold text-rose-900 mb-2 text-lg ml-3">神聖的戒律 (遊戲規則)</h3>
+                                        <ul className="list-decimal pl-8 space-y-2 text-rose-950/80 leading-snug marker:text-rose-500 marker:font-bold">
+                                            <li>每次只能移動 <strong>最上方</strong> 的一個圓盤。</li>
+                                            <li><strong className="text-rose-600 underline decoration-rose-300 underline-offset-4">大圓盤絕對不能疊在小圓盤上面。</strong></li>
+                                            <li>將所有圓盤從 <strong>A 柱</strong> 完整移到 <strong>C 柱</strong>。</li>
+                                        </ul>
+                                    </div>
+
+                                    <div className="flex flex-col items-center justify-center p-3 sm:p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                                        <p className="text-slate-500 font-medium mb-2">若有 <MathDisplay math="n" /> 個盤子，最少需要幾步？</p>
+                                        <div className="bg-white shadow-sm border border-slate-200 text-slate-800 font-mono font-bold px-5 py-2 rounded-xl text-base sm:text-lg flex items-center gap-3">
+                                            <MathDisplay math="a_n = 2^n - 1" />
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="p-3 sm:p-4 bg-slate-50/80 border-t border-slate-100 flex justify-center">
+                                    <button 
+                                        onClick={() => setShowInfoModal(false)}
+                                        className="bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 sm:py-3 px-10 rounded-xl shadow-md transition-all active:scale-95 w-full sm:w-auto"
+                                    >
+                                        準備好挑戰了
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </React.Fragment>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

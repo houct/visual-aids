@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微積分基本定理：幾何直觀證明</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (for JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* 避免在手機上滑動數值時選取到文字 */
+        input[type=range] {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- 內嵌圖示元件 (取代 lucide-react 依賴) ---
+        const Sigma = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                <path d="M18 7V4H6l6 8-6 8h12v-3" />
+            </svg>
+        );
+
+        const Calculator = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                <rect width="16" height="20" x="4" y="2" rx="2" />
+                <line x1="8" x2="16" y1="6" y2="6" />
+                <line x1="16" x2="16" y1="14" y2="18" />
+                <path d="M16 10h.01" />
+                <path d="M12 10h.01" />
+                <path d="M8 10h.01" />
+                <path d="M12 14h.01" />
+                <path d="M8 14h.01" />
+                <path d="M12 18h.01" />
+                <path d="M8 18h.01" />
+            </svg>
+        );
+
+        const ZoomIn = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" x2="16.65" y1="21" y2="16.65" />
+                <line x1="11" x2="11" y1="8" y2="14" />
+                <line x1="8" x2="14" y1="11" y2="11" />
+            </svg>
+        );
+
+        const Info = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
+            </svg>
+        );
+
+        // --- 主程式邏輯 ---
+        const FTCVisualizer = () => {
+            // --- 狀態管理 ---
+            const [x, setX] = useState(3);
+            const [dx, setDx] = useState(1.5);
+            const [showRectangle, setShowRectangle] = useState(true);
+
+            // --- 數學模型 ---
+            const f = (t) => 0.08 * Math.pow(t, 3) - 0.4 * Math.pow(t, 2) + 1.2 * t + 1;
+            const F = (t) => 0.02 * Math.pow(t, 4) - (0.4 / 3) * Math.pow(t, 3) + 0.6 * Math.pow(t, 2) + t;
+
+            // --- 計算邏輯 ---
+            const exactDeltaArea = useMemo(() => F(x + dx) - F(x), [x, dx]);
+            const rectArea = useMemo(() => f(x) * dx, [x, dx]);
+            const currentHeight = useMemo(() => f(x), [x]);
+            const ratio = useMemo(() => exactDeltaArea / dx, [exactDeltaArea, dx]);
+            const errorPercent = useMemo(() => Math.abs((ratio - currentHeight) / currentHeight) * 100, [ratio, currentHeight]);
+
+            // --- SVG 繪圖參數 ---
+            const width = 600;
+            const height = 400;
+            const padding = 40;
+            const xMax = 6.5; 
+            const yMax = 8;  
+
+            const xScale = (val) => padding + (val / xMax) * (width - 2 * padding);
+            const yScale = (val) => height - padding - (val / yMax) * (height - 2 * padding);
+
+            const generatePath = (start, end, closeToAxis = false) => {
+                let path = `M ${xScale(start)} ${yScale(f(start))}`;
+                const steps = 20;
+                for (let i = 1; i <= steps; i++) {
+                    const t = start + (i / steps) * (end - start);
+                    path += ` L ${xScale(t)} ${yScale(f(t))}`;
+                }
+                if (closeToAxis) {
+                    path += ` L ${xScale(end)} ${yScale(0)}`;
+                    path += ` L ${xScale(start)} ${yScale(0)}`;
+                    path += ` Z`;
+                }
+                return path;
+            };
+
+            // --- 放大鏡視圖參數 ---
+            const zoomSize = 200;
+            
+            const generateZoomPath = () => {
+                const viewStart = x;
+                const viewEnd = x + dx;
+                const yBase = f(x); 
+                const ySpan = dx * f(x) * 0.5 + 1; 
+                
+                const mapZx = (val) => ((val - viewStart) / (viewEnd - viewStart)) * zoomSize;
+                const mapZy = (val) => zoomSize * 0.9 - ((val - yBase) / ySpan) * (zoomSize * 0.8);
+
+                let path = `M ${mapZx(viewStart)} ${mapZy(f(viewStart))}`;
+                const steps = 20;
+                for (let i = 1; i <= steps; i++) {
+                    const t = viewStart + (i / steps) * (viewEnd - viewStart);
+                    path += ` L ${mapZx(t)} ${mapZy(f(t))}`;
+                }
+                
+                const areaPath = path + ` L ${mapZx(viewEnd)} ${mapZy(0)} L ${mapZx(viewStart)} ${mapZy(0)} Z`;
+                const rectTopY = mapZy(f(x));
+                const rectPath = `M ${mapZx(viewStart)} ${rectTopY} L ${mapZx(viewEnd)} ${rectTopY}`;
+
+                return { areaPath, rectPath, mapZx, mapZy };
+            };
+
+            const zoomData = generateZoomPath();
+
+            return (
+                <div className="flex flex-col w-full mx-auto p-2 sm:p-4 font-sans text-slate-800">
+                    {/* 標題區 */}
+                    <div className="mb-4 border-b border-slate-200 pb-3">
+                        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
+                            <Sigma className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
+                            微積分基本定理：幾何直觀證明
+                        </h1>
+                        <p className="text-sm sm:text-base text-slate-600 mt-2">
+                            探索當 <span className="font-serif italic">Δx</span> 趨近於 0 時，
+                            累積面積的變化率 <span className="font-serif italic">dA/dx</span> 如何等於函數高度 <span className="font-serif italic">f(x)</span>。
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        {/* 左側：主視覺區 */}
+                        <div className="lg:col-span-2 bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200">
+                            <div className="relative w-full">
+                                <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto select-none block">
+                                    {/* 座標軸 */}
+                                    <line x1={padding} y1={yScale(0)} x2={width-padding} y2={yScale(0)} stroke="#94a3b8" strokeWidth="2" />
+                                    <line x1={xScale(0)} y1={height-padding} x2={xScale(0)} y2={padding} stroke="#94a3b8" strokeWidth="2" />
+                                    <text x={width-padding} y={yScale(0) + 20} className="fill-slate-500 text-sm">t</text>
+                                    <text x={xScale(0) - 20} y={padding} className="fill-slate-500 text-sm">y</text>
+
+                                    {/* 函數曲線 */}
+                                    <path d={generatePath(0, 6)} fill="none" stroke="#334155" strokeWidth="2" />
+
+                                    {/* 累積面積 A(x) */}
+                                    <path d={generatePath(0, x, true)} fill="rgba(59, 130, 246, 0.2)" />
+                                    
+                                    {/* 增量面積 ΔA */}
+                                    <path d={generatePath(x, x + dx, true)} fill="rgba(249, 115, 22, 0.5)" stroke="rgba(249, 115, 22, 1)" />
+
+                                    {/* 矩形近似 */}
+                                    {showRectangle && (
+                                        <rect 
+                                            x={xScale(x)} 
+                                            y={yScale(f(x))} 
+                                            width={xScale(x+dx) - xScale(x)} 
+                                            height={yScale(0) - yScale(f(x))} 
+                                            fill="none" 
+                                            stroke="#ef4444" 
+                                            strokeWidth="2" 
+                                            strokeDasharray="5,5" 
+                                        />
+                                    )}
+
+                                    {/* 標籤 */}
+                                    <text x={xScale(x)} y={yScale(0) + 20} textAnchor="middle" className="fill-blue-600 font-bold text-sm">x</text>
+                                    <text x={xScale(x + dx)} y={yScale(0) + 20} textAnchor="middle" className="fill-orange-600 font-bold text-sm">x+Δx</text>
+                                    <text x={xScale(x + dx/2)} y={yScale(f(x + dx/2)) - 10} textAnchor="middle" className="fill-slate-700 font-bold">y = f(t)</text>
+                                    
+                                    {/* 箭頭標示 Δx */}
+                                    <line x1={xScale(x)} y1={yScale(0) + 35} x2={xScale(x+dx)} y2={yScale(0) + 35} stroke="#64748b" />
+                                    <text x={xScale(x + dx/2)} y={yScale(0) + 50} textAnchor="middle" className="fill-slate-600 text-xs">Δx</text>
+                                </svg>
+                                
+                                {/* 放大鏡區域 */}
+                                <div className="absolute top-[5%] left-[12%] bg-white border-2 border-slate-200 rounded-full shadow-xl overflow-hidden pointer-events-none" 
+                                    style={{ width: '35%', paddingBottom: '35%', height: 0 }}> 
+                                    <div className="absolute inset-0">
+                                        <div className="absolute top-2 left-0 w-full text-center text-[10px] sm:text-xs font-bold text-slate-500 z-10 flex items-center justify-center gap-1">
+                                            <ZoomIn className="w-3 h-3"/> 局部放大
+                                        </div>
+                                        <svg viewBox={`0 0 ${zoomSize} ${zoomSize}`} className="w-full h-full bg-slate-50">
+                                            <path d={zoomData.areaPath} fill="rgba(249, 115, 22, 0.3)" stroke="rgba(249, 115, 22, 1)" strokeWidth="3" />
+                                            <path d={zoomData.rectPath} stroke="#ef4444" strokeWidth="3" strokeDasharray="8,4" />
+                                            <text x="10" y={zoomData.mapZy(f(x)) - 10} className="text-xs fill-red-500 font-bold" style={{fontSize: '14px'}}>f(x)</text>
+                                            {dx > 0.5 && (
+                                                <text x={zoomSize/2} y={zoomSize/3} textAnchor="middle" className="text-xs fill-slate-400 italic" style={{fontSize: '12px'}}>
+                                                    誤差
+                                                </text>
+                                            )}
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 控制面板 */}
+                            <div className="mt-4 p-3 sm:p-4 bg-slate-100 rounded-lg space-y-4">
+                                <div>
+                                    <div className="flex justify-between mb-2">
+                                        <label className="text-sm font-medium text-slate-700">位置 (x): <span className="font-mono text-blue-600">{x.toFixed(2)}</span></label>
+                                    </div>
+                                    <input 
+                                        type="range" min="0.5" max="4.5" step="0.1" 
+                                        value={x} onChange={(e) => setX(parseFloat(e.target.value))}
+                                        className="w-full h-8 sm:h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                                    />
+                                </div>
+
+                                <div>
+                                    <div className="flex justify-between mb-2">
+                                        <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                            區間寬度 (Δx): <span className="font-mono text-orange-600">{dx.toFixed(3)}</span>
+                                            {dx < 0.2 && <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full border border-green-200 whitespace-nowrap">趨近於 0</span>}
+                                        </label>
+                                        <span className="hidden sm:inline text-xs text-slate-500">拖動滑桿觀察變化 →</span>
+                                    </div>
+                                    <input 
+                                        type="range" min="0.01" max="2.0" step="0.01" 
+                                        value={dx} onChange={(e) => setDx(parseFloat(e.target.value))}
+                                        className="w-full h-8 sm:h-2 bg-orange-200 rounded-lg appearance-none cursor-pointer accent-orange-600"
+                                    />
+                                    <div className="flex justify-between text-xs text-slate-400 mt-1">
+                                        <span>趨近於 0 (微分)</span>
+                                        <span>寬度大</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 右側：數據與推導 */}
+                        <div className="space-y-4">
+                            <div className="bg-gradient-to-br from-slate-800 to-slate-900 text-white p-4 sm:p-6 rounded-xl shadow-md">
+                                <h3 className="text-lg font-bold mb-4 flex items-center gap-2 border-b border-slate-600 pb-2">
+                                    <Calculator className="w-5 h-5" /> 數值驗證
+                                </h3>
+                                
+                                <div className="space-y-4 font-mono text-sm">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-orange-300">真實面積 ΔA</span>
+                                        <span>{exactDeltaArea.toFixed(4)}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-red-300">矩形面積 (f(x)·Δx)</span>
+                                        <span>{rectArea.toFixed(4)}</span>
+                                    </div>
+
+                                    <div className="border-t border-slate-600 my-2"></div>
+
+                                    <div className="flex justify-between items-center">
+                                        <span>比值 <span className="italic">ΔA / Δx</span></span>
+                                        <span className="text-yellow-400 font-bold text-lg">{ratio.toFixed(4)}</span>
+                                    </div>
+                                    
+                                    <div className="flex justify-between items-center">
+                                        <span>高度 <span className="italic">f(x)</span></span>
+                                        <span className="text-white font-bold text-lg">{currentHeight.toFixed(4)}</span>
+                                    </div>
+
+                                    <div className="mt-4 bg-slate-700/50 p-3 rounded-lg">
+                                        <div className="flex justify-between items-center text-xs">
+                                            <span className="text-slate-300">兩者誤差</span>
+                                            <span className={`${errorPercent < 1 ? 'text-green-400' : 'text-red-400'} font-bold`}>
+                                                {errorPercent.toFixed(2)}%
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-1.5 bg-slate-600 rounded-full mt-2 overflow-hidden">
+                                            <div 
+                                                className={`h-full transition-all duration-300 ${errorPercent < 1 ? 'bg-green-500' : 'bg-red-500'}`} 
+                                                style={{ width: `${Math.min(errorPercent * 2, 100)}%` }}
+                                            ></div>
+                                        </div>
+                                        <div className="text-[10px] text-slate-400 text-right mt-1">
+                                            {errorPercent < 0.1 ? "幾乎完美重合！" : "試著減小 Δx"}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
+                                <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                    <Info className="w-5 h-5 text-blue-600" />
+                                    幾何意義解析
+                                </h3>
+                                <div className="space-y-3 text-slate-600 text-sm leading-relaxed">
+                                    <p>
+                                        <strong className="text-slate-800">觀察重點：</strong>
+                                        請看畫面左上角的「局部放大鏡」。
+                                    </p>
+                                    <ul className="list-disc pl-5 space-y-2">
+                                        <li>
+                                            當 <span className="font-mono bg-slate-100 px-1 rounded">Δx</span> 很寬時，橙色區域頂部是彎曲的，與紅色虛線矩形（平頂）有明顯差異。
+                                        </li>
+                                        <li>
+                                            當你把 <span className="font-mono bg-slate-100 px-1 rounded">Δx</span> 拉到最小時，曲線在極小範圍內看起來就像直線。
+                                        </li>
+                                    </ul>
+                                    <div className="bg-blue-50 p-3 rounded-lg border-l-4 border-blue-500 mt-2">
+                                        <p className="font-bold text-blue-800 mb-1">結論：</p>
+                                        <p className="italic text-blue-900">
+                                            增量面積 <span className="font-serif">ΔA</span> 近似於一個高為 <span className="font-serif">f(x)</span>、寬為 <span className="font-serif">Δx</span> 的矩形。
+                                        </p>
+                                        <div className="flex justify-center my-2 font-mono font-bold text-blue-700">
+                                            ΔA ≈ f(x) · Δx
+                                        </div>
+                                        <p className="text-blue-900">
+                                            移項取極限即得：
+                                            <span className="font-mono font-bold mx-1">A'(x) = f(x)</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<FTCVisualizer />);
+    </script>
+</body>
+</html>

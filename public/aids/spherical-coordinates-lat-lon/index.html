@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>球面坐標與經緯度 3D 互動教具</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <!-- 引入 OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0f172a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        
+        .label-3d {
+            position: absolute;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 1px 1px 2px black, 0 0 1em rgba(0,0,0,0.8);
+            transform: translate(-50%, -50%);
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+        .label-point { color: #facc15; font-size: 18px; text-shadow: 0 0 8px #ca8a04, 1px 1px 2px black; }
+        .label-pole { color: #f8fafc; font-size: 18px; font-weight: 900; text-shadow: 0 0 6px #ffffff, 1px 1px 3px black; }
+        .label-axis { color: #cbd5e1; }
+        .label-angle { font-size: 14px; background: rgba(15, 23, 42, 0.8); padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); color: #fff;}
+        
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px; width: 16px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen text-slate-200">
+
+    <!-- 左側控制面板 -->
+    <div id="sidebar" class="w-full md:w-80 bg-slate-800 border-r border-slate-700 flex flex-col z-20 shadow-2xl overflow-y-auto">
+        <div class="p-5 border-b border-slate-700">
+            <h1 class="text-xl font-bold text-blue-400 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
+                球面坐標與經緯度
+            </h1>
+            <p class="text-xs text-slate-400 mt-2">拖曳滑桿改變目標點 P 的位置，觀察 3D 空間中的直角坐標變化。</p>
+        </div>
+
+        <div class="p-5 flex flex-col gap-6">
+            <!-- 滑桿控制區 -->
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-sm font-medium text-emerald-400">經度 α (Longitude)</label>
+                        <span id="lon-val" class="text-sm font-mono text-emerald-300">0°</span>
+                    </div>
+                    <input type="range" id="lon-slider" min="-180" max="180" value="0" step="2.5">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>西經 180°</span><span>本初子午線</span><span>東經 180°</span></div>
+                </div>
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-sm font-medium text-rose-400">緯度 β (Latitude)</label>
+                        <span id="lat-val" class="text-sm font-mono text-rose-300">0°</span>
+                    </div>
+                    <input type="range" id="lat-slider" min="-90" max="90" value="0" step="2.5">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>南極 -90°</span><span>赤道</span><span>北極 90°</span></div>
+                </div>
+            </div>
+
+            <!-- 視角切換區 -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">視角切換 (正交投影)</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-view-default" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-xs rounded-lg transition border border-slate-600 shadow-sm">立體視角 (預設)</button>
+                    <button id="btn-view-top" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-xs rounded-lg transition border border-slate-600 shadow-sm">俯視 (赤道面 XY)</button>
+                    <button id="btn-view-front" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-xs rounded-lg transition border border-slate-600 shadow-sm">側視 (本初子午線)</button>
+                    <button id="btn-view-current-lon" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-xs rounded-lg transition border border-slate-600 text-emerald-300 font-semibold border-emerald-800/50 shadow-sm">側視 (當前經線)</button>
+                </div>
+            </div>
+
+            <!-- 單一城市定位按鈕 -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">城市定位 (自動移動)</h3>
+                <button id="btn-open-city-modal" class="w-full px-4 py-3 bg-blue-900/40 hover:bg-blue-800/60 text-blue-300 text-sm font-medium rounded-lg transition border border-blue-800/50 flex items-center justify-center gap-2 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd" /></svg>
+                    選擇全球知名城市
+                </button>
+            </div>
+        </div>
+
+        <!-- 數學公式計算區 -->
+        <div class="p-5 flex-1 bg-slate-900 border-t border-slate-700">
+            <h3 class="text-sm font-bold text-white mb-3">數學坐標轉換 (半徑 R = 5)</h3>
+            <div class="space-y-2 text-sm font-mono bg-black/50 p-3 rounded-lg border border-slate-800">
+                <div class="text-yellow-400">P (x, y, z) = </div>
+                <div class="text-slate-300 ml-2">x = R·cos(β)·cos(α) = <span id="math-x" class="text-white font-bold">5.00</span></div>
+                <div class="text-slate-300 ml-2">y = R·cos(β)·sin(α) = <span id="math-y" class="text-white font-bold">0.00</span></div>
+                <div class="text-slate-300 ml-2">z = R·sin(β) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= <span id="math-z" class="text-white font-bold">0.00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D 畫布容器 -->
+    <div id="canvas-container" class="flex-1 w-full h-full relative cursor-move touch-none overflow-hidden">
+        
+        <!-- 圖層顯示控制 (右上角懸浮面板) -->
+        <div class="absolute top-4 right-4 bg-slate-900/80 p-4 rounded-xl border border-slate-700/50 backdrop-blur-md z-20 shadow-lg">
+            <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">圖層顯示控制</h3>
+            <div class="space-y-3">
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" id="cb-map" class="w-4 h-4 accent-emerald-500 rounded bg-slate-700 border-slate-600">
+                    <span class="text-sm text-emerald-400 font-medium">世界地圖</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" id="cb-grid" class="w-4 h-4 accent-blue-500 rounded bg-slate-700 border-slate-600">
+                    <span class="text-sm">全球經緯線網格</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" id="cb-prism" checked class="w-4 h-4 accent-yellow-500 rounded bg-slate-700 border-slate-600">
+                    <span class="text-sm text-yellow-200/80">空間輔助長方體</span>
+                </label>
+            </div>
+        </div>
+
+        <div id="labels-container" class="absolute inset-0 pointer-events-none z-10"></div>
+    </div>
+
+    <!-- 城市選擇 Modal 彈跳視窗 -->
+    <div id="city-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="city-modal-content" class="bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl w-11/12 max-w-lg transform scale-95 transition-transform duration-300 flex flex-col max-h-[80vh]">
+            <div class="flex justify-between items-center p-5 border-b border-slate-700 shrink-0">
+                <h3 class="text-lg font-bold text-blue-400 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    選擇全球知名城市
+                </h3>
+                <button id="btn-close-modal" class="text-slate-400 hover:text-white text-3xl leading-none">&times;</button>
+            </div>
+            <!-- 城市分類列表 -->
+            <div id="city-list" class="p-5 overflow-y-auto relative">
+                <!-- 內容由 JS 生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 全域變數宣告
+        // ==========================================
+        const labels = [];
+        let labelsContainer, lonSlider, latSlider, lonVal, latVal, mathX, mathY, mathZ;
+        let scene, camera, renderer, controls;
+        
+        let R = 5; 
+        let currentLon = 0; 
+        let currentLat = 0; 
+        
+        // 城市平滑移動相關
+        let animationTarget = null; 
+        let currentCityName = ''; // 新增：用來記錄目前選擇的城市名稱
+        
+        // 相機平滑移動相關 (Slerp)
+        let isAnimatingCamera = false;
+        let animProgress = 0;
+        let startCamPos = new THREE.Vector3();
+        let targetCamPos = new THREE.Vector3();
+        let posRotationQuat = new THREE.Quaternion(); 
+        const CAM_RADIUS = 20; 
+        let frustumSize = 14; 
+
+        // 3D 物件參照
+        let pointP, pointH, pointA, pointB, pointC;
+        let lineOP, lineOH;
+        let prismLines = []; 
+        let dynLatCircle, dynLonSemiCircle; 
+        let arcLon, arcLat;
+        let earthSphere, globalGrid, worldMapMesh, gridMat;
+        let eqLine, pmLine; 
+        // 直角記號
+        let rightAnglePHO, rightAngleHAO, rightAngleHBO;
+        
+        // 擴增城市資料並依大洲分類
+        const cityGroups = [
+            {
+                region: '亞洲 (Asia)',
+                cities: [
+                    { name: '臺北 (Taipei)', lon: 121.5, lat: 25.0 },
+                    { name: '東京 (Tokyo)', lon: 139.7, lat: 35.7 },
+                    { name: '北京 (Beijing)', lon: 116.4, lat: 39.9 },
+                    { name: '首爾 (Seoul)', lon: 127.0, lat: 37.6 },
+                    { name: '新加坡 (Singapore)', lon: 103.8, lat: 1.3 },
+                    { name: '曼谷 (Bangkok)', lon: 100.5, lat: 13.7 },
+                    { name: '新德里 (New Delhi)', lon: 77.2, lat: 28.6 },
+                    { name: '杜拜 (Dubai)', lon: 55.3, lat: 25.2 },
+                    { name: '雅加達 (Jakarta)', lon: 106.8, lat: -6.2 },
+                    { name: '馬尼拉 (Manila)', lon: 121.0, lat: 14.6 }
+                ]
+            },
+            {
+                region: '歐洲 (Europe)',
+                cities: [
+                    { name: '倫敦 (London)', lon: 0, lat: 51.5 },
+                    { name: '巴黎 (Paris)', lon: 2.3, lat: 48.9 },
+                    { name: '柏林 (Berlin)', lon: 13.4, lat: 52.5 },
+                    { name: '羅馬 (Rome)', lon: 12.5, lat: 41.9 },
+                    { name: '馬德里 (Madrid)', lon: -3.7, lat: 40.4 },
+                    { name: '莫斯科 (Moscow)', lon: 37.6, lat: 55.8 },
+                    { name: '阿姆斯特丹 (Amsterdam)', lon: 4.9, lat: 52.4 }
+                ]
+            },
+            {
+                region: '北美洲 (North America)',
+                cities: [
+                    { name: '紐約 (New York)', lon: -74.0, lat: 40.7 },
+                    { name: '洛杉磯 (L.A.)', lon: -118.2, lat: 34.0 },
+                    { name: '芝加哥 (Chicago)', lon: -87.6, lat: 41.9 },
+                    { name: '多倫多 (Toronto)', lon: -79.4, lat: 43.7 },
+                    { name: '溫哥華 (Vancouver)', lon: -123.1, lat: 49.3 },
+                    { name: '墨西哥城 (Mexico City)', lon: -99.1, lat: 19.4 }
+                ]
+            },
+            {
+                region: '南美洲 (South America)',
+                cities: [
+                    { name: '里約熱內盧 (Rio)', lon: -43.2, lat: -22.9 },
+                    { name: '聖保羅 (São Paulo)', lon: -46.6, lat: -23.5 },
+                    { name: '布宜諾斯艾利斯 (Buenos Aires)', lon: -58.4, lat: -34.6 },
+                    { name: '利馬 (Lima)', lon: -77.0, lat: -12.0 },
+                    { name: '聖地牙哥 (Santiago)', lon: -70.7, lat: -33.4 }
+                ]
+            },
+            {
+                region: '非洲 (Africa)',
+                cities: [
+                    { name: '開羅 (Cairo)', lon: 31.2, lat: 30.0 },
+                    { name: '開普敦 (Cape Town)', lon: 18.4, lat: -33.9 },
+                    { name: '約翰尼斯堡 (Johannesburg)', lon: 28.0, lat: -26.2 },
+                    { name: '奈洛比 (Nairobi)', lon: 36.8, lat: -1.3 },
+                    { name: '拉各斯 (Lagos)', lon: 3.4, lat: 6.5 }
+                ]
+            },
+            {
+                region: '大洋洲 (Oceania)',
+                cities: [
+                    { name: '雪梨 (Sydney)', lon: 151.2, lat: -33.9 },
+                    { name: '墨爾本 (Melbourne)', lon: 144.9, lat: -37.8 },
+                    { name: '奧克蘭 (Auckland)', lon: 174.8, lat: -36.8 },
+                    { name: '威靈頓 (Wellington)', lon: 174.8, lat: -41.3 }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 2. 工具函式
+        // ==========================================
+        const formatAngle = (val) => {
+            return val % 1 === 0 ? val.toFixed(0) : val.toFixed(1);
+        };
+
+        const createHtmlLabel = (text, position, className, id = '') => {
+            if (!labelsContainer) return;
+            const div = document.createElement('div');
+            div.className = `label-3d ${className}`;
+            div.innerHTML = text;
+            if(id) div.id = id;
+            labelsContainer.appendChild(div);
+            labels.push({ el: div, pos: position });
+        };
+
+        const updateHtmlLabels = () => {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            
+            const tempV = new THREE.Vector3();
+            
+            const lblP = labels.find(l => l.el.id === 'label-P');
+            const lblH = labels.find(l => l.el.id === 'label-H');
+            const lblA = labels.find(l => l.el.id === 'label-A');
+            const lblB = labels.find(l => l.el.id === 'label-B');
+            const lblC = labels.find(l => l.el.id === 'label-C');
+            
+            if(lblP && pointP) lblP.pos = pointP.position.clone().add(new THREE.Vector3(0,0,0.4));
+            if(lblH && pointH) lblH.pos = pointH.position.clone().add(new THREE.Vector3(0,0,-0.3));
+            if(lblA && pointA) lblA.pos = pointA.position.clone().add(new THREE.Vector3(0,0,-0.3));
+            if(lblB && pointB) lblB.pos = pointB.position.clone().add(new THREE.Vector3(0,0,-0.3));
+            if(lblC && pointC) lblC.pos = pointC.position.clone().add(new THREE.Vector3(0.4,0,0));
+
+            labels.forEach(l => {
+                let isVisible = true;
+                // 註：H點及OH線段已從輔助長方體群組獨立，因此永遠顯示
+                if (l.el.id === 'label-A' && pointA && !pointA.visible) isVisible = false;
+                if (l.el.id === 'label-B' && pointB && !pointB.visible) isVisible = false;
+                if (l.el.id === 'label-C' && pointC && !pointC.visible) isVisible = false;
+
+                tempV.copy(l.pos);
+                tempV.project(camera); 
+
+                if (tempV.z > 1 || !isVisible) {
+                    l.el.style.opacity = 0;
+                    return;
+                }
+                
+                const x = (tempV.x * 0.5 + 0.5) * container.clientWidth;
+                const y = (tempV.y * -0.5 + 0.5) * container.clientHeight;
+                
+                if(l.el.style.display === 'none') {
+                    l.el.style.opacity = 0;
+                } else {
+                    l.el.style.opacity = 1;
+                    l.el.style.left = `${x}px`;
+                    l.el.style.top = `${y}px`;
+                }
+            });
+        };
+
+        const updateLine = (lineMesh, v1, v2) => {
+            lineMesh.geometry.dispose();
+            lineMesh.geometry = new THREE.BufferGeometry().setFromPoints([v1, v2]);
+            if(lineMesh.material.isLineDashedMaterial) {
+                lineMesh.computeLineDistances(); 
+            }
+        };
+
+        const updateArcs = (lonRad, latRad) => {
+            const arcRadiusLon = 1.5;
+            let lonPoints = [];
+            const lonSegments = 30;
+            const startLon = lonRad > 0 ? 0 : lonRad;
+            const endLon = lonRad > 0 ? lonRad : 0;
+            
+            for(let i=0; i<=lonSegments; i++) {
+                const theta = startLon + (i/lonSegments) * (endLon - startLon);
+                lonPoints.push(new THREE.Vector3(arcRadiusLon * Math.cos(theta), arcRadiusLon * Math.sin(theta), 0));
+            }
+            arcLon.geometry.dispose();
+            arcLon.geometry = new THREE.BufferGeometry().setFromPoints(lonPoints);
+
+            const arcRadiusLat = 2.0;
+            let latPoints = [];
+            const latSegments = 30;
+            const startLat = latRad > 0 ? 0 : latRad;
+            const endLat = latRad > 0 ? latRad : 0;
+
+            for(let i=0; i<=latSegments; i++) {
+                const phi = startLat + (i/latSegments) * (endLat - startLat);
+                latPoints.push(new THREE.Vector3(arcRadiusLat * Math.cos(phi), 0, arcRadiusLat * Math.sin(phi)));
+            }
+            arcLat.geometry.dispose();
+            arcLat.geometry = new THREE.BufferGeometry().setFromPoints(latPoints);
+            arcLat.rotation.z = lonRad; 
+
+            const lblAlpha = labels.find(l => l.el.id === 'label-alpha');
+            const lblBeta = labels.find(l => l.el.id === 'label-beta');
+
+            if (lblAlpha) {
+                lblAlpha.el.innerHTML = `<span class="text-emerald-400">α = ${formatAngle(currentLon)}°</span>`;
+                const aRad = lonRad / 2; 
+                const rA = arcRadiusLon + 0.6; 
+                lblAlpha.pos.set(rA * Math.cos(aRad), rA * Math.sin(aRad), 0);
+                lblAlpha.el.style.display = currentLon === 0 ? 'none' : 'block';
+            }
+
+            if (lblBeta) {
+                lblBeta.el.innerHTML = `<span class="text-rose-400">β = ${formatAngle(currentLat)}°</span>`;
+                const bRad = latRad / 2; 
+                const rB = arcRadiusLat + 0.6; 
+                const zPos = rB * Math.sin(bRad);
+                const xyDist = rB * Math.cos(bRad);
+                lblBeta.pos.set(xyDist * Math.cos(lonRad), xyDist * Math.sin(lonRad), zPos);
+                lblBeta.el.style.display = currentLat === 0 ? 'none' : 'block';
+            }
+        };
+
+        const createRightAngle = (p1, vertex, p2, size = 0.4) => {
+            const v1 = new THREE.Vector3().subVectors(p1, vertex).normalize();
+            const v2 = new THREE.Vector3().subVectors(p2, vertex).normalize();
+            
+            const p1_size = v1.clone().multiplyScalar(size).add(vertex);
+            const p2_size = v2.clone().multiplyScalar(size).add(vertex);
+            const corner = v1.clone().add(v2).normalize().multiplyScalar(size * Math.sqrt(2)).add(vertex);
+
+            const points = [
+                p1_size,
+                corner,
+                p2_size
+            ];
+            
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const material = new THREE.LineBasicMaterial({ color: 0xfacc15 });
+            const line = new THREE.Line(geometry, material);
+            return line;
+        };
+
+        const updateRightAngle = (line, p1, vertex, p2, size = 0.4) => {
+            const v1 = new THREE.Vector3().subVectors(p1, vertex);
+            const v2 = new THREE.Vector3().subVectors(p2, vertex);
+            
+            // Check if vectors are zero length
+            if (v1.lengthSq() < 0.0001 || v2.lengthSq() < 0.0001) {
+                line.geometry.dispose();
+                line.geometry = new THREE.BufferGeometry();
+                return;
+            }
+            
+            v1.normalize();
+            v2.normalize();
+
+            const p1_size = v1.clone().multiplyScalar(size).add(vertex);
+            const p2_size = v2.clone().multiplyScalar(size).add(vertex);
+            const corner = v1.clone().add(v2).normalize().multiplyScalar(size * Math.sqrt(2)).add(vertex);
+
+            const points = [
+                p1_size,
+                corner,
+                p2_size
+            ];
+
+            line.geometry.dispose();
+            line.geometry = new THREE.BufferGeometry().setFromPoints(points);
+        }
+
+        // 🌟 完美球面四元數插值 (Quaternion Slerp) 實現真正的無抖動與一步到位
+        const animateCamera = (targetDirVector) => {
+            if (isAnimatingCamera) return;
+            
+            startCamPos.copy(camera.position);
+            targetCamPos.copy(targetDirVector).normalize().multiplyScalar(CAM_RADIUS);
+            
+            posRotationQuat.setFromUnitVectors(startCamPos.clone().normalize(), targetCamPos.clone().normalize());
+
+            animProgress = 0;
+            isAnimatingCamera = true;
+            
+            if (controls) controls.enabled = false; 
+        };
+
+        window.animateToCity = (targetLon, targetLat, cityName = '') => {
+            animationTarget = { lon: targetLon, lat: targetLat };
+            currentCityName = cityName; // 記錄選擇的城市名稱
+            closeModal();
+        };
+
+        // ==========================================
+        // 3. 場景建構與初始化流程
+        // ==========================================
+        
+        const buildStaticGeometry = () => {
+            const sphereGeo = new THREE.SphereGeometry(R, 64, 64);
+            sphereGeo.rotateX(Math.PI / 2);
+            
+            const sphereMat = new THREE.MeshPhongMaterial({ 
+                color: 0x1e3a8a,
+                transparent: true, 
+                opacity: 0.45, 
+                depthWrite: false,
+                shininess: 50
+            });
+            earthSphere = new THREE.Mesh(sphereGeo, sphereMat);
+            scene.add(earthSphere);
+
+            const textureLoader = new THREE.TextureLoader();
+            textureLoader.crossOrigin = "Anonymous"; 
+            const mapTexture = textureLoader.load(
+                'https://upload.wikimedia.org/wikipedia/commons/a/ac/Earthmap1000x500.jpg',
+                undefined, undefined,
+                (err) => console.warn('地圖載入失敗', err)
+            );
+            
+            const outlineShaderMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    tDiffuse: { value: mapTexture },
+                    landColor: { value: new THREE.Color(0x10b981) }, 
+                    resolution: { value: new THREE.Vector2(1000, 500) } 
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform sampler2D tDiffuse;
+                    uniform vec3 landColor;
+                    uniform vec2 resolution;
+                    varying vec2 vUv;
+                    
+                    bool isLand(vec2 uv) {
+                        if(uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return false;
+                        vec4 c = texture2D(tDiffuse, uv);
+                        float maxRG = max(c.r, c.g);
+                        return c.b <= maxRG * 1.15; 
+                    }
+                    
+                    void main() {
+                        vec2 texel = vec2(2.0) / resolution; 
+                        bool center = isLand(vUv);
+                        if (!center) discard; 
+                        
+                        bool left = isLand(vUv + vec2(-texel.x, 0.0));
+                        bool right = isLand(vUv + vec2(texel.x, 0.0));
+                        bool up = isLand(vUv + vec2(0.0, texel.y));
+                        bool down = isLand(vUv + vec2(0.0, -texel.y));
+                        
+                        if (left && right && up && down) {
+                            if (gl_FrontFacing) {
+                                gl_FragColor = vec4(landColor, 0.95); 
+                            } else {
+                                discard; 
+                            }
+                        } else {
+                            if (gl_FrontFacing) {
+                                gl_FragColor = vec4(landColor, 1.0); 
+                            } else {
+                                gl_FragColor = vec4(landColor, 0.25); 
+                            }
+                        }
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            
+            const mapGeo = new THREE.SphereGeometry(R * 1.002, 128, 128);
+            mapGeo.rotateX(Math.PI / 2);
+            
+            worldMapMesh = new THREE.Mesh(mapGeo, outlineShaderMat);
+            worldMapMesh.visible = false; 
+            scene.add(worldMapMesh);
+
+            globalGrid = new THREE.Group();
+            gridMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.3 });
+            for(let i = -75; i <= 75; i += 15) {
+                if(i === 0) continue;
+                const rad = THREE.MathUtils.degToRad(i);
+                const rLat = R * 1.004 * Math.cos(rad);
+                const zLat = R * 1.004 * Math.sin(rad);
+                const curve = new THREE.EllipseCurve(0, 0, rLat, rLat, 0, 2*Math.PI, false, 0);
+                const pts = curve.getPoints(64).map(p => new THREE.Vector3(p.x, p.y, zLat));
+                globalGrid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+            }
+            for(let i = 0; i < 180; i += 15) {
+                if(i === 0) continue;
+                const rad = THREE.MathUtils.degToRad(i);
+                const curve = new THREE.EllipseCurve(0, 0, R * 1.004, R * 1.004, 0, 2*Math.PI, false, 0);
+                const pts = curve.getPoints(64).map(p => new THREE.Vector3(p.x, 0, p.y));
+                const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat);
+                line.rotation.z = rad;
+                globalGrid.add(line);
+            }
+            globalGrid.visible = false;
+            scene.add(globalGrid);
+
+            const axisLength = R + 2;
+            const createArrowAxis = (color, endPoint, dirVector) => {
+                const group = new THREE.Group();
+                const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), endPoint]);
+                const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: color, linewidth: 2 }));
+                group.add(line);
+                const coneGeo = new THREE.ConeGeometry(0.12, 0.4, 16);
+                const coneMat = new THREE.MeshBasicMaterial({ color: color });
+                const cone = new THREE.Mesh(coneGeo, coneMat);
+                cone.position.copy(endPoint);
+                cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVector);
+                group.add(cone);
+                return group;
+            };
+
+            scene.add(createArrowAxis(0xff4444, new THREE.Vector3(axisLength, 0, 0), new THREE.Vector3(1, 0, 0))); 
+            scene.add(createArrowAxis(0x22c55e, new THREE.Vector3(0, axisLength, 0), new THREE.Vector3(0, 1, 0))); 
+            scene.add(createArrowAxis(0x3b82f6, new THREE.Vector3(0, 0, axisLength), new THREE.Vector3(0, 0, 1))); 
+            
+            const negZGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0, 0, -axisLength)]);
+            scene.add(new THREE.Line(negZGeo, new THREE.LineBasicMaterial({ color: 0x475569, linewidth: 2 }))); 
+
+            createHtmlLabel('X (0°本初子午線)', new THREE.Vector3(axisLength + 0.6, 0, 0), 'label-axis');
+            createHtmlLabel('Y (90°E)', new THREE.Vector3(0, axisLength + 0.6, 0), 'label-axis');
+            createHtmlLabel('Z軸 (北極方向)', new THREE.Vector3(0, 0, axisLength + 0.6), 'label-axis');
+            createHtmlLabel('-Z軸 (南極方向)', new THREE.Vector3(0, 0, -axisLength - 0.5), 'label-axis');
+            createHtmlLabel('O', new THREE.Vector3(-0.5, -0.5, -0.5), 'label-axis');
+
+            const eqCurve = new THREE.EllipseCurve(0, 0, R * 1.006, R * 1.006, 0, 2*Math.PI, false, 0);
+            const eqGeo = new THREE.BufferGeometry().setFromPoints(eqCurve.getPoints(100).map(p => new THREE.Vector3(p.x, p.y, 0)));
+            eqLine = new THREE.Line(eqGeo, new THREE.LineDashedMaterial({ color: 0xef4444, dashSize: 0.3, gapSize: 0.2, linewidth: 2 }));
+            eqLine.computeLineDistances();
+            scene.add(eqLine);
+
+            const pmCurve = new THREE.EllipseCurve(0, 0, R * 1.006, R * 1.006, -Math.PI/2, Math.PI/2, false, 0);
+            const pmGeo = new THREE.BufferGeometry().setFromPoints(pmCurve.getPoints(50).map(p => new THREE.Vector3(p.x, 0, p.y)));
+            pmLine = new THREE.Line(pmGeo, new THREE.LineDashedMaterial({ color: 0x22c55e, dashSize: 0.3, gapSize: 0.2, linewidth: 2 }));
+            pmLine.computeLineDistances();
+            scene.add(pmLine);
+        };
+
+        const buildDynamicGeometry = () => {
+            const poleGeo = new THREE.SphereGeometry(0.12, 16, 16);
+            const ptN = new THREE.Mesh(poleGeo, new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+            ptN.position.set(0, 0, R);
+            scene.add(ptN);
+            createHtmlLabel('N', new THREE.Vector3(0, 0, R + 0.4), 'label-pole');
+
+            const ptS = new THREE.Mesh(poleGeo, new THREE.MeshBasicMaterial({ color: 0x475569 }));
+            ptS.position.set(0, 0, -R);
+            scene.add(ptS);
+            createHtmlLabel('S', new THREE.Vector3(0, 0, -R - 0.4), 'label-pole');
+
+            pointP = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+            scene.add(pointP);
+            createHtmlLabel('P', pointP.position, 'label-point', 'label-P');
+
+            const auxPointGeo = new THREE.SphereGeometry(0.1, 16, 16);
+            const auxPointMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+            
+            pointH = new THREE.Mesh(auxPointGeo, auxPointMat);
+            pointA = new THREE.Mesh(auxPointGeo, auxPointMat);
+            pointB = new THREE.Mesh(auxPointGeo, auxPointMat);
+            pointC = new THREE.Mesh(auxPointGeo, auxPointMat);
+            
+            scene.add(pointH); scene.add(pointA); scene.add(pointB); scene.add(pointC);
+            
+            createHtmlLabel('H', pointH.position, 'label-axis', 'label-H');
+            createHtmlLabel('A', pointA.position, 'label-axis', 'label-A');
+            createHtmlLabel('B', pointB.position, 'label-axis', 'label-B');
+            createHtmlLabel('C', pointC.position, 'label-axis', 'label-C');
+
+            const latMat = new THREE.MeshBasicMaterial({ color: 0xf97316 }); 
+            dynLatCircle = new THREE.Mesh(new THREE.BufferGeometry(), latMat);
+            scene.add(dynLatCircle);
+
+            const lonMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 }); 
+            dynLonSemiCircle = new THREE.Mesh(new THREE.BufferGeometry(), lonMat);
+            scene.add(dynLonSemiCircle);
+
+            const dashMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.2, gapSize: 0.1, opacity: 0.7, transparent: true });
+            const prismMat = new THREE.LineDashedMaterial({ color: 0xfacc15, dashSize: 0.15, gapSize: 0.1, opacity: 0.5, transparent: true });
+            
+            lineOP = new THREE.Line(new THREE.BufferGeometry(), dashMat);
+            lineOH = new THREE.Line(new THREE.BufferGeometry(), dashMat);
+            scene.add(lineOP); scene.add(lineOH);
+
+            for(let i=0; i<12; i++) {
+                const line = new THREE.Line(new THREE.BufferGeometry(), prismMat);
+                prismLines.push(line);
+                scene.add(line);
+            }
+
+            arcLon = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x34d399, linewidth: 2 }));
+            arcLat = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf87171, linewidth: 2 }));
+            scene.add(arcLon); scene.add(arcLat);
+
+            // 建立直角記號
+            rightAnglePHO = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+            rightAngleHAO = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+            rightAngleHBO = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+            scene.add(rightAnglePHO);
+            scene.add(rightAngleHAO);
+            scene.add(rightAngleHBO);
+
+            createHtmlLabel('α', new THREE.Vector3(), 'label-angle', 'label-alpha');
+            createHtmlLabel('β', new THREE.Vector3(), 'label-angle', 'label-beta');
+        };
+
+        const updateSimulation = () => {
+            const latRad = THREE.MathUtils.degToRad(currentLat);
+            const lonRad = THREE.MathUtils.degToRad(currentLon);
+
+            const x = R * Math.cos(latRad) * Math.cos(lonRad);
+            const y = R * Math.cos(latRad) * Math.sin(lonRad);
+            const z = R * Math.sin(latRad);
+
+            const vO = new THREE.Vector3(0,0,0);
+            const vP = new THREE.Vector3(x, y, z);
+            const vH = new THREE.Vector3(x, y, 0); 
+            const vA = new THREE.Vector3(x, 0, 0); 
+            const vB = new THREE.Vector3(0, y, 0); 
+            const vC = new THREE.Vector3(0, 0, z); 
+            const vD = new THREE.Vector3(x, 0, z); 
+            const vE = new THREE.Vector3(0, y, z); 
+
+            pointP.position.copy(vP);
+            pointH.position.copy(vH);
+            pointA.position.copy(vA);
+            pointB.position.copy(vB);
+            pointC.position.copy(vC);
+
+            const rDyn = R * 1.008;
+            const rLat = rDyn * Math.cos(latRad);
+            dynLatCircle.geometry.dispose();
+            if (rLat > 0.001) {
+                const curveLat = new THREE.EllipseCurve(0, 0, rLat, rLat, 0, 2*Math.PI, false, 0);
+                const latPts = curveLat.getPoints(64).map(p => new THREE.Vector3(p.x, p.y, 0));
+                const latCurve3D = new THREE.CatmullRomCurve3(latPts, true);
+                dynLatCircle.geometry = new THREE.TubeGeometry(latCurve3D, 64, 0.025, 8, true);
+            } else {
+                dynLatCircle.geometry = new THREE.BufferGeometry();
+            }
+            dynLatCircle.position.set(0, 0, rDyn * Math.sin(latRad));
+
+            dynLonSemiCircle.geometry.dispose();
+            const pmCurve = new THREE.EllipseCurve(0, 0, rDyn, rDyn, -Math.PI/2, Math.PI/2, false, 0);
+            const lonPts = pmCurve.getPoints(64).map(p => new THREE.Vector3(p.x, 0, p.y));
+            const lonCurve3D = new THREE.CatmullRomCurve3(lonPts, false);
+            dynLonSemiCircle.geometry = new THREE.TubeGeometry(lonCurve3D, 64, 0.025, 8, false);
+            dynLonSemiCircle.rotation.z = lonRad;
+
+            updateLine(lineOP, vO, vP);
+            updateLine(lineOH, vO, vH);
+            
+            updateLine(prismLines[0], vO, vA);
+            updateLine(prismLines[1], vO, vB);
+            updateLine(prismLines[2], vO, vC);
+            updateLine(prismLines[3], vH, vA);
+            updateLine(prismLines[4], vH, vB);
+            updateLine(prismLines[5], vD, vA);
+            updateLine(prismLines[6], vD, vC);
+            updateLine(prismLines[7], vE, vB);
+            updateLine(prismLines[8], vE, vC);
+            updateLine(prismLines[9], vP, vH);
+            updateLine(prismLines[10], vP, vD);
+            updateLine(prismLines[11], vP, vE);
+
+            updateArcs(lonRad, latRad);
+
+            // 更新直角記號
+            updateRightAngle(rightAnglePHO, vP, vH, vO);
+            updateRightAngle(rightAngleHAO, vH, vA, vO);
+            updateRightAngle(rightAngleHBO, vH, vB, vO);
+
+            const lblP = labels.find(l => l.el.id === 'label-P');
+            if (lblP) {
+                lblP.el.innerHTML = currentCityName 
+                    ? `P <span class="text-xs font-normal text-slate-100 bg-slate-800/80 px-2 py-0.5 rounded ml-1 border border-slate-500/50 shadow-lg">${currentCityName}</span>` 
+                    : 'P';
+            }
+
+            if (lonSlider) lonSlider.value = currentLon;
+            if (latSlider) latSlider.value = currentLat;
+            if (lonVal) lonVal.innerText = `${formatAngle(currentLon)}°`;
+            if (latVal) latVal.innerText = `${formatAngle(currentLat)}°`;
+            
+            if (mathX) mathX.innerText = x.toFixed(2);
+            if (mathY) mathY.innerText = y.toFixed(2);
+            if (mathZ) mathZ.innerText = z.toFixed(2);
+        };
+
+        // ==========================================
+        // 4. 動畫迴圈與事件
+        // ==========================================
+
+        const animate = () => {
+            requestAnimationFrame(animate);
+
+            if (animationTarget) {
+                const diffLon = animationTarget.lon - currentLon;
+                const diffLat = animationTarget.lat - currentLat;
+                currentLon += diffLon * 0.05;
+                currentLat += diffLat * 0.05;
+                updateSimulation();
+                if (Math.abs(diffLon) < 0.1 && Math.abs(diffLat) < 0.1) {
+                    currentLon = animationTarget.lon;
+                    currentLat = animationTarget.lat;
+                    animationTarget = null;
+                    updateSimulation();
+                }
+            }
+
+            if (isAnimatingCamera) {
+                animProgress += 0.008; 
+                if (animProgress >= 1) {
+                    animProgress = 1;
+                    isAnimatingCamera = false;
+                }
+
+                const ease = animProgress < 0.5
+                    ? 4 * animProgress * animProgress * animProgress
+                    : 1 - Math.pow(-2 * animProgress + 2, 3) / 2;
+
+                const currentQuat = new THREE.Quaternion().slerp(posRotationQuat, ease);
+                camera.position.copy(startCamPos).applyQuaternion(currentQuat);
+                
+                camera.lookAt(0, 0, 0); 
+                
+                if(animProgress === 1) {
+                    camera.position.copy(targetCamPos);
+                    camera.lookAt(0, 0, 0);
+                    if(controls) {
+                        controls.enabled = true; 
+                    }
+                }
+            } else if (controls && controls.enabled) {
+                controls.target.set(0, 0, 0); 
+                controls.update(); 
+            }
+
+            updateHtmlLabels();
+            if(renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        };
+
+        const onWindowResize = () => {
+            const container = document.getElementById('canvas-container');
+            if (!container || !camera || !renderer) return;
+            
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            const aspect = width / height;
+
+            camera.left = -frustumSize * aspect / 2;
+            camera.right = frustumSize * aspect / 2;
+            camera.top = frustumSize / 2;
+            camera.bottom = -frustumSize / 2;
+            
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        };
+
+        // ==========================================
+        // 🌟 城市 Modal 互動與列表產生
+        // ==========================================
+        const initModalUI = () => {
+            const btnOpen = document.getElementById('btn-open-city-modal');
+            const btnClose = document.getElementById('btn-close-modal');
+            const modal = document.getElementById('city-modal');
+            const listContainer = document.getElementById('city-list');
+
+            listContainer.innerHTML = '';
+
+            cityGroups.forEach(group => {
+                const header = document.createElement('h4');
+                header.className = 'text-slate-300 font-bold text-sm border-b border-slate-700 pb-1 mb-3 mt-4 sticky top-0 bg-slate-800 z-10 pt-1 shadow-[0_4px_6px_-6px_rgba(0,0,0,0.5)]';
+                if(group === cityGroups[0]) header.classList.remove('mt-4'); 
+                header.innerText = group.region;
+                listContainer.appendChild(header);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-2 gap-2 mb-2';
+
+                group.cities.forEach(city => {
+                    const btn = document.createElement('button');
+                    btn.className = "px-3 py-2 bg-slate-700 hover:bg-blue-600 text-slate-200 text-xs sm:text-sm rounded-lg transition border border-slate-600 shadow-sm text-left truncate";
+                    btn.innerHTML = `📍 ${city.name}`;
+                    // 點擊時傳入第三個參數：城市名稱
+                    btn.onclick = () => window.animateToCity(city.lon, city.lat, city.name);
+                    grid.appendChild(btn);
+                });
+
+                listContainer.appendChild(grid);
+            });
+
+            window.openModal = () => {
+                modal.classList.remove('hidden');
+                modal.classList.remove('pointer-events-none');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    modal.querySelector('#city-modal-content').classList.remove('scale-95');
+                }, 10);
+            };
+
+            window.closeModal = () => {
+                modal.classList.add('opacity-0');
+                modal.querySelector('#city-modal-content').classList.add('scale-95');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.add('pointer-events-none');
+                }, 300);
+            };
+
+            btnOpen.addEventListener('click', window.openModal);
+            btnClose.addEventListener('click', window.closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) window.closeModal();
+            });
+        };
+
+        // ==========================================
+        // 5. 初始化入口
+        // ==========================================
+
+        const init3DScene = () => {
+            initModalUI();
+
+            labelsContainer = document.getElementById('labels-container');
+            lonSlider = document.getElementById('lon-slider');
+            latSlider = document.getElementById('lat-slider');
+            lonVal = document.getElementById('lon-val');
+            latVal = document.getElementById('lat-val');
+            mathX = document.getElementById('math-x');
+            mathY = document.getElementById('math-y');
+            mathZ = document.getElementById('math-z');
+
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            const aspect = width / height;
+
+            THREE.Object3D.DefaultUp.set(0, 0, 1);
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color('#0f172a');
+
+            camera = new THREE.OrthographicCamera(
+                frustumSize * aspect / -2, 
+                frustumSize * aspect / 2, 
+                frustumSize / 2, 
+                frustumSize / -2, 
+                0.1, 
+                1000
+            );
+            camera.position.set(12, 10, 8).normalize().multiplyScalar(CAM_RADIUS); 
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enablePan = false; 
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(10, 10, 10);
+            scene.add(dirLight);
+
+            buildStaticGeometry();
+            buildDynamicGeometry();
+
+            window.addEventListener('resize', onWindowResize);
+            
+            if(lonSlider) {
+                lonSlider.addEventListener('input', (e) => {
+                    currentLon = parseFloat(e.target.value);
+                    animationTarget = null;
+                    currentCityName = ''; // 手動改變經度時，清除城市標籤
+                    updateSimulation();
+                });
+            }
+            
+            if(latSlider) {
+                latSlider.addEventListener('input', (e) => {
+                    currentLat = parseFloat(e.target.value);
+                    animationTarget = null;
+                    currentCityName = ''; // 手動改變緯度時，清除城市標籤
+                    updateSimulation();
+                });
+            }
+
+            document.getElementById('btn-view-default')?.addEventListener('click', () => {
+                animateCamera(new THREE.Vector3(12, 10, 8));
+            });
+            document.getElementById('btn-view-top')?.addEventListener('click', () => {
+                animateCamera(new THREE.Vector3(0, -0.001, 1)); 
+            });
+            document.getElementById('btn-view-front')?.addEventListener('click', () => {
+                animateCamera(new THREE.Vector3(0, -1, 0));
+            });
+            document.getElementById('btn-view-current-lon')?.addEventListener('click', () => {
+                const lonRad = THREE.MathUtils.degToRad(currentLon);
+                const viewAngle = lonRad - Math.PI / 2;
+                animateCamera(new THREE.Vector3(Math.cos(viewAngle), Math.sin(viewAngle), 0));
+            });
+
+            document.getElementById('cb-map')?.addEventListener('change', (e) => {
+                const isMapOn = e.target.checked;
+                if(worldMapMesh) worldMapMesh.visible = isMapOn;
+                
+                if(earthSphere) earthSphere.material.opacity = isMapOn ? 0.75 : 0.45;
+                if(gridMat) gridMat.opacity = isMapOn ? 0.7 : 0.3;
+
+                if(eqLine && pmLine) {
+                    if(isMapOn) {
+                        eqLine.material.color.setHex(0xff2222); 
+                        pmLine.material.color.setHex(0x22ff22); 
+                        eqLine.material.dashSize = 0.5;
+                        pmLine.material.dashSize = 0.5;
+                    } else {
+                        eqLine.material.color.setHex(0xef4444); 
+                        pmLine.material.color.setHex(0x22c55e); 
+                        eqLine.material.dashSize = 0.3;
+                        pmLine.material.dashSize = 0.3;
+                    }
+                    eqLine.computeLineDistances();
+                    pmLine.computeLineDistances();
+                }
+            });
+            
+            document.getElementById('cb-grid')?.addEventListener('change', (e) => {
+                if(globalGrid) globalGrid.visible = e.target.checked;
+            });
+            document.getElementById('cb-prism')?.addEventListener('change', (e) => {
+                const show = e.target.checked;
+                if(pointA) pointA.visible = show;
+                if(pointB) pointB.visible = show;
+                if(pointC) pointC.visible = show;
+                prismLines.forEach(l => l.visible = show);
+                
+                // 直角記號與長方體連動
+                if(rightAnglePHO) rightAnglePHO.visible = show;
+                if(rightAngleHAO) rightAngleHAO.visible = show;
+                if(rightAngleHBO) rightAngleHBO.visible = show;
+            });
+
+            updateSimulation();
+            animate();
+        };
+
+        window.addEventListener('DOMContentLoaded', init3DScene);
+
+    </script>
+</body>
+</html>

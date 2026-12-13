@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜率大師 Slope Master</title>
+    <!-- 引入 React 與 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 避免選取文字干擾拖曳體驗 */
+        .noselect {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // --- 內建圖示組件 (取代 lucide-react) ---
+        const Icon = ({ children, className, size = 24, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
+        );
+        const MousePointer2 = (props) => <Icon {...props}><path d="m13 13.6 6.3 6.3c.4.4.4 1 0 1.4l-1.4 1.4c-.4.4-1 .4-1.4 0l-6.3-6.3-4.9 3.2L4 3l16.3 1.4-3.2 4.9Z"/></Icon>;
+        const Calculator = (props) => <Icon {...props}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></Icon>;
+        const Trophy = (props) => <Icon {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></Icon>;
+        const RefreshCcw = (props) => <Icon {...props}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></Icon>;
+        const Info = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></Icon>;
+        const CheckCircle2 = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></Icon>;
+        const Compass = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></Icon>;
+
+        // --- 主程式 ---
+        const SlopeMaster = () => {
+            // --- 設定與狀態 ---
+            const GRID_SIZE = 20; // 網格總寬度 (單位)
+            const RANGE = 10; // 單邊範圍 (-10 到 10)
+            const CANVAS_SIZE = 500; // SVG 畫布像素大小
+            const SCALE = CANVAS_SIZE / GRID_SIZE; // 每個單位的像素
+
+            // 兩點座標狀態 (預設位置)
+            const [p1, setP1] = useState({ x: -3, y: -2 });
+            const [p2, setP2] = useState({ x: 3, y: 4 });
+            
+            // 拖曳狀態
+            const [dragging, setDragging] = useState(null); 
+            const [hovered, setHovered] = useState(null); 
+            
+            const svgRef = useRef(null);
+
+            // 模式狀態
+            const [mode, setMode] = useState('explore'); 
+            const [targetSlope, setTargetSlope] = useState(null);
+            const [feedback, setFeedback] = useState('');
+            
+            // 計分與解題狀態
+            const [score, setScore] = useState(0);
+            const [isSolved, setIsSolved] = useState(false);
+
+            // --- 計算邏輯 ---
+            const toSvg = (x, y) => ({
+                x: (x + RANGE) * SCALE,
+                y: (RANGE - y) * SCALE
+            });
+
+            const toMath = (svgX, svgY) => {
+                let x = Math.round(svgX / SCALE - RANGE);
+                let y = Math.round(RANGE - svgY / SCALE);
+                x = Math.max(-RANGE, Math.min(RANGE, x));
+                y = Math.max(-RANGE, Math.min(RANGE, y));
+                return { x, y };
+            };
+
+            const deltaY = p2.y - p1.y;
+            const deltaX = p2.x - p1.x;
+            
+            let slope;
+            let slopeDisplay;
+            
+            if (deltaX === 0) {
+                slope = Infinity;
+                slopeDisplay = "未定義";
+            } else {
+                slope = deltaY / deltaX;
+                slopeDisplay = Number.isInteger(slope) ? slope : slope.toFixed(2);
+            }
+
+            // --- 事件處理 ---
+            const handleMouseDown = (pointName, e) => {
+                e.preventDefault(); 
+                setDragging(pointName);
+            };
+
+            const handleMouseMove = (e) => {
+                if (!dragging || !svgRef.current) return;
+
+                const rect = svgRef.current.getBoundingClientRect();
+                const svgX = e.clientX - rect.left;
+                const svgY = e.clientY - rect.top;
+                
+                const newPos = toMath(svgX, svgY);
+
+                if (dragging === 'p1' && newPos.x === p2.x && newPos.y === p2.y) return;
+                if (dragging === 'p2' && newPos.x === p1.x && newPos.y === p1.y) return;
+
+                if (dragging === 'p1') setP1(newPos);
+                if (dragging === 'p2') setP2(newPos);
+            };
+
+            const handleMouseUp = () => {
+                setDragging(null);
+            };
+
+            const handleTouchMove = (e) => {
+                if (!dragging || !svgRef.current) return;
+                const touch = e.touches[0];
+                const rect = svgRef.current.getBoundingClientRect();
+                const svgX = touch.clientX - rect.left;
+                const svgY = touch.clientY - rect.top;
+                const newPos = toMath(svgX, svgY);
+                
+                if (dragging === 'p1' && (newPos.x !== p2.x || newPos.y !== p2.y)) setP1(newPos);
+                if (dragging === 'p2' && (newPos.x !== p1.x || newPos.y !== p1.y)) setP2(newPos);
+            };
+
+            // --- 模式切換邏輯 ---
+            const startExplore = () => {
+                setMode('explore');
+                setTargetSlope(null);
+                setFeedback('');
+                setIsSolved(false);
+            };
+
+            const startChallenge = (isNext = false) => {
+                const slopes = (isNext === true) 
+                ? [1, -1, 2, -2, 3, -3, 4, -4, 0.5, -0.5, 1.5, -1.5, 0.25, -0.25, 0, Infinity]
+                : [1, -1, 2, -2, 0.5, -0.5];
+                
+                let randomSlope;
+                let attempts = 0;
+                do {
+                randomSlope = slopes[Math.floor(Math.random() * slopes.length)];
+                attempts++;
+                } while (isNext === true && randomSlope === targetSlope && attempts < 3);
+
+                setTargetSlope(randomSlope);
+                setMode('challenge');
+                setFeedback('');
+                setIsSolved(false); 
+                
+                if (!isNext) {
+                setScore(0);
+                }
+                
+                setP1({x: -4, y: -2});
+                setP2({x: 4, y: 3});
+            };
+
+            useEffect(() => {
+                if (mode === 'challenge' && targetSlope !== null) {
+                let currentSlope = (p2.y - p1.y) / (p2.x - p1.x);
+                if (p2.x - p1.x === 0) currentSlope = Infinity;
+
+                if (currentSlope === targetSlope) {
+                    setFeedback('正確！太棒了！');
+                    if (!isSolved) {
+                    setScore(prev => prev + 1);
+                    setIsSolved(true);
+                    }
+                } else {
+                    setFeedback('');
+                }
+                }
+            }, [p1, p2, targetSlope, mode, isSolved]);
+
+            // --- 繪圖輔助計算 ---
+            const p1Svg = toSvg(p1.x, p1.y);
+            const p2Svg = toSvg(p2.x, p2.y);
+            const cornerSvg = toSvg(p2.x, p1.y); 
+
+            const isInteracting = (pointName) => dragging === pointName || hovered === pointName;
+
+            const rightAngleSize = 15;
+            const dirX = p1Svg.x > cornerSvg.x ? 1 : -1; 
+            const dirY = p2Svg.y > cornerSvg.y ? 1 : -1; 
+            
+            const raP1 = { x: cornerSvg.x + dirX * rightAngleSize, y: cornerSvg.y };
+            const raCorner = { x: cornerSvg.x + dirX * rightAngleSize, y: cornerSvg.y + dirY * rightAngleSize };
+            const raP2 = { x: cornerSvg.x, y: cornerSvg.y + dirY * rightAngleSize };
+            const rightAnglePath = `M ${raP1.x} ${raP1.y} L ${raCorner.x} ${raCorner.y} L ${raP2.x} ${raP2.y}`;
+
+            const runLabelPos = { 
+                x: (p1Svg.x + cornerSvg.x) / 2, 
+                y: cornerSvg.y + (dirY > 0 ? -25 : 25) 
+            };
+            
+            const riseLabelPos = {
+                x: cornerSvg.x + (dirX > 0 ? -10 : 10), 
+                y: (cornerSvg.y + p2Svg.y) / 2
+            };
+            const riseAnchor = dirX > 0 ? "end" : "start"; 
+
+            return (
+                <div 
+                className={`min-h-screen bg-slate-50 p-4 font-sans flex flex-col items-center noselect ${dragging ? 'cursor-move' : ''}`}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleMouseUp}
+                >
+                <div className="flex flex-col md:flex-row items-start gap-8 bg-white p-6 rounded-2xl shadow-xl max-w-7xl w-full mt-4">
+                    
+                    {/* 左側欄位 */}
+                    <div className="flex flex-col items-start flex-shrink-0 mx-auto md:mx-0">
+                    
+                    <header className="mb-4 text-left w-full">
+                        <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-2">
+                        <Calculator className="text-blue-600" size={32} /> 斜率大師 Slope Master
+                        </h1>
+                        <p className="text-slate-500 text-sm mt-1">拖曳紅點與藍點，觀察斜率的變化</p>
+                    </header>
+
+                    <div 
+                        className="relative cursor-crosshair touch-none shadow-inner border-2 border-slate-200 rounded-lg bg-white"
+                        style={{ width: CANVAS_SIZE, height: CANVAS_SIZE }}
+                    >
+                        <svg 
+                        ref={svgRef}
+                        width={CANVAS_SIZE} 
+                        height={CANVAS_SIZE} 
+                        className="overflow-visible"
+                        >
+                        <defs>
+                            <clipPath id="gridClip">
+                            <rect x="0" y="0" width={CANVAS_SIZE} height={CANVAS_SIZE} />
+                            </clipPath>
+                        </defs>
+
+                        {/* 格線 */}
+                        {Array.from({ length: GRID_SIZE + 1 }).map((_, i) => {
+                            const pos = i * SCALE;
+                            const val = i - RANGE;
+                            const isAxis = val === 0;
+                            return (
+                            <g key={i}>
+                                <line x1={pos} y1={0} x2={pos} y2={CANVAS_SIZE} stroke={isAxis ? "#334155" : "#e2e8f0"} strokeWidth={isAxis ? 2 : 1} />
+                                <line x1={0} y1={pos} x2={CANVAS_SIZE} y2={pos} stroke={isAxis ? "#334155" : "#e2e8f0"} strokeWidth={isAxis ? 2 : 1} />
+                            </g>
+                            );
+                        })}
+
+                        {/* 座標軸箭頭 */}
+                        <path d={`M ${CANVAS_SIZE} ${CANVAS_SIZE/2} L ${CANVAS_SIZE-12} ${CANVAS_SIZE/2-6} L ${CANVAS_SIZE-12} ${CANVAS_SIZE/2+6} Z`} fill="#334155" />
+                        <path d={`M ${CANVAS_SIZE/2} 0 L ${CANVAS_SIZE/2-6} 12 L ${CANVAS_SIZE/2+6} 12 Z`} fill="#334155" />
+
+                        {/* 座標軸標示 */}
+                        <text x={CANVAS_SIZE - 20} y={CANVAS_SIZE / 2 - 15} className="text-sm font-bold fill-slate-500 select-none">X</text>
+                        <text x={CANVAS_SIZE / 2 + 15} y={20} className="text-sm font-bold fill-slate-500 select-none">Y</text>
+
+                        {/* 輔助直角三角形 */}
+                        <g strokeWidth="3" strokeDasharray="4,4">
+                            <line x1={p1Svg.x} y1={p1Svg.y} x2={cornerSvg.x} y2={cornerSvg.y} stroke="#f97316" />
+                            <line x1={cornerSvg.x} y1={cornerSvg.y} x2={p2Svg.x} y2={p2Svg.y} stroke="#22c55e" />
+                        </g>
+
+                        {/* 直角符號 */}
+                        {p1.y !== p2.y && p1.x !== p2.x && (
+                            <path d={rightAnglePath} stroke="#64748b" strokeWidth="2" fill="none" />
+                        )}
+
+                        {/* 圖中文字標註 */}
+                        {p1.x !== p2.x && (
+                            <g>
+                            <rect 
+                                x={runLabelPos.x - 40} y={runLabelPos.y - 10} width="80" height="20" 
+                                fill="white" fillOpacity="0.7" rx="4"
+                            />
+                            <text 
+                                x={runLabelPos.x} y={runLabelPos.y} 
+                                fill="#ea580c" textAnchor="middle" dominantBaseline="middle" 
+                                className="text-sm font-bold"
+                            >
+                                水平變化 {deltaX}
+                            </text>
+                            </g>
+                        )}
+                        {p1.y !== p2.y && (
+                            <g>
+                            <rect 
+                                x={dirX > 0 ? riseLabelPos.x - 80 : riseLabelPos.x} y={riseLabelPos.y - 10} width="80" height="20" 
+                                fill="white" fillOpacity="0.7" rx="4"
+                            />
+                            <text 
+                                x={riseLabelPos.x} y={riseLabelPos.y} 
+                                fill="#16a34a" textAnchor={riseAnchor} dominantBaseline="middle" 
+                                className="text-sm font-bold"
+                            >
+                                垂直變化 {deltaY}
+                            </text>
+                            </g>
+                        )}
+
+                        {/* 連線 */}
+                        <line 
+                            x1={p1Svg.x - (p2Svg.x - p1Svg.x) * 100} 
+                            y1={p1Svg.y - (p2Svg.y - p1Svg.y) * 100} 
+                            x2={p2Svg.x + (p2Svg.x - p1Svg.x) * 100} 
+                            y2={p2Svg.y + (p2Svg.y - p1Svg.y) * 100} 
+                            stroke="#3b82f6" 
+                            strokeWidth="2"
+                            opacity="0.3"
+                            clipPath="url(#gridClip)" 
+                        />
+                        <line 
+                            x1={p1Svg.x} y1={p1Svg.y} 
+                            x2={p2Svg.x} y2={p2Svg.y} 
+                            stroke="#3b82f6" 
+                            strokeWidth="4" 
+                        />
+
+                        {/* 點 P1 */}
+                        <g 
+                            onMouseDown={(e) => handleMouseDown('p1', e)} 
+                            onTouchStart={(e) => handleMouseDown('p1', e)}
+                            onMouseEnter={() => setHovered('p1')}
+                            onMouseLeave={() => setHovered(null)}
+                            className="cursor-move"
+                        >
+                            <circle 
+                            cx={p1Svg.x} 
+                            cy={p1Svg.y} 
+                            r={isInteracting('p1') ? 10 : 8} 
+                            fill="#ef4444" 
+                            stroke="white" 
+                            strokeWidth="2"
+                            className="transition-all duration-200"
+                            />
+                            <text 
+                            x={p1Svg.x} 
+                            y={p1Svg.y - (isInteracting('p1') ? 45 : 20)} 
+                            textAnchor="middle" 
+                            className={`font-bold fill-red-600 select-none pointer-events-none transition-all duration-200 ${isInteracting('p1') ? 'text-2xl drop-shadow-md' : 'text-base'}`}
+                            >
+                            A ({p1.x}, {p1.y})
+                            </text>
+                        </g>
+
+                        {/* 點 P2 */}
+                        <g 
+                            onMouseDown={(e) => handleMouseDown('p2', e)} 
+                            onTouchStart={(e) => handleMouseDown('p2', e)}
+                            onMouseEnter={() => setHovered('p2')}
+                            onMouseLeave={() => setHovered(null)}
+                            className="cursor-move"
+                        >
+                            <circle 
+                            cx={p2Svg.x} 
+                            cy={p2Svg.y} 
+                            r={isInteracting('p2') ? 10 : 8} 
+                            fill="#3b82f6" 
+                            stroke="white" 
+                            strokeWidth="2"
+                            className="transition-all duration-200"
+                            />
+                            <text 
+                            x={p2Svg.x} 
+                            y={p2Svg.y - (isInteracting('p2') ? 45 : 20)} 
+                            textAnchor="middle" 
+                            className={`font-bold fill-blue-600 select-none pointer-events-none transition-all duration-200 ${isInteracting('p2') ? 'text-2xl drop-shadow-md' : 'text-base'}`}
+                            >
+                            B ({p2.x}, {p2.y})
+                            </text>
+                        </g>
+                        </svg>
+                    </div>
+                    <p className="mt-2 text-slate-400 text-sm flex items-center gap-1">
+                        <MousePointer2 size={14} /> 拖曳 A 或 B 點改變座標
+                    </p>
+                    </div>
+
+                    {/* 右側：教學與計算區 */}
+                    <div className="flex-1 flex flex-col gap-4 md:gap-6 w-full overflow-hidden">
+                    
+                    <div className="flex gap-2 p-1 bg-slate-100 rounded-lg w-fit">
+                        <button 
+                        onClick={startExplore} 
+                        className={`px-4 py-2 rounded-md text-sm font-bold transition flex items-center gap-2 ${mode === 'explore' ? 'bg-white shadow text-slate-800' : 'text-slate-500'}`}
+                        >
+                        <Compass size={16} /> 自由探索
+                        </button>
+                        <button 
+                        onClick={() => startChallenge(false)} 
+                        className={`px-4 py-2 rounded-md text-sm font-bold transition flex items-center gap-2 ${mode === 'challenge' ? 'bg-white shadow text-amber-600' : 'text-slate-500'}`}
+                        >
+                        <Trophy size={16} /> 挑戰模式
+                        </button>
+                    </div>
+
+                    {/* 挑戰模式 UI */}
+                    {mode === 'challenge' && (
+                        <div className={`relative p-4 rounded-xl border-2 pb-12 ${feedback ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'}`}>
+                        <div className="flex flex-col">
+                            <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                                <Trophy className="text-amber-500 flex-shrink-0" size={20} />
+                                <h3 className="text-base font-bold text-slate-800">
+                                挑戰目標
+                                </h3>
+                            </div>
+                            <div className="bg-white/80 px-3 py-1 rounded-full border border-amber-200 text-xs font-bold text-amber-700 shadow-sm">
+                                答對題數：<span className="text-base">{score}</span>
+                            </div>
+                            </div>
+                            
+                            <p className="text-sm text-slate-600 mb-1">
+                            做出以下斜率的直線
+                            </p>
+
+                            <div className="bg-white px-4 py-2 rounded-lg border border-slate-200 font-mono text-indigo-600 shadow-sm text-center text-2xl font-bold self-center min-w-[120px]">
+                            {targetSlope === Infinity ? '未定義' : targetSlope}
+                            </div>
+
+                            <p className={`text-sm mt-2 font-medium text-center min-h-[1.5rem] ${feedback ? 'text-green-600' : 'text-slate-400'}`}>
+                            {feedback && (
+                                <span className="flex items-center justify-center gap-1"><CheckCircle2 size={18}/> {feedback}</span>
+                            )}
+                            </p>
+                        </div>
+                        
+                        {feedback && (
+                            <button 
+                            onClick={() => startChallenge(true)} 
+                            className="absolute bottom-3 right-3 px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex items-center gap-1.5 font-bold text-xs shadow-sm"
+                            >
+                            <RefreshCcw size={14} /> 下一題
+                            </button>
+                        )}
+                        </div>
+                    )}
+
+                    {/* 公式拆解教學卡片 */}
+                    <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm relative overflow-hidden">
+                        
+                        <h2 className="text-base font-bold text-slate-700 mb-4 border-b pb-2 flex items-center gap-2">
+                        <Calculator className="text-slate-400" size={16} />
+                        斜率計算公式
+                        </h2>
+                        
+                        <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 py-1">
+                        
+                        <div className="text-lg md:text-2xl font-serif font-bold italic text-slate-700">m =</div>
+                        
+                        <div className="flex flex-col items-center">
+                            <div className="text-green-600 font-bold text-base md:text-lg">y₂ - y₁</div>
+                            <div className="w-full h-0.5 bg-slate-800 my-1"></div>
+                            <div className="text-orange-500 font-bold text-base md:text-lg">x₂ - x₁</div>
+                        </div>
+
+                        <div className="text-slate-400 text-lg md:text-xl font-light">=</div>
+
+                        <div className="flex flex-col items-center">
+                            <div className="text-green-700 font-medium text-sm md:text-base px-1">
+                            {p2.y} - <span className="text-slate-400">({p1.y})</span>
+                            </div>
+                            <div className="w-full h-0.5 bg-slate-400 my-1"></div>
+                            <div className="text-orange-600 font-medium text-sm md:text-base px-1">
+                            {p2.x} - <span className="text-slate-400">({p1.x})</span>
+                            </div>
+                        </div>
+
+                        <div className="text-slate-400 text-lg md:text-xl font-light">=</div>
+
+                        <div className="flex flex-col items-center">
+                            <div className="text-green-700 font-bold text-base md:text-lg">{deltaY}</div>
+                            <div className="w-full h-0.5 bg-slate-800 my-1"></div>
+                            <div className="text-orange-600 font-bold text-base md:text-lg">{deltaX}</div>
+                        </div>
+
+                        <div className="text-slate-400 text-lg md:text-xl font-light">=</div>
+
+                        <div className="bg-blue-50 text-blue-700 font-bold text-xl md:text-2xl px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm min-w-[2ch] text-center">
+                            {slopeDisplay}
+                        </div>
+                        </div>
+
+                        <div className="flex justify-center gap-4 text-xs text-slate-500 mt-4 border-t pt-3">
+                        <div className="flex items-center gap-1.5 bg-green-50 px-2.5 py-1 rounded-full">
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> 
+                            <span className="text-green-700 font-medium">分子：垂直變化 (Rise)</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-orange-50 px-2.5 py-1 rounded-full">
+                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> 
+                            <span className="text-orange-700 font-medium">分母：水平變化 (Run)</span>
+                        </div>
+                        </div>
+
+                        <div className="mt-4 bg-slate-50 p-3 rounded-lg text-xs text-slate-600 flex gap-2">
+                        <Info className="flex-shrink-0 text-blue-500" size={16} />
+                        <div>
+                            <p className="font-bold mb-1">圖形意義：</p>
+                            {slope > 0 && <p>這是 <span className="text-red-600 font-bold">正斜率</span>。想像一個人從左往右走，他在<span className="font-bold">上坡</span>。</p>}
+                            {slope < 0 && <p>這是 <span className="text-blue-600 font-bold">負斜率</span>。想像一個人從左往右走，他在<span className="font-bold">下坡</span>。</p>}
+                            {slope === 0 && <p>這是 <span className="text-slate-600 font-bold">零斜率</span>。這是一條水平線，沒有坡度。</p>}
+                            {slope === Infinity && <p>斜率 <span className="text-purple-600 font-bold">未定義</span>。這是一條鉛垂線，就像牆壁一樣無法行走。</p>}
+                        </div>
+                        </div>
+                    </div>
+
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<SlopeMaster />);
+    </script>
+</body>
+</html>

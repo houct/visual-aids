@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>無理數尺規作圖｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage-wrap {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.18s;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+    .preset-btn.solved::after { content: "★"; color: var(--amber); font-size: 11px; }
+
+    .method-pill {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .method-pill.active { background: var(--primary-soft); color: var(--primary); }
+
+    .num-inp {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 0 8px; border-left: 1px solid var(--border); font-size: 13px; font-weight: 700;
+    }
+    .num-inp input {
+      width: 40px; height: 26px; text-align: center; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 13px; font-weight: 700;
+      font-family: ui-monospace, monospace; outline: none;
+    }
+    .num-inp input:focus { border-color: var(--primary); }
+
+    .icon-pill-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 32px; height: 32px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-pill-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-pill-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .stat-badge {
+      font-size: 12px; font-weight: 700; color: var(--ink); padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .stat-badge span.sub { color: var(--ink-muted); font-weight: 500; }
+
+    .floating-cue {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      pointer-events: none; z-index: 15; display: flex; flex-direction: column;
+      align-items: center; gap: 6px; max-width: min(92vw, 600px);
+    }
+    .cue-chip {
+      background: rgba(15, 23, 42, 0.86); color: #fff; font-size: 13px; font-weight: 600;
+      padding: 6px 14px; border-radius: 999px; box-shadow: var(--shadow-sm); text-align: center;
+    }
+    .hint-box {
+      pointer-events: auto; background: #fffbeb; border: 1px solid #fde68a;
+      color: #92400e; font-size: 12.5px; font-weight: 500; padding: 8px 14px;
+      border-radius: 14px; box-shadow: var(--shadow-md); display: none; align-items: center; gap: 8px;
+    }
+    .hint-box.show { display: flex; }
+
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 6px 8px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 24px); overflow-x: auto;
+    }
+
+    .play-btn {
+      border: 0; background: var(--primary); color: #fff; width: 38px; height: 38px;
+      border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.12s, background 0.15s; flex-shrink: 0;
+    }
+    .play-btn:hover { background: #4338ca; }
+    .play-btn:active { transform: scale(0.94); }
+
+    .step-nav-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--ink);
+      height: 36px; padding: 0 12px; border-radius: 11px; font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;
+    }
+    .step-nav-btn:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+    .step-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .stage-dots { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; }
+    .stage-dot {
+      width: 10px; height: 10px; border-radius: 999px; border: 0;
+      background: #cbd5e1; cursor: pointer; padding: 0; transition: all 0.2s;
+    }
+    .stage-dot.done { background: #a5b4fc; }
+    .stage-dot.active { width: 24px; background: var(--primary); }
+
+    .tool-btn {
+      position: relative; border: 1px solid transparent; background: transparent; color: #334155;
+      width: 46px; height: 46px; border-radius: 14px; display: inline-flex;
+      align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; flex-shrink: 0;
+    }
+    .tool-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--ink); }
+    .tool-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
+    .tool-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+    .tool-btn .lock-dot { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; color: #94a3b8; }
+
+    .dock-sep { width: 1px; height: 28px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+
+    .victory-banner {
+      position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(16px);
+      opacity: 0; pointer-events: none; z-index: 25;
+      background: rgba(255, 255, 255, 0.97); border: 2px solid var(--emerald);
+      border-radius: 20px; padding: 12px 18px;
+      box-shadow: 0 14px 36px rgba(16, 185, 129, 0.22);
+      display: flex; align-items: center; gap: 14px;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1); max-width: calc(100vw - 24px);
+    }
+    .victory-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .victory-stars { font-size: 20px; letter-spacing: 2px; color: var(--amber); }
+    .victory-text strong { display: block; font-size: 14px; color: #065f46; }
+    .victory-text span { font-size: 12px; color: var(--ink-muted); }
+    .next-lvl-btn {
+      border: 0; background: var(--emerald); color: #fff; font-size: 13px; font-weight: 700;
+      padding: 8px 14px; border-radius: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .next-lvl-btn:hover { background: #059669; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .top-hud { top: 8px; left: 8px; right: 8px; }
+      .mode-btn { padding: 5px 10px; font-size: 12px; }
+      .tool-btn { width: 42px; height: 42px; }
+      .step-nav-btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top Floating HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-mode-demo" class="mode-btn active" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          教學演示
+        </button>
+        <button id="btn-mode-euclidea" class="mode-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M10.5 7 5 21"/><path d="M13.5 7 19 21"/><path d="M7 15a8 8 0 0 0 10 0"/></svg>
+          Euclidea 挑戰
+        </button>
+      </div>
+
+      <!-- Demo Controls -->
+      <div id="demo-controls" class="pill-group">
+        <button id="btn-m-semi" class="method-pill active" type="button">半圓子母相似法 √ab</button>
+        <button id="btn-m-spiral" class="method-pill" type="button">畢氏螺旋法 √n</button>
+        <div class="num-inp">
+          <span>√</span>
+          <input id="inp-n" type="number" value="5" min="2" max="12" title="被開方數 n" />
+        </div>
+      </div>
+
+      <!-- Euclidea Level Pills -->
+      <div id="euclidea-levels" class="pill-group hidden">
+        <button class="preset-btn active" data-lvl="0" type="button">√2</button>
+        <button class="preset-btn" data-lvl="1" type="button">√5</button>
+        <button class="preset-btn" data-lvl="2" type="button">√3</button>
+        <button class="preset-btn" data-lvl="3" type="button">√6</button>
+        <button class="preset-btn" data-lvl="4" type="button">1+√2</button>
+        <button class="preset-btn" data-lvl="5" type="button">φ 黃金比</button>
+        <button class="preset-btn" data-lvl="6" type="button">自由</button>
+        <div id="free-n-wrap" class="num-inp hidden">
+          <span>√</span>
+          <input id="free-n" type="number" value="7" min="2" max="15" />
+        </div>
+      </div>
+
+      <!-- Right Tools -->
+      <div class="pill-group">
+        <div id="euclidea-stats" class="stat-badge hidden">
+          <span id="move-count">0L</span>
+          <span class="sub" id="par-label">/ Par 5L</span>
+        </div>
+
+        <button id="btn-poe-toggle" class="icon-pill-btn active" type="button" title="POE：顯示／隱藏直角與公式標記">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <button id="btn-hint" class="icon-pill-btn hidden" type="button" title="提示（卡關時點擊）">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        </button>
+
+        <button id="btn-sound" class="icon-pill-btn" type="button" title="音效開關（預設靜音）">
+          <svg id="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="icon-sound-on" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cue & Optional Hint -->
+    <div class="floating-cue">
+      <div id="cue-chip" class="cue-chip">選擇作圖法並按 ▶ 開始演示</div>
+      <div id="hint-box" class="hint-box"><span id="hint-text"></span></div>
+    </div>
+
+    <!-- Victory Banner -->
+    <div id="victory-banner" class="victory-banner">
+      <div class="victory-stars" id="victory-stars">★★★</div>
+      <div class="victory-text">
+        <strong id="victory-title">作圖成功！</strong>
+        <span id="victory-sub"></span>
+      </div>
+      <button id="btn-next-level" class="next-lvl-btn" type="button">下一關 →</button>
+    </div>
+
+    <!-- Bottom Dock: Demo Playback -->
+    <div id="demo-dock" class="bottom-dock">
+      <button id="btn-prev-stage" class="step-nav-btn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>上一步</span>
+      </button>
+      <button id="btn-play-pause" class="play-btn" type="button" title="播放／暫停">
+        <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg id="icon-pause" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+      <button id="btn-next-stage" class="step-nav-btn" type="button">
+        <span>下一步</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <div id="stage-dots" class="stage-dots"></div>
+      <div class="dock-sep"></div>
+      <button id="btn-demo-reset" class="icon-pill-btn" type="button" title="重置">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+
+    <!-- Bottom Dock: Euclidea Pure-Icon Toolbar -->
+    <div id="euclidea-dock" class="bottom-dock hidden">
+      <button class="tool-btn" data-tool="point" type="button" title="點">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.5"/></svg>
+      </button>
+      <button class="tool-btn active" data-tool="line" type="button" title="直尺（過兩點畫直線）">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="8" cy="16" r="2" fill="currentColor"/><circle cx="16" cy="8" r="2" fill="currentColor"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="circle" type="button" title="圓（圓心 → 圓周點）">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19.5" cy="12" r="2" fill="currentColor"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="compass" type="button" title="搬移圓規（先點 A、B 量距，再點新圓心 C）">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M10.8 6.8 6 20"/><path d="M13.2 6.8 18 20"/><path d="M8 14.5a7 7 0 0 0 8 0"/></svg>
+      </button>
+
+      <div class="dock-sep"></div>
+
+      <button class="tool-btn" data-tool="perp" id="tool-perp" type="button" title="垂線（先點參考直線，再點通過點；通過 Lv.1 解鎖）" disabled>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="3" y1="18" x2="21" y2="18"/><line x1="12" y1="4" x2="12" y2="18"/><polyline points="12 13 17 13 17 18" stroke-width="1.6"/></svg>
+        <svg class="lock-dot" viewBox="0 0 24 24" fill="currentColor"><path d="M18 11h-1V8a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Zm-9-3a3 3 0 0 1 6 0v3H9V8Z"/></svg>
+      </button>
+
+      <button class="tool-btn" data-tool="perpBisector" id="tool-pb" type="button" title="中垂線（點選 A、B；通過 Lv.2 解鎖）" disabled>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12" stroke-dasharray="3 3"/><line x1="12" y1="3" x2="12" y2="21"/><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></svg>
+        <svg class="lock-dot" viewBox="0 0 24 24" fill="currentColor"><path d="M18 11h-1V8a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Zm-9-3a3 3 0 0 1 6 0v3H9V8Z"/></svg>
+      </button>
+
+      <div class="dock-sep"></div>
+
+      <button class="tool-btn" data-tool="pan" type="button" title="拖曳畫布（滾輪縮放）">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+      </button>
+
+      <button id="btn-undo" class="tool-btn" type="button" title="復原 (Ctrl+Z)" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+      </button>
+
+      <button id="btn-redo" class="tool-btn" type="button" title="重做 (Ctrl+Y)" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+      </button>
+
+      <button id="btn-clear" class="tool-btn" type="button" title="清空重來">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. Subtle Web Audio Synth (Muted by default)
+      // =========================================================
+      let soundEnabled = false;
+      let audioCtx = null;
+      function playTone(freq, dur = 0.06, type = 'sine', gainVal = 0.075, delay = 0) {
+        if (!soundEnabled) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        snap: () => playTone(880, 0.035, 'triangle', 0.045),
+        draw: () => playTone(520, 0.07, 'sine', 0.06),
+        intersect: () => playTone(1046, 0.05, 'sine', 0.05),
+        step: () => playTone(660, 0.06, 'triangle', 0.055),
+        win: () => {
+          playTone(523.25, 0.14, 'triangle', 0.09, 0);
+          playTone(659.25, 0.14, 'triangle', 0.09, 0.09);
+          playTone(783.99, 0.18, 'triangle', 0.1, 0.18);
+          playTone(1046.5, 0.3, 'triangle', 0.11, 0.28);
+        },
+      };
+
+      // =========================================================
+      // 2. Canvas State
+      // =========================================================
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+      let mode = 'demo';
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = rect.width; H = rect.height;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        if (mode === 'euclidea' && !eu.hasCustomView) resetEuView();
+        render();
+      }
+
+      // =========================================================
+      // 3. MODE 1: DEMO (Two Classic Methods: Semicircle √ab & Spiral √n)
+      // =========================================================
+      const SEMI_STAGES = [
+        '0. 準備數線：標定 -1、0 與 n（總長 1 + n）',
+        '1. 找直徑中點 M = (n - 1) / 2',
+        '2. 以 M 為圓心，過 -1 與 n 畫出直徑為 (1 + n) 的半圓',
+        '3. 過原點 0 作數線的垂線，交半圓於點 P',
+        '4. 由子母相似（直角三角形斜邊上的高）：OP = √(1 × n) = √n',
+        '5. 以 0 為圓心、OP 為半徑畫弧交數線於正向 √n！',
+      ];
+
+      const demo = {
+        method: 'semi', // 'semi' | 'spiral'
+        n: 5,
+        stage: 0,
+        t: 1,
+        playing: false,
+        poeVisible: true,
+        lastTime: 0,
+      };
+
+      function getDemoMaxStage() {
+        return demo.method === 'semi' ? 5 : demo.n; // spiral: stage 0 (base 1), stage 1 (√2)... stage n-1 (√n), stage n (drop to axis)
+      }
+
+      function getDemoStageLabel() {
+        if (demo.method === 'semi') {
+          return SEMI_STAGES[demo.stage].replace(/\bn\b/g, String(demo.n));
+        }
+        if (demo.stage === 0) return '0. 從原點 0 到 1 畫出單位長線段（斜邊長 √1 = 1）';
+        if (demo.stage < demo.n) {
+          return `${demo.stage}. 過端點作長度 1 的垂線，由畢氏定理得新斜邊 √${demo.stage + 1}`;
+        }
+        return `${demo.n}. 以原點 0 為圓心、斜邊 √${demo.n} 為半徑畫弧落回數線！`;
+      }
+
+      function renderDemoSemi() {
+        const n = demo.n;
+        const ease = 1 - Math.pow(1 - demo.t, 3);
+        const axisY = H * 0.72;
+        const spanUnits = n + 2.2;
+        const unitPx = Math.min((W * 0.82) / spanUnits, (H * 0.56) / ((n + 1) / 2 + 0.5), 140);
+        const midWorld = (n - 1) / 2;
+        const ox = W / 2 - midWorld * unitPx;
+
+        const wx = (u) => ox + u * unitPx;
+        const A = { x: wx(-1), y: axisY };
+        const O = { x: wx(0), y: axisY };
+        const B = { x: wx(n), y: axisY };
+        const M = { x: wx((n - 1) / 2), y: axisY };
+        const R = ((n + 1) / 2) * unitPx;
+        const h = Math.sqrt(n) * unitPx;
+        const P = { x: O.x, y: axisY - h };
+        const T = { x: wx(Math.sqrt(n)), y: axisY };
+
+        // Number Line
+        drawNumberLine(axisY, ox, unitPx, -2, n + 1, [-1, 0, 1, n]);
+
+        // Segment labels -1..0 and 0..n
+        if (demo.poeVisible) {
+          drawBracket(A.x, O.x, axisY + 38, 'a = 1', '#64748b');
+          drawBracket(O.x, B.x, axisY + 38, `b = ${n}`, '#4f46e5');
+        }
+
+        // Stage >= 1: Midpoint M
+        if (demo.stage >= 1) {
+          const p = demo.stage === 1 ? ease : 1;
+          ctx.save();
+          ctx.globalAlpha = p;
+          drawDot(M.x, M.y, 5.5, '#f59e0b', '#fff');
+          ctx.fillStyle = '#b45309';
+          ctx.font = '700 13px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('M', M.x, M.y - 12);
+          ctx.restore();
+        }
+
+        // Stage >= 2: Semicircle
+        if (demo.stage >= 2) {
+          const p = demo.stage === 2 ? ease : 1;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(M.x, M.y, R, Math.PI, Math.PI + Math.PI * p, false);
+          ctx.strokeStyle = '#6366f1';
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Stage >= 3: Perpendicular at O to P
+        if (demo.stage >= 3) {
+          const p = demo.stage === 3 ? ease : 1;
+          const py = O.y - h * p;
+          ctx.save();
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(O.x, O.y);
+          ctx.lineTo(O.x, py);
+          ctx.stroke();
+          ctx.restore();
+
+          if (p > 0.25) {
+            drawRightAngleBox(O.x, O.y, 12, 0, -Math.PI / 2, '#10b981');
+          }
+          if (p > 0.9) {
+            drawDot(P.x, P.y, 6, '#10b981', '#fff');
+            ctx.fillStyle = '#047857';
+            ctx.font = '800 14px ui-monospace, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('P', P.x - 10, P.y - 6);
+          }
+        }
+
+        // Stage >= 4: Inscribed right triangle A-P-B (POE similarity proof!)
+        if (demo.stage >= 4) {
+          const p = demo.stage === 4 ? ease : 1;
+          ctx.save();
+          ctx.globalAlpha = p;
+          // Fill subtle similar triangles when POE is on
+          if (demo.poeVisible) {
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
+            ctx.beginPath();
+            ctx.moveTo(A.x, A.y); ctx.lineTo(O.x, O.y); ctx.lineTo(P.x, P.y); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+            ctx.beginPath();
+            ctx.moveTo(B.x, B.y); ctx.lineTo(O.x, O.y); ctx.lineTo(P.x, P.y); ctx.closePath(); ctx.fill();
+          }
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(A.x, A.y); ctx.lineTo(P.x, P.y); ctx.lineTo(B.x, B.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (demo.poeVisible) {
+            // Right angle at P (angle in semicircle = 90°)
+            const angPA = Math.atan2(A.y - P.y, A.x - P.x);
+            const angPB = Math.atan2(B.y - P.y, B.x - P.x);
+            drawRightAngleBox(P.x, P.y, 13, angPA, angPB, '#4f46e5');
+
+            // Label √n on OP
+            ctx.fillStyle = '#047857';
+            ctx.font = '800 15px ui-monospace, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`√${n}`, O.x + 8, (O.y + P.y) / 2 + 5);
+          }
+          ctx.restore();
+        }
+
+        // Stage >= 5: Swing compass from P down to number line!
+        if (demo.stage >= 5) {
+          const p = demo.stage === 5 ? ease : 1;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(O.x, O.y, h, -Math.PI / 2, -Math.PI / 2 + (Math.PI / 2) * p, false);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.restore();
+
+          if (p > 0.92) {
+            drawTargetBadge(T.x, T.y, `√${n}`);
+          }
+        }
+      }
+
+      function renderDemoSpiral() {
+        const n = demo.n;
+        const ease = 1 - Math.pow(1 - demo.t, 3);
+        const axisY = H * 0.68;
+        const maxR = Math.sqrt(n);
+        const unitPx = Math.min((W * 0.62) / (maxR + 1.2), (H * 0.5) / (maxR + 0.6), 130);
+        const ox = W * 0.36;
+
+        drawNumberLine(axisY, ox, unitPx, -2, Math.ceil(maxR) + 1, [0, 1]);
+
+        // Compute spiral vertices v[0] = (1, 0), v[k] has length sqrt(k+1)
+        const verts = [{ x: ox + unitPx, y: axisY, r: 1, ang: 0 }];
+        for (let k = 1; k < n; k++) {
+          const prev = verts[k - 1];
+          const perpAng = prev.ang - Math.PI / 2; // CCW upward in screen coords
+          const nx = prev.x + Math.cos(perpAng) * unitPx;
+          const ny = prev.y + Math.sin(perpAng) * unitPx;
+          verts.push({
+            x: nx,
+            y: ny,
+            r: Math.sqrt(k + 1),
+            ang: Math.atan2(ny - axisY, nx - ox),
+          });
+        }
+
+        // Base segment 0 -> 1
+        ctx.save();
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(ox, axisY);
+        ctx.lineTo(verts[0].x, verts[0].y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw triangles k = 1 .. min(demo.stage, n-1)
+        const activeTriangles = Math.min(demo.stage, n - 1);
+        for (let k = 1; k <= activeTriangles; k++) {
+          const prev = verts[k - 1];
+          const curr = verts[k];
+          const isCurrent = demo.stage === k;
+          const p = isCurrent ? ease : 1;
+          const pLeg = Math.min(1, p * 2);
+          const pHyp = Math.max(0, (p - 0.5) * 2);
+
+          const lx = prev.x + (curr.x - prev.x) * pLeg;
+          const ly = prev.y + (curr.y - prev.y) * pLeg;
+
+          // Subtle triangle fill
+          if (pHyp > 0.1) {
+            ctx.save();
+            ctx.fillStyle = k === n - 1 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(79, 70, 229, 0.06)';
+            ctx.beginPath();
+            ctx.moveTo(ox, axisY); ctx.lineTo(prev.x, prev.y); ctx.lineTo(curr.x, curr.y);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+
+          // Unit perpendicular leg
+          ctx.save();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(lx, ly);
+          ctx.stroke();
+          ctx.restore();
+
+          if (pLeg > 0.3 && demo.poeVisible) {
+            const angToO = Math.atan2(axisY - prev.y, ox - prev.x);
+            const angToC = Math.atan2(curr.y - prev.y, curr.x - prev.x);
+            drawRightAngleBox(prev.x, prev.y, 10, angToO, angToC, '#f59e0b');
+          }
+
+          // Hypotenuse from O to curr
+          if (pHyp > 0) {
+            const hx = ox + (curr.x - ox) * pHyp;
+            const hy = axisY + (curr.y - axisY) * pHyp;
+            ctx.save();
+            ctx.strokeStyle = k === n - 1 ? '#10b981' : '#4f46e5';
+            ctx.lineWidth = k === n - 1 ? 3 : 2;
+            ctx.beginPath();
+            ctx.moveTo(ox, axisY);
+            ctx.lineTo(hx, hy);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (pHyp > 0.85) {
+            drawDot(curr.x, curr.y, 4.5, k === n - 1 ? '#10b981' : '#4f46e5', '#fff');
+            if (demo.poeVisible) {
+              const mx = (ox + curr.x) / 2;
+              const my = (axisY + curr.y) / 2;
+              ctx.fillStyle = k === n - 1 ? '#047857' : '#4338ca';
+              ctx.font = '700 12px ui-monospace, monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`√${k + 1}`, mx, my - 4);
+            }
+          }
+        }
+
+        // Final stage: swing last vertex down to +x axis
+        if (demo.stage >= n) {
+          const last = verts[n - 1];
+          const rPx = Math.sqrt(n) * unitPx;
+          // Angle from last.ang clockwise (increasing angle) to 0
+          let startAng = last.ang;
+          let diff = 0 - startAng;
+          while (diff < 0) diff += Math.PI * 2;
+          // Choose shortest sweep down to +x axis (prefer clockwise if in upper half)
+          const cwSweep = startAng < 0 ? -startAng : Math.PI * 2 - startAng;
+          const endAng = startAng + cwSweep * ease;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ox, axisY, rPx, startAng, endAng, false);
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.restore();
+
+          if (ease > 0.92) {
+            drawTargetBadge(ox + rPx, axisY, `√${n}`);
+          }
+        }
+      }
+
+      function drawNumberLine(axisY, ox, unitPx, minK, maxK, keyInts) {
+        ctx.save();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(24, axisY); ctx.lineTo(W - 24, axisY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(W - 34, axisY - 6); ctx.lineTo(W - 22, axisY); ctx.lineTo(W - 34, axisY + 6);
+        ctx.stroke();
+
+        for (let k = minK; k <= maxK; k++) {
+          const x = ox + k * unitPx;
+          if (x < 34 || x > W - 34) continue;
+          const isKey = keyInts.includes(k);
+          ctx.beginPath();
+          ctx.moveTo(x, axisY - (isKey ? 8 : 5));
+          ctx.lineTo(x, axisY + (isKey ? 8 : 5));
+          ctx.strokeStyle = isKey ? '#0f172a' : '#94a3b8';
+          ctx.lineWidth = isKey ? 2.4 : 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = isKey ? '#0f172a' : '#64748b';
+          ctx.font = isKey ? '700 14px ui-monospace, monospace' : '600 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(k), x, axisY + 24);
+          if (isKey) drawDot(x, axisY, 5, k === 0 ? '#0f172a' : '#4f46e5', '#fff');
+        }
+        ctx.restore();
+      }
+
+      function drawBracket(x1, x2, y, label, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x1, y - 5); ctx.lineTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2, y - 5);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, (x1 + x2) / 2, y + 16);
+        ctx.restore();
+      }
+
+      function drawRightAngleBox(x, y, size, ang1, ang2, color) {
+        const u1x = Math.cos(ang1) * size, u1y = Math.sin(ang1) * size;
+        const u2x = Math.cos(ang2) * size, u2y = Math.sin(ang2) * size;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x + u1x, y + u1y);
+        ctx.lineTo(x + u1x + u2x, y + u1y + u2y);
+        ctx.lineTo(x + u2x, y + u2y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTargetBadge(x, y, text) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+        ctx.fill();
+        ctx.restore();
+        drawDot(x, y, 6.5, '#10b981', '#fff');
+
+        ctx.save();
+        ctx.font = '800 15px ui-monospace, monospace';
+        const tw = ctx.measureText(text).width;
+        const bx = x - tw / 2 - 9;
+        const by = y + 30;
+        roundRect(bx, by, tw + 18, 26, 8);
+        ctx.fillStyle = '#10b981';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, x, by + 18);
+        ctx.restore();
+      }
+
+      // =========================================================
+      // 4. MODE 2: EUCLIDEA-STYLE IRRATIONAL CHALLENGE ENGINE
+      // =========================================================
+      const LEVELS = [
+        {
+          id: 0, label: '√2', target: Math.SQRT2, par: 5,
+          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }],
+          hint: '先過 1 作數線的垂線（可用兩個圓作中垂線技巧），再用圓規截高度 1 得到 (1, 1)，最後以 0 為圓心轉回數線！',
+        },
+        {
+          id: 1, label: '√5', target: Math.sqrt(5), par: 4,
+          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }, { x: 2, label: '2' }],
+          hint: '善用剛解鎖的「垂線」工具！過 2 作垂線，用搬移圓規截高 1 得到 (2, 1)，以 0 為圓心過 (2, 1) 畫圓交數線即得 √5！',
+        },
+        {
+          id: 2, label: '√3', target: Math.sqrt(3), par: 5,
+          given: [{ x: -1, label: '-1' }, { x: 0, label: '0' }, { x: 1, label: '1' }, { x: 3, label: '3' }],
+          hint: '兩大妙招：① 用「中垂線」找 -1 與 3 的中點 1，畫直徑 4 的圓，過 0 作垂線得高 √3！② 或先作 √2 再垂直加 1。',
+        },
+        {
+          id: 3, label: '√6', target: Math.sqrt(6), par: 5,
+          given: [{ x: -2, label: '-2' }, { x: 0, label: '0' }, { x: 3, label: '3' }],
+          hint: '看到 -2 與 3 了嗎？2 × 3 = 6！找 -2 與 3 的中點畫半圓，過原點 0 作垂線交半圓得高 √6，再轉回數線！',
+        },
+        {
+          id: 4, label: '1+√2', target: 1 + Math.SQRT2, par: 4,
+          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }, { x: 2, label: '2' }],
+          hint: '先在 1 與 2 之間作出斜邊長 √2（過 2 作垂線截高 1），再以 1 為圓心把 √2 轉到右邊數線上！',
+        },
+        {
+          id: 5, label: 'φ = (1+√5)/2', target: (1 + Math.sqrt(5)) / 2, par: 5,
+          given: [{ x: 0, label: '0' }, { x: 1, label: '1' }],
+          hint: '神級黃金比例！先找 0 與 1 的中點 1/2，過 1 作垂線截高 1 得到點 (1, 1)，它到中點 1/2 的距離正是 √5/2，以 1/2 為圓心畫圓轉回數線即得 (1+√5)/2！',
+        },
+        {
+          id: 6, label: '√7', target: Math.sqrt(7), par: 6,
+          given: [{ x: -1, label: '-1' }, { x: 0, label: '0' }, { x: 1, label: '1' }],
+          hint: '用搬移圓規在數線右方截出 n，找 -1 與 n 的中點畫半圓，過 0 作垂線即得高度 √n！',
+        },
+      ];
+
+      const STORAGE_KEY = 'houct_irrational_euclidea_solved_v1';
+      let solvedSet = new Set();
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (Array.isArray(s)) solvedSet = new Set(s);
+      } catch {}
+      function saveSolved() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...solvedSet])); } catch {}
+      }
+
+      const eu = {
+        levelIdx: 0,
+        targetVal: Math.SQRT2,
+        targetLabel: '√2',
+        tool: 'line',
+        ox: 0, oy: 0, scale: 180, hasCustomView: false,
+        points: [], lines: [], circles: [],
+        history: [], redoStack: [],
+        moves: 0, solved: false, winPoint: null,
+        pending: [], hoverSnap: null, panning: false, panStart: null,
+      };
+
+      function w2s(wx, wy) { return { x: eu.ox + wx * eu.scale, y: eu.oy - wy * eu.scale }; }
+      function s2w(sx, sy) { return { x: (sx - eu.ox) / eu.scale, y: (eu.oy - sy) / eu.scale }; }
+
+      function resetEuView() {
+        const xs = eu.points.filter((p) => p.fixed).map((p) => p.x);
+        xs.push(eu.targetVal);
+        const minX = Math.min(...xs) - 0.8;
+        const maxX = Math.max(...xs) + 0.8;
+        eu.scale = Math.min((W * 0.8) / (maxX - minX), Math.min(W, H) * 0.34);
+        eu.ox = W / 2 - ((minX + maxX) / 2) * eu.scale;
+        eu.oy = H * 0.65;
+        eu.hasCustomView = true;
+      }
+
+      function snapshotEu() {
+        return JSON.stringify({
+          points: eu.points, lines: eu.lines, circles: eu.circles,
+          moves: eu.moves, solved: eu.solved, winPoint: eu.winPoint,
+        });
+      }
+
+      function restoreEu(snap) {
+        const s = JSON.parse(snap);
+        Object.assign(eu, s);
+        eu.pending = [];
+        updateEuHUD();
+        render();
+      }
+
+      function loadLevel(idx) {
+        eu.levelIdx = idx;
+        const lv = LEVELS[idx];
+        if (idx === 6) {
+          const fn = clampInt(document.getElementById('free-n').value, 2, 15, 7);
+          eu.targetVal = Math.sqrt(fn);
+          eu.targetLabel = `√${fn}`;
+          eu.points = [
+            { x: -1, y: 0, fixed: true, label: '-1' },
+            { x: 0, y: 0, fixed: true, label: '0' },
+            { x: 1, y: 0, fixed: true, label: '1' },
+            { x: fn, y: 0, fixed: true, label: String(fn) },
+          ];
+        } else {
+          eu.targetVal = lv.target;
+          eu.targetLabel = lv.label;
+          eu.points = lv.given.map((g) => ({ x: g.x, y: 0, fixed: true, label: g.label }));
+        }
+        eu.lines = [{ x1: 0, y1: 0, x2: 1, y2: 0, fixed: true }];
+        eu.circles = [];
+        eu.history = [];
+        eu.redoStack = [];
+        eu.moves = 0;
+        eu.solved = false;
+        eu.winPoint = null;
+        eu.pending = [];
+        eu.hasCustomView = false;
+        resetEuView();
+
+        document.getElementById('hint-box').classList.remove('show');
+        document.getElementById('victory-banner').classList.remove('show');
+        updateToolUnlocks();
+        updateEuHUD();
+        render();
+      }
+
+      function updateToolUnlocks() {
+        const perpUnlocked = solvedSet.has(0) || eu.levelIdx >= 1;
+        const pbUnlocked = solvedSet.has(1) || eu.levelIdx >= 2;
+        const bPerp = document.getElementById('tool-perp');
+        const bPb = document.getElementById('tool-pb');
+        bPerp.disabled = !perpUnlocked;
+        bPerp.querySelector('.lock-dot').classList.toggle('hidden', perpUnlocked);
+        bPb.disabled = !pbUnlocked;
+        bPb.querySelector('.lock-dot').classList.toggle('hidden', pbUnlocked);
+        if ((eu.tool === 'perp' && !perpUnlocked) || (eu.tool === 'perpBisector' && !pbUnlocked)) {
+          setTool('line');
+        }
+      }
+
+      function addPointIfNew(x, y, derived = true) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 80 || Math.abs(y) > 80) return null;
+        for (const p of eu.points) {
+          if (Math.hypot(p.x - x, p.y - y) < 1e-5) return p;
+        }
+        const pt = { x, y, derived };
+        eu.points.push(pt);
+        return pt;
+      }
+
+      function intersectLL(l1, l2) {
+        const { x1, y1, x2, y2 } = l1, { x1: x3, y1: y3, x2: x4, y2: y4 } = l2;
+        const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+        if (Math.abs(d) < 1e-9) return [];
+        return [{
+          x: ((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / d,
+          y: ((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / d,
+        }];
+      }
+      function intersectLC(l, c) {
+        const dx = l.x2 - l.x1, dy = l.y2 - l.y1, fx = l.x1 - c.cx, fy = l.y1 - c.cy;
+        const a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), cc = fx * fx + fy * fy - c.r * c.r;
+        let disc = b * b - 4 * a * cc;
+        if (disc < -1e-7) return [];
+        if (disc < 0) disc = 0;
+        const s = Math.sqrt(disc);
+        const out = [{ x: l.x1 + ((-b - s) / (2 * a)) * dx, y: l.y1 + ((-b - s) / (2 * a)) * dy }];
+        if (s > 1e-7) out.push({ x: l.x1 + ((-b + s) / (2 * a)) * dx, y: l.y1 + ((-b + s) / (2 * a)) * dy });
+        return out;
+      }
+      function intersectCC(c1, c2) {
+        const dx = c2.cx - c1.cx, dy = c2.cy - c1.cy, d = Math.hypot(dx, dy);
+        if (d < 1e-9 || d > c1.r + c2.r + 1e-7 || d < Math.abs(c1.r - c2.r) - 1e-7) return [];
+        const a = (c1.r * c1.r - c2.r * c2.r + d * d) / (2 * d);
+        let h2 = c1.r * c1.r - a * a;
+        if (h2 < 0) h2 = 0;
+        const h = Math.sqrt(h2), xm = c1.cx + (a * dx) / d, ym = c1.cy + (a * dy) / d;
+        const rx = (-dy * h) / d, ry = (dx * h) / d;
+        const out = [{ x: xm + rx, y: ym + ry }];
+        if (h > 1e-7) out.push({ x: xm - rx, y: ym - ry });
+        return out;
+      }
+
+      function pushHistory() {
+        eu.history.push(snapshotEu());
+        if (eu.history.length > 60) eu.history.shift();
+        eu.redoStack = [];
+      }
+
+      function checkVictory() {
+        if (eu.solved) return;
+        for (const p of eu.points) {
+          if (p.fixed) continue;
+          if (Math.abs(p.y) < 1e-4 && Math.abs(p.x - eu.targetVal) < 1e-4) {
+            eu.solved = true;
+            eu.winPoint = { x: p.x, y: 0 };
+            solvedSet.add(eu.levelIdx);
+            saveSolved();
+            updateToolUnlocks();
+            SFX.win();
+
+            const par = LEVELS[eu.levelIdx].par;
+            const stars = eu.moves <= par ? '★★★' : eu.moves <= par + 2 ? '★★☆' : '★☆☆';
+            document.getElementById('victory-stars').textContent = stars;
+            document.getElementById('victory-title').textContent = `作圖成功！精準作出 ${eu.targetLabel}`;
+            document.getElementById('victory-sub').textContent = `使用 ${eu.moves} 步（目標 ${par}L）`;
+            document.getElementById('btn-next-level').classList.toggle('hidden', eu.levelIdx >= LEVELS.length - 1);
+            document.getElementById('victory-banner').classList.add('show');
+            updateEuHUD();
+            return;
+          }
+        }
+      }
+
+      function commitLine(p1, p2) {
+        if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 1e-5) return;
+        pushHistory();
+        const nl = { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
+        let added = 0;
+        for (const l of eu.lines) for (const pt of intersectLL(nl, l)) if (addPointIfNew(pt.x, pt.y)) added++;
+        for (const c of eu.circles) for (const pt of intersectLC(nl, c)) if (addPointIfNew(pt.x, pt.y)) added++;
+        eu.lines.push(nl);
+        eu.moves += 1;
+        added > 0 ? SFX.intersect() : SFX.draw();
+        checkVictory();
+        updateEuHUD();
+      }
+
+      function commitCircle(cx, cy, r) {
+        if (r < 1e-5) return;
+        pushHistory();
+        const nc = { cx, cy, r };
+        let added = 0;
+        for (const l of eu.lines) for (const pt of intersectLC(l, nc)) if (addPointIfNew(pt.x, pt.y)) added++;
+        for (const c of eu.circles) for (const pt of intersectCC(c, nc)) if (addPointIfNew(pt.x, pt.y)) added++;
+        eu.circles.push(nc);
+        eu.moves += 1;
+        added > 0 ? SFX.intersect() : SFX.draw();
+        checkVictory();
+        updateEuHUD();
+      }
+
+      function findSnap(sx, sy, wantLine = false) {
+        const SNAP_PX = 22;
+        const w = s2w(sx, sy);
+        if (wantLine) {
+          let bestL = null, bestD = SNAP_PX;
+          for (const l of eu.lines) {
+            const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len = Math.hypot(dx, dy);
+            if (len < 1e-9) continue;
+            const dPx = (Math.abs((w.x - l.x1) * dy - (w.y - l.y1) * dx) / len) * eu.scale;
+            if (dPx < bestD) { bestD = dPx; bestL = l; }
+          }
+          if (bestL) return { type: 'lineRef', ref: bestL, x: w.x, y: w.y };
+          return { type: 'free', x: w.x, y: w.y };
+        }
+        let bestP = null, bestD = SNAP_PX;
+        for (const p of eu.points) {
+          const sp = w2s(p.x, p.y);
+          const d = Math.hypot(sp.x - sx, sp.y - sy);
+          if (d < bestD) { bestD = d; bestP = p; }
+        }
+        if (bestP) return { type: 'point', x: bestP.x, y: bestP.y, ref: bestP };
+        let bestProj = null, bestCD = 14;
+        for (const l of eu.lines) {
+          const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len2 = dx * dx + dy * dy;
+          if (len2 < 1e-12) continue;
+          const t = ((w.x - l.x1) * dx + (w.y - l.y1) * dy) / len2;
+          const px = l.x1 + t * dx, py = l.y1 + t * dy;
+          const dPx = Math.hypot(px - w.x, py - w.y) * eu.scale;
+          if (dPx < bestCD) { bestCD = dPx; bestProj = { type: 'curve', x: px, y: py }; }
+        }
+        for (const c of eu.circles) {
+          const dc = Math.hypot(w.x - c.cx, w.y - c.cy);
+          if (dc < 1e-9) continue;
+          const dPx = Math.abs(dc - c.r) * eu.scale;
+          if (dPx < bestCD) {
+            bestCD = dPx;
+            bestProj = { type: 'curve', x: c.cx + ((w.x - c.cx) / dc) * c.r, y: c.cy + ((w.y - c.cy) / dc) * c.r };
+          }
+        }
+        return bestProj || { type: 'free', x: w.x, y: w.y };
+      }
+
+      function handleEuClick(sx, sy) {
+        if (eu.tool === 'pan') return;
+        const needLine = eu.tool === 'perp' && eu.pending.length === 0;
+        const snap = findSnap(sx, sy, needLine);
+
+        if (eu.tool === 'point') {
+          pushHistory();
+          addPointIfNew(snap.x, snap.y, false);
+          SFX.snap();
+          checkVictory();
+          updateEuHUD();
+          render();
+          return;
+        }
+        if (eu.tool === 'perp') {
+          if (eu.pending.length === 0) {
+            if (snap.type === 'lineRef') { eu.pending.push(snap.ref); SFX.snap(); }
+          } else {
+            const refL = eu.pending[0];
+            const pt = addPointIfNew(snap.x, snap.y, false) || { x: snap.x, y: snap.y };
+            const dx = refL.x2 - refL.x1, dy = refL.y2 - refL.y1;
+            commitLine(pt, { x: pt.x - dy, y: pt.y + dx });
+            eu.pending = [];
+          }
+          render();
+          return;
+        }
+
+        const pt = snap.type === 'point' ? snap.ref : addPointIfNew(snap.x, snap.y, false);
+        if (!pt) return;
+
+        if (eu.tool === 'line') {
+          if (eu.pending.length === 0) { eu.pending.push(pt); SFX.snap(); }
+          else { commitLine(eu.pending[0], pt); eu.pending = []; }
+        } else if (eu.tool === 'circle') {
+          if (eu.pending.length === 0) { eu.pending.push(pt); SFX.snap(); }
+          else { commitCircle(eu.pending[0].x, eu.pending[0].y, Math.hypot(pt.x - eu.pending[0].x, pt.y - eu.pending[0].y)); eu.pending = []; }
+        } else if (eu.tool === 'compass') {
+          if (eu.pending.length < 2) { eu.pending.push(pt); SFX.snap(); }
+          else {
+            const r = Math.hypot(eu.pending[1].x - eu.pending[0].x, eu.pending[1].y - eu.pending[0].y);
+            commitCircle(pt.x, pt.y, r);
+            eu.pending = [];
+          }
+        } else if (eu.tool === 'perpBisector') {
+          if (eu.pending.length === 0) { eu.pending.push(pt); SFX.snap(); }
+          else {
+            const a = eu.pending[0], b = pt, dx = b.x - a.x, dy = b.y - a.y;
+            if (Math.hypot(dx, dy) > 1e-5) {
+              const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+              commitLine({ x: mx, y: my }, { x: mx - dy, y: my + dx });
+            }
+            eu.pending = [];
+          }
+        }
+        render();
+      }
+
+      function drawInfLine(l, color, lw, dashed = false) {
+        const p1 = w2s(l.x1, l.y1), p2 = w2s(l.x2, l.y2);
+        const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+        if (len < 1e-6) return;
+        const ext = Math.max(W, H) * 2, ux = dx / len, uy = dy / len;
+        ctx.save();
+        if (dashed) ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = color; ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext);
+        ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderEuclidea() {
+        for (const l of eu.lines) {
+          const hl = (eu.tool === 'perp' && eu.pending[0] === l) || (eu.hoverSnap && eu.hoverSnap.type === 'lineRef' && eu.hoverSnap.ref === l);
+          drawInfLine(l, hl ? '#f59e0b' : l.fixed ? '#1e293b' : '#4f46e5', hl ? 3.2 : l.fixed ? 2.5 : 1.9);
+        }
+        for (const c of eu.circles) {
+          const sp = w2s(c.cx, c.cy), sr = c.r * eu.scale;
+          if (sr > 1e5) continue;
+          ctx.save();
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, sr, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(99, 102, 241, 0.72)'; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.restore();
+        }
+        // Preview
+        if (eu.hoverSnap && eu.pending.length > 0) {
+          const h = eu.hoverSnap;
+          if (eu.tool === 'line') drawInfLine({ x1: eu.pending[0].x, y1: eu.pending[0].y, x2: h.x, y2: h.y }, 'rgba(79,70,229,0.5)', 2, true);
+          else if (eu.tool === 'circle') {
+            const sp = w2s(eu.pending[0].x, eu.pending[0].y), rPx = Math.hypot(h.x - eu.pending[0].x, h.y - eu.pending[0].y) * eu.scale;
+            ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(79,70,229,0.55)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(sp.x, sp.y, rPx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          } else if (eu.tool === 'compass') {
+            if (eu.pending.length === 1) {
+              const p0 = w2s(eu.pending[0].x, eu.pending[0].y), ph = w2s(h.x, h.y);
+              ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(ph.x, ph.y); ctx.stroke(); ctx.restore();
+            } else if (eu.pending.length === 2) {
+              const rPx = Math.hypot(eu.pending[1].x - eu.pending[0].x, eu.pending[1].y - eu.pending[0].y) * eu.scale;
+              const sh = w2s(h.x, h.y);
+              ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(245,158,11,0.78)'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(sh.x, sh.y, rPx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            }
+          } else if (eu.tool === 'perp') {
+            const l = eu.pending[0];
+            drawInfLine({ x1: h.x, y1: h.y, x2: h.x - (l.y2 - l.y1), y2: h.y + (l.x2 - l.x1) }, 'rgba(79,70,229,0.55)', 2, true);
+          } else if (eu.tool === 'perpBisector') {
+            const a = eu.pending[0], dx = h.x - a.x, dy = h.y - a.y, mx = (a.x + h.x) / 2, my = (a.y + h.y) / 2;
+            drawInfLine({ x1: mx, y1: my, x2: mx - dy, y2: my + dx }, 'rgba(79,70,229,0.55)', 2, true);
+          }
+        }
+        // Points
+        for (const p of eu.points) {
+          const sp = w2s(p.x, p.y);
+          if (sp.x < -20 || sp.x > W + 20 || sp.y < -20 || sp.y > H + 20) continue;
+          const sel = eu.pending.includes(p);
+          if (p.fixed) {
+            drawDot(sp.x, sp.y, 6, '#0f172a', '#fff');
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 15px ui-monospace, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(p.label, sp.x, sp.y + 24);
+          } else {
+            drawDot(sp.x, sp.y, sel ? 6.5 : 4.2, sel ? '#f59e0b' : '#4f46e5', '#fff');
+          }
+        }
+        // Snap halo
+        if (eu.hoverSnap && eu.tool !== 'pan' && eu.hoverSnap.type !== 'lineRef') {
+          const sp = w2s(eu.hoverSnap.x, eu.hoverSnap.y);
+          ctx.save(); ctx.beginPath(); ctx.arc(sp.x, sp.y, eu.hoverSnap.type === 'point' ? 12 : 8, 0, Math.PI * 2);
+          ctx.strokeStyle = eu.hoverSnap.type === 'point' ? '#f59e0b' : 'rgba(79,70,229,0.45)'; ctx.lineWidth = 2.2;
+          ctx.stroke(); ctx.restore();
+        }
+        if (eu.solved && eu.winPoint) {
+          const sp = w2s(eu.winPoint.x, eu.winPoint.y);
+          drawTargetBadge(sp.x, sp.y, eu.targetLabel);
+        }
+      }
+
+      // =========================================================
+      // 5. Helpers & Loop
+      // =========================================================
+      function drawDot(x, y, r, fill, stroke = '#fff', sw = 2) {
+        ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = fill; ctx.fill();
+        if (sw > 0) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
+        ctx.restore();
+      }
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      }
+      function clampInt(v, min, max, fb) {
+        const n = parseInt(v, 10);
+        return Number.isNaN(n) ? fb : Math.max(min, Math.min(max, n));
+      }
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        if (mode === 'demo') {
+          if (demo.method === 'semi') renderDemoSemi();
+          else renderDemoSpiral();
+        } else {
+          renderEuclidea();
+        }
+      }
+
+      function tick(now) {
+        if (mode === 'demo' && demo.playing) {
+          const dt = Math.min(0.05, (now - (demo.lastTime || now)) / 1000);
+          demo.lastTime = now;
+          demo.t += dt * 0.9;
+          if (demo.t >= 1) {
+            demo.t = 1;
+            const maxS = getDemoMaxStage();
+            if (demo.stage < maxS) {
+              demo.stage += 1; demo.t = 0; SFX.step(); updateDemoHUD();
+            } else {
+              demo.playing = false; SFX.win(); updateDemoHUD();
+            }
+          }
+          render();
+        } else {
+          demo.lastTime = now;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function setDemoStage(s, anim = true) {
+        const maxS = getDemoMaxStage();
+        demo.stage = Math.max(0, Math.min(maxS, s));
+        demo.t = anim && demo.stage > 0 ? 0 : 1;
+        if (anim && demo.stage > 0) {
+          const start = performance.now(), targetS = demo.stage;
+          demo.playing = false;
+          function stepAnim(now) {
+            if (mode !== 'demo' || demo.stage !== targetS || demo.playing) return;
+            demo.t = Math.min(1, (now - start) / 720);
+            render();
+            if (demo.t < 1) requestAnimationFrame(stepAnim);
+          }
+          requestAnimationFrame(stepAnim);
+        }
+        updateDemoHUD();
+        render();
+      }
+
+      function updateDemoHUD() {
+        const maxS = getDemoMaxStage();
+        document.getElementById('cue-chip').textContent = getDemoStageLabel();
+        document.getElementById('btn-prev-stage').disabled = demo.stage === 0;
+        document.getElementById('btn-next-stage').disabled = demo.stage >= maxS;
+        document.getElementById('icon-play').classList.toggle('hidden', demo.playing);
+        document.getElementById('icon-pause').classList.toggle('hidden', !demo.playing);
+
+        const dotsWrap = document.getElementById('stage-dots');
+        dotsWrap.innerHTML = '';
+        for (let i = 0; i <= maxS; i++) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'stage-dot' + (i === demo.stage ? ' active' : i < demo.stage ? ' done' : '');
+          b.addEventListener('click', () => { demo.playing = false; setDemoStage(i, true); });
+          dotsWrap.appendChild(b);
+        }
+      }
+
+      function updateEuHUD() {
+        const lv = LEVELS[eu.levelIdx];
+        document.getElementById('move-count').textContent = `${eu.moves}L`;
+        document.getElementById('par-label').textContent = `/ Par ${lv.par}L`;
+        document.getElementById('btn-undo').disabled = eu.history.length === 0;
+        document.getElementById('btn-redo').disabled = eu.redoStack.length === 0;
+        const toolHints = {
+          point: '點擊畫布或線圓定點',
+          line: eu.pending.length === 0 ? '直尺：點選第一點' : '直尺：點選第二點',
+          circle: eu.pending.length === 0 ? '圓：點選圓心' : '圓：點選圓周點',
+          compass: eu.pending.length === 0 ? '搬移圓規：點第 1 點量距' : eu.pending.length === 1 ? '搬移圓規：點第 2 點鎖定半徑' : '搬移圓規：點新圓心畫圓',
+          perp: eu.pending.length === 0 ? '垂線：先點參考直線' : '垂線：再點通過點',
+          perpBisector: eu.pending.length === 0 ? '中垂線：點端點 A' : '中垂線：點端點 B',
+          pan: '拖曳畫布，滾輪縮放',
+        };
+        document.getElementById('cue-chip').textContent = `目標：在數線上作出 ${eu.targetLabel}　｜　${toolHints[eu.tool]}`;
+        document.querySelectorAll('#euclidea-levels .preset-btn').forEach((b) => {
+          const i = Number(b.dataset.lvl);
+          b.classList.toggle('active', i === eu.levelIdx);
+          b.classList.toggle('solved', solvedSet.has(i));
+        });
+        document.getElementById('free-n-wrap').classList.toggle('hidden', eu.levelIdx !== 6);
+      }
+
+      function setMode(m) {
+        mode = m;
+        demo.playing = false;
+        document.getElementById('btn-mode-demo').classList.toggle('active', m === 'demo');
+        document.getElementById('btn-mode-euclidea').classList.toggle('active', m === 'euclidea');
+        document.getElementById('demo-controls').classList.toggle('hidden', m !== 'demo');
+        document.getElementById('demo-dock').classList.toggle('hidden', m !== 'demo');
+        document.getElementById('btn-poe-toggle').classList.toggle('hidden', m !== 'demo');
+        document.getElementById('euclidea-levels').classList.toggle('hidden', m !== 'euclidea');
+        document.getElementById('euclidea-dock').classList.toggle('hidden', m !== 'euclidea');
+        document.getElementById('euclidea-stats').classList.toggle('hidden', m !== 'euclidea');
+        document.getElementById('btn-hint').classList.toggle('hidden', m !== 'euclidea');
+        document.getElementById('hint-box').classList.remove('show');
+        document.getElementById('victory-banner').classList.remove('show');
+        if (m === 'euclidea') {
+          if (eu.points.length === 0) loadLevel(0);
+          else updateEuHUD();
+        } else {
+          updateDemoHUD();
+        }
+        render();
+      }
+
+      function setTool(t) {
+        eu.tool = t; eu.pending = [];
+        document.querySelectorAll('#euclidea-dock .tool-btn[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+        canvas.style.cursor = t === 'pan' ? 'grab' : 'crosshair';
+        updateEuHUD();
+        render();
+      }
+
+      // Events
+      function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (mode !== 'euclidea') return;
+        const p = getSP(e);
+        if (e.button === 1 || eu.tool === 'pan') {
+          eu.panning = true; eu.panStart = { x: p.x, y: p.y, ox: eu.ox, oy: eu.oy };
+          canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return;
+        }
+        handleEuClick(p.x, p.y);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (mode !== 'euclidea') return;
+        const p = getSP(e);
+        if (eu.panning && eu.panStart) {
+          eu.ox = eu.panStart.ox + (p.x - eu.panStart.x);
+          eu.oy = eu.panStart.oy + (p.y - eu.panStart.y);
+          render(); return;
+        }
+        eu.hoverSnap = findSnap(p.x, p.y, eu.tool === 'perp' && eu.pending.length === 0);
+        render();
+      });
+      canvas.addEventListener('pointerup', () => {
+        if (eu.panning) { eu.panning = false; canvas.style.cursor = eu.tool === 'pan' ? 'grab' : 'crosshair'; }
+      });
+      canvas.addEventListener('wheel', (e) => {
+        if (mode !== 'euclidea') return;
+        e.preventDefault();
+        const p = getSP(e), before = s2w(p.x, p.y);
+        eu.scale = Math.max(50, Math.min(700, eu.scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+        eu.ox = p.x - before.x * eu.scale; eu.oy = p.y + before.y * eu.scale;
+        render();
+      }, { passive: false });
+
+      document.getElementById('btn-mode-demo').addEventListener('click', () => setMode('demo'));
+      document.getElementById('btn-mode-euclidea').addEventListener('click', () => setMode('euclidea'));
+
+      document.getElementById('btn-m-semi').addEventListener('click', () => {
+        demo.method = 'semi'; demo.playing = false;
+        document.getElementById('btn-m-semi').classList.add('active');
+        document.getElementById('btn-m-spiral').classList.remove('active');
+        setDemoStage(0, false);
+      });
+      document.getElementById('btn-m-spiral').addEventListener('click', () => {
+        demo.method = 'spiral'; demo.playing = false;
+        document.getElementById('btn-m-spiral').classList.add('active');
+        document.getElementById('btn-m-semi').classList.remove('active');
+        setDemoStage(0, false);
+      });
+      document.getElementById('inp-n').addEventListener('change', (e) => {
+        demo.n = clampInt(e.target.value, 2, 12, 5);
+        e.target.value = demo.n;
+        demo.playing = false;
+        setDemoStage(0, false);
+      });
+
+      document.getElementById('btn-poe-toggle').addEventListener('click', () => {
+        demo.poeVisible = !demo.poeVisible;
+        document.getElementById('btn-poe-toggle').classList.toggle('active', demo.poeVisible);
+        render();
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+        document.getElementById('btn-sound').classList.toggle('active', soundEnabled);
+        if (soundEnabled) SFX.snap();
+      });
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        document.getElementById('hint-text').textContent = LEVELS[eu.levelIdx].hint;
+        document.getElementById('hint-box').classList.toggle('show');
+      });
+
+      document.getElementById('btn-prev-stage').addEventListener('click', () => { demo.playing = false; setDemoStage(demo.stage - 1, false); });
+      document.getElementById('btn-next-stage').addEventListener('click', () => { demo.playing = false; setDemoStage(demo.stage + 1, true); });
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        const maxS = getDemoMaxStage();
+        if (demo.stage >= maxS && demo.t >= 1) { demo.stage = 1; demo.t = 0; demo.playing = true; }
+        else { if (demo.stage === 0) { demo.stage = 1; demo.t = 0; } demo.playing = !demo.playing; }
+        updateDemoHUD();
+      });
+      document.getElementById('btn-demo-reset').addEventListener('click', () => { demo.playing = false; setDemoStage(0, false); });
+
+      document.querySelectorAll('#euclidea-levels .preset-btn').forEach((b) => b.addEventListener('click', () => loadLevel(Number(b.dataset.lvl))));
+      document.getElementById('free-n').addEventListener('change', () => loadLevel(6));
+      document.querySelectorAll('#euclidea-dock .tool-btn[data-tool]').forEach((b) => b.addEventListener('click', () => { if (!b.disabled) setTool(b.dataset.tool); }));
+      document.getElementById('btn-undo').addEventListener('click', () => { if (!eu.history.length) return; eu.redoStack.push(snapshotEu()); restoreEu(eu.history.pop()); });
+      document.getElementById('btn-redo').addEventListener('click', () => { if (!eu.redoStack.length) return; eu.history.push(snapshotEu()); restoreEu(eu.redoStack.pop()); });
+      document.getElementById('btn-clear').addEventListener('click', () => loadLevel(eu.levelIdx));
+      document.getElementById('btn-next-level').addEventListener('click', () => { if (eu.levelIdx < LEVELS.length - 1) loadLevel(eu.levelIdx + 1); });
+
+      window.addEventListener('keydown', (e) => {
+        if (mode !== 'euclidea') return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); document.getElementById('btn-undo').click(); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); document.getElementById('btn-redo').click(); }
+        else if (e.key === 'Escape') { eu.pending = []; render(); }
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      updateDemoHUD();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

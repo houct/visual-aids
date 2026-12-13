@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>骨牌效應實驗室 (數學歸納法)</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 與 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用於在瀏覽器編譯 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 新增：引入 marked.js 用於解析 Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 新增：引入 KaTeX 用於渲染數學方程式 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+    <!-- React 應用的掛載點 -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 內建 SVG 圖示元件 (取代原 lucide-react 套件) ---
+        const Play = ({ className, fill }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill={fill || "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        );
+        const RotateCcw = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        );
+        const Info = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        );
+        const AlertTriangle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        );
+        const CheckCircle2 = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const XCircle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+        );
+        const Ban = ({ className, strokeWidth, style }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth || "2"} strokeLinecap="round" strokeLinejoin="round" className={className} style={style}><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+        );
+        // 新增 AI 相關圖示
+        const Sparkles = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M7 5H3"/><path d="M21 17v4"/><path d="M23 19h-4"/></svg>
+        );
+        const Bot = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="18" height="14" x="3" y="8" rx="2"/><path d="M12 5a3 3 0 1 0-3 3"/><path d="M5 8v12"/><path d="M19 8v12"/><path d="M9 13h6"/><path d="M12 16v.01"/></svg>
+        );
+        const X = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        );
+        const Loader2 = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        );
+
+        // --- 主程式開始 ---
+        function DominoLab() {
+            const [activeCase, setActiveCase] = useState(3);
+            const [fallenCount, setFallenCount] = useState(0);
+            const [isAnimating, setIsAnimating] = useState(false);
+            const [message, setMessage] = useState('請選擇一個情境，然後點擊「點擊推動」按鈕或手指來觀察結果。');
+            
+            const [fingerStatus, setFingerStatus] = useState('hint'); 
+            
+            // 新增：AI 助手相關狀態
+            const [showAIModal, setShowAIModal] = useState(false);
+            const [aiPrompt, setAiPrompt] = useState('');
+            const [aiResult, setAiResult] = useState('');
+            const [isAILoading, setIsAILoading] = useState(false);
+            const aiResultRef = useRef(null);
+
+            const TOTAL_DOMINOES = 30; 
+            const GAP_INDEX = 6; 
+            
+            const timerRef = useRef(null);
+            const scrollContainerRef = useRef(null);
+            const isCancelledRef = useRef(false);
+
+            useEffect(() => {
+                return () => {
+                isCancelledRef.current = true;
+                if (timerRef.current) clearTimeout(timerRef.current);
+                };
+            }, []);
+
+            const resetLab = () => {
+                isCancelledRef.current = true;
+                setFallenCount(0);
+                setIsAnimating(false);
+                setFingerStatus('hint');
+                if (timerRef.current) clearTimeout(timerRef.current);
+                
+                if (scrollContainerRef.current) {
+                scrollContainerRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+                }
+                
+                if (activeCase === 1) setMessage('情境 1：未推倒第一張骨牌 ( P(1) 不成立 )。');
+                if (activeCase === 2) setMessage('情境 2：骨牌間距過大 ( P(k) 無法推得 P(k+1) )。');
+                if (activeCase === 3) setMessage('情境 3：條件完備。請點擊「點擊推動」按鈕推倒第一張骨牌！');
+            };
+
+            useEffect(() => {
+                resetLab();
+            }, [activeCase]);
+
+            const runSimulation = async () => {
+                if (isAnimating) return;
+                setIsAnimating(true);
+                isCancelledRef.current = false;
+                setFallenCount(0);
+
+                if (activeCase === 1) {
+                    setFingerStatus('forbidden');
+                    setMessage('實驗結果：準備推動... 哎呀！條件限制不允許推倒第一張骨牌！( P(1) 不成立 )');
+                    
+                    setTimeout(() => {
+                        if (isCancelledRef.current) return;
+                        setFingerStatus('hint');
+                        setIsAnimating(false);
+                    }, 2000);
+                    return;
+                }
+
+                setFingerStatus('pushing');
+                setMessage('施力推倒第一張骨牌中...');
+                
+                await new Promise((resolve) => setTimeout(resolve, 300));
+                if (isCancelledRef.current) return;
+
+                const limit = activeCase === 2 ? GAP_INDEX : TOTAL_DOMINOES;
+
+                for (let i = 1; i <= limit; i++) {
+                    if (isCancelledRef.current) break;
+                    
+                    await new Promise((resolve) => {
+                        timerRef.current = setTimeout(() => {
+                        setFallenCount(i);
+                        
+                        if (i === 1) {
+                            setFingerStatus('hidden');
+                            setMessage('成功推倒第 1 張骨牌！( P(1) 成立 )');
+                        } else {
+                            if (i < GAP_INDEX + 3 || i % 5 === 0 || i === limit) {
+                            setMessage(`第 ${i - 1} 張骨牌成功推倒了第 ${i} 張骨牌！`);
+                            }
+                        }
+
+                        if (scrollContainerRef.current) {
+                            const container = scrollContainerRef.current;
+                            const dominoElements = container.querySelectorAll('.domino-wrapper');
+                            const targetDomino = dominoElements[i];
+                            
+                            if (targetDomino) {
+                            const scrollPos = targetDomino.offsetLeft - container.clientWidth / 2 + 100;
+                            container.scrollTo({ left: scrollPos, behavior: 'smooth' });
+                            }
+                        }
+
+                        resolve();
+                        }, 150);
+                    });
+                }
+
+                if (isCancelledRef.current) return;
+
+                setTimeout(() => {
+                    if (activeCase === 2) {
+                        setMessage('實驗中斷！第 k 張與第 k+1 張之間距離太遠，連鎖反應停止。即使 P(1) 成立，若「P(k) 推得 P(k+1)」不成立，定理依舊無效。');
+                    } else if (activeCase === 3) {
+                        setMessage('完美！條件滿足引發了無窮連鎖反應。只要 P(1) 成立，且 P(k) 能推得 P(k+1)，則 P(n) 對所有正整數皆成立！');
+                    }
+                    setIsAnimating(false);
+                }, 600);
+            };
+
+            const getDominoLabel = (index) => {
+                if (index === GAP_INDEX - 1) return 'k';
+                if (index === GAP_INDEX) return 'k+1';
+                return index + 1;
+            };
+
+            // 新增：呼叫 Gemini API 進行解題
+            const handleAICall = async () => {
+                if (!aiPrompt.trim()) return;
+                setIsAILoading(true);
+                setAiResult('');
+                
+                const apiKey = ""; // API Key 會由環境自動注入
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `你是一位充滿熱忱的高中數學老師。你的任務是使用「骨牌效應」的比喻來教導「數學歸納法」。
+當學生給出一個需要證明的數學敘述時，請依據以下結構回覆（使用 Markdown 格式，數學式使用 $ 包住 inline、$$ 包住 block）：
+
+### 💡 證明目標
+(簡述要證明的內容)
+
+### 🧱 第一步：推倒第一張骨牌 (基本步驟 P(1))
+(證明 n=1 時敘述成立。這代表我們成功推倒了第一張骨牌)
+
+### 🔗 第二步：骨牌的連鎖反應 (歸納步驟 P(k) 成立推得 P(k+1) 成立)
+(假設 n=k 時成立 (P(k))，並以此推導出 n=k+1 時也成立。請詳細展近代數運算的過程！這代表每一張倒下的骨牌都能成功推倒下一張)
+
+### 🎉 實驗結論
+(結合骨牌實驗室的比喻，給出這項數學歸納法成功的總結。)
+
+請用繁體中文回覆，語氣鼓勵且具啟發性。`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: aiPrompt }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                // 實作 Exponential Backoff 重試機制
+                const delays = [1000, 2000, 4000, 8000, 16000];
+                for (let i = 0; i < 6; i++) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        const data = await response.json();
+                        setAiResult(data.candidates[0].content.parts[0].text);
+                        break;
+                    } catch (error) {
+                        if (i === 5) {
+                            setAiResult('⚠️ 呼叫 AI 發生錯誤，請稍後再試。');
+                        } else {
+                            await new Promise(r => setTimeout(r, delays[i]));
+                        }
+                    }
+                }
+                setIsAILoading(false);
+            };
+
+            // 新增：當 AI 結果更新時，呼叫 KaTeX 渲染數學式
+            useEffect(() => {
+                if (aiResult && window.renderMathInElement && aiResultRef.current) {
+                    window.renderMathInElement(aiResultRef.current, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false}
+                        ],
+                        throwOnError: false
+                    });
+                }
+            }, [aiResult]);
+
+            return (
+                <div className="min-h-screen bg-slate-50 text-slate-800 p-3 md:p-6 font-sans">
+                <style>{`
+                    @keyframes gentle-float {
+                    0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 8px 8px rgba(0,0,0,0.15)); }
+                    50% { transform: translateY(-8px) scale(1.05); filter: drop-shadow(0 14px 12px rgba(0,0,0,0.1)); }
+                    }
+                    @keyframes natural-push {
+                    0% { transform: rotate(0deg) translate(0, 0) scale(1); filter: drop-shadow(0 8px 8px rgba(0,0,0,0.15)); }
+                    25% { transform: rotate(15deg) translate(8px, -12px) scale(1.1); filter: drop-shadow(0 16px 16px rgba(0,0,0,0.1)); } 
+                    60% { transform: rotate(-50deg) translate(-20px, 24px) scale(0.95); filter: drop-shadow(0 2px 2px rgba(0,0,0,0.4)); } 
+                    100% { transform: rotate(-50deg) translate(-20px, 24px) scale(0.95); filter: drop-shadow(0 2px 2px rgba(0,0,0,0.4)); } 
+                    }
+                    @keyframes wag-finger {
+                    0%, 100% { transform: rotate(0deg) scale(1.05); }
+                    15% { transform: rotate(-18deg) scale(1.05); }
+                    30% { transform: rotate(14deg) scale(1.05); }
+                    45% { transform: rotate(-10deg) scale(1.05); }
+                    60% { transform: rotate(6deg) scale(1.05); }
+                    75% { transform: rotate(-3deg) scale(1.05); }
+                    }
+                    @keyframes pop-in {
+                    0% { transform: translateY(-50%) scale(0.8); opacity: 0; }
+                    60% { transform: translateY(-50%) scale(1.05); opacity: 1; }
+                    100% { transform: translateY(-50%) scale(1); opacity: 1; }
+                    }
+                    .anim-float { animation: gentle-float 2s ease-in-out infinite; }
+                    .anim-push { animation: natural-push 0.4s ease-out forwards; }
+                    .anim-wag { animation: wag-finger 0.6s ease-in-out; transform-origin: top center; filter: drop-shadow(0 8px 8px rgba(0,0,0,0.15)); }
+                    .anim-pop { animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+                    
+                    .hide-scrollbar::-webkit-scrollbar { display: none; }
+                    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+                `}</style>
+
+                <div className="max-w-5xl mx-auto space-y-4 md:space-y-6">
+                    
+                    {/* 標題區 */}
+                    <header className="bg-white p-4 md:p-6 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative overflow-hidden">
+                    <div className="relative z-10">
+                        <h1 className="text-2xl md:text-3xl font-bold text-indigo-950 mb-1 md:mb-2">骨牌效應實驗室</h1>
+                        <p className="text-sm md:text-base text-slate-500">視覺化體會「數學歸納法 (Mathematical Induction)」的核心邏輯</p>
+                    </div>
+                    
+                    <div className="flex flex-col sm:flex-row items-stretch gap-3 w-full md:w-auto relative z-10">
+                        <div className="bg-indigo-50/70 border border-indigo-100 text-indigo-800 p-3 rounded-xl flex gap-3 text-xs md:text-sm w-full md:max-w-xs items-center">
+                            <Info className="w-5 h-5 flex-shrink-0 text-indigo-600" />
+                            <p><strong>證明目標：</strong>證明某性質 P(n) 對所有正整數 n 皆成立。</p>
+                        </div>
+                        
+                        {/* 新增：✨ AI 解題助手按鈕 */}
+                        <button 
+                            onClick={() => setShowAIModal(true)}
+                            className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white p-3 rounded-xl flex items-center justify-center gap-2 text-sm font-bold shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5 whitespace-nowrap"
+                        >
+                            <Sparkles className="w-5 h-5 text-amber-300" />
+                            ✨ AI 歸納法助手
+                        </button>
+                    </div>
+                    
+                    {/* 標題區裝飾背景 */}
+                    <div className="absolute -right-10 -top-10 w-40 h-40 bg-gradient-to-br from-indigo-50 to-violet-50 rounded-full blur-3xl opacity-60 z-0"></div>
+                    </header>
+
+                    <div className="flex flex-col gap-6">
+                    
+                    {/* 上方：控制面板 */}
+                    <div className="w-full">
+                        <div className="bg-white p-5 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-slate-100">
+                        <h2 className="text-lg font-bold mb-4 text-slate-800 flex items-center gap-2">
+                            <span className="w-1.5 h-6 bg-indigo-500 rounded-full"></span>
+                            選擇實驗情境
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <button
+                            onClick={() => setActiveCase(1)}
+                            disabled={isAnimating}
+                            className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                                activeCase === 1 
+                                ? 'border-red-400 bg-red-50/50 text-red-950 shadow-sm scale-[1.02]' 
+                                : 'border-slate-100 hover:border-slate-200 bg-white hover:bg-slate-50/50'
+                            }`}
+                            >
+                            <div className="flex items-center gap-2 font-bold mb-1">
+                                <XCircle className={`w-5 h-5 ${activeCase === 1 ? 'text-red-500' : 'text-slate-400'}`} />
+                                情境 1：不推第一張
+                            </div>
+                            <div className="text-sm opacity-80 pl-7">
+                                P(1) <b>不成立</b>。<br/>(缺乏啟動條件)
+                            </div>
+                            </button>
+
+                            <button
+                            onClick={() => setActiveCase(2)}
+                            disabled={isAnimating}
+                            className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                                activeCase === 2 
+                                ? 'border-amber-400 bg-amber-50/50 text-amber-950 shadow-sm scale-[1.02]' 
+                                : 'border-slate-100 hover:border-slate-200 bg-white hover:bg-slate-50/50'
+                            }`}
+                            >
+                            <div className="flex items-center gap-2 font-bold mb-1">
+                                <AlertTriangle className={`w-5 h-5 ${activeCase === 2 ? 'text-amber-500' : 'text-slate-400'}`} />
+                                情境 2：間距過大
+                            </div>
+                            <div className="text-sm opacity-80 pl-7">
+                                P(1) 成立，但 P(k) ⇏ P(k+1)。<br/>(遞迴連結斷裂)
+                            </div>
+                            </button>
+
+                            <button
+                            onClick={() => setActiveCase(3)}
+                            disabled={isAnimating}
+                            className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                                activeCase === 3 
+                                ? 'border-emerald-400 bg-emerald-50/50 text-emerald-950 shadow-sm scale-[1.02]' 
+                                : 'border-slate-100 hover:border-slate-200 bg-white hover:bg-slate-50/50'
+                            }`}
+                            >
+                            <div className="flex items-center gap-2 font-bold mb-1">
+                                <CheckCircle2 className={`w-5 h-5 ${activeCase === 3 ? 'text-emerald-500' : 'text-slate-400'}`} />
+                                情境 3：完美歸納
+                            </div>
+                            <div className="text-sm opacity-80 pl-7">
+                                P(1) 成立，且 P(k) ⇒ P(k+1)。<br/>(條件完備)
+                            </div>
+                            </button>
+                        </div>
+                        </div>
+                    </div>
+
+                    {/* 下方：視覺化模擬區 */}
+                    <div className="w-full space-y-4 flex flex-col">
+                        <div className="bg-white pt-6 pb-4 md:pt-8 md:pb-6 rounded-2xl shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-slate-100 flex-grow flex flex-col relative overflow-hidden min-h-[420px] md:min-h-[500px]">
+                        
+                        {/* 裝飾背景格線 */}
+                        <div className="absolute inset-0 bg-[linear-gradient(to_right,#f8fafc_1px,transparent_1px),linear-gradient(to_bottom,#f8fafc_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
+
+                        {/* 懸浮右上角的重置按鈕 */}
+                        <button
+                            onClick={resetLab}
+                            className="absolute top-4 right-4 md:top-6 md:right-6 z-40 bg-white/80 backdrop-blur-md border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-indigo-600 p-2 md:p-3 rounded-full shadow-sm transition-all hover:shadow-md hover:-rotate-45 group"
+                            title="重置實驗"
+                        >
+                            <RotateCcw className="w-5 h-5 md:w-6 md:h-6" />
+                            <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                            重置場景
+                            </span>
+                        </button>
+
+                        {/* 更自然的淺色擬態監控面板 (Glassmorphism HUD) */}
+                        <div className="relative z-30 w-[90%] max-w-2xl mx-auto bg-white/70 backdrop-blur-md px-6 py-4 md:px-8 md:py-5 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white mt-2 mb-6 text-center">
+                            <div className="flex items-center justify-center gap-2 mb-2 md:mb-3">
+                            <div className="relative flex h-3 w-3">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                            </div>
+                            <h3 className="text-xs text-slate-400 uppercase tracking-widest font-bold">實驗狀態監控</h3>
+                            </div>
+                            <p className="text-base md:text-lg leading-relaxed font-semibold text-slate-800 transition-all">{message}</p>
+                        </div>
+
+                        {/* 骨牌軌道 */}
+                        <div 
+                            ref={scrollContainerRef}
+                            className="relative w-full mx-auto flex items-end pt-12 md:pt-16 pb-12 md:pb-16 px-4 md:px-16 border-b-4 border-slate-200 z-10 mt-auto overflow-x-auto hide-scrollbar"
+                        >
+                            
+                            {/* 智慧手指動畫區 */}
+                            {fingerStatus !== 'hidden' && (
+                            <button
+                                onClick={runSimulation}
+                                disabled={isAnimating || (activeCase !== 1 && fallenCount > 0)}
+                                className={`absolute z-40 select-none flex items-center justify-center outline-none border-none bg-transparent p-0
+                                left-0 md:left-12 top-0 md:top-6 text-4xl md:text-5xl cursor-pointer
+                                ${fingerStatus === 'hint' ? 'anim-float hover:scale-105 transition-transform' : ''}
+                                ${fingerStatus === 'pushing' ? 'anim-push pointer-events-none' : ''}
+                                ${fingerStatus === 'forbidden' ? 'anim-wag pointer-events-none' : ''}
+                                `}
+                            >
+                                {fingerStatus === 'forbidden' ? (
+                                <div className="relative flex items-center justify-center">
+                                    <span className="opacity-95">👇</span>
+                                    
+                                    {/* 純 CSS 柔和紅色禁止發光效果 */}
+                                    <div className="absolute inset-0 bg-red-500/20 rounded-full blur-md anim-pop mix-blend-multiply"></div>
+                                    
+                                    {/* 精緻化的氣泡提示框 (Tooltip) */}
+                                    <div className="absolute left-full ml-5 top-1/2 -translate-y-1/2 bg-white text-red-600 font-bold px-4 py-2 md:px-5 md:py-2.5 rounded-xl whitespace-nowrap shadow-[0_4px_20px_rgba(239,68,68,0.15)] anim-pop text-sm md:text-base border border-red-100 z-20 flex items-center gap-2">
+                                    <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                                    不推第一張
+                                    <div className="absolute right-full top-1/2 -translate-y-1/2 border-[8px] border-transparent border-r-white"></div>
+                                    <div className="absolute right-full top-1/2 -translate-y-1/2 border-[9px] border-transparent border-r-red-100 mr-[1px] -z-10"></div>
+                                    </div>
+                                </div>
+                                ) : (
+                                '👇'
+                                )}
+
+                                {/* 點擊推動按鈕 */}
+                                {fingerStatus === 'hint' && !isAnimating && fallenCount === 0 && (
+                                <div className="absolute left-full ml-5 top-1/2 -translate-y-1/2 bg-indigo-600 text-white font-bold px-4 py-2.5 rounded-xl whitespace-nowrap shadow-[0_4px_15px_rgba(79,70,229,0.3)] hover:bg-indigo-500 hover:scale-105 transition-all cursor-pointer pointer-events-auto flex items-center gap-2 text-sm md:text-base">
+                                    <Play className="w-4 h-4 md:w-5 md:h-5" fill="currentColor" />
+                                    點擊推動
+                                    <div className="absolute right-full top-1/2 -translate-y-1/2 border-[8px] border-transparent border-r-indigo-600"></div>
+                                </div>
+                                )}
+                            </button>
+                            )}
+
+                            {/* 骨牌陣列 (間距加大) */}
+                            {Array.from({ length: TOTAL_DOMINOES }).map((_, index) => {
+                            const isFallen = index < fallenCount;
+                            const isGap = activeCase === 2 && index === GAP_INDEX;
+                            
+                            return (
+                                <div 
+                                key={index}
+                                className={`domino-wrapper relative flex flex-col items-center justify-end transition-all duration-500 ease-in-out shrink-0
+                                    ${isGap ? 'ml-[120px] md:ml-[220px]' : index === 0 ? 'ml-[10px] md:ml-[30px]' : 'ml-[20px] md:ml-[48px]'}
+                                `}
+                                style={{ 
+                                    zIndex: TOTAL_DOMINOES - index
+                                }}
+                                >
+                                {/* 骨牌本體 */}
+                                <div
+                                    className={`
+                                    w-5 h-20 md:w-8 md:h-32 rounded-sm shadow-[-3px_3px_10px_rgba(0,0,0,0.2)] border border-slate-600/30
+                                    flex items-center justify-center
+                                    transition-transform duration-200 ease-in
+                                    ${isFallen ? 'rotate-[65deg]' : 'rotate-0'}
+                                    ${index === GAP_INDEX - 1 || index === GAP_INDEX ? 'bg-indigo-500' : 'bg-slate-700'}
+                                    `}
+                                    style={{ 
+                                    transformOrigin: 'bottom right'
+                                    }}
+                                >
+                                    <span className="text-white font-bold text-xs md:text-lg -rotate-90 select-none tracking-wider">
+                                    {getDominoLabel(index)}
+                                    </span>
+                                </div>
+                                
+                                {/* 下方標示箭頭 */}
+                                {(index === GAP_INDEX - 1 || index === GAP_INDEX) && (
+                                    <div className="absolute -bottom-7 md:-bottom-9 text-[10px] md:text-xs font-bold text-indigo-500 whitespace-nowrap opacity-90">
+                                    n = {getDominoLabel(index)}
+                                    </div>
+                                )}
+
+                                {/* 提示斷層區塊 */}
+                                {isGap && (
+                                    <div className="absolute -left-20 md:-left-32 bottom-0 flex flex-col items-center animate-pulse z-0 pointer-events-none w-20 md:w-40">
+                                    <div className="h-10 md:h-16 w-1 border-l-2 border-dashed border-amber-400"></div>
+                                    <span className="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] md:text-xs px-2 py-1 rounded-lg font-bold mt-2 whitespace-nowrap shadow-sm">
+                                        斷點 (距離過大)
+                                    </span>
+                                    </div>
+                                )}
+                                </div>
+                            );
+                            })}
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                {/* 新增：✨ AI 助手模態框 (Modal) */}
+                {showAIModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+                        <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-[pop-in_0.3s_ease-out]">
+                            
+                            {/* Modal 標題列 */}
+                            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-violet-50/50 to-indigo-50/50">
+                                <div className="flex items-center gap-2 text-indigo-900 font-bold text-lg">
+                                    <Bot className="w-6 h-6 text-violet-600" />
+                                    ✨ AI 骨牌推演助手
+                                </div>
+                                <button onClick={() => setShowAIModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100">
+                                    <X className="w-6 h-6" />
+                                </button>
+                            </div>
+
+                            {/* Modal 內容區 */}
+                            <div className="p-6 overflow-y-auto custom-scrollbar flex-grow">
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">請輸入你想證明的數學公式：</label>
+                                        <div className="flex gap-2">
+                                            <input 
+                                                type="text" 
+                                                value={aiPrompt}
+                                                onChange={(e) => setAiPrompt(e.target.value)}
+                                                placeholder="例如：證明 1 + 2 + ... + n = n(n+1)/2"
+                                                className="flex-grow px-4 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-violet-200 outline-none transition-all text-slate-800 font-mono"
+                                                onKeyDown={(e) => e.key === 'Enter' && handleAICall()}
+                                            />
+                                            <button 
+                                                onClick={handleAICall}
+                                                disabled={isAILoading || !aiPrompt.trim()}
+                                                className="bg-violet-600 hover:bg-violet-500 text-white px-6 py-2.5 rounded-xl font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                                            >
+                                                {isAILoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
+                                                請 AI 示範
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* 快速提示按鈕 */}
+                                    <div className="flex flex-wrap gap-2 pt-1">
+                                        <button onClick={() => setAiPrompt('證明 1+3+5+...+(2n-1) = n^2')} className="text-xs px-3 py-1.5 bg-slate-100 hover:bg-violet-100 text-slate-600 hover:text-violet-700 rounded-full transition-colors border border-slate-200 hover:border-violet-300">
+                                            試試：奇數和公式
+                                        </button>
+                                        <button onClick={() => setAiPrompt('證明 3^(2n) - 1 恆為 8 的倍數')} className="text-xs px-3 py-1.5 bg-slate-100 hover:bg-violet-100 text-slate-600 hover:text-violet-700 rounded-full transition-colors border border-slate-200 hover:border-violet-300">
+                                            試試：倍數證明
+                                        </button>
+                                    </div>
+
+                                    {/* AI 回覆顯示區塊 */}
+                                    {aiResult && (
+                                        <div className="mt-6 pt-6 border-t border-slate-100">
+                                            <div className="flex items-center gap-2 mb-4">
+                                                <div className="w-8 h-8 rounded-full bg-violet-100 flex items-center justify-center">
+                                                    <Bot className="w-5 h-5 text-violet-600" />
+                                                </div>
+                                                <h3 className="font-bold text-slate-800">AI 教師推演結果：</h3>
+                                            </div>
+                                            <div 
+                                                ref={aiResultRef}
+                                                className="prose prose-sm md:prose-base prose-slate max-w-none prose-h3:text-violet-800 prose-h3:text-lg prose-h3:mt-6 prose-p:leading-relaxed bg-slate-50/50 p-5 rounded-xl border border-slate-200"
+                                                dangerouslySetInnerHTML={{ __html: window.marked ? marked.parse(aiResult) : aiResult }}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+                
+                <style>{`
+                    /* 自訂 Modal 的捲軸樣式 */
+                    .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+                    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+                    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+                    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+                `}</style>
+              </div>
+            );
+        }
+
+        // 渲染 React 應用到 DOM
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DominoLab />);
+    </script>
+</body>
+</html>

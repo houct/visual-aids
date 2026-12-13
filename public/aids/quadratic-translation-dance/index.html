@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>二次函數的平移舞步</title>
+  
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 載入 React 和 ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- 載入 Babel 用於解析 JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* --- 滑桿樣式修復 --- */
+    input[type=range] {
+      -webkit-appearance: none; /* 移除預設樣式 */
+      width: 100%; 
+      background: transparent; 
+      margin: 8px 0;
+    }
+
+    /* Webkit (Chrome, Safari, Edge) 滑桿頭 */
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #4f46e5; /* Indigo-600 */
+      cursor: pointer;
+      margin-top: -8px; /* 垂直置中 */
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      border: 2px solid white;
+    }
+
+    /* Webkit 軌道 */
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: #e2e8f0; /* Slate-200 */
+      border-radius: 3px;
+    }
+
+    /* Firefox 滑桿頭 */
+    input[type=range]::-moz-range-thumb {
+      height: 20px;
+      width: 20px;
+      border: 2px solid white;
+      border-radius: 50%;
+      background: #4f46e5;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    /* Firefox 軌道 */
+    input[type=range]::-moz-range-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: #e2e8f0;
+      border-radius: 3px;
+    }
+
+    /* 針對不同參數給予不同顏色的滑桿 */
+    .slider-a::-webkit-slider-thumb { background: #4f46e5; } /* Indigo */
+    .slider-a::-moz-range-thumb { background: #4f46e5; }
+
+    .slider-h::-webkit-slider-thumb { background: #16a34a; } /* Green */
+    .slider-h::-moz-range-thumb { background: #16a34a; }
+
+    .slider-k::-webkit-slider-thumb { background: #d97706; } /* Amber */
+    .slider-k::-moz-range-thumb { background: #d97706; }
+
+    body {
+      background-color: transparent; 
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- 圖示元件 ---
+    const IconEye = ({ size = 24, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+    );
+    const IconEyeOff = ({ size = 24, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7c.44 0 .87-.03 1.28-.09"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+    );
+    const IconRefresh = ({ size = 24, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+    );
+    const IconInfo = ({ size = 24, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+    );
+
+    // --- 主程式 ---
+    function App() {
+      // 狀態管理：a (浮點), h (整數), k (整數)
+      const [a, setA] = useState(1);
+      const [h, setH] = useState(0);
+      const [k, setK] = useState(0);
+      const [showBase, setShowBase] = useState(true); 
+      const [showGrid, setShowGrid] = useState(true);
+      
+      // 畫布設定
+      const xRange = 15;        // X 軸範圍 (-15 到 15)
+      const svgWidth = 600;     // SVG 邏輯寬度
+      const svgHeight = 600;    // SVG 邏輯高度
+      
+      // 計算比例尺 (600 / 30 = 20 px/unit)
+      const scale = svgWidth / (2 * xRange);
+      const yRange = (svgHeight / 2) / scale; // 正方形畫布，所以也是 15
+
+      // 坐標轉換函數
+      const toScreenX = (x) => (x + xRange) * scale;
+      const toScreenY = (y) => (yRange - y) * scale;
+
+      // 產生拋物線 SVG Path
+      const generateParabolaPath = (a_val, h_val, k_val) => {
+        let path = "M"; 
+        const step = 0.1;
+        let first = true;
+
+        for (let x = -xRange; x <= xRange; x += step) {
+          const y = a_val * Math.pow(x - h_val, 2) + k_val;
+          // 簡單過濾畫布外太遠的點
+          if (y > yRange * 1.5 || y < -yRange * 1.5) continue;
+
+          const screenX = toScreenX(x);
+          const screenY = toScreenY(y);
+
+          if (first) {
+            path += `${screenX},${screenY}`;
+            first = false;
+          } else {
+            path += ` L${screenX},${screenY}`;
+          }
+        }
+        return path;
+      };
+
+      const handleReset = () => {
+        setA(1);
+        setH(0);
+        setK(0);
+      };
+
+      return (
+        <div className="w-full bg-slate-50 p-4 font-sans text-slate-800 flex flex-col items-center">
+          
+          {/* 標題區 */}
+          <header className="w-full max-w-4xl mb-6 text-center">
+            <h1 className="text-2xl md:text-3xl font-bold text-indigo-600 mb-2">二次函數的平移舞步</h1>
+            <p className="text-slate-600 text-sm md:text-base">
+              觀察標準式 <span className="font-serif italic font-bold">y = a(x - h)² + k</span> 的圖形變化
+            </p>
+          </header>
+
+          <div className="flex flex-wrap justify-center gap-8 w-full max-w-[1100px]">
+            
+            {/* 左側：圖形顯示區 (RWD 設定：最大 600px) */}
+            <div className="w-full max-w-[600px] bg-white rounded-xl shadow-lg p-2 border border-slate-200 flex flex-col items-center justify-center relative">
+              
+              {/* 工具列 */}
+              <div className="absolute top-4 right-4 flex gap-2 z-10">
+                <button 
+                  onClick={() => setShowBase(!showBase)}
+                  className="p-2 bg-white border border-slate-300 rounded-full hover:bg-slate-100 text-slate-600 shadow-sm"
+                  title={showBase ? "隱藏 y=x²" : "顯示 y=x²"}
+                >
+                  {showBase ? <IconEye size={18} /> : <IconEyeOff size={18} />}
+                </button>
+              </div>
+
+              {/* SVG */}
+              <svg 
+                viewBox={`0 0 ${svgWidth} ${svgHeight}`} 
+                className="w-full h-auto bg-slate-50 rounded border border-slate-100 overflow-visible select-none touch-none"
+              >
+                <defs>
+                  <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8" />
+                  </marker>
+                </defs>
+
+                {/* 格線 */}
+                {showGrid && (
+                  <g className="opacity-10 stroke-slate-400" strokeWidth="1">
+                    {/* 垂直線 */}
+                    {Array.from({ length: Math.floor(xRange) * 2 + 1 }).map((_, i) => {
+                      const val = i - Math.floor(xRange);
+                      if (val === 0) return null; 
+                      const pos = toScreenX(val);
+                      return <line key={`v-${i}`} x1={pos} y1="0" x2={pos} y2={svgHeight} />;
+                    })}
+                    {/* 水平線 */}
+                    {Array.from({ length: Math.floor(yRange) * 2 + 1 }).map((_, i) => {
+                      const val = i - Math.floor(yRange);
+                      if (val === 0) return null; 
+                      const pos = toScreenY(val);
+                      return <line key={`h-${i}`} x1="0" y1={pos} x2={svgWidth} y2={pos} />;
+                    })}
+                  </g>
+                )}
+                
+                {/* 加強格線 (每 5 單位) */}
+                {showGrid && (
+                  <g className="opacity-20 stroke-slate-500" strokeWidth="1">
+                    {Array.from({ length: Math.floor(xRange / 5) * 2 + 1 }).map((_, i) => {
+                      const val = (i - Math.floor(xRange / 5)) * 5;
+                      if (val === 0) return null;
+                      const pos = toScreenX(val);
+                      return <line key={`mv-${i}`} x1={pos} y1="0" x2={pos} y2={svgHeight} />;
+                    })}
+                    {Array.from({ length: Math.floor(yRange / 5) * 2 + 1 }).map((_, i) => {
+                      const val = (i - Math.floor(yRange / 5)) * 5;
+                      if (val === 0) return null;
+                      const pos = toScreenY(val);
+                      return <line key={`mh-${i}`} x1="0" y1={pos} x2={svgWidth} y2={pos} />;
+                    })}
+                  </g>
+                )}
+
+                {/* 坐標軸 */}
+                <g className="stroke-slate-500" strokeWidth="2">
+                  <line x1="0" y1={toScreenY(0)} x2={svgWidth} y2={toScreenY(0)} markerEnd="url(#arrow)" />
+                  <line x1={toScreenX(0)} y1={svgHeight} x2={toScreenX(0)} y2="0" markerEnd="url(#arrow)" />
+                </g>
+
+                {/* 刻度文字 */}
+                <g className="text-[10px] fill-slate-500 font-mono" style={{ userSelect: 'none' }}>
+                  <text x={toScreenX(xRange) - 15} y={toScreenY(0) + 15}>x</text>
+                  <text x={toScreenX(0) + 10} y={toScreenY(yRange) + 15}>y</text>
+                  <text x={toScreenX(0) - 15} y={toScreenY(0) + 15}>0</text>
+                  
+                  {/* X軸刻度 */}
+                  {[5, 10, 15].filter(v => v <= xRange).map(v => (
+                    <React.Fragment key={`xtick-${v}`}>
+                      <text x={toScreenX(v)} y={toScreenY(0) + 15} textAnchor="middle">{v}</text>
+                      <text x={toScreenX(-v)} y={toScreenY(0) + 15} textAnchor="middle">{-v}</text>
+                    </React.Fragment>
+                  ))}
+
+                  {/* Y軸刻度 */}
+                  {[5, 10, 15].filter(v => v <= yRange).map(v => (
+                    <React.Fragment key={`ytick-${v}`}>
+                      <text x={toScreenX(0) - 8} y={toScreenY(v) + 4} textAnchor="end">{v}</text>
+                      <text x={toScreenX(0) - 8} y={toScreenY(-v) + 4} textAnchor="end">{-v}</text>
+                    </React.Fragment>
+                  ))}
+                </g>
+
+                {/* 基準線 y=x^2 */}
+                {showBase && (
+                  <path
+                    d={generateParabolaPath(1, 0, 0)}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="2"
+                    strokeDasharray="5,5"
+                  />
+                )}
+
+                {/* 主角拋物線 */}
+                <path
+                  d={generateParabolaPath(a, h, k)}
+                  fill="none"
+                  stroke={a > 0 ? "#4f46e5" : "#ef4444"} 
+                  strokeWidth="3"
+                />
+
+                {/* 對稱軸 */}
+                <line 
+                  x1={toScreenX(h)} y1="0" 
+                  x2={toScreenX(h)} y2={svgHeight} 
+                  stroke="#f59e0b" 
+                  strokeWidth="1.5" 
+                  strokeDasharray="4,4" 
+                  opacity="0.6"
+                />
+
+                {/* 頂點 */}
+                <circle cx={toScreenX(h)} cy={toScreenY(k)} r="5" fill="#f59e0b" stroke="white" strokeWidth="2" />
+                
+                {/* 頂點標籤 */}
+                <g transform={`translate(${toScreenX(h) + 10}, ${toScreenY(k) - 10})`}>
+                  <rect x="-5" y="-15" width="60" height="20" rx="4" fill="rgba(255,255,255,0.8)" />
+                  <text className="text-xs font-bold fill-amber-600" style={{ fontSize: '12px' }}>V({h}, {k})</text>
+                </g>
+
+                {/* 平移向量箭頭 */}
+                {(h !== 0 || k !== 0) && (
+                  <g className="opacity-50">
+                    {h !== 0 && (
+                      <line 
+                        x1={toScreenX(0)} y1={toScreenY(0)} 
+                        x2={toScreenX(h)} y2={toScreenY(0)} 
+                        stroke="#10b981" strokeWidth="2" markerEnd="url(#arrow)" 
+                      />
+                    )}
+                    {k !== 0 && (
+                      <line 
+                        x1={toScreenX(h)} y1={toScreenY(0)} 
+                        x2={toScreenX(h)} y2={toScreenY(k)} 
+                        stroke="#10b981" strokeWidth="2" markerEnd="url(#arrow)" 
+                      />
+                    )}
+                  </g>
+                )}
+              </svg>
+            </div>
+
+            {/* 右側：控制面板 */}
+            <div className="w-full max-w-[400px] flex flex-col gap-6">
+              
+              {/* 方程式卡片 */}
+              <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-indigo-500">
+                <h3 className="text-sm uppercase tracking-wider text-slate-500 font-semibold mb-2">目前方程式</h3>
+                <div className="text-2xl font-serif text-center py-2 bg-slate-50 rounded-lg border border-slate-100">
+                  <span className="italic">y</span> = 
+                  {a === -1 ? ' -' : (a === 1 ? '' : ` ${a}`)}
+                  (
+                  <span className="italic">x</span> 
+                  {h === 0 ? '' : (h > 0 ? ` - ${h}` : ` + ${Math.abs(h)}`)}
+                  )² 
+                  {k === 0 ? '' : (k > 0 ? ` + ${k}` : ` - ${Math.abs(k)}`)}
+                </div>
+                
+                <div className="mt-4 space-y-2 text-sm text-slate-600">
+                  <div className="flex justify-between border-b border-slate-100 pb-1">
+                    <span>開口方向:</span>
+                    <span className={`font-bold ${a > 0 ? 'text-indigo-600' : 'text-red-500'}`}>
+                      {a > 0 ? '向上' : '向下'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-b border-slate-100 pb-1">
+                    <span>頂點坐標 (Vertex):</span>
+                    <span className="font-bold text-amber-600">({h}, {k})</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>對稱軸:</span>
+                    <span className="font-bold">x = {h}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 滑桿控制區 */}
+              <div className="bg-white p-6 rounded-xl shadow-md space-y-6">
+                
+                {/* 參數 a */}
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="font-bold text-slate-700 flex items-center gap-2">
+                      <span className="bg-indigo-100 text-indigo-700 w-6 h-6 flex items-center justify-center rounded text-xs">a</span>
+                      開口大小/方向
+                    </label>
+                    <span className="bg-slate-100 px-2 py-1 rounded text-sm font-mono">{a}</span>
+                  </div>
+                  <input 
+                    type="range" min="-5" max="5" step="0.1" 
+                    value={a} 
+                    onChange={(e) => {
+                      let val = parseFloat(e.target.value);
+                      if (val === 0) val = 0.1; // 防止 a=0
+                      setA(val);
+                    }}
+                    className="slider-a"
+                  />
+                  <div className="text-xs text-slate-400 mt-1 flex justify-between">
+                    <span>負 (向下)</span>
+                    <span>正 (向上)</span>
+                  </div>
+                </div>
+
+                {/* 參數 h */}
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="font-bold text-slate-700 flex items-center gap-2">
+                      <span className="bg-green-100 text-green-700 w-6 h-6 flex items-center justify-center rounded text-xs">h</span>
+                      水平平移 (左右)
+                    </label>
+                    <span className="bg-slate-100 px-2 py-1 rounded text-sm font-mono">{h}</span>
+                  </div>
+                  {/* 整數步進 step=1, 範圍 -15 到 15 */}
+                  <input 
+                    type="range" min="-15" max="15" step="1" 
+                    value={h} 
+                    onChange={(e) => setH(parseFloat(e.target.value))}
+                    className="slider-h"
+                  />
+                  <div className="text-xs text-slate-400 mt-1 flex justify-between">
+                    <span>向左移</span>
+                    <span>向右移</span>
+                  </div>
+                </div>
+
+                {/* 參數 k */}
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="font-bold text-slate-700 flex items-center gap-2">
+                      <span className="bg-amber-100 text-amber-700 w-6 h-6 flex items-center justify-center rounded text-xs">k</span>
+                      鉛直平移 (上下)
+                    </label>
+                    <span className="bg-slate-100 px-2 py-1 rounded text-sm font-mono">{k}</span>
+                  </div>
+                  {/* 整數步進 step=1, 範圍 -15 到 15 */}
+                  <input 
+                    type="range" min="-15" max="15" step="1" 
+                    value={k} 
+                    onChange={(e) => setK(parseFloat(e.target.value))}
+                    className="slider-k"
+                  />
+                  <div className="text-xs text-slate-400 mt-1 flex justify-between">
+                    <span>向下移</span>
+                    <span>向上移</span>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={handleReset}
+                  className="w-full py-2 flex items-center justify-center gap-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                >
+                  <IconRefresh size={16} /> 重置所有參數
+                </button>
+
+              </div>
+
+              {/* 教學說明 */}
+              <div className="bg-blue-50 p-4 rounded-xl text-sm text-blue-800 border border-blue-100">
+                <h4 className="font-bold flex items-center gap-2 mb-2">
+                  <IconInfo size={16} />
+                  學習重點
+                </h4>
+                <ul className="list-disc list-inside space-y-1 ml-1">
+                  <li>
+                    <span className="font-bold">a</span> 決定開口的<strong>方向</strong>與<strong>大小</strong>。
+                  </li>
+                  <li>
+                    <span className="font-bold">h</span> 決定圖形的<strong>左右平移</strong>。
+                  </li>
+                  <li>
+                    <span className="font-bold">k</span> 決定圖形的<strong>上下平移</strong>。
+                  </li>
+                  <li>頂點坐標總是 <strong>(h, k)</strong>。</li>
+                </ul>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

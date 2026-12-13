@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數線上兩定點距離總和問題</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide icons (已修正：改用標準 CDN 載入方式，它會註冊全域 lucide 物件) -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        /* Custom styles for better dragging experience */
+        .cursor-col-resize {
+            cursor: col-resize;
+        }
+        .cursor-grab {
+            cursor: grab;
+        }
+        .cursor-grabbing {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 p-4 font-sans antialiased">
+
+<div id="app-container" class="flex flex-col items-center">
+    
+    <div class="max-w-4xl w-full bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2 text-center">
+            數線上兩定點距離總和問題
+        </h1>
+
+        <div id="formula-display" class="flex flex-col md:flex-row justify-center items-center text-gray-600 mb-6 space-y-2 md:space-y-0 md:space-x-4">
+            <!-- Content will be injected by JavaScript -->
+        </div>
+
+        <!-- 控制面板 & 狀態顯示 -->
+        <div id="control-panel" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <!-- Content will be injected by JavaScript -->
+        </div>
+
+        <!-- 互動圖表區 -->
+        <div class="bg-white border rounded-xl shadow-inner p-2 relative select-none touch-none overflow-hidden group">
+            <h3 class="text-sm font-semibold text-gray-500 absolute top-2 left-4 z-10 pointer-events-none">圖解一：數線 (可直接拖曳 A、B、P 點)</h3>
+            <div class="absolute top-2 right-4 z-10 flex items-center text-xs text-gray-400 bg-white/80 px-2 py-1 rounded-full pointer-events-none">
+                <i data-lucide="mouse-pointer-click" class="w-3 h-3 mr-1"></i>
+                試著拖動圓點
+            </div>
+            <svg id="number-line-svg" viewBox="0 0 800 250" class="w-full h-auto cursor-pointer"></svg>
+        </div>
+
+        <!-- 函數圖形區 -->
+        <div class="mt-6 bg-white border rounded-xl shadow-inner p-2 relative h-64 overflow-hidden">
+            <h3 class="text-sm font-semibold text-gray-500 absolute top-2 left-4">圖解二：函數圖形 y = f(x)</h3>
+            <svg id="function-graph-svg" viewBox="0 0 800 220" class="w-full h-full"></svg>
+        </div>
+        
+    </div>
+
+    <!-- 觀念解析卡片 -->
+    <div id="case-analysis" class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Content will be injected by JavaScript -->
+    </div>
+
+    <!-- 觀察重點區塊已移除 -->
+
+</div>
+
+<script>
+    // 修正：將所有程式碼包裹在 IIFE 中，以避免全域變數衝突
+    (function() {
+        // --- 程式狀態與初始化 ---
+        let x = 5.0;  // 動點 P (x)
+        let valA = 1; // 已修改：定點 A 初始值為 1
+        let valB = 7; // 定點 B
+        let draggingId = null; // 紀錄正在拖曳的點 ('P', 'A', 'B' 或 null)
+
+        // SVG 參數
+        const svgWidth = 800;
+        const svgHeight = 250; 
+        const graphHeight = 180;
+        const margin = { top: 40, right: 40, bottom: 60, left: 40 };
+        const minRange = -6; 
+        const maxRange = 12; 
+        const maxY = 18;
+
+        // --- 輔助函式 ---
+
+        /** 座標轉換：數值 -> SVG 像素 (X 軸) */
+        const scaleX = (val) => {
+            return margin.left + ((val - minRange) / (maxRange - minRange)) * (svgWidth - margin.left - margin.right);
+        };
+
+        /** 座標轉換：數值 -> SVG 像素 (Y 軸 for 函數圖形) */
+        const scaleY = (val) => {
+            return margin.top + graphHeight - (val / maxY) * graphHeight; 
+        };
+
+        /** 計算函數圖形的路徑點 */
+        const generateFunctionPath = (L, R) => {
+            let path = `M ${scaleX(minRange)} ${scaleY(Math.abs(minRange-valA) + Math.abs(minRange-valB))}`;
+            for (let i = minRange + 0.1; i <= maxRange; i += 0.1) {
+                const y = Math.abs(i - valA) + Math.abs(i - valB);
+                path += ` L ${scaleX(i)} ${scaleY(y)}`;
+            }
+            return path;
+        };
+        
+        /**
+         * 格式化絕對值項 |x - A| 的顯示 (用於公式)。
+         * 若 A > 0, 顯示 "- A"。
+         * 若 A < 0, 顯示 "- (A)" (負值加括號)。
+         * 若 A = 0, 顯示 ""。
+         */
+        const formatAbsTerm = (val) => {
+            if (val === 0) return '';
+            if (val > 0) return `- ${val}`;
+            // 負值時，顯示為 - (-|A|)
+            return `- (${val})`;
+        };
+        
+        /**
+         * 格式化計算面板中的絕對值項 |x - A| 的顯示。
+         * 若 A >= 0, 顯示 "x.toFixed(1) - A"。
+         * 若 A < 0, 顯示 "x.toFixed(1) - (A)" (負值加括號)。
+         */
+        const formatAbsCalcTerm = (xVal, AVal) => {
+            if (AVal >= 0) {
+                return `${xVal.toFixed(1)}-${AVal}`;
+            } else {
+                // 負值時，顯示為 x.toFixed(1) - (-|A|)
+                return `${xVal.toFixed(1)}-(${AVal})`;
+            }
+        };
+
+
+        // --- 拖曳處理邏輯 ---
+
+        /** 通用拖曳處理邏輯 (核心) */
+        const handleDrag = (clientX, targetId) => {
+            const svgElement = document.getElementById('number-line-svg');
+            if (!svgElement) return;
+
+            const rect = svgElement.getBoundingClientRect();
+            const rawX = clientX - rect.left;
+            
+            // 反向計算數值
+            let newVal = minRange + ((rawX - margin.left) / (svgWidth - margin.left - margin.right)) * (maxRange - minRange);
+            
+            // 限制範圍
+            newVal = Math.max(minRange, Math.min(maxRange, newVal));
+            
+            let roundedVal;
+
+            // 判斷：A, B 點座標強制四捨五入為整數
+            if (targetId === 'A' || targetId === 'B') {
+                roundedVal = Math.round(newVal);
+            } else {
+                // P 點維持可為小數 (保留一位)
+                roundedVal = Math.round(newVal * 10) / 10;
+            }
+
+            // 根據目標 ID 更新對應的數值
+            if (targetId === 'P') x = roundedVal;
+            else if (targetId === 'A') valA = roundedVal;
+            else if (targetId === 'B') valB = roundedVal;
+            
+            // 更新 UI
+            renderApp();
+        };
+
+        /** 開始拖曳 (滑鼠/觸控) */
+        const startDrag = (e, targetId) => {
+            e.preventDefault(); // 阻止瀏覽器預設行為
+            e.stopPropagation(); 
+            
+            draggingId = targetId;
+            
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            handleDrag(clientX, targetId);
+        };
+
+        /** 全域移動監聽 */
+        const onMove = (e) => {
+            if (draggingId) {
+                const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+                handleDrag(clientX, draggingId);
+            }
+        };
+        
+        /** 結束拖曳 */
+        const onEnd = () => {
+            draggingId = null;
+        };
+
+        // --- 渲染函式 (所有 UI 更新都在這裡) ---
+
+        const renderApp = () => {
+            // 核心計算
+            const L = Math.min(valA, valB);
+            const R = Math.max(valA, valB);
+            const distA = Math.abs(x - valA);
+            const distB = Math.abs(x - valB);
+            const totalDist = distA + distB;
+            const minVal = R - L;
+
+            // 判斷區域狀態
+            let regionStatus = "";
+            let regionColor = "";
+            if (x < L) {
+                regionStatus = `左側區域 (x < ${L})`;
+                regionColor = "text-blue-600";
+            } else if (x > R) {
+                regionStatus = `右側區域 (x > ${R})`;
+                regionColor = "text-red-600";
+            } else {
+                regionStatus = `中間區域 (${L} ≤ x ≤ ${R})`;
+                regionColor = "text-green-600";
+            }
+
+            // --- 1. 渲染公式顯示 ---
+            document.getElementById('formula-display').innerHTML = `
+                <p>
+                    動點 <span class="font-serif italic font-bold text-purple-600">P(x)</span> 對 
+                    定點 <span class="font-serif font-bold text-blue-600">A(${valA})</span>、
+                    <span class="font-serif font-bold text-red-600">B(${valB})</span> 之距離和：
+                </p>
+                <span class="font-mono bg-gray-100 px-3 py-1 rounded text-lg font-bold border border-gray-200">
+                    f(x) = |x ${formatAbsTerm(valA)}| + |x ${formatAbsTerm(valB)}|
+                </span>
+            `;
+
+            // --- 2. 渲染控制面板 ---
+            document.getElementById('control-panel').innerHTML = `
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 flex flex-col items-center justify-center">
+                    <span class="text-gray-500 text-sm mb-1">P 點座標 (x)</span>
+                    <span class="text-3xl font-bold text-blue-600 font-mono">${x.toFixed(1)}</span>
+                    <span class="text-sm mt-1 font-medium ${regionColor}">${regionStatus}</span>
+                </div>
+                
+                <div class="bg-purple-50 p-4 rounded-lg border border-purple-100 flex flex-col items-center justify-center">
+                    <span class="text-gray-500 text-sm mb-1">距離計算</span>
+                    <div class="flex items-center space-x-1 text-lg font-mono flex-wrap justify-center">
+                        <span class="text-blue-500">|${formatAbsCalcTerm(x, valA)}|</span>
+                        <span>+</span>
+                        <span class="text-red-500">|${formatAbsCalcTerm(x, valB)}|</span>
+                    </div>
+                    <div class="flex items-center space-x-2 text-lg font-mono mt-1 text-gray-400">
+                        <span>= ${distA.toFixed(1)} + ${distB.toFixed(1)}</span>
+                    </div>
+                </div>
+
+                <div class="bg-green-50 p-4 rounded-lg border border-green-100 flex flex-col items-center justify-center relative overflow-hidden">
+                    <span class="text-gray-500 text-sm mb-1">總距離 f(x)</span>
+                    <span class="text-4xl font-bold text-green-700 font-mono">${totalDist.toFixed(1)}</span>
+                    ${Math.abs(totalDist - minVal) < 0.01 ? `
+                        <div class="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs px-2 py-1 rounded-full font-bold shadow-sm animate-pulse">
+                            最小值!
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            // --- 3. 渲染數線 SVG ---
+            const numberLineSvg = document.getElementById('number-line-svg');
+            if (numberLineSvg) {
+                numberLineSvg.innerHTML = generateNumberLineSVG(L, R, minVal);
+                
+                // 重新綁定事件 (因為 innerHTML 會移除舊的 listeners)
+                numberLineSvg.onmousedown = (e) => startDrag(e, 'P');
+                numberLineSvg.ontouchstart = (e) => startDrag(e, 'P');
+
+                // 重新綁定 A, B 點的拖曳事件
+                const dragA = numberLineSvg.querySelector('#dragA');
+                if (dragA) {
+                    dragA.onmousedown = (e) => startDrag(e, 'A');
+                    dragA.ontouchstart = (e) => startDrag(e, 'A');
+                }
+                const dragB = numberLineSvg.querySelector('#dragB');
+                if (dragB) {
+                    dragB.onmousedown = (e) => startDrag(e, 'B');
+                    dragB.ontouchstart = (e) => startDrag(e, 'B');
+                }
+            }
+            
+            // --- 4. 渲染函數圖形 SVG ---
+            const functionGraphSvg = document.getElementById('function-graph-svg');
+            if (functionGraphSvg) {
+                functionGraphSvg.innerHTML = generateFunctionGraphSVG(L, R, minVal, totalDist);
+            }
+
+            // --- 5. 渲染觀念解析卡片 ---
+            document.getElementById('case-analysis').innerHTML = generateCaseAnalysisHTML(L, R, minVal);
+        };
+
+        /** 產生數線 SVG 內容 */
+        const generateNumberLineSVG = (L, R, minVal) => {
+            let svgContent = '';
+
+            // 背景網格線
+            for (let i = minRange; i <= maxRange; i++) {
+                svgContent += `<line x1="${scaleX(i)}" y1="${margin.top}" x2="${scaleX(i)}" y2="${svgHeight - 20}" stroke="#f3f4f6" stroke-width="1" />`;
+            }
+
+            // 數線主軸
+            svgContent += `<line x1="${margin.left}" y1="${svgHeight/2 + 20}" x2="${svgWidth - margin.right}" y2="${svgHeight/2 + 20}" stroke="#4b5563" stroke-width="2" stroke-linecap="round" />`;
+
+            // 刻度
+            for (let i = minRange; i <= maxRange; i++) {
+                svgContent += `
+                    <g>
+                        <line x1="${scaleX(i)}" y1="${svgHeight/2 + 15}" x2="${scaleX(i)}" y2="${svgHeight/2 + 25}" stroke="#9ca3af" stroke-width="2" />
+                        <text x="${scaleX(i)}" y="${svgHeight/2 + 45}" text-anchor="middle" class="text-xs fill-gray-400 font-mono select-none">
+                            ${i}
+                        </text>
+                    </g>
+                `;
+            }
+
+            // 最小值區間標示 (綠色底部線)
+            svgContent += `
+                <g opacity="0.4">
+                    <line x1="${scaleX(L)}" y1="${svgHeight - 15}" x2="${scaleX(R)}" y2="${svgHeight - 15}" stroke="#22c55e" stroke-width="6" stroke-linecap="round"/>
+                    <text x="${scaleX((L+R)/2)}" y="${svgHeight - 25}" text-anchor="middle" class="text-xs fill-green-700 font-bold select-none">Min 區間</text>
+                </g>
+            `;
+
+            // 線段 PA (藍色)
+            svgContent += `
+                <line x1="${scaleX(x)}" y1="${svgHeight/2 - 10}" x2="${scaleX(valA)}" y2="${svgHeight/2 - 10}" 
+                    stroke="#3b82f6" stroke-width="6" stroke-linecap="round" opacity="0.6" class="transition-all duration-75" />
+            `;
+            // 線段 PB (紅色)
+            svgContent += `
+                <line x1="${scaleX(x)}" y1="${svgHeight/2 - 25}" x2="${scaleX(valB)}" y2="${svgHeight/2 - 25}" 
+                    stroke="#ef4444" stroke-width="6" stroke-linecap="round" opacity="0.6" class="transition-all duration-75" />
+            `;
+
+            // 定點 A (可拖曳)
+            svgContent += `
+                <g id="dragA" class="cursor-col-resize hover:opacity-80">
+                    <circle cx="${scaleX(valA)}" cy="${svgHeight/2 + 20}" r="20" fill="transparent" />
+                    <circle cx="${scaleX(valA)}" cy="${svgHeight/2 + 20}" r="8" fill="#3b82f6" stroke="white" stroke-width="2" class="shadow-sm"/>
+                    <text x="${scaleX(valA)}" y="${svgHeight/2 + 75}" text-anchor="middle" class="font-bold fill-blue-600 text-lg select-none pointer-events-none">A</text>
+                    ${draggingId === 'A' ? `
+                        <rect x="${scaleX(valA)-18}" y="${svgHeight/2 + 35}" width="36" height="20" rx="4" fill="#3b82f6" opacity="0.9" />
+                        <text x="${scaleX(valA)}" y="${svgHeight/2 + 49}" text-anchor="middle" fill="white" font-size="12" font-weight="bold" class="pointer-events-none">${valA}</text>
+                    ` : ''}
+                </g>
+            `;
+
+            // 定點 B (可拖曳)
+            svgContent += `
+                <g id="dragB" class="cursor-col-resize hover:opacity-80">
+                    <circle cx="${scaleX(valB)}" cy="${svgHeight/2 + 20}" r="20" fill="transparent" />
+                    <circle cx="${scaleX(valB)}" cy="${svgHeight/2 + 20}" r="8" fill="#ef4444" stroke="white" stroke-width="2" class="shadow-sm"/>
+                    <text x="${scaleX(valB)}" y="${svgHeight/2 + 75}" text-anchor="middle" class="font-bold fill-red-600 text-lg select-none pointer-events-none">B</text>
+                    ${draggingId === 'B' ? `
+                        <rect x="${scaleX(valB)-18}" y="${svgHeight/2 + 35}" width="36" height="20" rx="4" fill="#ef4444" opacity="0.9" />
+                        <text x="${scaleX(valB)}" y="${svgHeight/2 + 49}" text-anchor="middle" fill="white" font-size="12" font-weight="bold" class="pointer-events-none">${valB}</text>
+                    ` : ''}
+                </g>
+            `;
+
+            // 動點 P (最後繪製以保持在最上層)
+            svgContent += `
+                <g id="dragP" class="cursor-grab active:cursor-grabbing">
+                    <circle cx="${scaleX(x)}" cy="${svgHeight/2 + 20}" r="12" fill="white" stroke="#8b5cf6" stroke-width="3" class="shadow-lg drop-shadow-md"/>
+                    <circle cx="${scaleX(x)}" cy="${svgHeight/2 + 20}" r="4" fill="#8b5cf6"/>
+                    <rect x="${scaleX(x)-25}" y="${svgHeight/2 - 75}" width="50" height="28" rx="4" fill="#8b5cf6" />
+                    <text x="${scaleX(x)}" y="${svgHeight/2 - 56}" text-anchor="middle" fill="white" class="font-bold select-none pointer-events-none">P(${x.toFixed(1)})</text>
+                    <path d="M ${scaleX(x)} ${svgHeight/2 - 45} L ${scaleX(x)} ${svgHeight/2 - 35}" stroke="#8b5cf6" stroke-width="2" />
+                </g>
+            `;
+
+            return svgContent;
+        };
+
+        /** 產生函數圖形 SVG 內容 */
+        const generateFunctionGraphSVG = (L, R, minVal, totalDist) => {
+            let svgContent = '';
+            
+            // 座標軸
+            svgContent += `<line x1="${margin.left}" y1="${margin.top + graphHeight}" x2="${svgWidth - margin.right}" y2="${margin.top + graphHeight}" stroke="#999" stroke-width="1" />`;
+            svgContent += `<line x1="${scaleX(0)}" y1="${margin.top}" x2="${scaleX(0)}" y2="${margin.top + graphHeight}" stroke="#ddd" stroke-width="1" stroke-dasharray="4"/>`;
+
+            // 函數曲線
+            svgContent += `<path d="${generateFunctionPath(L, R)}" fill="none" stroke="#6b7280" stroke-width="3" stroke-linejoin="round"/>`;
+            
+            // 函數底部平坦區域的 highlight
+            svgContent += `<line x1="${scaleX(L)}" y1="${scaleY(minVal)}" x2="${scaleX(R)}" y2="${scaleY(minVal)}" stroke="#22c55e" stroke-width="4" />`;
+
+            // 對應目前的點
+            svgContent += `<circle cx="${scaleX(x)}" cy="${scaleY(totalDist)}" r="6" fill="#8b5cf6" />`;
+            
+            // 虛線導引
+            svgContent += `<line x1="${scaleX(x)}" y1="${scaleY(totalDist)}" x2="${scaleX(x)}" y2="${margin.top + graphHeight}" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4" />`;
+            svgContent += `<line x1="${scaleX(x)}" y1="${scaleY(totalDist)}" x2="${margin.left}" y2="${scaleY(totalDist)}" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4" />`;
+            
+            svgContent += `<text x="${margin.left + 10}" y="${scaleY(totalDist) - 5}" fill="#8b5cf6" class="text-sm font-bold select-none">y = ${totalDist.toFixed(1)}</text>`;
+            svgContent += `<text x="${scaleX((L+R)/2)}" y="${scaleY(minVal) + 20}" text-anchor="middle" fill="#22c55e" class="text-xs font-bold select-none">Min = ${minVal}</text>`;
+
+            return svgContent;
+        };
+
+        /** 產生觀念解析卡片 HTML 內容 */
+        const generateCaseAnalysisHTML = (L, R, minVal) => {
+            let analysisHTML = '';
+            
+            // Case 1 (Left)
+            const case1Active = x < L;
+            analysisHTML += `
+                <div class="p-5 rounded-xl border-l-4 shadow-sm transition-all duration-300 ${case1Active ? 'bg-white border-blue-500 scale-105 shadow-md' : 'bg-gray-100 border-gray-300 opacity-60'}">
+                    <div class="flex items-center mb-3">
+                        <i data-lucide="trending-down" class="w-5 h-5 text-blue-500 mr-2"></i>
+                        <h3 class="font-bold text-lg text-gray-800">左側區域 (x < ${L})</h3>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">P 點在最左側定點的左邊。</p>
+                    <div class="bg-gray-50 p-2 rounded text-sm font-mono text-gray-700">
+                        <div>|x ${formatAbsTerm(valA)}| + |x ${formatAbsTerm(valB)}|</div>
+                        <div class="text-gray-500 text-xs my-1">= -(x ${formatAbsTerm(valA)}) - (x ${formatAbsTerm(valB)})</div>
+                        <div class="border-t border-gray-300 my-1"></div>
+                        <div class="font-bold text-blue-600">Sum = -2x + ${valA + valB}</div>
+                    </div>
+                </div>
+            `;
+
+            // Case 2 (Middle)
+            const case2Active = (x >= L && x <= R);
+            analysisHTML += `
+                <div class="p-5 rounded-xl border-l-4 shadow-sm transition-all duration-300 ${case2Active ? 'bg-white border-green-500 scale-105 shadow-md' : 'bg-gray-100 border-gray-300 opacity-60'}">
+                    <div class="flex items-center mb-3">
+                        <i data-lucide="minus" class="w-5 h-5 text-green-500 mr-2"></i>
+                        <h3 class="font-bold text-lg text-gray-800">中間區域 (${L} ≤ x ≤ ${R})</h3>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">P 點在 A、B 之間。</p>
+                    <div class="bg-gray-50 p-2 rounded text-sm font-mono text-gray-700">
+                        <div>|x ${formatAbsTerm(valA)}| + |x ${formatAbsTerm(valB)}|</div>
+                        <div class="text-gray-500 text-xs my-1">
+                            (一正一負相抵銷)
+                        </div>
+                        <div class="border-t border-gray-300 my-1"></div>
+                        <div class="font-bold text-green-600">Sum = ${minVal} (常數)</div>
+                    </div>
+                </div>
+            `;
+
+            // Case 3 (Right)
+            const case3Active = x > R;
+            analysisHTML += `
+                <div class="p-5 rounded-xl border-l-4 shadow-sm transition-all duration-300 ${case3Active ? 'bg-white border-red-500 scale-105 shadow-md' : 'bg-gray-100 border-gray-300 opacity-60'}">
+                    <div class="flex items-center mb-3">
+                        <i data-lucide="trending-up" class="w-5 h-5 text-red-500 mr-2"></i>
+                        <h3 class="font-bold text-lg text-gray-800">右側區域 (x &gt; ${R})</h3>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">P 點在最右側定點的右邊。</p>
+                    <div class="bg-gray-50 p-2 rounded text-sm font-mono text-gray-700">
+                        <div>|x ${formatAbsTerm(valA)}| + |x ${formatAbsTerm(valB)}|</div>
+                        <div class="text-gray-500 text-xs my-1">= (x ${formatAbsTerm(valA)}) + (x ${formatAbsTerm(valB)})</div>
+                        <div class="border-t border-gray-300 my-1"></div>
+                        <div class="font-bold text-red-600">Sum = 2x - ${valA + valB}</div>
+                    </div>
+                </div>
+            `;
+            return analysisHTML;
+        };
+
+
+        // --- 啟動與事件綁定 ---
+        window.onload = function() {
+            // 初始渲染
+            renderApp(); 
+
+            // 全域事件監聽 (用於拖曳)
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onEnd);
+            document.addEventListener('touchmove', onMove);
+            document.addEventListener('touchend', onEnd);
+            
+            // 重新渲染 Lucide 圖標 (修正：直接呼叫全域的 lucide.createIcons)
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                // Lucide 會自動掃描頁面上帶有 data-lucide 屬性的元素
+                 lucide.createIcons();
+            }
+        };
+    })(); // 立即執行函式結束
+
+</script>
+</body>
+</html>

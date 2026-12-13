@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>高次乘法公式 3D 拆解機｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --sky: #0ea5e9;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .formula-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; font-family: ui-monospace, Menlo, monospace;
+    }
+    .formula-btn.active { background: var(--ink); color: #fff; }
+    .formula-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 32px; height: 32px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    /* Interactive Color-Coded Formula Bar */
+    .formula-banner {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 18; pointer-events: auto;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 8px 14px; box-shadow: var(--shadow-sm);
+      max-width: calc(100vw - 24px);
+    }
+
+    .lhs-expr {
+      font-size: 16px; font-weight: 800; color: var(--ink);
+      font-family: ui-monospace, Menlo, monospace; padding-right: 4px;
+    }
+
+    .term-chip {
+      border: 1.5px solid transparent; border-radius: 10px;
+      padding: 4px 10px; font-size: 14px; font-weight: 800;
+      font-family: ui-monospace, Menlo, monospace;
+      cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #f8fafc;
+    }
+    .term-chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .term-chip.selected { transform: translateY(-1px) scale(1.04); box-shadow: 0 4px 12px rgba(15,23,42,0.14); }
+    .term-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+    .poe-mystery {
+      font-size: 13px; font-weight: 700; color: var(--primary);
+      background: var(--primary-soft); padding: 4px 12px; border-radius: 10px;
+      cursor: pointer; border: 1px dashed #a5b4fc;
+    }
+
+    /* Block Inspector Badge */
+    .block-badge {
+      position: absolute; top: 122px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      font-size: 12.5px; font-weight: 700; padding: 5px 14px; border-radius: 999px;
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .block-badge.show { opacity: 1; }
+
+    /* Challenge Card */
+    .quiz-banner {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 19; pointer-events: auto;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+      border: 2px solid var(--primary); border-radius: 18px;
+      padding: 10px 18px; box-shadow: var(--shadow-md);
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;
+      max-width: calc(100vw - 24px);
+    }
+    .quiz-q { font-size: 14px; font-weight: 800; color: var(--ink); }
+    .quiz-prog { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 3px 10px; border-radius: 999px; }
+    .quiz-streak { font-size: 12px; font-weight: 700; color: #b45309; background: #fffbeb; padding: 3px 10px; border-radius: 999px; border: 1px solid #fde68a; }
+    .quiz-next-btn {
+      border: 0; background: var(--emerald); color: #fff; font-size: 12.5px; font-weight: 700;
+      padding: 6px 14px; border-radius: 10px; cursor: pointer;
+    }
+
+    /* Bottom Floating Dock */
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 10px 16px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 24px);
+    }
+
+    .slider-group {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; color: #334155;
+    }
+    .slider-group input[type="range"] {
+      width: 110px; accent-color: var(--primary); cursor: pointer;
+    }
+    .slider-val {
+      min-width: 34px; text-align: right; font-family: ui-monospace, monospace;
+      color: var(--primary); font-weight: 800;
+    }
+
+    .play-btn {
+      border: 0; background: var(--primary); color: #fff; width: 34px; height: 34px;
+      border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .play-btn:hover { background: #4338ca; }
+
+    .dock-sep { width: 1px; height: 24px; background: var(--border); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .slider-group input[type="range"] { width: 78px; }
+      .lhs-expr { font-size: 14px; }
+      .term-chip { font-size: 12.5px; padding: 3px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top Floating HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-mode-explore" class="mode-btn active" type="button">3D 拆解探索</button>
+        <button id="btn-mode-quiz" class="mode-btn" type="button">積木快找挑戰</button>
+      </div>
+
+      <div id="formula-pills" class="pill-group">
+        <button class="formula-btn active" data-f="cubeSum" type="button">(a + b)³</button>
+        <button class="formula-btn" data-f="cubeDiff" type="button">a³ - b³</button>
+        <button class="formula-btn" data-f="sqSum" type="button">(a + b)²</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：顯示／隱藏展開式（先數積木再揭曉）">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button id="btn-reset-view" class="icon-btn" type="button" title="重置視角與參數">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）">
+          <svg id="snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Formula Interactive Bar (Explore Mode) -->
+    <div id="formula-banner" class="formula-banner"></div>
+    <div id="block-badge" class="block-badge"></div>
+
+    <!-- Quiz Banner (Challenge Mode) -->
+    <div id="quiz-banner" class="quiz-banner hidden">
+      <span id="quiz-q" class="quiz-q"></span>
+      <span id="quiz-prog" class="quiz-prog">0 / 3</span>
+      <span id="quiz-streak" class="quiz-streak">連勝 0</span>
+      <button id="quiz-next" class="quiz-next-btn hidden" type="button">下一題 →</button>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="bottom-dock">
+      <button id="btn-play" class="play-btn" type="button" title="自動爆炸／組合動畫">
+        <svg id="ico-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg id="ico-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+
+      <label class="slider-group">
+        <span>拆解</span>
+        <input id="sl-explode" type="range" min="0" max="100" value="45" />
+        <span id="val-explode" class="slider-val">45%</span>
+      </label>
+
+      <div class="dock-sep"></div>
+
+      <label class="slider-group">
+        <span style="color:#4f46e5;">a</span>
+        <input id="sl-a" type="range" min="14" max="36" value="24" />
+        <span id="val-a" class="slider-val">2.4</span>
+      </label>
+
+      <label class="slider-group">
+        <span style="color:#10b981;">b</span>
+        <input id="sl-b" type="range" min="6" max="20" value="11" />
+        <span id="val-b" class="slider-val">1.1</span>
+      </label>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. Subtle Web Audio Synth
+      // =========================================================
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.06, type = 'sine', gain = 0.07, delay = 0) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        pick: () => tone(740, 0.055, 'triangle', 0.06),
+        wrong: () => tone(210, 0.14, 'sawtooth', 0.05),
+        win: () => {
+          tone(523.25, 0.12, 'triangle', 0.08, 0);
+          tone(659.25, 0.12, 'triangle', 0.08, 0.09);
+          tone(783.99, 0.18, 'triangle', 0.09, 0.18);
+        },
+      };
+
+      // =========================================================
+      // 2. State & Formula Definitions
+      // =========================================================
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      const PALETTE = {
+        a3:  { base: '#4f46e5', top: '#6366f1', side: '#3730a3', border: '#312e81' },
+        a2b: { base: '#0ea5e9', top: '#38bdf8', side: '#0284c7', border: '#0369a1' },
+        ab2: { base: '#f59e0b', top: '#fbbf24', side: '#d97706', border: '#b45309' },
+        b3:  { base: '#10b981', top: '#34d399', side: '#059669', border: '#047857' },
+        ghost: { base: '#f43f5e', top: '#fb7185', side: '#e11d48', border: '#be123c' },
+      };
+
+      const FORMULAS = {
+        cubeSum: {
+          lhs: '(a + b)³ =',
+          terms: [
+            { id: 'a3', label: 'a³', color: '#4f46e5', count: 1, dimText: 'a × a × a = a³' },
+            { id: 'a2b', label: '+ 3a²b', color: '#0ea5e9', count: 3, dimText: 'a × a × b = a²b（共 3 塊）' },
+            { id: 'ab2', label: '+ 3ab²', color: '#f59e0b', count: 3, dimText: 'a × b × b = ab²（共 3 塊）' },
+            { id: 'b3', label: '+ b³', color: '#10b981', count: 1, dimText: 'b × b × b = b³' },
+          ],
+        },
+        cubeDiff: {
+          lhs: 'a³ - b³ =',
+          terms: [
+            { id: 's1', label: '(a-b)a²', color: '#4f46e5', count: 1, dimText: '厚度 (a-b) × a × a' },
+            { id: 's2', label: '+ (a-b)ab', color: '#0ea5e9', count: 1, dimText: '厚度 (a-b) × a × b' },
+            { id: 's3', label: '+ (a-b)b²', color: '#10b981', count: 1, dimText: '厚度 (a-b) × b × b' },
+          ],
+        },
+        sqSum: {
+          lhs: '(a + b)² =',
+          terms: [
+            { id: 'a2', label: 'a²', color: '#4f46e5', count: 1, dimText: 'a × a = a²' },
+            { id: 'ab', label: '+ 2ab', color: '#f59e0b', count: 2, dimText: 'a × b = ab（共 2 塊）' },
+            { id: 'b2', label: '+ b²', color: '#10b981', count: 1, dimText: 'b × b = b²' },
+          ],
+        },
+      };
+
+      const state = {
+        mode: 'explore', // explore | quiz
+        formula: 'cubeSum',
+        explode: 0.45,
+        a: 2.4,
+        b: 1.1,
+        yaw: -0.64,
+        pitch: 0.48,
+        poeVisible: true,
+        selectedTerm: null, // term id filter
+        hoveredBlockId: null,
+        playing: false,
+        playDir: 1,
+        dragging: false,
+        dragMoved: false,
+        lastPtr: { x: 0, y: 0 },
+        // Quiz
+        quizTargetTerm: null,
+        quizFoundIds: new Set(),
+        quizNeeded: 0,
+        quizStreak: 0,
+        quizDone: false,
+      };
+
+      let renderedPolys = []; // hit-testing polygons for clicking 3D blocks!
+
+      // =========================================================
+      // 3. Build Exact 3D Sub-Cuboids for Each Formula
+      // =========================================================
+      function buildBlocks() {
+        const a = state.a;
+        const b = state.formula === 'cubeDiff' ? Math.min(state.b, a - 0.55) : state.b;
+        const e = state.explode;
+        const blocks = [];
+
+        if (state.formula === 'cubeSum') {
+          const total = a + b;
+          const half = total / 2;
+          const gap = e * 1.15;
+          const xs = [{ pos: 0, len: a, isB: false }, { pos: a, len: b, isB: true }];
+          let idx = 0;
+          for (let ix = 0; ix < 2; ix++) {
+            for (let iy = 0; iy < 2; iy++) {
+              for (let iz = 0; iz < 2; iz++) {
+                const bx = xs[ix], by = xs[iy], bz = xs[iz];
+                const bCnt = (bx.isB ? 1 : 0) + (by.isB ? 1 : 0) + (bz.isB ? 1 : 0);
+                const termId = bCnt === 0 ? 'a3' : bCnt === 1 ? 'a2b' : bCnt === 2 ? 'ab2' : 'b3';
+                const pal = PALETTE[termId];
+                const dx = (ix === 0 ? -0.5 : 0.5) * gap;
+                const dy = (iy === 0 ? -0.5 : 0.5) * gap;
+                const dz = (iz === 0 ? -0.5 : 0.5) * gap;
+                const cx = bx.pos + bx.len / 2 - half + dx;
+                const cy = by.pos + by.len / 2 - half + dy;
+                const cz = bz.pos + bz.len / 2 - half + dz;
+                const dims = [bx.isB ? 'b' : 'a', by.isB ? 'b' : 'a', bz.isB ? 'b' : 'a'];
+                blocks.push({
+                  id: `blk-${idx++}`,
+                  termId,
+                  label: termId === 'a3' ? 'a³' : termId === 'a2b' ? 'a²b' : termId === 'ab2' ? 'ab²' : 'b³',
+                  desc: `${dims.join(' × ')} = ${termId === 'a3' ? 'a³' : termId === 'a2b' ? 'a²b' : termId === 'ab2' ? 'ab²' : 'b³'}`,
+                  cx, cy, cz,
+                  sx: bx.len, sy: by.len, sz: bz.len,
+                  pal,
+                  alpha: 1,
+                });
+              }
+            }
+          }
+        } else if (state.formula === 'cubeDiff') {
+          const d = a - b; // common thickness (a - b)
+          const half = a / 2;
+          const phaseGhost = Math.min(1, e / 0.35);
+          const phaseSplit = Math.max(0, (e - 0.25) / 0.75);
+
+          // 3 remaining slabs of a^3 - b^3 (all share thickness d = a - b!):
+          // Slab 1: full back slab in x: [0..d] × [0..a] × [0..a] => (a-b)*a^2
+          blocks.push({
+            id: 'diff-s1',
+            termId: 's1',
+            label: '(a-b)a²',
+            desc: `厚度 (a-b) × a × a = (a-b)a²`,
+            cx: d / 2 - half - phaseSplit * 0.9,
+            cy: 0,
+            cz: 0,
+            sx: d, sy: a, sz: a,
+            pal: PALETTE.a3,
+            alpha: 1,
+          });
+          // Slab 2: bottom-front slab in y: [d..a] × [0..d] × [0..a] => b*(a-b)*a = (a-b)ab
+          blocks.push({
+            id: 'diff-s2',
+            termId: 's2',
+            label: '(a-b)ab',
+            desc: `厚度 (a-b) × a × b = (a-b)ab`,
+            cx: d + b / 2 - half + phaseSplit * 0.35,
+            cy: d / 2 - half - phaseSplit * 0.75,
+            cz: 0,
+            sx: b, sy: d, sz: a,
+            pal: PALETTE.a2b,
+            alpha: 1,
+          });
+          // Slab 3: remaining front-top slab in z: [d..a] × [d..a] × [0..d] => b*b*(a-b) = (a-b)b^2
+          blocks.push({
+            id: 'diff-s3',
+            termId: 's3',
+            label: '(a-b)b²',
+            desc: `厚度 (a-b) × b × b = (a-b)b²`,
+            cx: d + b / 2 - half + phaseSplit * 0.85,
+            cy: d + b / 2 - half + phaseSplit * 0.55,
+            cz: d / 2 - half - phaseSplit * 0.65,
+            sx: b, sy: b, sz: d,
+            pal: PALETTE.b3,
+            alpha: 1,
+          });
+          // Removed corner cube b^3 (rises out & fades as ghost)
+          if (phaseGhost < 0.98) {
+            blocks.push({
+              id: 'diff-ghost',
+              termId: 'ghost',
+              label: '-b³',
+              desc: '被挖掉的角落正方體 b³',
+              cx: d + b / 2 - half + phaseGhost * 1.25,
+              cy: d + b / 2 - half + phaseGhost * 1.45,
+              cz: d + b / 2 - half + phaseGhost * 1.25,
+              sx: b, sy: b, sz: b,
+              pal: PALETTE.ghost,
+              alpha: Math.max(0.12, 1 - phaseGhost * 0.95),
+              isGhost: true,
+            });
+          }
+        } else {
+          // 2D thin slab (a + b)^2 in 3D
+          const total = a + b;
+          const half = total / 2;
+          const thick = 0.36;
+          const gap = e * 0.95;
+          const segs = [{ pos: 0, len: a, isB: false }, { pos: a, len: b, isB: true }];
+          let idx = 0;
+          for (let ix = 0; ix < 2; ix++) {
+            for (let iz = 0; iz < 2; iz++) {
+              const bx = segs[ix], bz = segs[iz];
+              const bCnt = (bx.isB ? 1 : 0) + (bz.isB ? 1 : 0);
+              const termId = bCnt === 0 ? 'a2' : bCnt === 1 ? 'ab' : 'b2';
+              const pal = bCnt === 0 ? PALETTE.a3 : bCnt === 1 ? PALETTE.ab2 : PALETTE.b3;
+              blocks.push({
+                id: `sq-${idx++}`,
+                termId,
+                label: termId === 'a2' ? 'a²' : termId === 'ab' ? 'ab' : 'b²',
+                desc: `${bx.isB ? 'b' : 'a'} × ${bz.isB ? 'b' : 'a'} = ${termId === 'a2' ? 'a²' : termId === 'ab' ? 'ab' : 'b²'}`,
+                cx: bx.pos + bx.len / 2 - half + (ix === 0 ? -0.5 : 0.5) * gap,
+                cy: 0,
+                cz: bz.pos + bz.len / 2 - half + (iz === 0 ? -0.5 : 0.5) * gap,
+                sx: bx.len, sy: thick, sz: bz.len,
+                pal,
+                alpha: 1,
+              });
+            }
+          }
+        }
+        return blocks;
+      }
+
+      // =========================================================
+      // 4. 3D Projection & Exact Face Rendering
+      // =========================================================
+      function rotatePt(x, y, z) {
+        const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+        const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+        // Rotate around Y (yaw)
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        // Rotate around X (pitch)
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+        return { x: x1, y: y2, z: z2 };
+      }
+
+      function project(pt) {
+        const camDist = 14;
+        const scale = Math.min(W, H) * 0.105;
+        const persp = camDist / (camDist - pt.z);
+        return {
+          x: W / 2 + pt.x * scale * persp,
+          y: H * 0.52 - pt.y * scale * persp,
+          z: pt.z,
+          persp,
+        };
+      }
+
+      const CUBE_FACES = [
+        { verts: [4, 5, 6, 7], n: [0, 0, 1], shade: 'base' },  // +z front
+        { verts: [1, 0, 3, 2], n: [0, 0, -1], shade: 'side' }, // -z back
+        { verts: [3, 7, 6, 2], n: [0, 1, 0], shade: 'top' },   // +y top
+        { verts: [0, 1, 5, 4], n: [0, -1, 0], shade: 'side' }, // -y bottom
+        { verts: [1, 2, 6, 5], n: [1, 0, 0], shade: 'side' },  // +x right
+        { verts: [0, 4, 7, 3], n: [-1, 0, 0], shade: 'base' }, // -x left
+      ];
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        renderedPolys = [];
+
+        const blocks = buildBlocks();
+        // Sort blocks back-to-front by camera-space z of center
+        const prepared = blocks.map((blk) => {
+          const hx = blk.sx / 2, hy = blk.sy / 2, hz = blk.sz / 2;
+          const corners = [
+            [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+            [-hx, -hy, hz],  [hx, -hy, hz],  [hx, hy, hz],  [-hx, hy, hz],
+          ].map(([dx, dy, dz]) => rotatePt(blk.cx + dx, blk.cy + dy, blk.cz + dz));
+          const centerR = rotatePt(blk.cx, blk.cy, blk.cz);
+          const proj = corners.map(project);
+          return { blk, corners, proj, depth: centerR.z, centerP: project(centerR) };
+        });
+
+        prepared.sort((a, b) => a.depth - b.depth);
+
+        for (const item of prepared) {
+          const { blk, corners, proj, centerP } = item;
+
+          // Determine visual emphasis
+          let alpha = blk.alpha;
+          let highlight = false;
+          if (state.mode === 'explore') {
+            if (state.selectedTerm) {
+              if (blk.termId === state.selectedTerm) highlight = true;
+              else alpha *= 0.16;
+            } else if (state.hoveredBlockId === blk.id) {
+              highlight = true;
+            }
+          } else {
+            // Quiz mode
+            if (state.quizFoundIds.has(blk.id)) {
+              highlight = true;
+            } else if (state.quizDone) {
+              alpha *= 0.22;
+            }
+          }
+
+          // Collect visible front-facing faces for this convex box
+          const facesToDraw = [];
+          for (const f of CUBE_FACES) {
+            const p0 = proj[f.verts[0]];
+            const p1 = proj[f.verts[1]];
+            const p2 = proj[f.verts[2]];
+            // Screen-space 2D cross product for backface culling
+            const cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+            if (cross < 0) continue; // backface
+
+            // Simple lighting from normal
+            const nr = rotatePt(f.n[0], f.n[1], f.n[2]);
+            const light = Math.max(0, Math.min(1, nr.y * 0.55 + nr.z * 0.45 + 0.35));
+            const avgZ = f.verts.reduce((s, vi) => s + corners[vi].z, 0) / 4;
+            facesToDraw.push({ f, light, avgZ, pts: f.verts.map((vi) => proj[vi]) });
+          }
+
+          facesToDraw.sort((a, b) => a.avgZ - b.avgZ);
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          for (const fd of facesToDraw) {
+            ctx.beginPath();
+            ctx.moveTo(fd.pts[0].x, fd.pts[0].y);
+            for (let i = 1; i < fd.pts.length; i++) ctx.lineTo(fd.pts[i].x, fd.pts[i].y);
+            ctx.closePath();
+
+            const fill =
+              fd.light > 0.72 ? blk.pal.top :
+              fd.light > 0.44 ? blk.pal.base : blk.pal.side;
+            ctx.fillStyle = fill;
+            ctx.fill();
+
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = highlight ? '#ffffff' : 'rgba(255,255,255,0.62)';
+            ctx.lineWidth = highlight ? 2.4 : 1.25;
+            ctx.stroke();
+
+            renderedPolys.push({ blk, pts: fd.pts });
+          }
+
+          // Label inside block when exploded enough or highlighted
+          if ((state.explode > 0.25 || highlight) && alpha > 0.4 && (state.mode === 'explore' ? state.poeVisible || highlight : state.quizFoundIds.has(blk.id))) {
+            ctx.globalAlpha = Math.min(1, alpha + 0.1);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 13px ui-monospace, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(15,23,42,0.45)';
+            ctx.shadowBlur = 4;
+            ctx.fillText(blk.label, centerP.x, centerP.y);
+            ctx.shadowBlur = 0;
+          }
+          ctx.restore();
+        }
+      }
+
+      // Hit-test topmost rendered polygon
+      function hitTest(sx, sy) {
+        for (let i = renderedPolys.length - 1; i >= 0; i--) {
+          const { blk, pts } = renderedPolys[i];
+          if (pointInPoly(sx, sy, pts)) return blk;
+        }
+        return null;
+      }
+
+      function pointInPoly(x, y, pts) {
+        let inside = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+          const intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      // =========================================================
+      // 5. UI Sync & Quiz Logic
+      // =========================================================
+      function renderFormulaBanner() {
+        const wrap = document.getElementById('formula-banner');
+        const f = FORMULAS[state.formula];
+        wrap.innerHTML = '';
+
+        const lhs = document.createElement('span');
+        lhs.className = 'lhs-expr';
+        lhs.textContent = f.lhs;
+        wrap.appendChild(lhs);
+
+        if (!state.poeVisible) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'poe-mystery';
+          btn.textContent = '？ 點擊揭曉展開式（先旋轉數數看！）';
+          btn.addEventListener('click', () => {
+            state.poeVisible = true;
+            document.getElementById('btn-poe').classList.add('active');
+            renderFormulaBanner();
+            render();
+          });
+          wrap.appendChild(btn);
+          return;
+        }
+
+        for (const t of f.terms) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSel = state.selectedTerm === t.id;
+          btn.className = 'term-chip' + (isSel ? ' selected' : '');
+          btn.style.borderColor = isSel ? t.color : '#e2e8f0';
+          btn.style.color = isSel ? '#0f172a' : '#334155';
+          btn.innerHTML = `<span class="term-dot" style="background:${t.color}"></span>${t.label}`;
+          btn.addEventListener('click', () => {
+            state.selectedTerm = state.selectedTerm === t.id ? null : t.id;
+            SFX.pick();
+            showBadge(state.selectedTerm ? t.dimText : '');
+            renderFormulaBanner();
+            render();
+          });
+          wrap.appendChild(btn);
+        }
+      }
+
+      function showBadge(txt) {
+        const el = document.getElementById('block-badge');
+        el.textContent = txt;
+        el.classList.toggle('show', Boolean(txt));
+      }
+
+      function startQuizRound() {
+        const pool = [
+          { formula: 'cubeSum', termId: 'a2b', label: 'a²b', count: 3, prompt: '在 (a + b)³ 中，點選出所有體積為 a²b 的積木！' },
+          { formula: 'cubeSum', termId: 'ab2', label: 'ab²', count: 3, prompt: '在 (a + b)³ 中，點選出所有體積為 ab² 的積木！' },
+          { formula: 'cubeSum', termId: 'b3', label: 'b³', count: 1, prompt: '在 (a + b)³ 中，找出唯一一塊體積為 b³ 的積木！' },
+          { formula: 'cubeDiff', termId: 's2', label: '(a-b)ab', count: 1, prompt: '在 a³ - b³ 拆解中，點出體積為 (a-b)ab 的那塊長方體！' },
+          { formula: 'sqSum', termId: 'ab', label: 'ab', count: 2, prompt: '在 (a + b)² 中，點出 2 塊面積為 ab 的長方形！' },
+        ];
+        const q = pool[Math.floor(Math.random() * pool.length)];
+        state.formula = q.formula;
+        state.explode = 0.65;
+        document.getElementById('sl-explode').value = 65;
+        document.getElementById('val-explode').textContent = '65%';
+        state.quizTargetTerm = q.termId;
+        state.quizNeeded = q.count;
+        state.quizFoundIds = new Set();
+        state.quizDone = false;
+
+        document.getElementById('quiz-q').textContent = q.prompt;
+        document.getElementById('quiz-prog').textContent = `0 / ${q.count}`;
+        document.getElementById('quiz-streak').textContent = `連勝 ${state.quizStreak}`;
+        document.getElementById('quiz-next').classList.add('hidden');
+        render();
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        state.selectedTerm = null;
+        showBadge('');
+        document.getElementById('btn-mode-explore').classList.toggle('active', m === 'explore');
+        document.getElementById('btn-mode-quiz').classList.toggle('active', m === 'quiz');
+        document.getElementById('formula-pills').classList.toggle('hidden', m !== 'explore');
+        document.getElementById('formula-banner').classList.toggle('hidden', m !== 'explore');
+        document.getElementById('btn-poe').classList.toggle('hidden', m !== 'explore');
+        document.getElementById('quiz-banner').classList.toggle('hidden', m !== 'quiz');
+        if (m === 'quiz') startQuizRound();
+        else { renderFormulaBanner(); render(); }
+      }
+
+      // =========================================================
+      // 6. Pointer & Animation Loop
+      // =========================================================
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = r.width; H = r.height;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        render();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        state.dragging = true;
+        state.dragMoved = false;
+        state.lastPtr = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        if (state.dragging) {
+          const dx = e.clientX - state.lastPtr.x;
+          const dy = e.clientY - state.lastPtr.y;
+          if (Math.hypot(dx, dy) > 3) state.dragMoved = true;
+          state.yaw += dx * 0.009;
+          state.pitch = Math.max(-1.2, Math.min(1.25, state.pitch + dy * 0.009));
+          state.lastPtr = { x: e.clientX, y: e.clientY };
+          render();
+          return;
+        }
+        const hit = hitTest(sx, sy);
+        const nextId = hit ? hit.id : null;
+        if (nextId !== state.hoveredBlockId) {
+          state.hoveredBlockId = nextId;
+          canvas.style.cursor = nextId ? 'pointer' : 'grab';
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const wasClick = !state.dragMoved;
+        state.dragging = false;
+        if (!wasClick) return;
+        const rect = canvas.getBoundingClientRect();
+        const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+
+        if (state.mode === 'explore') {
+          if (hit && !hit.isGhost) {
+            state.selectedTerm = state.selectedTerm === hit.termId ? null : hit.termId;
+            SFX.pick();
+            showBadge(state.selectedTerm ? hit.desc : '');
+            renderFormulaBanner();
+            render();
+          } else if (state.selectedTerm) {
+            state.selectedTerm = null;
+            showBadge('');
+            renderFormulaBanner();
+            render();
+          }
+        } else if (!state.quizDone && hit && !hit.isGhost) {
+          if (hit.termId === state.quizTargetTerm) {
+            if (!state.quizFoundIds.has(hit.id)) {
+              state.quizFoundIds.add(hit.id);
+              document.getElementById('quiz-prog').textContent = `${state.quizFoundIds.size} / ${state.quizNeeded}`;
+              if (state.quizFoundIds.size >= state.quizNeeded) {
+                state.quizDone = true;
+                state.quizStreak += 1;
+                document.getElementById('quiz-streak').textContent = `連勝 ${state.quizStreak}`;
+                document.getElementById('quiz-next').classList.remove('hidden');
+                SFX.win();
+              } else {
+                SFX.pick();
+              }
+              render();
+            }
+          } else {
+            state.quizStreak = 0;
+            document.getElementById('quiz-streak').textContent = '連勝 0';
+            SFX.wrong();
+            showBadge(`這塊是 ${hit.desc}，再找找看！`);
+            setTimeout(() => showBadge(''), 1400);
+          }
+        }
+      });
+
+      function tick() {
+        if (state.playing) {
+          state.explode += state.playDir * 0.008;
+          if (state.explode >= 1) { state.explode = 1; state.playDir = -1; }
+          if (state.explode <= 0) { state.explode = 0; state.playDir = 1; }
+          const pct = Math.round(state.explode * 100);
+          document.getElementById('sl-explode').value = pct;
+          document.getElementById('val-explode').textContent = `${pct}%`;
+          render();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Controls wiring
+      document.getElementById('btn-mode-explore').addEventListener('click', () => setMode('explore'));
+      document.getElementById('btn-mode-quiz').addEventListener('click', () => setMode('quiz'));
+
+      document.querySelectorAll('.formula-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.formula = b.dataset.f;
+          state.selectedTerm = null;
+          showBadge('');
+          document.querySelectorAll('.formula-btn').forEach((x) => x.classList.toggle('active', x === b));
+          if (state.formula === 'sqSum') { state.pitch = 0.95; state.yaw = -0.35; }
+          else { state.pitch = 0.48; state.yaw = -0.64; }
+          renderFormulaBanner();
+          render();
+        });
+      });
+
+      document.getElementById('sl-explode').addEventListener('input', (e) => {
+        state.playing = false;
+        document.getElementById('ico-play').classList.remove('hidden');
+        document.getElementById('ico-pause').classList.add('hidden');
+        state.explode = Number(e.target.value) / 100;
+        document.getElementById('val-explode').textContent = `${e.target.value}%`;
+        render();
+      });
+
+      document.getElementById('sl-a').addEventListener('input', (e) => {
+        state.a = Number(e.target.value) / 10;
+        document.getElementById('val-a').textContent = state.a.toFixed(1);
+        render();
+      });
+      document.getElementById('sl-b').addEventListener('input', (e) => {
+        state.b = Number(e.target.value) / 10;
+        document.getElementById('val-b').textContent = state.b.toFixed(1);
+        render();
+      });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        state.playing = !state.playing;
+        document.getElementById('ico-play').classList.toggle('hidden', state.playing);
+        document.getElementById('ico-pause').classList.toggle('hidden', !state.playing);
+      });
+
+      document.getElementById('btn-poe').addEventListener('click', () => {
+        state.poeVisible = !state.poeVisible;
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        renderFormulaBanner();
+        render();
+      });
+
+      document.getElementById('btn-reset-view').addEventListener('click', () => {
+        state.yaw = -0.64; state.pitch = 0.48; state.explode = 0.45;
+        state.a = 2.4; state.b = 1.1; state.selectedTerm = null; state.playing = false;
+        document.getElementById('sl-explode').value = 45;
+        document.getElementById('val-explode').textContent = '45%';
+        document.getElementById('sl-a').value = 24; document.getElementById('val-a').textContent = '2.4';
+        document.getElementById('sl-b').value = 11; document.getElementById('val-b').textContent = '1.1';
+        document.getElementById('ico-play').classList.remove('hidden');
+        document.getElementById('ico-pause').classList.add('hidden');
+        showBadge('');
+        renderFormulaBanner();
+        render();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.pick();
+      });
+
+      document.getElementById('quiz-next').addEventListener('click', startQuizRound);
+
+      window.addEventListener('resize', resize);
+      resize();
+      renderFormulaBanner();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

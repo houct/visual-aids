@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>配方法幾何視覺化 (Completing the Square)</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --accent-color: #e74c3c;
+            --text-color: #2c3e50;
+            --bg-color: #f5f7fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            color: #34495e;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 1000px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        canvas {
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            background-color: #fff;
+            cursor: pointer;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.02);
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .color-box {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .controls-panel {
+            flex: 1;
+            min-width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .control-group {
+            background: #fff;
+            border: 1px solid #eee;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .control-group h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .math-box {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.5rem;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .math-explanation {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #bdc3c7;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            background-color: #ecf0f1;
+            color: #7f8c8d;
+        }
+
+        button.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 5px rgba(52, 152, 219, 0.3);
+        }
+
+        button:hover:not(.active) {
+            background-color: #dde1e3;
+        }
+
+        /* Highlight classes for text */
+        .highlight-b { color: var(--secondary-color); }
+        .highlight-c { color: var(--accent-color); font-weight: bold;}
+        
+        .step-desc {
+            background-color: #f8f9fa;
+            border-left: 4px solid var(--primary-color);
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            min-height: 60px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>配方法幾何視覺化 (Completing the Square)</h1>
+
+    <div class="container">
+        <!-- 左側：視覺化畫布 -->
+        <div class="canvas-wrapper">
+            <canvas id="geoCanvas" width="500" height="500"></canvas>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="color-box" style="background: rgba(52, 152, 219, 0.8)"></div>
+                    <span>x<sup>2</sup> (正方形)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background: rgba(46, 204, 113, 0.8)"></div>
+                    <span>bx (長方形)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background: rgba(231, 76, 60, 0.9)"></div>
+                    <span>(b/2)<sup>2</sup> (補上的角)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：控制與數學 -->
+        <div class="controls-panel">
+            
+            <!-- 動畫進度控制 -->
+            <div class="control-group">
+                <h3>1. 變形過程 (核心互動)</h3>
+                <label>拖曳滑桿觀察幾何變化</label>
+                <!-- 調整 step 為 0.1 讓動畫更細緻 -->
+                <input type="range" id="progressSlider" min="0" max="100" value="0" step="0.1">
+                <div class="btn-group">
+                    <!-- 調整按鈕對應的停頓點 -->
+                    <button onclick="setStep(0)" id="btnStep1">1. 初始</button>
+                    <button onclick="setStep(30)" id="btnStep2">2. 切割</button>
+                    <button onclick="setStep(80)" id="btnStep3">3. 搬移</button>
+                    <button onclick="setStep(100)" id="btnStep4">4. 配方</button>
+                </div>
+                <div id="stepDescription" class="step-desc">
+                    初始狀態：這是一個面積為 x<sup>2</sup> + bx 的圖形。
+                </div>
+            </div>
+
+            <!-- 數學式顯示 -->
+            <div class="math-box">
+                <div id="mathEquation">x<sup>2</sup> + bx</div>
+                <div id="mathSubtext" class="math-explanation">總面積</div>
+            </div>
+
+            <!-- 參數設定 -->
+            <div class="control-group">
+                <h3>2. 設定數值</h3>
+                <label>邊長 x : <span id="valX">200</span></label>
+                <!-- 需求2: 範圍 120~240 -->
+                <input type="range" id="inputX" min="120" max="240" value="200">
+                
+                <label>係數 b (寬度): <span id="valB">120</span></label>
+                <!-- 需求3: 範圍 80~160 -->
+                <input type="range" id="inputB" min="80" max="160" value="120" step="2">
+                <small style="color:#7f8c8d; display:block; margin-top:-10px;">試著改變 b 的大小，看看補上的角如何變化。</small>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('geoCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 狀態變數
+        let config = {
+            x: 200,  // 正方形邊長 (像素)
+            b: 120,   // 長方形總寬度 (像素)
+            progress: 0 // 0 到 100
+        };
+
+        // 動畫控制變數
+        let animationId = null;
+
+        // 座標系統設定
+        const startX = 60; // 稍微調整起始位置以適應變大的圖形
+        const startY = 60;
+
+        // 顏色定義
+        const colors = {
+            x2: 'rgba(52, 152, 219, 0.8)',
+            x2Stroke: '#2980b9',
+            bx: 'rgba(46, 204, 113, 0.8)',
+            bxStroke: '#27ae60',
+            fill: 'rgba(231, 76, 60, 0.9)',
+            fillStroke: '#c0392b',
+            text: '#34495e',
+            grid: '#ecf0f1'
+        };
+
+        // DOM 元素
+        const sliderProgress = document.getElementById('progressSlider');
+        const sliderX = document.getElementById('inputX');
+        const sliderB = document.getElementById('inputB');
+        const labelX = document.getElementById('valX');
+        const labelB = document.getElementById('valB');
+        const mathEq = document.getElementById('mathEquation');
+        const mathSub = document.getElementById('mathSubtext');
+        const stepDesc = document.getElementById('stepDescription');
+        const buttons = [
+            document.getElementById('btnStep1'),
+            document.getElementById('btnStep2'),
+            document.getElementById('btnStep3'),
+            document.getElementById('btnStep4')
+        ];
+
+        // 初始化
+        function init() {
+            sliderProgress.addEventListener('input', (e) => {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                config.progress = parseFloat(e.target.value);
+                draw();
+                updateUI();
+            });
+
+            sliderX.addEventListener('input', (e) => {
+                config.x = parseInt(e.target.value);
+                labelX.textContent = config.x;
+                draw();
+            });
+
+            sliderB.addEventListener('input', (e) => {
+                config.b = parseInt(e.target.value);
+                labelB.textContent = config.b;
+                draw();
+            });
+
+            draw();
+            updateUI();
+        }
+
+        function setStep(targetVal) {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+
+            const startVal = config.progress;
+            const diff = targetVal - startVal;
+
+            if (Math.abs(diff) < 0.5) {
+                config.progress = targetVal;
+                sliderProgress.value = targetVal;
+                draw();
+                updateUI();
+                return;
+            }
+
+            // 速度調整：0.5 (讓動畫變慢，看得更清楚)
+            const speed = 0.5; 
+            const direction = diff > 0 ? 1 : -1;
+
+            function animate() {
+                if ((direction === 1 && config.progress >= targetVal) || 
+                    (direction === -1 && config.progress <= targetVal)) {
+                    config.progress = targetVal;
+                    sliderProgress.value = targetVal;
+                    draw();
+                    updateUI();
+                    animationId = null;
+                    return;
+                }
+
+                config.progress += direction * speed;
+                sliderProgress.value = config.progress;
+                draw();
+                updateUI();
+                
+                animationId = requestAnimationFrame(animate);
+            }
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // 繪圖主迴圈
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+
+            const p = config.progress;
+            const xSize = config.x;
+            const bSize = config.b;
+            const halfB = bSize / 2;
+
+            // 1. 繪製 x^2 正方形 (永遠固定)
+            ctx.fillStyle = colors.x2;
+            ctx.strokeStyle = colors.x2Stroke;
+            ctx.lineWidth = 2;
+            ctx.fillRect(startX, startY, xSize, xSize);
+            ctx.strokeRect(startX, startY, xSize, xSize);
+            
+            drawText('x', startX - 20, startY + xSize / 2);
+            drawText('x', startX + xSize / 2, startY - 20);
+
+            // ==========================================
+            // 動畫階段邏輯
+            // 0 - 30: 切割動畫 (刀子切下，虛線出現)
+            // 30 - 80: 搬移動畫 (旋轉平移)
+            // 80 - 100: 配方填補 (紅色出現)
+            // ==========================================
+
+            // 判斷是否處於「切割前」階段 (p < 30)
+            if (p < 30) {
+                // --- 階段 1: 完整的 bx 長方形 (沒有實線分割) ---
+                
+                // 畫一個完整的長方形
+                ctx.fillStyle = colors.bx;
+                ctx.strokeStyle = colors.bxStroke;
+                ctx.fillRect(startX + xSize, startY, bSize, xSize);
+                ctx.strokeRect(startX + xSize, startY, bSize, xSize);
+
+                // 標籤顯示邏輯: 切割前只顯示 b
+                // 計算中心點
+                const centerX = startX + xSize + bSize/2;
+                
+                // 如果開始切割 (p>0)，讓 b 慢慢消失，如果還沒切 (p=0)，完全顯示
+                const fadeOut = Math.max(0, 1 - (p / 15));
+                if (fadeOut > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = fadeOut;
+                    drawText('b', centerX, startY - 20, 16);
+                    ctx.restore();
+                }
+
+                // 切割時顯示刀子與虛線
+                if (p > 0) {
+                    const cutProgress = p / 30; // 0 到 1
+                    const cutY = xSize * cutProgress;
+                    const cutLineX = startX + xSize + halfB; // 切割線X座標
+
+                    // 畫切割線 (紅色虛線)
+                    ctx.beginPath();
+                    ctx.moveTo(cutLineX, startY);
+                    ctx.lineTo(cutLineX, startY + cutY);
+                    ctx.strokeStyle = '#e74c3c';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 3]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // 畫刀子圖示
+                    ctx.save();
+                    ctx.translate(cutLineX, startY + cutY);
+                    ctx.fillStyle = '#7f8c8d'; 
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);       
+                    ctx.lineTo(6, -15);     
+                    ctx.lineTo(-6, -15);    
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#2c3e50'; 
+                    ctx.fillRect(-3, -25, 6, 10);
+                    ctx.restore();
+
+                    // 逐漸顯示 b/2 標籤 (在刀子切下後)
+                    if (p > 15) {
+                        const fadeIn = (p - 15) / 15;
+                        ctx.save();
+                        ctx.globalAlpha = Math.min(1, fadeIn);
+                        // 左塊標籤
+                        drawText('b/2', startX + xSize + halfB/2, startY - 20, 14);
+                        // 右塊標籤
+                        drawText('b/2', startX + xSize + halfB + halfB/2, startY - 20, 14);
+                        ctx.restore();
+                    }
+                } else {
+                    // p=0 完全初始狀態，確保沒有其他標籤干擾
+                }
+
+            } else {
+                // --- 階段 2 & 3: 已分割，變成兩塊獨立長方形 ---
+
+                // === 左半邊綠色 (靜態) ===
+                ctx.fillStyle = colors.bx;
+                ctx.strokeStyle = colors.bxStroke;
+                ctx.fillRect(startX + xSize, startY, halfB, xSize);
+                ctx.strokeRect(startX + xSize, startY, halfB, xSize);
+
+                // 左半邊標籤
+                drawText('b/2', startX + xSize + halfB/2, startY - 20, 14);
+
+                // === 右半邊綠色 (動態搬移) ===
+                ctx.save();
+
+                let moveProgress = 0;
+                if (p <= 80) {
+                    moveProgress = (p - 30) / 50; 
+                } else {
+                    moveProgress = 1;
+                }
+                
+                const ease = t => t * t * (3 - 2 * t);
+                const t = ease(moveProgress);
+
+                // 起點幾何中心
+                const x1 = startX + xSize + halfB + halfB/2;
+                const y1 = startY + xSize/2;
+                
+                // 終點幾何中心 (底部橫放的中心)
+                const x2 = startX + xSize/2;
+                const y2 = startY + xSize + halfB/2;
+
+                const currCX = x1 + (x2 - x1) * t;
+                const currCY = y1 + (y2 - y1) * t;
+                const currRot = (Math.PI / 2) * t;
+
+                // 畫移動塊
+                ctx.translate(currCX, currCY);
+                ctx.rotate(currRot);
+                
+                ctx.fillStyle = colors.bx;
+                ctx.strokeStyle = colors.bxStroke;
+                ctx.fillRect(-halfB/2, -xSize/2, halfB, xSize);
+                ctx.strokeRect(-halfB/2, -xSize/2, halfB, xSize);
+                
+                ctx.restore(); // 恢復 Context 狀態
+
+                // --- 處理移動中的標籤 (跟隨但不旋轉) ---
+                if (p <= 80) {
+                    // 起始位置 (圖塊上方)
+                    const labelStartX = x1;
+                    const labelStartY = y1 - xSize/2 - 20;
+
+                    // 結束位置 (圖塊左側)
+                    const labelEndX = x2 - xSize/2 - 25;
+                    const labelEndY = y2;
+
+                    const currentLabelX = labelStartX + (labelEndX - labelStartX) * t;
+                    const currentLabelY = labelStartY + (labelEndY - labelStartY) * t;
+
+                    drawText('b/2', currentLabelX, currentLabelY, 14);
+                } else {
+                    // 搬移完成，固定在左側
+                    drawText('b/2', x2 - xSize/2 - 25, y2, 14);
+                }
+            }
+
+            // === 紅色配方區域 ===
+            if (p > 80) {
+                const alpha = (p - 80) / 20;
+                ctx.fillStyle = `rgba(231, 76, 60, ${alpha})`;
+                ctx.strokeStyle = `rgba(192, 57, 43, ${alpha})`;
+                
+                ctx.fillRect(startX + xSize, startY + xSize, halfB, halfB);
+                
+                if (p >= 98) {
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(startX + xSize, startY + xSize, halfB, halfB);
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 16px serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('?', startX + xSize + halfB/2, startY + xSize + halfB/2);
+                }
+            }
+
+            // 總結大括號
+            if (p > 95) {
+                drawBracket(startX, startY + xSize + halfB + 10, startX + xSize + halfB, startY + xSize + halfB + 10, `x + b/2`);
+                drawBracket(startX + xSize + halfB + 10, startY + xSize + halfB, startX + xSize + halfB + 10, startY, `x + b/2`, true);
+            }
+        }
+
+        // 輔助繪圖
+        function drawText(text, x, y, size = 16, color = colors.text) {
+            ctx.fillStyle = color;
+            ctx.font = `${size}px serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x, y);
+        }
+
+        function drawGrid() {
+            ctx.beginPath();
+            ctx.strokeStyle = '#f0f0f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+            }
+            ctx.stroke();
+        }
+        
+        function drawBracket(x1, y1, x2, y2, label, isVertical = false) {
+            ctx.beginPath();
+            ctx.strokeStyle = '#7f8c8d';
+            ctx.lineWidth = 1.5;
+            const h = 5;
+            
+            if (isVertical) {
+                ctx.moveTo(x1 - h, y1);
+                ctx.lineTo(x1, y1);
+                ctx.lineTo(x1, y2);
+                ctx.lineTo(x1 - h, y2);
+                ctx.save();
+                ctx.translate(x1 + 15, (y1 + y2) / 2);
+                ctx.rotate(Math.PI / 2);
+                drawText(label, 0, 0, 16, '#7f8c8d');
+                ctx.restore();
+            } else {
+                ctx.moveTo(x1, y1 - h);
+                ctx.lineTo(x1, y1);
+                ctx.lineTo(x2, y1);
+                ctx.lineTo(x2, y1 - h);
+                drawText(label, (x1 + x2) / 2, y1 + 20, 16, '#7f8c8d');
+            }
+            ctx.stroke();
+        }
+
+        function updateUI() {
+            const p = config.progress;
+            
+            buttons.forEach(b => b.classList.remove('active'));
+            if(p < 30) buttons[0].classList.add('active');
+            else if(p < 80) buttons[1].classList.add('active');
+            else if(p < 95) buttons[2].classList.add('active');
+            else buttons[3].classList.add('active');
+
+            if (p < 30) {
+                mathEq.innerHTML = `x<sup>2</sup> + bx`;
+                mathSub.innerHTML = `初始：一個大正方形 x<sup>2</sup> 和一個長方形 bx`;
+                let cutText = p > 5 ? "(正在將 bx 切割成兩半...)" : "";
+                stepDesc.innerHTML = `<b>1. 觀察與切割：</b><br>初始面積為 <span style="color:${colors.x2Stroke}">x<sup>2</sup></span> + <span style="color:${colors.bxStroke}">bx</span>。<br>${cutText}`;
+            } else if (p >= 30 && p < 80) {
+                mathEq.innerHTML = `x<sup>2</sup> + (b/2)x + (b/2)x`;
+                mathSub.innerHTML = `切割與搬移：將 bx 切成兩半，每份是 (b/2)x`;
+                stepDesc.innerHTML = `<b>2. 幾何變形：</b><br>切割完成！我們得到了兩塊 <span style="color:${colors.bxStroke}">(b/2)x</span> 的長方形。<br>現在將其中一塊搬到大正方形的底部。`;
+            } else {
+                mathEq.innerHTML = `(x + b/2)<sup>2</sup> - <span class="highlight-c">(b/2)<sup>2</sup></span>`;
+                mathSub.innerHTML = `配方完成：補上紅色的 (b/2)<sup>2</sup>`;
+                stepDesc.innerHTML = `<b>3. 發現缺口：</b><br>搬移後發現右下角缺了一個邊長為 b/2 的正方形。<br>補上 <span class="highlight-c">(b/2)<sup>2</sup></span> 後，就成為完美的完全平方式了。`;
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

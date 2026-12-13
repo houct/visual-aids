@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+import { AIDS } from './data/aids';
+import type { GradeId } from './types/aid';
+import { HomePage } from './components/HomePage';
+import { ExplorePage } from './components/ExplorePage';
+import { GuidePage } from './components/GuidePage';
+import { AidViewer } from './components/AidViewer';
+
+type RouteState =
+  | { page: 'home' }
+  | { page: 'grade'; grade: GradeId; unit?: string }
+  | { page: 'search'; q: string }
+  | { page: 'guide' }
+  | { page: 'aid'; slug: string };
+
+const VALID_GRADES = new Set<GradeId>(['10', '11A', '11B', '12甲', '12乙', '跨年級']);
+
+function parseHash(): RouteState {
+  const hash = window.location.hash || '#/';
+  const [pathPart, queryPart = ''] = hash.split('?');
+
+  const aidMatch = pathPart.match(/^#\/aid\/([^/]+)/);
+  if (aidMatch) {
+    return { page: 'aid', slug: decodeURIComponent(aidMatch[1]) };
+  }
+
+  const gradeMatch = pathPart.match(/^#\/grade\/([^/]+)/);
+  if (gradeMatch) {
+    const rawGrade = decodeURIComponent(gradeMatch[1]);
+    const grade = VALID_GRADES.has(rawGrade as GradeId) ? (rawGrade as GradeId) : '10';
+    const params = new URLSearchParams(queryPart);
+    const unit = params.get('unit') || undefined;
+    return { page: 'grade', grade, unit };
+  }
+
+  if (pathPart.startsWith('#/search')) {
+    const params = new URLSearchParams(queryPart);
+    return { page: 'search', q: params.get('q') || '' };
+  }
+
+  if (pathPart.startsWith('#/guide')) {
+    return { page: 'guide' };
+  }
+
+  return { page: 'home' };
+}
+
+export function App() {
+  const [route, setRoute] = useState<RouteState>(() => parseHash());
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(parseHash());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigate = (hash: string) => {
+    window.location.hash = hash;
+  };
+
+  const openAid = (slug: string) => {
+    window.location.hash = `#/aid/${encodeURIComponent(slug)}`;
+  };
+
+  if (route.page === 'aid') {
+    const aid = AIDS.find((a) => a.slug === route.slug);
+    if (aid) {
+      return (
+        <AidViewer
+          aid={aid}
+          allAids={AIDS}
+          onBack={() =>
+            navigate(
+              `#/grade/${encodeURIComponent(aid.grade)}?unit=${encodeURIComponent(aid.unit)}`
+            )
+          }
+          onSelectAid={openAid}
+        />
+      );
+    }
+  }
+
+  if (route.page === 'grade') {
+    return (
+      <ExplorePage
+        mode="grade"
+        aids={AIDS}
+        grade={route.grade}
+        initialUnit={route.unit}
+        onNavigate={navigate}
+        onOpenAid={openAid}
+      />
+    );
+  }
+
+  if (route.page === 'search') {
+    return (
+      <ExplorePage
+        mode="search"
+        aids={AIDS}
+        searchQuery={route.q}
+        onNavigate={navigate}
+        onOpenAid={openAid}
+      />
+    );
+  }
+
+  if (route.page === 'guide') {
+    return <GuidePage totalAids={AIDS.length} onNavigate={navigate} />;
+  }
+
+  return <HomePage aids={AIDS} onNavigate={navigate} onOpenAid={openAid} />;
+}
+
+export default App;

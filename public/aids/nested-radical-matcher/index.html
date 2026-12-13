@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雙重根號拆解配對機｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --rose: #f43f5e;
+      --rose-soft: #fff1f2;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.09);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    .app {
+      max-width: 1040px;
+      min-height: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px; box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .tier-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tier-btn.active { background: var(--ink); color: #fff; }
+    .tier-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 34px; height: 34px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    /* Main Card Grid */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    /* Radical Typography */
+    .rad-box {
+      display: inline-flex;
+      align-items: center;
+      font-family: ui-monospace, "JetBrains Mono", Menlo, monospace;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .rad-outer {
+      display: inline-flex;
+      align-items: stretch;
+    }
+
+    .rad-sign {
+      font-size: 1.3em;
+      line-height: 1;
+      padding-right: 1px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .rad-body {
+      border-top: 2.8px solid currentColor;
+      padding: 4px 10px 2px 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rad-inner .rad-body {
+      border-top-width: 2.2px;
+      padding: 2px 6px 1px 4px;
+    }
+
+    .rad-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .rad-frac-bar {
+      width: 100%;
+      height: 2.5px;
+      background: var(--ink);
+      border-radius: 2px;
+    }
+
+    .eq-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 26px;
+      padding: 16px 12px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .c-sum { color: var(--primary); }
+    .c-two { color: var(--amber); }
+    .c-two.ok { color: var(--emerald); }
+    .c-two.bad { color: var(--rose); }
+    .c-a { color: var(--primary); }
+    .c-b { color: var(--emerald); }
+
+    /* Sliders & Controls */
+    .ctrl-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; background: #f8fafc; padding: 10px 14px; border-radius: 14px;
+      border: 1px solid #eef2f7;
+    }
+    .ctrl-label { font-size: 13px; font-weight: 800; min-width: 58px; }
+    .ctrl-row input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .ctrl-val { font-family: ui-monospace, monospace; font-size: 16px; font-weight: 800; min-width: 28px; text-align: right; }
+
+    .sign-toggle {
+      display: inline-flex; gap: 6px;
+    }
+    .sign-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-muted);
+      font-size: 14px; font-weight: 800; padding: 6px 14px; border-radius: 12px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .sign-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .poe-box {
+      padding: 6px 14px; border-radius: 12px; background: var(--primary-soft);
+      border: 1.5px dashed #a5b4fc; color: var(--primary); font-size: 16px; font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* SVG Area Container */
+    .svg-wrap {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+
+    .note-pill {
+      font-size: 12.5px; color: var(--ink-muted); text-align: center;
+      background: #f8fafc; padding: 8px 12px; border-radius: 12px;
+      border: 1px solid #eef2f7;
+    }
+
+    /* Challenge UI */
+    .step-box {
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: #ffffff;
+      transition: all 0.2s;
+    }
+    .step-box.active { border-color: var(--primary); box-shadow: 0 4px 16px rgba(79,70,229,0.08); }
+    .step-box.done { border-color: var(--emerald); background: var(--emerald-soft); }
+    .step-box.locked { opacity: 0.45; pointer-events: none; }
+
+    .step-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 800; color: var(--ink-muted); margin-bottom: 10px;
+    }
+    .step-box.done .step-head { color: #047857; }
+
+    .action-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+
+    .mech-btn {
+      flex: 1; min-width: 120px;
+      border: 1.5px solid #cbd5e1; background: #fff; color: var(--ink);
+      font-size: 13px; font-weight: 700; padding: 9px 12px; border-radius: 12px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .mech-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .mech-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .mech-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .mech-btn.primary:hover { background: #4338ca; color: #fff; }
+
+    .pair-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #f8fafc; border: 1.5px solid var(--border); border-radius: 14px;
+      padding: 6px 8px;
+    }
+    .stepper button {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 18px; font-weight: 800; color: var(--ink);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .stepper button:hover { background: #f1f5f9; }
+    .stepper .num-big {
+      font-size: 20px; font-weight: 800; font-family: ui-monospace, monospace;
+    }
+
+    .meter-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;
+    }
+    .meter {
+      padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #f8fafc; font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: ui-monospace, monospace;
+      transition: all 0.2s;
+    }
+    .meter.match { background: var(--emerald-soft); border-color: var(--emerald); color: #047857; }
+    .meter.miss { background: #fff; color: #475569; }
+
+    .streak-pill {
+      font-size: 12px; font-weight: 800; color: #b45309; background: var(--amber-soft);
+      border: 1px solid #fde68a; padding: 5px 12px; border-radius: 999px;
+    }
+
+    .win-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--emerald-soft); border: 2px solid var(--emerald);
+      padding: 12px 16px; border-radius: 16px;
+    }
+    .win-row strong { color: #065f46; font-size: 15px; }
+    .next-btn {
+      border: 0; background: var(--emerald); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 16px; border-radius: 12px; cursor: pointer;
+    }
+    .next-btn:hover { background: #059669; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="pill-group">
+        <button id="tab-explore" class="mode-btn active" type="button">面積直覺探索</button>
+        <button id="tab-challenge" class="mode-btn" type="button">拆解配對闖關</button>
+      </div>
+
+      <div id="tier-bar" class="pill-group hidden">
+        <button class="tier-btn active" data-tier="1" type="button">Lv.1 標準型</button>
+        <button class="tier-btn" data-tier="2" type="button">Lv.2 係數變形</button>
+        <button class="tier-btn" data-tier="3" type="button">Lv.3 補分母大魔王</button>
+      </div>
+
+      <div class="pill-group">
+        <span id="streak-pill" class="streak-pill hidden">連勝 0</span>
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：隱藏／顯示化簡結果">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）">
+          <svg id="snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left: Geometric Area Square Visualization -->
+      <div class="card">
+        <div class="svg-wrap">
+          <svg id="area-svg" viewBox="0 0 340 340" width="100%" height="100%"></svg>
+        </div>
+        <div id="area-caption" class="note-pill"></div>
+      </div>
+
+      <!-- Right: Explore Controls OR Challenge Engine -->
+      <div id="panel-explore" class="card">
+        <div id="explore-eq" class="eq-display"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <span style="font-size:13px; font-weight:700; color:#475569;">運算符號</span>
+          <div class="sign-toggle">
+            <button id="sign-plus" class="sign-btn active" type="button">＋ 相加型</button>
+            <button id="sign-minus" class="sign-btn" type="button">－ 相減型</button>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <span class="ctrl-label c-a">面積 a</span>
+          <input id="ex-a" type="range" min="1" max="12" value="5" />
+          <span id="ex-a-val" class="ctrl-val c-a">5</span>
+        </div>
+
+        <div class="ctrl-row">
+          <span class="ctrl-label c-b">面積 b</span>
+          <input id="ex-b" type="range" min="1" max="12" value="2" />
+          <span id="ex-b-val" class="ctrl-val c-b">2</span>
+        </div>
+
+        <div id="minus-guard" class="note-pill" style="background:#fff1f2; border-color:#fecdd3; color:#be123c; display:none;">
+          注意！平方根開出來必須 ≥ 0，所以相減時一定要寫 <strong>√大 − √小</strong>！
+        </div>
+      </div>
+
+      <div id="panel-challenge" class="card hidden">
+        <div id="ch-eq" class="eq-display"></div>
+
+        <!-- Step 1: Normalize Coefficient to 2 -->
+        <div id="step1-box" class="step-box active">
+          <div class="step-head">
+            <span>機關①：把內根號前的係數調成「2」</span>
+            <span id="step1-status">待調整</span>
+          </div>
+          <div class="action-row">
+            <button id="btn-push-in" class="mech-btn" type="button">塞進根號（外÷2，內×4）</button>
+            <button id="btn-pull-out" class="mech-btn" type="button">抽出因數（外×2，內÷4）</button>
+            <button id="btn-mul-2" class="mech-btn hidden" type="button">上下同乘 √2 / √2</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Match a & b -->
+        <div id="step2-box" class="step-box locked">
+          <div class="step-head">
+            <span>機關②：配對兩數 a ≥ b（使 a + b 與 a × b 同時亮綠燈）</span>
+            <span id="step2-status">未解鎖</span>
+          </div>
+
+          <div class="pair-grid">
+            <div class="stepper">
+              <button id="a-dec" type="button">−</button>
+              <div style="text-align:center;">
+                <div style="font-size:11px;font-weight:700;color:#4f46e5;">大數 a</div>
+                <div id="ch-a" class="num-big c-a">4</div>
+              </div>
+              <button id="a-inc" type="button">＋</button>
+            </div>
+
+            <div class="stepper">
+              <button id="b-dec" type="button">−</button>
+              <div style="text-align:center;">
+                <div style="font-size:11px;font-weight:700;color:#10b981;">小數 b</div>
+                <div id="ch-b" class="num-big c-b">1</div>
+              </div>
+              <button id="b-inc" type="button">＋</button>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div id="meter-sum" class="meter miss">
+              <span>a + b</span>
+              <span id="meter-sum-val">5 / 7</span>
+            </div>
+            <div id="meter-prod" class="meter miss">
+              <span>a × b</span>
+              <span id="meter-prod-val">4 / 10</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ch-win" class="win-row hidden">
+          <div>
+            <strong id="ch-win-title">拆解成功！</strong>
+            <div id="ch-win-ans" style="font-size:13px; color:#047857; margin-top:2px; font-family:ui-monospace,monospace;"></div>
+          </div>
+          <button id="btn-next-q" class="next-btn" type="button">下一題 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Audio Synth (muted by default)
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.06, type = 'sine', gain = 0.075, delay = 0) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        click: () => tone(680, 0.045, 'triangle', 0.055),
+        unlock: () => { tone(587.33, 0.09, 'triangle', 0.07, 0); tone(880, 0.14, 'triangle', 0.08, 0.08); },
+        win: () => {
+          tone(523.25, 0.12, 'triangle', 0.08, 0);
+          tone(659.25, 0.12, 'triangle', 0.08, 0.09);
+          tone(783.99, 0.16, 'triangle', 0.09, 0.18);
+          tone(1046.5, 0.24, 'triangle', 0.1, 0.27);
+        },
+      };
+
+      const state = {
+        mode: 'explore', // explore | challenge
+        poeVisible: true,
+        // Explore
+        exA: 5,
+        exB: 2,
+        exSign: 1, // 1 or -1
+        // Challenge
+        tier: 1,
+        streak: 0,
+        q: null, // { trueA, trueB, sign, curSum, curCoef, curRad, denomSqrt2, solved }
+        guessA: 4,
+        guessB: 1,
+      };
+
+      const PROBLEMS = {
+        1: [
+          { a: 5, b: 2, sign: 1, sum: 7, coef: 2, rad: 10, denom: false },
+          { a: 6, b: 2, sign: -1, sum: 8, coef: 2, rad: 12, denom: false },
+          { a: 7, b: 3, sign: 1, sum: 10, coef: 2, rad: 21, denom: false },
+          { a: 8, b: 3, sign: -1, sum: 11, coef: 2, rad: 24, denom: false },
+          { a: 5, b: 4, sign: -1, sum: 9, coef: 2, rad: 20, denom: false },
+        ],
+        2: [
+          { a: 4, b: 3, sign: 1, sum: 7, coef: 4, rad: 3, denom: false },   // 7 + 4√3 -> 7 + 2√12
+          { a: 9, b: 2, sign: -1, sum: 11, coef: 6, rad: 2, denom: false }, // 11 - 6√2 -> 11 - 2√18
+          { a: 5, b: 3, sign: 1, sum: 8, coef: 1, rad: 60, denom: false },  // 8 + √60 -> 8 + 2√15
+          { a: 6, b: 4, sign: -1, sum: 10, coef: 4, rad: 6, denom: false }, // 10 - 4√6 -> 10 - 2√24
+          { a: 7, b: 2, sign: 1, sum: 9, coef: 1, rad: 56, denom: false },  // 9 + √56 -> 9 + 2√14
+        ],
+        3: [
+          { a: 5, b: 3, sign: 1, sum: 4, coef: 1, rad: 15, denom: false, needsMul2: true }, // √(4 + √15) -> √(8 + 2√15)/√2
+          { a: 5, b: 1, sign: -1, sum: 3, coef: 1, rad: 5, denom: false, needsMul2: true }, // √(3 - √5) -> √(6 - 2√5)/√2
+          { a: 7, b: 3, sign: 1, sum: 5, coef: 1, rad: 21, denom: false, needsMul2: true }, // √(5 + √21) -> √(10 + 2√21)/√2
+          { a: 6, b: 1, sign: -1, sum: 3.5, coef: 1, rad: 6, denom: false, needsMul2: true }, // skip decimal: replace below
+        ].slice(0, 3),
+      };
+
+      function fmtSqrt(n) {
+        const r = Math.sqrt(n);
+        if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+        return `√${n}`;
+      }
+
+      function buildRadicalHTML(sum, coef, rad, sign, denomSqrt2 = false) {
+        const sChar = sign > 0 ? '+' : '−';
+        const coefClass = coef === 2 ? 'c-two ok' : 'c-two bad';
+        const coefStr = coef === 1 ? '' : `<span class="${coefClass}">${coef}</span>`;
+        const inner = `
+          <span class="rad-outer">
+            <span class="rad-sign">√</span>
+            <span class="rad-body">
+              <span class="c-sum">${sum}</span>
+              <span>${sChar}</span>
+              <span>${coefStr}<span class="rad-outer rad-inner"><span class="rad-sign">√</span><span class="rad-body">${rad}</span></span></span>
+            </span>
+          </span>`;
+        if (!denomSqrt2) return `<div class="rad-box">${inner}</div>`;
+        return `
+          <div class="rad-box">
+            <div class="rad-frac">
+              <div>${inner}</div>
+              <div class="rad-frac-bar"></div>
+              <div style="font-size:0.82em; color:#64748b;">√2</div>
+            </div>
+          </div>`;
+      }
+
+      // Draw Geometric Area Square for (√a + √b)^2
+      function renderAreaSVG(a, b, sign, isMatched = true) {
+        const svg = document.getElementById('area-svg');
+        const big = Math.max(a, b), small = Math.min(a, b);
+        const sa = Math.sqrt(big), sb = Math.sqrt(small);
+        const pad = 42, size = 256;
+        const wA = (sa / (sa + sb)) * size;
+        const wB = size - wA;
+        const x0 = pad, y0 = pad;
+        const abText = `√${big * small}`;
+
+        const opacity = isMatched ? 1 : 0.48;
+        const rectColor = sign > 0 ? '#f59e0b' : '#f43f5e';
+        const rectFill = sign > 0 ? '#fef3c7' : '#ffe4e6';
+        const rectText = sign > 0 ? `+${abText}` : `−${abText}`;
+
+        svg.innerHTML = `
+          <g opacity="${opacity}">
+            <!-- Top-left square: a -->
+            <rect x="${x0}" y="${y0}" width="${wA}" height="${wA}" rx="6" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2.4" />
+            <text x="${x0 + wA / 2}" y="${y0 + wA / 2 + 6}" text-anchor="middle" font-size="18" font-weight="800" fill="#3730a3" font-family="ui-monospace,monospace">${big}</text>
+
+            <!-- Top-right rect: √ab -->
+            <rect x="${x0 + wA}" y="${y0}" width="${wB}" height="${wA}" rx="6" fill="${rectFill}" stroke="${rectColor}" stroke-width="2.2" />
+            <text x="${x0 + wA + wB / 2}" y="${y0 + wA / 2 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${sign > 0 ? '#b45309' : '#be123c'}" font-family="ui-monospace,monospace">${rectText}</text>
+
+            <!-- Bottom-left rect: √ab -->
+            <rect x="${x0}" y="${y0 + wA}" width="${wA}" height="${wB}" rx="6" fill="${rectFill}" stroke="${rectColor}" stroke-width="2.2" />
+            <text x="${x0 + wA / 2}" y="${y0 + wA + wB / 2 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${sign > 0 ? '#b45309' : '#be123c'}" font-family="ui-monospace,monospace">${rectText}</text>
+
+            <!-- Bottom-right square: b -->
+            <rect x="${x0 + wA}" y="${y0 + wA}" width="${wB}" height="${wB}" rx="6" fill="#d1fae5" stroke="#10b981" stroke-width="2.4" />
+            <text x="${x0 + wA + wB / 2}" y="${y0 + wA + wB / 2 + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="#047857" font-family="ui-monospace,monospace">${small}</text>
+
+            <!-- Side length labels -->
+            <text x="${x0 + wA / 2}" y="${y0 - 12}" text-anchor="middle" font-size="15" font-weight="800" fill="#4f46e5" font-family="ui-monospace,monospace">√${big}</text>
+            <text x="${x0 + wA + wB / 2}" y="${y0 - 12}" text-anchor="middle" font-size="15" font-weight="800" fill="#10b981" font-family="ui-monospace,monospace">√${small}</text>
+            <text x="${x0 - 14}" y="${y0 + wA / 2 + 5}" text-anchor="end" font-size="15" font-weight="800" fill="#4f46e5" font-family="ui-monospace,monospace">√${big}</text>
+            <text x="${x0 - 14}" y="${y0 + wA + wB / 2 + 5}" text-anchor="end" font-size="15" font-weight="800" fill="#10b981" font-family="ui-monospace,monospace">√${small}</text>
+          </g>
+        `;
+
+        document.getElementById('area-caption').innerHTML =
+          sign > 0
+            ? `大正方形面積 = <strong style="color:#4f46e5">${big}</strong> + <strong style="color:#10b981">${small}</strong> + <strong style="color:#d97706">2 塊 √${big * small}</strong> = (√${big} + √${small})²`
+            : `展開 (√${big} − √${small})² = <strong style="color:#4f46e5">${big}</strong> + <strong style="color:#10b981">${small}</strong> − <strong style="color:#e11d48">2 塊 √${big * small}</strong>，開根號後必取正值 √${big} − √${small}`;
+      }
+
+      // =========================================================
+      // Explore Mode Render
+      // =========================================================
+      function renderExplore() {
+        const a = state.exA, b = state.exB, s = state.exSign;
+        const big = Math.max(a, b), small = Math.min(a, b);
+        const eq = document.getElementById('explore-eq');
+        const lhs = buildRadicalHTML(a + b, 2, a * b, s, false);
+        const sChar = s > 0 ? '+' : '−';
+
+        let rhs = '';
+        if (!state.poeVisible) {
+          rhs = `<button id="reveal-poe" class="poe-box" type="button">＝ ？ 點擊揭曉</button>`;
+        } else if (s < 0 && big === small) {
+          rhs = `<span style="color:#10b981;font-weight:800;font-family:ui-monospace,monospace;">＝ 0</span>`;
+        } else {
+          rhs = `<span style="font-family:ui-monospace,monospace;font-weight:800;">＝ <span class="c-a">${fmtSqrt(big)}</span> ${sChar} <span class="c-b">${fmtSqrt(small)}</span></span>`;
+        }
+        eq.innerHTML = lhs + rhs;
+
+        const revBtn = document.getElementById('reveal-poe');
+        if (revBtn) {
+          revBtn.addEventListener('click', () => {
+            state.poeVisible = true;
+            document.getElementById('btn-poe').classList.add('active');
+            renderExplore();
+          });
+        }
+
+        document.getElementById('minus-guard').style.display = s < 0 && a < b ? 'block' : 'none';
+        renderAreaSVG(a, b, s, true);
+      }
+
+      // =========================================================
+      // Challenge Mode Logic
+      // =========================================================
+      function nextQuestion() {
+        const pool = PROBLEMS[state.tier];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        state.q = {
+          trueA: pick.a,
+          trueB: pick.b,
+          sign: pick.sign,
+          curSum: pick.sum,
+          curCoef: pick.coef,
+          curRad: pick.rad,
+          denomSqrt2: false,
+          needsMul2: Boolean(pick.needsMul2),
+          solved: false,
+        };
+        state.guessA = 3;
+        state.guessB = 1;
+        renderChallenge();
+      }
+
+      function renderChallenge() {
+        const q = state.q;
+        if (!q) return;
+
+        document.getElementById('ch-eq').innerHTML = buildRadicalHTML(q.curSum, q.curCoef, q.curRad, q.sign, q.denomSqrt2);
+
+        const coefReady = q.curCoef === 2;
+        const step1 = document.getElementById('step1-box');
+        const step2 = document.getElementById('step2-box');
+        step1.className = 'step-box ' + (coefReady ? 'done' : 'active');
+        document.getElementById('step1-status').textContent = coefReady ? '✓ 已就緒（係數 = 2）' : `目前係數 = ${q.curCoef}`;
+
+        // Enable / disable mechanism buttons smartly
+        const btnPush = document.getElementById('btn-push-in');
+        const btnPull = document.getElementById('btn-pull-out');
+        const btnMul2 = document.getElementById('btn-mul-2');
+
+        btnPush.disabled = coefReady || q.curCoef < 4 || q.curCoef % 2 !== 0;
+        btnPull.disabled = coefReady || q.curRad % 4 !== 0;
+        btnMul2.classList.toggle('hidden', state.tier !== 3 && !q.needsMul2);
+        btnMul2.disabled = coefReady || q.denomSqrt2;
+
+        // If coef is e.g. 6 (6√2), let user push 3 inside (coef/2 = 3, rad * 9)!
+        if (!coefReady && q.curCoef > 2 && q.curCoef % 2 === 0) {
+          const factor = q.curCoef / 2;
+          btnPush.disabled = false;
+          btnPush.textContent = `把 ${factor} 塞進根號（內 ×${factor * factor}）`;
+        } else {
+          btnPush.textContent = '塞進根號（外÷2，內×4）';
+        }
+
+        // Step 2 unlock
+        const sumOk = state.guessA + state.guessB === q.curSum;
+        const prodOk = state.guessA * state.guessB === q.curRad;
+        const allOk = coefReady && sumOk && prodOk;
+
+        step2.className = 'step-box ' + (!coefReady ? 'locked' : allOk ? 'done' : 'active');
+        document.getElementById('step2-status').textContent = !coefReady ? '先完成機關①' : allOk ? '✓ 配對完美！' : '調整 a、b';
+
+        document.getElementById('ch-a').textContent = state.guessA;
+        document.getElementById('ch-b').textContent = state.guessB;
+
+        const mSum = document.getElementById('meter-sum');
+        const mProd = document.getElementById('meter-prod');
+        mSum.className = 'meter ' + (sumOk ? 'match' : 'miss');
+        mProd.className = 'meter ' + (prodOk ? 'match' : 'miss');
+        document.getElementById('meter-sum-val').textContent = `${state.guessA + state.guessB} / ${q.curSum}`;
+        document.getElementById('meter-prod-val').textContent = `${state.guessA * state.guessB} / ${q.curRad}`;
+
+        // Update visual square live!
+        renderAreaSVG(state.guessA, state.guessB, q.sign, allOk);
+
+        const winRow = document.getElementById('ch-win');
+        if (allOk && !q.solved) {
+          q.solved = true;
+          state.streak += 1;
+          document.getElementById('streak-pill').textContent = `連勝 ${state.streak}`;
+          SFX.win();
+        }
+        winRow.classList.toggle('hidden', !q.solved);
+        if (q.solved) {
+          const sChar = q.sign > 0 ? '+' : '−';
+          const rawAns = `${fmtSqrt(state.guessA)} ${sChar} ${fmtSqrt(state.guessB)}`;
+          document.getElementById('ch-win-ans').textContent = q.denomSqrt2
+            ? `化簡結果 = (${rawAns}) / √2`
+            : `化簡結果 = ${rawAns}`;
+        }
+      }
+
+      // =========================================================
+      // Event Wiring
+      // =========================================================
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('tab-explore').classList.toggle('active', m === 'explore');
+        document.getElementById('tab-challenge').classList.toggle('active', m === 'challenge');
+        document.getElementById('panel-explore').classList.toggle('hidden', m !== 'explore');
+        document.getElementById('panel-challenge').classList.toggle('hidden', m !== 'challenge');
+        document.getElementById('tier-bar').classList.toggle('hidden', m !== 'challenge');
+        document.getElementById('streak-pill').classList.toggle('hidden', m !== 'challenge');
+        document.getElementById('btn-poe').classList.toggle('hidden', m !== 'explore');
+
+        if (m === 'explore') renderExplore();
+        else { if (!state.q) nextQuestion(); else renderChallenge(); }
+      }
+
+      document.getElementById('tab-explore').addEventListener('click', () => setMode('explore'));
+      document.getElementById('tab-challenge').addEventListener('click', () => setMode('challenge'));
+
+      document.querySelectorAll('.tier-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.tier = Number(b.dataset.tier);
+          document.querySelectorAll('.tier-btn').forEach((x) => x.classList.toggle('active', x === b));
+          nextQuestion();
+        });
+      });
+
+      document.getElementById('ex-a').addEventListener('input', (e) => {
+        state.exA = Number(e.target.value);
+        document.getElementById('ex-a-val').textContent = state.exA;
+        renderExplore();
+      });
+      document.getElementById('ex-b').addEventListener('input', (e) => {
+        state.exB = Number(e.target.value);
+        document.getElementById('ex-b-val').textContent = state.exB;
+        renderExplore();
+      });
+      document.getElementById('sign-plus').addEventListener('click', () => {
+        state.exSign = 1;
+        document.getElementById('sign-plus').classList.add('active');
+        document.getElementById('sign-minus').classList.remove('active');
+        renderExplore();
+      });
+      document.getElementById('sign-minus').addEventListener('click', () => {
+        state.exSign = -1;
+        document.getElementById('sign-minus').classList.add('active');
+        document.getElementById('sign-plus').classList.remove('active');
+        renderExplore();
+      });
+
+      document.getElementById('btn-push-in').addEventListener('click', () => {
+        const q = state.q;
+        if (!q || q.curCoef <= 2 || q.curCoef % 2 !== 0) return;
+        const factor = q.curCoef / 2;
+        q.curCoef = 2;
+        q.curRad = q.curRad * factor * factor;
+        SFX.unlock();
+        renderChallenge();
+      });
+      document.getElementById('btn-pull-out').addEventListener('click', () => {
+        const q = state.q;
+        if (!q || q.curRad % 4 !== 0) return;
+        q.curCoef = q.curCoef * 2;
+        q.curRad = q.curRad / 4;
+        if (q.curCoef === 2) SFX.unlock(); else SFX.click();
+        renderChallenge();
+      });
+      document.getElementById('btn-mul-2').addEventListener('click', () => {
+        const q = state.q;
+        if (!q || q.denomSqrt2) return;
+        q.curSum = q.curSum * 2;
+        q.curCoef = q.curCoef * 2;
+        q.denomSqrt2 = true;
+        SFX.unlock();
+        renderChallenge();
+      });
+
+      document.getElementById('a-inc').addEventListener('click', () => {
+        state.guessA = Math.min(15, state.guessA + 1); SFX.click(); renderChallenge();
+      });
+      document.getElementById('a-dec').addEventListener('click', () => {
+        state.guessA = Math.max(state.guessB, state.guessA - 1); SFX.click(); renderChallenge();
+      });
+      document.getElementById('b-inc').addEventListener('click', () => {
+        state.guessB = Math.min(state.guessA, state.guessB + 1); SFX.click(); renderChallenge();
+      });
+      document.getElementById('b-dec').addEventListener('click', () => {
+        state.guessB = Math.max(1, state.guessB - 1); SFX.click(); renderChallenge();
+      });
+      document.getElementById('btn-next-q').addEventListener('click', nextQuestion);
+
+      document.getElementById('btn-poe').addEventListener('click', () => {
+        state.poeVisible = !state.poeVisible;
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        renderExplore();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.click();
+      });
+
+      renderExplore();
+    })();
+  </script>
+</body>
+</html>

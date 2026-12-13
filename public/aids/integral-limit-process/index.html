@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>積分的極限過程互動教具</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 引入 Lucide Icons (使用 script 方式載入，以便在 React 中使用 icon name) -->
+    <!-- 這裡我們還是用 SVG 直接嵌入比較穩定，不依賴外部 icon 庫的解析 -->
+
+    <style>
+        /* 自定義滑桿樣式 */
+        .range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            margin-top: -7px;
+        }
+        .range-input::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        /* 隱藏數字輸入框的箭頭 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-gray-50 p-4">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+        // --- Icons ---
+        const IconSigma = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 7c0-1.1-.9-2-2-2H4l8 7-8 7h12c1.1 0 2-.9 2-2"/></svg>
+        );
+        const IconChart = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        );
+        const IconRefresh = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+        );
+        const IconTarget = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        );
+
+        const RiemannLimitExplainer = () => {
+            // --- State ---
+            const [n, setN] = useState(5); // 分割數
+            const [mode, setMode] = useState('left'); // left, right, mid, random
+            const [randomSeeds, setRandomSeeds] = useState([]); // 儲存隨機取樣的偏移量 (0~1)
+            const canvasRef = useRef(null);
+
+            // --- Function Definition ---
+            // 使用一個簡單的二次函數 f(x) = 0.5x^2 + 1 在 [0, 4]
+            // 這個函數單調遞增且為正，容易觀察 Left/Right Sum 的差異
+            const func = useCallback((x) => 0.5 * x * x + 1, []);
+            const range = [0, 4];
+            const exactIntegral = (Math.pow(4, 3) * 0.5 / 3 + 4) - (0); // F(4) - F(0) = (64/6 + 4) = 10.666... + 4 = 14.666...
+            
+            // 當 n 改變時，重新生成隨機種子
+            useEffect(() => {
+                const newSeeds = Array.from({ length: 150 }, () => Math.random()); // 預生成足夠的隨機數
+                setRandomSeeds(newSeeds);
+            }, []); // 只在掛載時生成一次，或是當點擊"重新隨機"時更新
+
+            const regenerateRandom = () => {
+                const newSeeds = Array.from({ length: 150 }, () => Math.random());
+                setRandomSeeds(newSeeds);
+            };
+
+            // --- Calculation ---
+            const calculateRiemannSum = () => {
+                const [a, b] = range;
+                const dx = (b - a) / n;
+                let sum = 0;
+
+                for (let i = 0; i < n; i++) {
+                    const xLeft = a + i * dx;
+                    let xSample;
+
+                    switch (mode) {
+                        case 'left':
+                            xSample = xLeft;
+                            break;
+                        case 'right':
+                            xSample = xLeft + dx;
+                            break;
+                        case 'mid':
+                            xSample = xLeft + dx / 2;
+                            break;
+                        case 'random':
+                            // 使用預生成的種子，確保繪圖與計算一致
+                            const seed = randomSeeds[i % randomSeeds.length] || 0.5;
+                            xSample = xLeft + seed * dx;
+                            break;
+                        default:
+                            xSample = xLeft;
+                    }
+                    sum += func(xSample) * dx;
+                }
+                return sum;
+            };
+
+            const riemannSum = calculateRiemannSum();
+            const error = Math.abs(riemannSum - exactIntegral);
+            const percentError = (error / exactIntegral) * 100;
+
+            // --- Drawing ---
+            const draw = useCallback(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                
+                // Canvas Setup
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+                const width = rect.width;
+                const height = rect.height;
+
+                // Coordinate System
+                // x: -0.5 to 4.5
+                // y: -1 to 10 (f(4) = 9)
+                const margin = { top: 40, right: 30, bottom: 40, left: 50 };
+                const graphWidth = width - margin.left - margin.right;
+                const graphHeight = height - margin.top - margin.bottom;
+
+                const xMin = -0.5, xMax = 4.5;
+                const yMin = -1, yMax = 10;
+
+                const xScale = (x) => margin.left + ((x - xMin) / (xMax - xMin)) * graphWidth;
+                const yScale = (y) => height - margin.bottom - ((y - yMin) / (yMax - yMin)) * graphHeight;
+
+                // Clear
+                ctx.clearRect(0, 0, width, height);
+
+                // --- Draw Axes ---
+                ctx.beginPath();
+                ctx.strokeStyle = '#9ca3af';
+                ctx.lineWidth = 1.5;
+                // X Axis
+                ctx.moveTo(margin.left, yScale(0));
+                ctx.lineTo(width - margin.right, yScale(0));
+                // Y Axis
+                ctx.moveTo(xScale(0), height - margin.bottom);
+                ctx.lineTo(xScale(0), margin.top);
+                ctx.stroke();
+
+                // Axis Labels
+                ctx.fillStyle = '#4b5563';
+                ctx.font = '12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                for(let i=0; i<=4; i++) {
+                    ctx.fillText(i, xScale(i), yScale(0) + 8);
+                }
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for(let i=0; i<=9; i+=2) {
+                    ctx.fillText(i, xScale(0) - 8, yScale(i));
+                }
+
+                // --- Draw Rectangles ---
+                const [a, b] = range;
+                const dx = (b - a) / n;
+                
+                ctx.strokeStyle = '#1e40af'; // border-blue-800
+                ctx.lineWidth = 1;
+
+                for (let i = 0; i < n; i++) {
+                    const xLeft = a + i * dx;
+                    let xSample;
+                    let seed = 0.5;
+
+                    switch (mode) {
+                        case 'left': xSample = xLeft; break;
+                        case 'right': xSample = xLeft + dx; break;
+                        case 'mid': xSample = xLeft + dx / 2; break;
+                        case 'random': 
+                            seed = randomSeeds[i % randomSeeds.length] || 0.5;
+                            xSample = xLeft + seed * dx; 
+                            break;
+                    }
+
+                    const heightVal = func(xSample);
+                    
+                    // Draw Rect
+                    const rectX = xScale(xLeft);
+                    const rectY = yScale(heightVal);
+                    const rectW = xScale(xLeft + dx) - rectX;
+                    const rectH = yScale(0) - rectY;
+
+                    // Fill Color based on mode
+                    if (mode === 'random') ctx.fillStyle = 'rgba(168, 85, 247, 0.3)'; // Purple
+                    else if (mode === 'mid') ctx.fillStyle = 'rgba(16, 185, 129, 0.3)'; // Green
+                    else ctx.fillStyle = 'rgba(59, 130, 246, 0.3)'; // Blue
+
+                    ctx.fillRect(rectX, rectY, rectW, rectH);
+                    ctx.strokeRect(rectX, rectY, rectW, rectH);
+
+                    // Draw Sample Point
+                    ctx.beginPath();
+                    ctx.fillStyle = '#dc2626'; // Red dot
+                    ctx.arc(xScale(xSample), yScale(heightVal), 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // --- Draw Function Curve ---
+                ctx.beginPath();
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 3;
+                for (let x = xMin; x <= xMax; x += 0.05) {
+                    const px = xScale(x);
+                    const py = yScale(func(x));
+                    if (x === xMin) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+
+                // Function Label
+                ctx.fillStyle = '#111827';
+                ctx.font = 'bold 14px serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('f(x) = 0.5x² + 1', xScale(2.5), yScale(8));
+
+            }, [n, mode, randomSeeds, func]); // Draw depends on these
+
+            useEffect(() => {
+                draw();
+                window.addEventListener('resize', draw);
+                return () => window.removeEventListener('resize', draw);
+            }, [draw]);
+
+
+            // --- Handlers ---
+            const handleNChange = (e) => {
+                setN(parseInt(e.target.value));
+            };
+
+            return (
+                <div className="flex flex-col items-center w-full max-w-5xl mx-auto p-4 font-sans bg-white rounded-xl shadow-lg border border-gray-100">
+                    
+                    {/* Header */}
+                    <div className="w-full mb-6 border-b border-gray-100 pb-4">
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="p-2 bg-blue-100 rounded-lg text-blue-600">
+                                <IconSigma size={24} />
+                            </div>
+                            <div>
+                                <h1 className="text-2xl font-bold text-gray-800">積分的極限過程</h1>
+                                <p className="text-sm text-gray-500">The Limit Process: Riemann Sums</p>
+                            </div>
+                        </div>
+                        <p className="text-gray-600 text-sm ml-1">
+                            觀察黎曼和 <span className="font-serif italic">∑ f(tᵢ)Δx</span> 在分割數 <span className="font-serif italic font-bold">n → ∞</span> 時，如何收斂至定積分。
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col lg:flex-row w-full gap-8">
+                        
+                        {/* Left: Controls & Stats */}
+                        <div className="w-full lg:w-80 flex flex-col gap-6 order-2 lg:order-1">
+                            
+                            {/* n Slider */}
+                            <div className="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                                <label className="flex justify-between items-center mb-3">
+                                    <span className="font-bold text-gray-700 flex items-center gap-2">
+                                        <IconChart size={16}/> 分割數 n
+                                    </span>
+                                    <span className="bg-white px-3 py-1 rounded border border-gray-300 font-mono font-bold text-blue-600 text-lg">
+                                        {n}
+                                    </span>
+                                </label>
+                                <input 
+                                    type="range" 
+                                    min="1" 
+                                    max="100" 
+                                    step="1"
+                                    value={n} 
+                                    onChange={handleNChange}
+                                    className="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-blue-600 range-input"
+                                />
+                                <div className="flex justify-between text-xs text-gray-400 mt-2 font-mono">
+                                    <span>1</span>
+                                    <span>100</span>
+                                </div>
+                                <div className="mt-4 flex gap-2">
+                                    <button onClick={() => setN(5)} className="flex-1 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">n=5</button>
+                                    <button onClick={() => setN(10)} className="flex-1 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">n=10</button>
+                                    <button onClick={() => setN(50)} className="flex-1 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">n=50</button>
+                                    <button onClick={() => setN(100)} className="flex-1 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50">n=100</button>
+                                </div>
+                            </div>
+
+                            {/* Sampling Mode */}
+                            <div className="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                                <h3 className="font-bold text-gray-700 mb-3 flex items-center gap-2">
+                                    <IconTarget size={16}/> 取樣點 tᵢ 選擇
+                                </h3>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button 
+                                        onClick={() => setMode('left')}
+                                        className={`px-3 py-2 text-sm rounded-lg border transition-colors ${mode === 'left' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
+                                    >
+                                        左端點
+                                    </button>
+                                    <button 
+                                        onClick={() => setMode('right')}
+                                        className={`px-3 py-2 text-sm rounded-lg border transition-colors ${mode === 'right' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
+                                    >
+                                        右端點
+                                    </button>
+                                    <button 
+                                        onClick={() => setMode('mid')}
+                                        className={`px-3 py-2 text-sm rounded-lg border transition-colors ${mode === 'mid' ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
+                                    >
+                                        中點
+                                    </button>
+                                    <button 
+                                        onClick={() => { setMode('random'); regenerateRandom(); }}
+                                        className={`px-3 py-2 text-sm rounded-lg border transition-colors flex items-center justify-center gap-1 ${mode === 'random' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
+                                    >
+                                        隨機點 {mode === 'random' && <IconRefresh size={12} className="animate-spin-slow"/>}
+                                    </button>
+                                </div>
+                                <div className="mt-2 text-xs text-gray-500 bg-white p-2 rounded border border-gray-200">
+                                    {mode === 'left' && "取區間最左側的高度 (Lower Sum if increasing)."}
+                                    {mode === 'right' && "取區間最右側的高度 (Upper Sum if increasing)."}
+                                    {mode === 'mid' && "取區間正中間的高度，通常誤差較小。"}
+                                    {mode === 'random' && "每個區間內隨機取一點。試試看調整 n，觀察即使隨機取樣，最終也會收斂！"}
+                                </div>
+                            </div>
+
+                            {/* Stats */}
+                            <div className="bg-white p-5 rounded-xl border-2 border-indigo-50 shadow-sm">
+                                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">計算結果</h3>
+                                
+                                <div className="flex justify-between items-center mb-2">
+                                    <span className="text-gray-600 text-sm">黎曼和 (Approximation)</span>
+                                    <span className="font-mono text-xl font-bold text-indigo-600">{riemannSum.toFixed(4)}</span>
+                                </div>
+                                
+                                <div className="flex justify-between items-center mb-4 pb-4 border-b border-gray-100">
+                                    <span className="text-gray-600 text-sm">定積分 (Exact Value)</span>
+                                    <span className="font-mono text-lg font-bold text-gray-800">{exactIntegral.toFixed(4)}</span>
+                                </div>
+
+                                <div className="flex justify-between items-center">
+                                    <span className="text-gray-600 text-sm">誤差 (Error)</span>
+                                    <div className="text-right">
+                                        <span className={`font-mono font-bold ${percentError < 1 ? 'text-green-500' : 'text-red-500'}`}>
+                                            {percentError.toFixed(4)}%
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        {/* Right: Visualization */}
+                        <div className="flex-1 order-1 lg:order-2">
+                            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-2 relative" style={{ minHeight: '450px' }}>
+                                <canvas 
+                                    ref={canvasRef}
+                                    className="w-full h-full rounded-lg"
+                                    style={{ height: '450px' }}
+                                />
+                                {/* Overlay Tip */}
+                                <div className={`absolute top-6 left-6 max-w-xs p-3 rounded-lg shadow-md text-sm border transition-opacity duration-500 ${n < 10 ? 'bg-yellow-50 border-yellow-200 text-yellow-800 opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                                    <p className="font-bold mb-1">💡 觀察重點</p>
+                                    <p>現在 n 很小 ({n})。試試看切換左/右端點，你會發現計算出的面積跳動很大！</p>
+                                </div>
+                                <div className={`absolute top-6 left-6 max-w-xs p-3 rounded-lg shadow-md text-sm border bg-green-50 border-green-200 text-green-800 transition-opacity duration-500 ${n > 50 ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                                    <p className="font-bold mb-1">✨ 收斂了！</p>
+                                    <p>當 n 很大時 ({n})，無論你選擇哪種取樣點，矩形總面積都非常接近真實積分值。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<RiemannLimitExplainer />);
+    </script>
+</body>
+</html>

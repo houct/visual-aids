@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>渡河益智遊戲</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* 確保 iframe 內部無多餘邊距 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow-x: hidden; /* 防止水平捲動 */
+        }
+
+        body {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%); /* 天空漸層 */
+            min-height: 100vh;
+        }
+
+        /* 優化後的波浪動畫 */
+        @keyframes move-wave {
+            0% { transform: translateX(0) translateZ(0); }
+            100% { transform: translateX(-50%) translateZ(0); }
+        }
+        
+        /* 船隻輕微浮動效果 */
+        @keyframes boat-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(4px); }
+        }
+
+        .wave-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 200%; 
+            height: 100%;
+            background-repeat: repeat-x;
+            transform-origin: center bottom;
+            background-size: 50% 100%; 
+        }
+
+        /* 調整波浪高度：大幅下修以配合船隻位置 (top 58%) */
+        /* 船大約在畫面的下 42% 處，所以波浪最高不應超過 40% */
+        .wave-1 {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 88.7'%3E%3Cpath d='M800 56.9c-155.5 0-204.9-50-405.5-49.9-200 0-250 49.9-394.5 49.9v31.8h800v-.2-31.6z' fill='%231e40af' opacity='0.6'/%3E%3C/svg%3E");
+            background-position: 0 100%;
+            animation: move-wave 12s linear infinite;
+            z-index: 3;
+            height: 25%; /* 大幅降低 */
+        }
+        .wave-2 {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 88.7'%3E%3Cpath d='M800 56.9c-155.5 0-204.9-50-405.5-49.9-200 0-250 49.9-394.5 49.9v31.8h800v-.2-31.6z' fill='%233b82f6' opacity='0.5'/%3E%3C/svg%3E");
+            background-position: 0 100%;
+            animation: move-wave 8s linear infinite reverse; /* 反向移動增加層次感 */
+            z-index: 2;
+            height: 35%; /* 大幅降低 */
+        }
+        .wave-3 {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 88.7'%3E%3Cpath d='M800 56.9c-155.5 0-204.9-50-405.5-49.9-200 0-250 49.9-394.5 49.9v31.8h800v-.2-31.6z' fill='%2393c5fd' opacity='0.4'/%3E%3C/svg%3E");
+            background-position: 0 100%;
+            animation: move-wave 15s linear infinite;
+            z-index: 1;
+            height: 45%; /* 大幅降低 */
+        }
+
+        /* 船隻樣式優化 */
+        .boat-hull {
+            background: linear-gradient(180deg, #854d0e 0%, #713f12 100%);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), inset 0 2px 4px rgba(255,255,255,0.2);
+            animation: boat-float 3s ease-in-out infinite;
+        }
+
+        /* 河岸樣式優化 */
+        .bank-grass {
+            background: linear-gradient(180deg, #84cc16 0%, #65a30d 100%);
+            position: relative;
+        }
+        /* 泥土層 */
+        .bank-dirt {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 12px;
+            background: linear-gradient(90deg, #78350f 0%, #92400e 100%);
+            background-size: 4px 4px; /* 增加一點噪點感 */
+        }
+        .bank-left .bank-dirt { right: 0; border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+        .bank-right .bank-dirt { left: 0; border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+
+        @keyframes eaten {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2) rotate(15deg); opacity: 0.8; filter: grayscale(50%); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .eaten-effect {
+            animation: eaten 0.8s forwards;
+        }
+        .predator-effect {
+            animation: bounce 0.5s infinite;
+            filter: drop-shadow(0 0 8px rgba(220, 38, 38, 0.6));
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .restart-btn-right {
+            background: linear-gradient(to right, #059669, #047857); /* emerald-600 to emerald-700 */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            border: 2px solid #065f46; /* emerald-800 */
+        }
+        .restart-btn-right:hover {
+            background: linear-gradient(to right, #047857, #065f46); /* emerald-700 to emerald-800 */
+            transform: translateY(-1px);
+        }
+        .restart-btn-right:active {
+            background: linear-gradient(to right, #065f46, #064e3b); /* emerald-800 to emerald-900 */
+            transform: translateY(0px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const RiverCrossingGame = () => {
+            // 定義角色
+            const CHARACTERS = {
+                FARMER: { id: 'farmer', name: '農夫', icon: '👨‍🌾', bg: 'bg-yellow-100' },
+                WOLF: { id: 'wolf', name: '狼', icon: '🐺', bg: 'bg-gray-200' },
+                GOAT: { id: 'goat', name: '羊', icon: '🐐', bg: 'bg-white' },
+                CABBAGE: { id: 'cabbage', name: '白菜', icon: '🥬', bg: 'bg-green-100' },
+            };
+
+            // 遊戲狀態
+            const [locations, setLocations] = useState({
+                farmer: 'left',
+                wolf: 'left',
+                goat: 'left',
+                cabbage: 'left',
+            });
+
+            const [boatPosition, setBoatPosition] = useState('left'); // 'left' or 'right'
+            const [gameState, setGameState] = useState('playing'); // 'playing', 'won', 'lost'
+            const [message, setMessage] = useState('請幫助農夫將所有物品帶到右岸！');
+            const [conflict, setConflict] = useState(null); // { predator: 'wolf', prey: 'goat' }
+
+            // 檢查遊戲勝負邏輯
+            useEffect(() => {
+                checkGameStatus();
+            }, [boatPosition, locations]);
+
+            const checkGameStatus = () => {
+                const leftBankItems = getItemsOnBank('left');
+                const rightBankItems = getItemsOnBank('right');
+
+                const dangerSideItems = boatPosition === 'left' ? rightBankItems : leftBankItems;
+                const dangerSideName = boatPosition === 'left' ? '右岸' : '左岸';
+
+                const hasWolf = dangerSideItems.includes('wolf');
+                const hasGoat = dangerSideItems.includes('goat');
+                const hasCabbage = dangerSideItems.includes('cabbage');
+
+                // 失敗條件
+                if (hasWolf && hasGoat) {
+                    setGameState('lost');
+                    setMessage(`遊戲結束！當農夫不在${dangerSideName}時，狼吃掉了羊！😱`);
+                    setConflict({ predator: 'wolf', prey: 'goat' });
+                    return;
+                }
+                if (hasGoat && hasCabbage) {
+                    setGameState('lost');
+                    setMessage(`遊戲結束！當農夫不在${dangerSideName}時，羊吃掉了白菜！😱`);
+                    setConflict({ predator: 'goat', prey: 'cabbage' });
+                    return;
+                }
+
+                // 勝利條件
+                const allOnRight = Object.keys(locations).every(key => {
+                    return locations[key] === 'right' || (locations[key] === 'boat' && boatPosition === 'right');
+                });
+
+                if (allOnRight && gameState !== 'lost') {
+                    setGameState('won');
+                    setMessage('恭喜！你成功解決了渡河難題！🎉');
+                    setConflict(null);
+                }
+            };
+
+            const getItemsOnBank = (side) => {
+                return Object.keys(locations).filter(key => locations[key] === side);
+            };
+
+            const handleCharacterClick = (charId) => {
+                if (gameState !== 'playing') return;
+
+                const currentLocation = locations[charId];
+                
+                if (currentLocation === boatPosition) {
+                    const itemsInBoat = Object.values(locations).filter(loc => loc === 'boat').length;
+                    
+                    if (itemsInBoat >= 2) {
+                        setMessage('船滿了！一次只能載農夫和一件物品。');
+                        return;
+                    }
+                    
+                    setLocations(prev => ({ ...prev, [charId]: 'boat' }));
+                    setMessage('');
+                }
+                else if (currentLocation === 'boat') {
+                    setLocations(prev => ({ ...prev, [charId]: boatPosition }));
+                    setMessage('');
+                }
+            };
+
+            const moveBoat = () => {
+                if (gameState !== 'playing') return;
+
+                if (locations.farmer !== 'boat') {
+                    setMessage('農夫必須在船上才能划船！');
+                    return;
+                }
+
+                const newSide = boatPosition === 'left' ? 'right' : 'left';
+                setBoatPosition(newSide);
+                setMessage('');
+            };
+
+            const resetGame = () => {
+                setLocations({
+                    farmer: 'left',
+                    wolf: 'left',
+                    goat: 'left',
+                    cabbage: 'left',
+                });
+                setBoatPosition('left');
+                setGameState('playing');
+                setMessage('請幫助農夫將所有物品帶到右岸！');
+                setConflict(null);
+            };
+
+            const CharacterCard = ({ id, isInBoat }) => {
+                const char = CHARACTERS[id.toUpperCase()];
+                let icon = char.icon;
+                let specialClass = '';
+                let name = char.name;
+
+                if (gameState === 'lost' && conflict) {
+                    if (id === conflict.prey) {
+                        icon = '☠️'; // 被吃掉後的圖示變化
+                        specialClass = 'eaten-effect';
+                        name = '被吃了!';
+                    } else if (id === conflict.predator) {
+                        specialClass = 'predator-effect';
+                    }
+                }
+
+                return (
+                    <button
+                        onClick={() => handleCharacterClick(id)}
+                        disabled={gameState !== 'playing'}
+                        className={`
+                            flex flex-col items-center justify-center p-2 m-1 rounded-xl shadow-md transition-all duration-200 border-2
+                            ${isInBoat 
+                                ? 'bg-white/90 w-16 h-16 text-2xl border-yellow-600/30' 
+                                : `${char.bg} w-20 h-20 text-4xl hover:brightness-95 hover:scale-105 border-white/50`}
+                            ${gameState !== 'playing' ? 'opacity-90 cursor-not-allowed' : 'cursor-pointer'}
+                            active:scale-95
+                            ${specialClass}
+                        `}
+                        title={char.name}
+                    >
+                        <span className="filter drop-shadow-sm">{icon}</span>
+                        {!isInBoat && <span className="text-xs mt-1 font-bold text-gray-700">{name}</span>}
+                    </button>
+                );
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center py-4 px-4 font-sans text-base text-gray-800">
+                    <h1 className="text-2xl md:text-3xl font-extrabold text-blue-900 mb-2 drop-shadow-sm tracking-tight">🌊 渡河益智遊戲</h1>
+                    
+                    {/* 優化後的規則排版：調整比例為 2/5 和 3/5 (約 40%:60%) */}
+                    <div className="bg-white/60 px-6 py-4 rounded-2xl backdrop-blur-md mb-4 w-full max-w-4xl border border-white/60 shadow-sm flex flex-col md:flex-row gap-4 md:gap-8 items-start text-left">
+                        <div className="w-full md:w-2/5 md:border-r border-blue-200 md:pr-6">
+                            <h2 className="text-blue-900 font-bold text-lg mb-2 flex items-center gap-2">
+                                <span>🎯</span> 遊戲目標
+                            </h2>
+                            <p className="text-blue-900/90 text-base leading-relaxed">
+                                將農夫、狼、羊、白菜全部安全運到對岸。
+                            </p>
+                        </div>
+                        <div className="w-full md:w-3/5">
+                            <h2 className="text-red-700 font-bold text-lg mb-2 flex items-center gap-2">
+                                <span>⚠️</span> 規則與限制
+                            </h2>
+                            <ul className="text-base text-blue-900/90 space-y-1 list-disc list-inside leading-relaxed">
+                                <li>天敵關係：<span className="font-bold text-red-600">狼吃羊</span>、<span className="font-bold text-red-600">羊吃白菜</span> (農夫在場則安全)。</li>
+                                <li>船隻限制：一次限載 <span className="font-bold text-blue-700">農夫 + 1 物品</span>。</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {/* 遊戲主區域：高度 520px */}
+                    <div className="w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border-4 border-white/40 relative mb-4 backdrop-blur-sm bg-white/10" style={{height: '520px'}}>
+                        
+                        {/* 狀態訊息區 (融入天空，絕對定位) */}
+                        <div className={`
+                            absolute top-6 left-1/2 transform -translate-x-1/2 z-40
+                            w-[90%] max-w-lg px-4 py-2 rounded-full text-center shadow-lg transition-all duration-300
+                            ${gameState === 'lost' ? 'bg-red-100/95 text-red-800 border-2 border-red-300 scale-105' : 
+                              gameState === 'won' ? 'bg-green-100/95 text-green-800 border-2 border-green-300 scale-105' : 
+                              'bg-white/60 text-blue-900 border border-white/50 backdrop-blur-sm hover:bg-white/80'}
+                        `}>
+                            <div className="flex items-center justify-center gap-2 font-bold text-sm md:text-base">
+                                {gameState === 'lost' 
+                                    ? <span>😱 {message}</span> 
+                                    : gameState === 'won' 
+                                        ? <span>🏆 {message}</span> 
+                                        : <span>🤔 {message}</span>}
+                            </div>
+                        </div>
+
+                        <div className="absolute inset-0 flex">
+                            {/* 左岸：標題在上方，物品在下方 */}
+                            <div className="flex-1 flex flex-col items-center pt-20 pb-6 bank-grass bank-left z-10 shadow-lg">
+                                <div className="bank-dirt"></div>
+                                <h3 className="text-white font-bold text-lg mb-0 bg-green-800/40 px-4 py-1 rounded-full backdrop-blur-md border border-white/20 shadow-sm relative z-30">左岸</h3>
+                                {/* 物品區：使用 flex-1 和 content-end 將物品推到底部 */}
+                                <div className="flex-1 w-full flex flex-wrap justify-center content-end gap-2 p-2 z-20 mb-4">
+                                    {Object.keys(CHARACTERS).map(key => {
+                                        const id = CHARACTERS[key].id;
+                                        if (locations[id] === 'left') {
+                                            return <CharacterCard key={id} id={id} isInBoat={false} />;
+                                        }
+                                        return null;
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* 河流與船 */}
+                            <div className="flex-[2] relative flex flex-col items-center overflow-hidden bg-gradient-to-b from-blue-400 to-blue-600">
+                                {/* 陽光裝飾 */}
+                                <div className="absolute top-[-20px] left-10 w-24 h-24 bg-yellow-300 rounded-full blur-2xl opacity-40"></div>
+                                
+                                {/* 逼真的波浪背景 - 多層次視差 */}
+                                <div className="wave-bg wave-3"></div>
+                                <div className="wave-bg wave-2"></div>
+                                <div className="wave-bg wave-1"></div>
+                                
+                                {/* 水面波光 */}
+                                <div className="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjAgMGgyMHYyMEgyMHptMCAyMGgyMHYyMEgyMHptLTIwIDBoMjB2MjBIMHptMC0yMGgyMHYyMEgweiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMSIvPjwvc3ZnPg==')] animate-[pulse_3s_ease-in-out_infinite]"></div>
+
+                                {/* 船軌道 - 位置從 top-1/2 下移至 top-[58%] */}
+                                <div className="absolute top-[58%] w-full px-4 transform -translate-y-1/2 z-20">
+                                    <div 
+                                        className={`
+                                            transition-all duration-700 ease-in-out absolute top-0
+                                            ${boatPosition === 'left' ? 'left-[20px]' : 'left-[calc(100%-180px)]'} 
+                                        `}
+                                        style={{width: '160px'}}
+                                    >
+                                        {/* 船體 */}
+                                        <div className="w-full boat-hull rounded-b-[3rem] rounded-t-lg h-24 border-t-4 border-yellow-900/40 relative flex items-center justify-center">
+                                            
+                                            {/* 船上的座位區 */}
+                                            <div className="absolute top-2 left-2 right-2 bottom-3 bg-black/10 rounded-b-[2.5rem] rounded-t-md"></div>
+
+                                            <div className="absolute -top-10 text-sm font-bold bg-white/80 text-blue-900 px-3 py-1 rounded-full shadow-sm backdrop-blur-sm border border-white/50">
+                                                {boatPosition === 'left' ? '📍 停靠左岸' : '📍 停靠右岸'}
+                                            </div>
+                                            
+                                            <div className="flex gap-2 items-end pb-4 z-10 relative">
+                                               {Object.keys(locations).filter(key => locations[key] === 'boat').map(id => (
+                                                   <CharacterCard key={id} id={id} isInBoat={true} />
+                                               ))}
+                                               {Object.values(locations).filter(l => l === 'boat').length === 0 && (
+                                                   <span className="text-white/40 text-xs mb-2">空船</span>
+                                               )}
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            onClick={moveBoat}
+                                            disabled={gameState !== 'playing'}
+                                            className={`
+                                                w-full mt-3 py-2.5 rounded-full font-bold shadow-lg transition-all transform
+                                                ${gameState === 'playing' 
+                                                    ? 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white active:scale-95 border-2 border-orange-300' 
+                                                    : 'bg-gray-400 text-gray-200 cursor-not-allowed grayscale'}
+                                            `}
+                                        >
+                                            {boatPosition === 'left' ? '向右渡河 ➡' : '⬅ 向左渡河'}
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            {/* 右岸：標題在上方，物品在下方 */}
+                            <div className="flex-1 flex flex-col items-center pt-20 pb-4 bank-grass bank-right z-10 shadow-lg relative">
+                                <div className="bank-dirt"></div>
+                                <h3 className="text-white font-bold text-lg mb-0 bg-green-800/40 px-4 py-1 rounded-full backdrop-blur-md border border-white/20 shadow-sm relative z-30">右岸</h3>
+                                
+                                {/* 物品區：使用 flex-1 和 content-end 將物品推到底部 */}
+                                <div className="flex-1 w-full flex flex-wrap justify-center content-end gap-2 p-2 z-20 mb-2">
+                                    {Object.keys(CHARACTERS).map(key => {
+                                        const id = CHARACTERS[key].id;
+                                        if (locations[id] === 'right') {
+                                            return <CharacterCard key={id} id={id} isInBoat={false} />;
+                                        }
+                                        return null;
+                                    })}
+                                </div>
+                                
+                                {gameState !== 'playing' && (
+                                    <button 
+                                        onClick={resetGame}
+                                        className="mb-2 px-6 py-2 text-white font-bold rounded-full transition-all shadow-md active:transform active:translate-y-0 z-20 restart-btn-right text-sm flex items-center gap-1"
+                                    >
+                                        <span>🔄</span> 重新開始
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<RiverCrossingGame />);
+    </script>
+</body>
+</html>

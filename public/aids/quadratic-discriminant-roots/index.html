@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>判別式與根的關係</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* --- 滑桿 (Range Input) 自定義樣式 --- */
+        input[type=range] {
+            -webkit-appearance: none; /* 移除預設樣式 */
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        /* WebKit (Chrome, Safari, Edge) - 滑桿頭 */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            margin-top: -6px; /* (Track高度 12px - Thumb高度 24px) / 2 */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            border: 3px solid currentColor; /* 使用 currentColor 繼承文字顏色 */
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        /* WebKit - 軌道 */
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 12px;
+            cursor: pointer;
+            background: #e2e8f0; /* slate-200 */
+            border-radius: 9999px;
+        }
+
+        /* Firefox - 滑桿頭 */
+        input[type=range]::-moz-range-thumb {
+            height: 24px;
+            width: 24px;
+            border: 3px solid currentColor;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-moz-range-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        /* Firefox - 軌道 */
+        input[type=range]::-moz-range-track {
+            width: 100%;
+            height: 12px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 9999px;
+        }
+        
+        /* 動畫 */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useCallback } = React;
+
+        // --- Icon Components ---
+        const Icon = ({ children, size = 24, className = "" }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const RefreshCcw = (props) => (
+            <Icon {...props}>
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+            </Icon>
+        );
+
+        const Plus = (props) => (
+            <Icon {...props}>
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+            </Icon>
+        );
+
+        const Minus = (props) => (
+            <Icon {...props}>
+                <path d="M5 12h14" />
+            </Icon>
+        );
+
+        const Calculator = (props) => (
+            <Icon {...props}>
+                <rect width="16" height="20" x="4" y="2" rx="2" />
+                <line x1="8" x2="16" y1="6" y2="6" />
+                <line x1="16" x2="16" y1="14" y2="18" />
+                <path d="M16 10h.01" />
+                <path d="M12 10h.01" />
+                <path d="M8 10h.01" />
+                <path d="M12 14h.01" />
+                <path d="M8 14h.01" />
+                <path d="M12 18h.01" />
+                <path d="M8 18h.01" />
+            </Icon>
+        );
+
+        // --- ControlGroup Component ---
+        const ControlGroup = ({ label, value, setValue, colorClass, min, max, step }) => {
+            const displayValue = Number.isFinite(value) ? value.toFixed(1) : "0.0";
+            
+            const adjustValue = (delta) => {
+                if (!Number.isFinite(value)) return;
+                
+                // 確保 delta 為數字
+                const numDelta = Number(delta);
+                let newValue = Math.round((value + numDelta) * 10) / 10;
+                
+                // 範圍限制
+                if (min !== undefined && newValue < Number(min)) newValue = Number(min);
+                if (max !== undefined && newValue > Number(max)) newValue = Number(max);
+                
+                setValue(newValue);
+            };
+
+            return (
+                <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm transition-all hover:shadow-md">
+                    <div className="flex justify-between items-center mb-2">
+                    <label className={`font-bold ${colorClass} text-lg`}>{label}</label>
+                    <div className="flex items-center gap-1">
+                        <button 
+                        onClick={() => adjustValue(-Number(step))}
+                        className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors"
+                        >
+                        <Minus size={14} />
+                        </button>
+                        <span className="font-mono bg-slate-50 text-slate-700 px-2 py-1 rounded border border-slate-200 min-w-[3.5rem] text-center font-bold text-lg">
+                        {displayValue}
+                        </span>
+                        <button 
+                        onClick={() => adjustValue(Number(step))}
+                        className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors"
+                        >
+                        <Plus size={14} />
+                        </button>
+                    </div>
+                    </div>
+                    <input 
+                    type="range" min={min} max={max} step={step} 
+                    value={Number.isFinite(value) ? value : 0} 
+                    onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val)) setValue(val);
+                    }}
+                    className={`w-full ${colorClass.replace('text-', 'text-')} bg-transparent`}
+                    style={{ touchAction: 'none' }}
+                    />
+                </div>
+            );
+        };
+
+        // --- Main Component ---
+        const DiscriminantSlider = () => {
+            // 初始係數設定
+            const [a, setA] = useState(1);
+            const [b, setB] = useState(-2);
+            const [c, setC] = useState(-2);
+            const [scale] = useState(30); 
+            
+            // 畫布設定
+            const canvasWidth = 600;
+            const canvasHeight = 450;
+            const centerX = canvasWidth / 2;
+            const centerY = canvasHeight / 2;
+
+            // 計算判別式 D = b^2 - 4ac
+            const discriminant = useMemo(() => {
+                return b * b - 4 * a * c;
+            }, [a, b, c]);
+
+            // 計算根
+            const roots = useMemo(() => {
+                if (!Number.isFinite(a) || Math.abs(a) < 0.001) return []; 
+                if (!Number.isFinite(b) || !Number.isFinite(discriminant)) return [];
+                
+                if (discriminant > 0.0001) {
+                const x1 = (-b + Math.sqrt(discriminant)) / (2 * a);
+                const x2 = (-b - Math.sqrt(discriminant)) / (2 * a);
+                return [x1, x2].filter(Number.isFinite);
+                } else if (Math.abs(discriminant) <= 0.0001) {
+                const x1 = -b / (2 * a);
+                return Number.isFinite(x1) ? [x1] : [];
+                } else {
+                return [];
+                }
+            }, [a, b, discriminant]);
+
+            // 判斷恆正恆負
+            const definiteStatus = useMemo(() => {
+                if (discriminant < -0.001) {
+                if (a > 0) return { text: "恆正 (Always Positive)", color: "text-blue-700 bg-blue-50 border-blue-200 shadow-blue-100" };
+                if (a < 0) return { text: "恆負 (Always Negative)", color: "text-purple-700 bg-purple-50 border-purple-200 shadow-purple-100" };
+                }
+                return null;
+            }, [a, discriminant]);
+
+            const handleReset = () => {
+                setA(1);
+                setB(-2);
+                setC(-2);
+            };
+
+            const toScreenX = (x) => {
+                if (!Number.isFinite(x)) return centerX;
+                return centerX + x * scale;
+            };
+            const toScreenY = (y) => {
+                if (!Number.isFinite(y)) return centerY;
+                return centerY - y * scale;
+            };
+
+            const generatePath = useMemo(() => {
+                if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return "";
+
+                const points = [];
+                const xMin = -centerX / scale;
+                const xMax = (canvasWidth - centerX) / scale;
+                const step = 0.1;
+
+                for (let x = xMin; x <= xMax; x += step) {
+                    const y = a * x * x + b * x + c;
+                    const screenX = toScreenX(x);
+                    const screenY = toScreenY(y);
+
+                    if (Number.isFinite(screenX) && Number.isFinite(screenY)) {
+                        if (screenY > -1000 && screenY < canvasHeight + 1000) {
+                            points.push(`${points.length === 0 ? 'M' : 'L'} ${screenX} ${screenY}`);
+                        }
+                    }
+                }
+                return points.join(' ');
+            }, [a, b, c, scale]);
+
+            const vertex = useMemo(() => {
+                if (Math.abs(a) < 0.001) return null;
+                const vx = -b / (2 * a);
+                const vy = c - (b * b) / (4 * a);
+                if (!Number.isFinite(vx) || !Number.isFinite(vy)) return null;
+                return { x: vx, y: vy };
+            }, [a, b, c]);
+
+            // 計算 y 軸交點
+            const yIntercept = useMemo(() => {
+                if (!Number.isFinite(c)) return null;
+                return { x: 0, y: c };
+            }, [c]);
+
+            return (
+                <div className="flex flex-col items-center w-full min-h-screen p-4 font-sans">
+                
+                {/* 標題列 */}
+                <div className="w-full max-w-6xl mb-4 flex flex-col md:flex-row justify-between items-center md:items-end gap-4">
+                    <div>
+                    <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
+                        <span className="bg-slate-800 text-white px-2 py-1 rounded text-xl">D</span> 判別式與根
+                    </h1>
+                    </div>
+                    <button 
+                    onClick={handleReset}
+                    className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-full shadow-sm transition-all text-sm font-bold"
+                    >
+                    <RefreshCcw size={16} /> 重置
+                    </button>
+                </div>
+
+                <div className="flex flex-col lg:flex-row gap-4 w-full max-w-6xl items-start">
+                    
+                    {/* 左側：燈號、控制項、計算過程 */}
+                    <div className="w-full lg:w-[35%] flex flex-col gap-4">
+                    
+                        {/* 1. 交通號誌顯示 */}
+                        <div className="bg-slate-800 p-4 rounded-2xl shadow-lg border-4 border-slate-700 flex justify-around items-center relative overflow-hidden">
+                            <div className={`absolute inset-0 bg-red-500/20 blur-xl transition-opacity duration-500 ${discriminant < -0.001 ? 'opacity-100' : 'opacity-0'}`}></div>
+                            <div className={`absolute inset-0 bg-yellow-400/20 blur-xl transition-opacity duration-500 ${Math.abs(discriminant) <= 0.001 ? 'opacity-100' : 'opacity-0'}`}></div>
+                            <div className={`absolute inset-0 bg-green-500/20 blur-xl transition-opacity duration-500 ${discriminant > 0.001 ? 'opacity-100' : 'opacity-0'}`}></div>
+
+                            {/* 紅燈 */}
+                            <div className={`relative z-10 flex flex-col items-center gap-2 transition-all duration-300 ${discriminant < -0.001 ? 'opacity-100 scale-110' : 'opacity-30 scale-90 grayscale'}`}>
+                                <div className="w-14 h-14 rounded-full bg-red-500 shadow-[0_0_20px_rgba(239,68,68,1)] border-4 border-slate-600 flex items-center justify-center">
+                                <span className="text-white font-bold text-xl">D&lt;0</span>
+                                </div>
+                                <span className="text-white text-xs font-bold bg-red-900/80 px-2 py-0.5 rounded-full">無實根</span>
+                            </div>
+
+                            {/* 黃燈 */}
+                            <div className={`relative z-10 flex flex-col items-center gap-2 transition-all duration-300 ${Math.abs(discriminant) <= 0.001 ? 'opacity-100 scale-110' : 'opacity-30 scale-90 grayscale'}`}>
+                                <div className="w-14 h-14 rounded-full bg-yellow-400 shadow-[0_0_20px_rgba(250,204,21,1)] border-4 border-slate-600 flex items-center justify-center">
+                                <span className="text-yellow-900 font-bold text-xl">D=0</span>
+                                </div>
+                                <span className="text-yellow-100 text-xs font-bold bg-yellow-700/80 px-2 py-0.5 rounded-full">重根</span>
+                            </div>
+
+                            {/* 綠燈 */}
+                            <div className={`relative z-10 flex flex-col items-center gap-2 transition-all duration-300 ${discriminant > 0.001 ? 'opacity-100 scale-110' : 'opacity-30 scale-90 grayscale'}`}>
+                                <div className="w-14 h-14 rounded-full bg-green-500 shadow-[0_0_20px_rgba(34,197,94,1)] border-4 border-slate-600 flex items-center justify-center">
+                                <span className="text-white font-bold text-xl">D&gt;0</span>
+                                </div>
+                                <span className="text-white text-xs font-bold bg-green-900/80 px-2 py-0.5 rounded-full">兩實根</span>
+                            </div>
+                        </div>
+
+                        {/* 2. 係數控制區 */}
+                        <div className="space-y-3">
+                            <ControlGroup 
+                            label="係數 a (開口)" 
+                            value={a} setValue={setA} 
+                            colorClass="text-blue-600" 
+                            min="-5" max="5" step={0.1} 
+                            />
+                            <ControlGroup 
+                            label="係數 b (水平位置)" 
+                            value={b} setValue={setB} 
+                            colorClass="text-emerald-600" 
+                            min="-10" max="10" step={0.5} 
+                            />
+                            <ControlGroup 
+                            label="係數 c (y截距)" 
+                            value={c} setValue={setC} 
+                            colorClass="text-rose-600" 
+                            min="-10" max="10" step={0.5} 
+                            />
+                        </div>
+
+                        {/* 3. 判別式計算過程 */}
+                        <div className="bg-white p-4 rounded-2xl shadow-md border-2 border-slate-100">
+                            <div className="flex items-center gap-2 text-slate-500 mb-2 text-sm font-bold uppercase tracking-wider">
+                                <Calculator size={16} /> 計算過程 (判別式)
+                            </div>
+                            
+                            <div className="space-y-2 font-mono text-left pl-2">
+                                {/* 第一行：公式 */}
+                                <div className="text-lg text-slate-400">
+                                <span className="font-bold text-slate-600">D</span> = b² - 4ac
+                                </div>
+                                {/* 第二行：代入數值 (改為 text-lg 以統一字體大小) */}
+                                <div className="text-lg">
+                                = (<span className="text-emerald-600 font-bold">{Number.isFinite(b) ? b.toFixed(1) : '0.0'}</span>)² - 4(<span className="text-blue-600 font-bold">{Number.isFinite(a) ? a.toFixed(1) : '1.0'}</span>)(<span className="text-rose-600 font-bold">{Number.isFinite(c) ? c.toFixed(1) : '-4.0'}</span>)
+                                </div>
+                                {/* 第三行：計算中間值 */}
+                                <div className="text-lg text-slate-500">
+                                = { Number.isFinite(b) ? (b*b).toFixed(2) : '0.00' } - ({ Number.isFinite(a) && Number.isFinite(c) ? (4*a*c).toFixed(2) : '0.00' })
+                                </div>
+                                {/* 第四行：最終結果 (保持大字體) */}
+                                <div className="text-3xl font-bold text-slate-800 border-t border-dashed border-slate-300 pt-1 mt-1 inline-block pr-4">
+                                = {Number.isFinite(discriminant) ? discriminant.toFixed(2) : '---'}
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {/* 右側：圖形顯示區域 */}
+                    <div className="w-full lg:w-[65%] flex flex-col">
+                    <div className="bg-white p-1 rounded-2xl shadow-xl border border-slate-200 flex-grow relative overflow-hidden group">
+                        
+                        {/* 浮動標籤 - 函數公式 */}
+                        <div className="absolute top-4 left-4 z-10 bg-white/95 backdrop-blur px-4 py-2 rounded-lg shadow-md border border-slate-100">
+                        <span className="font-serif italic text-xl text-slate-800">
+                            y = {Number.isFinite(a) ? (a === 1 ? '' : a === -1 ? '-' : a) : 'a'}x² 
+                            {Number.isFinite(b) && b !== 0 && (b > 0 ? ` + ${b === 1 ? '' : b}x` : ` - ${Math.abs(b) === 1 ? '' : Math.abs(b)}x`)}
+                            {Number.isFinite(c) && c !== 0 && (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`)}
+                        </span>
+                        </div>
+                        
+                        {/* 恆正/恆負 浮動提示 */}
+                        {definiteStatus && (
+                            <div className={`absolute top-4 right-4 z-20 px-4 py-2 rounded-xl shadow-lg border-2 backdrop-blur-md animate-slide-in ${definiteStatus.color} bg-white/95`}>
+                                <div className="flex flex-col items-end">
+                                    <span className="text-lg font-black tracking-wider uppercase">{definiteStatus.text.split(' ')[0]}</span>
+                                    <span className="text-[10px] font-bold opacity-70 tracking-tight">{definiteStatus.text.split(' ')[1]} {definiteStatus.text.split(' ')[2]}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="w-full h-[500px] flex items-center justify-center cursor-crosshair rounded-xl overflow-hidden bg-white">
+                        <svg width={canvasWidth} height={canvasHeight} className="select-none w-full h-full" viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}>
+                            <defs>
+                            <pattern id="grid" width={scale} height={scale} patternUnits="userSpaceOnUse">
+                                <path d={`M ${scale} 0 L 0 0 0 ${scale}`} fill="none" stroke="#f1f5f9" strokeWidth="1" />
+                            </pattern>
+                            <pattern id="grid-main" width={scale * 5} height={scale * 5} patternUnits="userSpaceOnUse">
+                                <rect width={scale * 5} height={scale * 5} fill="url(#grid)" />
+                                <path d={`M ${scale * 5} 0 L 0 0 0 ${scale * 5}`} fill="none" stroke="#cbd5e1" strokeWidth="1.5" />
+                            </pattern>
+                            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5"
+                                markerWidth="6" markerHeight="6"
+                                orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+                            </marker>
+                            </defs>
+
+                            <rect width="100%" height="100%" fill="url(#grid-main)" />
+
+                            <line x1="0" y1={centerY} x2={canvasWidth} y2={centerY} stroke="#475569" strokeWidth="2" markerEnd="url(#arrow)" />
+                            <line x1={centerX} y1={canvasHeight} x2={centerX} y2="0" stroke="#475569" strokeWidth="2" markerEnd="url(#arrow)" />
+                            
+                            <text x={canvasWidth - 25} y={centerY + 25} className="text-sm fill-slate-600 font-bold font-serif italic">x</text>
+                            <text x={centerX + 15} y={25} className="text-sm fill-slate-600 font-bold font-serif italic">y</text>
+
+                            {/* 刻度 */}
+                            {Array.from({ length: 21 }).map((_, i) => {
+                            const val = i - 10;
+                            if (val === 0) return null;
+                            return (
+                                <g key={i}>
+                                <line 
+                                    x1={toScreenX(val)} y1={centerY - 4} 
+                                    x2={toScreenX(val)} y2={centerY + 4} 
+                                    stroke="#64748b" strokeWidth="1.5"
+                                />
+                                {val % 2 === 0 && (
+                                    <text x={toScreenX(val)} y={centerY + 20} textAnchor="middle" fontSize="12" fill="#64748b" fontWeight="500">{val}</text>
+                                )}
+                                
+                                {Math.abs(val) <= 7 && (
+                                    <>
+                                    <line 
+                                        x1={centerX - 4} y1={toScreenY(val)} 
+                                        x2={centerX + 4} y2={toScreenY(val)} 
+                                        stroke="#64748b" strokeWidth="1.5"
+                                    />
+                                    {val % 2 === 0 && (
+                                        <text x={centerX - 12} y={toScreenY(val) + 4} textAnchor="end" fontSize="12" fill="#64748b" fontWeight="500">{val}</text>
+                                    )}
+                                    </>
+                                )}
+                                </g>
+                            );
+                            })}
+
+                            <path 
+                            d={generatePath} 
+                            fill="none" 
+                            stroke={a > 0 ? "#3b82f6" : "#8b5cf6"} 
+                            strokeWidth="4" 
+                            strokeLinecap="round"
+                            className="drop-shadow-md"
+                            />
+
+                            {/* 與 y 軸交點 (繪製順序在最底層，避免遮擋 x 軸交點與頂點) */}
+                            {yIntercept && (
+                                <g>
+                                    <circle 
+                                        cx={toScreenX(yIntercept.x)} 
+                                        cy={toScreenY(yIntercept.y)} 
+                                        r="5" 
+                                        fill="#e11d48" /* Rose-600 */
+                                    />
+                                    <text 
+                                        x={toScreenX(yIntercept.x) + 12} 
+                                        y={toScreenY(yIntercept.y)} 
+                                        alignmentBaseline="middle"
+                                        fontSize="14" 
+                                        fill="#1e293b"
+                                        fontWeight="bold"
+                                        className="bg-white/90"
+                                        style={{ textShadow: '0 0 8px white' }}
+                                    >
+                                        {yIntercept.y.toFixed(1)}
+                                    </text>
+                                </g>
+                            )}
+
+                            {roots.map((root, idx) => (
+                            <g key={idx}>
+                                <circle 
+                                cx={toScreenX(root)} 
+                                cy={centerY} 
+                                r={7} 
+                                fill="white"
+                                stroke={Math.abs(discriminant) <= 0.001 ? "#facc15" : "#22c55e"} 
+                                strokeWidth="3.5"
+                                />
+                                <circle 
+                                cx={toScreenX(root)} 
+                                cy={centerY} 
+                                r={3} 
+                                fill={Math.abs(discriminant) <= 0.001 ? "#facc15" : "#22c55e"} 
+                                />
+                                <text 
+                                x={toScreenX(root)} 
+                                y={centerY - 18} 
+                                textAnchor="middle" 
+                                fontSize="14" 
+                                fill="#1e293b"
+                                fontWeight="bold"
+                                className="bg-white/90"
+                                style={{ textShadow: '0 0 8px white' }}
+                                >
+                                {root.toFixed(1)}
+                                </text>
+                            </g>
+                            ))}
+
+                            {vertex && (
+                                <g>
+                                    <circle 
+                                        cx={toScreenX(vertex.x)} 
+                                        cy={toScreenY(vertex.y)} 
+                                        r="5" 
+                                        fill="#ef4444"
+                                        className="opacity-90"
+                                        stroke="white"
+                                        strokeWidth="2"
+                                    />
+                                    <text 
+                                        x={toScreenX(vertex.x)} 
+                                        y={toScreenY(vertex.y) + (a > 0 ? 24 : -16)} 
+                                        textAnchor="middle"
+                                        fontSize="14" 
+                                        fill="#ef4444"
+                                        fontWeight="bold"
+                                        className="bg-white/80"
+                                        style={{ textShadow: '0 0 8px white' }}
+                                    >
+                                        ({vertex.x.toFixed(1)}, {vertex.y.toFixed(1)})
+                                    </text>
+                                </g>
+                            )}
+
+                        </svg>
+                        </div>
+                    </div>
+                    
+                    {/* 下方圖例 - 更新交點圖示 */}
+                    <div className="mt-4 flex flex-wrap gap-2 justify-center">
+                        <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border border-slate-200 text-sm text-slate-600 shadow-sm">
+                            <span className="w-3 h-3 rounded-full bg-blue-500"></span> a &gt; 0 開口向上
+                        </div>
+                        <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border border-slate-200 text-sm text-slate-600 shadow-sm">
+                            <span className="w-3 h-3 rounded-full bg-purple-500"></span> a &lt; 0 開口向下
+                        </div>
+                        <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border border-slate-200 text-sm text-slate-600 shadow-sm">
+                            <span className="w-3 h-3 rounded-full bg-red-500 border border-white ring-1 ring-red-500"></span> 
+                            頂點
+                        </div>
+                        <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border border-slate-200 text-sm text-slate-600 shadow-sm">
+                            <svg width="14" height="14" viewBox="0 0 20 20" className="mr-0.5">
+                                <circle cx="10" cy="10" r="6" fill="white" stroke="#22c55e" strokeWidth="3.5" />
+                                <circle cx="10" cy="10" r="3" fill="#22c55e" />
+                            </svg>
+                            與 x 軸交點
+                        </div>
+                         <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border border-slate-200 text-sm text-slate-600 shadow-sm">
+                            <span className="w-3 h-3 rounded-full bg-[#e11d48]"></span> 
+                            與 y 軸交點
+                        </div>
+                    </div>
+
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DiscriminantSlider />);
+    </script>
+</body>
+</html>

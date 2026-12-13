@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>柯西不等式圖形證明</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .canvas-container {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            position: relative;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        input[type=range].red-thumb::-webkit-slider-thumb {
+            background: #ef4444;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+
+        .bar-fill {
+            transition: height 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, opacity 0.2s;
+        }
+        
+        .math-text {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+        }
+        
+        /* Floating label transition */
+        .value-label {
+            transition: bottom 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 py-3 px-6 flex-none z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">柯西不等式圖形證明</h1>
+                <p class="text-slate-500 text-xs mt-1">核心概念：<span class="math-text">|a · b| ≤ |a||b|</span></p>
+            </div>
+            <div class="hidden md:block bg-indigo-50 text-indigo-700 px-3 py-2 rounded-lg text-xs font-medium">
+                觀察：內積值 (左) 永遠不會超過 長度積 (右)
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col md:flex-row overflow-hidden max-w-7xl mx-auto w-full p-4 gap-4">
+        
+        <!-- Left Column: Geometry Visualization -->
+        <div class="flex-1 flex flex-col gap-4 min-w-0">
+            <!-- Canvas Area -->
+            <div class="canvas-container flex-grow relative overflow-hidden" id="canvasWrapper">
+                <canvas id="vectorCanvas"></canvas>
+                
+                <!-- Legend -->
+                <div class="absolute top-4 left-4 bg-white/95 backdrop-blur p-2.5 rounded-lg border border-slate-200 shadow-sm text-xs pointer-events-none space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-0 border-t-2 border-dashed border-red-300"></div>
+                        <span class="text-slate-600">圓軌跡 A (半徑 |a|)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-0 border-t-2 border-dashed border-blue-300"></div>
+                        <span class="text-slate-600">圓軌跡 B (半徑 |b|)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-1 bg-purple-500/60 rounded"></div>
+                        <span class="text-slate-800 font-medium">投影量 (投影長度)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls (2 Rows Layout) -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-none space-y-5">
+                
+                <!-- Row 1: Lengths -->
+                <div class="flex gap-8">
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs font-bold text-red-600 flex items-center gap-1">
+                                <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
+                                |a| 長度
+                            </label>
+                            <span id="lenAText" class="text-xs font-mono bg-red-50 text-red-600 px-2 py-0.5 rounded font-bold">10</span>
+                        </div>
+                        <input type="range" id="lenASlider" min="1" max="12" value="10" step="1" class="red-thumb">
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs font-bold text-blue-600 flex items-center gap-1">
+                                <span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>
+                                |b| 長度
+                            </label>
+                            <span id="lenBText" class="text-xs font-mono bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-bold">8</span>
+                        </div>
+                        <input type="range" id="lenBSlider" min="1" max="12" value="8" step="1">
+                    </div>
+                </div>
+
+                <!-- Row 2: Angle (Wide) -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-3">
+                            <label class="text-sm font-bold text-slate-700">夾角 <span class="math-text">θ</span></label>
+                            <span id="angleDisplay" class="bg-slate-800 text-white px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider">60°</span>
+                        </div>
+                        <!-- Display Cosine Value -->
+                        <div class="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                            cos<span class="math-text">θ</span> = <span id="cosDisplay" class="font-mono font-bold text-slate-700">0.50</span>
+                        </div>
+                    </div>
+                    <input type="range" id="angleSlider" min="0" max="180" value="60" step="5">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1 font-medium">
+                        <span>0° (同向)</span>
+                        <span>45°</span>
+                        <span>90° (垂直)</span>
+                        <span>135°</span>
+                        <span>180° (反向)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Bar Chart & Math Analysis -->
+        <div class="md:w-80 flex-none flex flex-col gap-4">
+            
+            <!-- Bar Chart Visualization -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex-none h-80 flex flex-col">
+                <h3 class="text-sm font-bold text-slate-800 mb-2 text-center">數值驗證</h3>
+                <p class="text-[10px] text-slate-400 text-center mb-8">右方綠柱代表最大值上限</p>
+                
+                <div class="flex-grow flex justify-center items-end gap-8 relative border-b border-slate-200 pb-0 px-4">
+                     <!-- Grid Lines -->
+                     <div class="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-40">
+                        <div class="border-b border-dashed border-slate-300 w-full h-0"></div>
+                        <div class="border-b border-dashed border-slate-300 w-full h-0"></div>
+                        <div class="border-b border-dashed border-slate-300 w-full h-0"></div>
+                        <div class="border-b border-dashed border-slate-300 w-full h-0"></div>
+                        <div class="border-b border-slate-300 w-full h-0"></div>
+                    </div>
+
+                    <!-- Bar B (Dynamic - Dot Product) -->
+                    <div class="flex flex-col items-center w-24 group z-10 relative h-full justify-end">
+                        <!-- Floating Value Label (Black) - Fixed z-index and positioning logic -->
+                        <div class="absolute w-full text-center text-sm font-bold text-black transition-all duration-200 value-label z-20" id="valBLabel" style="bottom: 0px;">0</div>
+                        
+                        <div id="barB" class="w-full bg-blue-500 rounded-t-sm bar-fill relative" style="height: 0px;">
+                            <!-- Top Cap -->
+                            <div class="absolute top-0 left-0 w-full h-1 bg-white/30 rounded-t"></div>
+                        </div>
+                        <div class="mt-2 text-xs font-bold text-blue-600 math-text bg-blue-50 px-2 py-1 rounded w-full text-center border border-blue-100" id="labelBContainer">|a · b|</div>
+                    </div>
+
+                    <!-- Bar A (Static - Max Product) - Always Green (Solid) -->
+                    <div class="flex flex-col items-center w-24 group z-10 relative h-full justify-end">
+                        <!-- Floating Value Label (Black) -->
+                         <div class="absolute w-full text-center text-sm font-bold text-black transition-all duration-200 value-label z-20" id="valALabel" style="bottom: 185px;">80</div>
+
+                        <!-- Static Green Bar (bg-green-500) -->
+                        <div class="w-full bg-green-500 rounded-t relative transition-colors" style="height: 180px;">
+                            <!-- Top Cap -->
+                            <div class="absolute top-0 left-0 w-full h-1 bg-white/40 rounded-t"></div>
+                        </div>
+                        <div class="mt-2 text-xs font-bold text-green-700 math-text bg-green-100 px-2 py-1 rounded w-full text-center border border-green-200">|a||b|</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Mathematical Explanation -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-grow flex flex-col">
+                <h4 class="font-bold text-slate-700 mb-3 border-l-4 border-indigo-500 pl-3 text-sm">幾何意義解析</h4>
+                
+                <div class="space-y-3 flex-grow">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <div class="text-[10px] text-slate-500 uppercase tracking-wider font-bold mb-1">Formula</div>
+                        <div class="font-mono text-sm text-slate-700">
+                            a · b = <span class="text-red-600">|a|</span><span class="text-blue-600">|b|</span> <span class="text-purple-600">cosθ</span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 bg-indigo-50 rounded-lg border border-indigo-100">
+                        <div class="text-[10px] text-indigo-500 font-bold mb-1">當前狀態</div>
+                        <div class="text-sm text-indigo-900 font-medium" id="statusText">
+                            ...
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-slate-600 leading-relaxed pt-1">
+                         <p class="mb-1"><strong>圖表說明：</strong></p>
+                         <p>右側綠色長條是<strong>最大值參考線</strong>。請嘗試調整角度，觀察左側柱子何時會變為綠色（即等號成立）。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Constants and State
+        const canvas = document.getElementById('vectorCanvas');
+        const ctx = canvas.getContext('2d');
+        const sliderAngle = document.getElementById('angleSlider');
+        const sliderLenA = document.getElementById('lenASlider');
+        const sliderLenB = document.getElementById('lenBSlider');
+        
+        const angleDisplay = document.getElementById('angleDisplay');
+        const cosDisplay = document.getElementById('cosDisplay'); // New cosine display
+        const lenAText = document.getElementById('lenAText');
+        const lenBText = document.getElementById('lenBText');
+        
+        const barB = document.getElementById('barB');
+        const valALabel = document.getElementById('valALabel');
+        const valBLabel = document.getElementById('valBLabel');
+        const labelBContainer = document.getElementById('labelBContainer');
+
+        const statusText = document.getElementById('statusText');
+        const container = document.getElementById('canvasWrapper');
+
+        // Scale factor: visual pixels per math unit
+        const pixelsPerUnit = 22; 
+        const maxBarHeight = 180; // CSS pixels for chart
+        
+        // State variables (Initialized as requested)
+        let width, height, centerX, centerY;
+        let angleDeg = 60; // Initial Angle 60
+        let lenA = 10;     // Initial |a| 10
+        let lenB = 8;      // Initial |b| 8
+
+        // Resize Canvas
+        function resize() {
+            width = container.clientWidth;
+            height = container.clientHeight;
+            // HiDPI support
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+            
+            // Adjust center slightly left and DOWN
+            centerX = width / 2 - 20;
+            centerY = height / 2 + 100;
+            draw();
+        }
+
+        window.addEventListener('resize', resize);
+
+        // Helper: Draw Text with Outline for readability
+        function drawTextWithOutline(text, x, y, color, font = "12px 'Noto Sans TC'") {
+            ctx.font = font;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            // Outline
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+            ctx.lineWidth = 3;
+            ctx.strokeText(text, x, y);
+            
+            // Text
+            ctx.fillStyle = color;
+            ctx.fillText(text, x, y);
+        }
+
+        // Drawing Helper Functions
+        function drawArrow(fromX, fromY, toX, toY, color, width = 3, text = "", labelValue = "") {
+            const headlen = 10; 
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+
+            // Draw Line
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            // Arrow head
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(toX, toY);
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // Draw Label (a, b)
+            if (text) {
+                // Position text slightly away from tip
+                const textX = toX + 18 * Math.cos(angle);
+                const textY = toY + 18 * Math.sin(angle);
+                drawTextWithOutline(text, textX, textY, color, "bold italic 16px 'Times New Roman'");
+            }
+
+            // Draw Value Label (|a|=8) near midpoint
+            if (labelValue) {
+                const midX = (fromX + toX) / 2;
+                const midY = (fromY + toY) / 2;
+                
+                // Add slight offset perpendicular to line to avoid overlapping
+                // For horizontal line (vector a), offset y. For rotating (vector b), calculate perp.
+                let offsetX = 0;
+                let offsetY = 0;
+                
+                if (text === "a") {
+                    offsetY = 15; // Below the line
+                } else {
+                    // For vector b, push slightly "up/left" relative to rotation
+                    // Perpendicular angle is angle - PI/2
+                    offsetX = 15 * Math.cos(angle - Math.PI/2);
+                    offsetY = 15 * Math.sin(angle - Math.PI/2);
+                }
+                
+                drawTextWithOutline(labelValue, midX + offsetX, midY + offsetY, color, "bold 12px 'Noto Sans TC'");
+            }
+        }
+
+        function drawDashedLine(x1, y1, x2, y2, color) {
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawAngleArc(startAngle, endAngle, radius, color) {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle, true); 
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Text for theta
+            if (angleDeg > 15) { 
+                const midAngle = (startAngle + endAngle) / 2;
+                const textX = centerX + (radius + 15) * Math.cos(midAngle);
+                const textY = centerY + (radius + 15) * Math.sin(midAngle);
+                drawTextWithOutline(`${angleDeg}°`, textX, textY, "#475569", "bold 12px 'Noto Sans TC'");
+            }
+        }
+
+        // Main Draw Function
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Coordinate Grid (Subtle)
+            ctx.strokeStyle = "#f1f5f9";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY); ctx.lineTo(width, centerY);
+            ctx.moveTo(centerX, 0); ctx.lineTo(centerX, height);
+            ctx.stroke();
+
+            // 1. Draw Concentric Circles (The constraints)
+            // Circle A (Radius |a|)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, lenA * pixelsPerUnit, 0, 2 * Math.PI);
+            ctx.strokeStyle = "rgba(239, 68, 68, 0.15)"; // Red tint
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.stroke();
+            
+            // Circle B (Radius |b|)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, lenB * pixelsPerUnit, 0, 2 * Math.PI);
+            ctx.strokeStyle = "rgba(59, 130, 246, 0.15)"; // Blue tint
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Coordinates
+            const ax = centerX + lenA * pixelsPerUnit;
+            const ay = centerY;
+
+            const rad = angleDeg * (Math.PI / 180);
+            const bx = centerX + (lenB * pixelsPerUnit) * Math.cos(rad);
+            const by = centerY - (lenB * pixelsPerUnit) * Math.sin(rad); 
+
+            // Projection Calculation
+            const projMathLen = lenB * Math.cos(rad);
+            const projPxLen = projMathLen * pixelsPerUnit;
+            const projX = centerX + projPxLen;
+            const projY = centerY;
+
+            // 2. Draw Angle Arc
+            if (angleDeg > 0) {
+                drawAngleArc(0, -rad, 40, "#94a3b8");
+            }
+
+            // 3. Draw Projection (Shadow on a) - The purple line
+            if (Math.abs(projMathLen) > 0.1) {
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(projX, projY);
+                ctx.strokeStyle = "rgba(168, 85, 247, 0.6)"; // Purple
+                ctx.lineWidth = 6;
+                ctx.lineCap = "round";
+                ctx.stroke();
+                
+                // Add Projection Value Label (NEW in v8.1)
+                // Draw in the middle of the purple line
+                const midProjX = (centerX + projX) / 2;
+                // Move text slightly down to avoid overlapping the line
+                drawTextWithOutline(Math.abs(projMathLen).toFixed(1), midProjX, projY + 16, "#9333ea", "bold 12px 'Noto Sans TC'");
+            }
+
+            // 4. Draw Projection Drop Line (dashed)
+            drawDashedLine(bx, by, projX, projY, "#a855f7");
+
+            // 5. Draw Vector a (Red)
+            drawArrow(centerX, centerY, ax, ay, "#ef4444", 3, "a", `|a|=${lenA}`);
+
+            // 6. Draw Vector b (Blue)
+            drawArrow(centerX, centerY, bx, by, "#3b82f6", 3, "b", `|b|=${lenB}`);
+
+            // Update UI Bars and Text
+            updateStats(rad);
+        }
+
+        function updateStats(rad) {
+            const cosVal = Math.cos(rad);
+            const absCos = Math.abs(cosVal);
+            
+            // Calculate actual math values
+            const product = parseInt(lenA * lenB); // Integer
+            const dotProduct = Math.abs(lenA * lenB * cosVal).toFixed(1);
+
+            // Update Cosine Display
+            cosDisplay.innerText = cosVal.toFixed(2);
+
+            // Update Text Values in Labels
+            valALabel.innerText = product; 
+            valBLabel.innerText = parseFloat(dotProduct);
+
+            // Update Label Positions (Prevent Overlap, Float above bars)
+            // Bar A is always full height
+            valALabel.style.bottom = (maxBarHeight + 10) + 'px'; // +10px padding
+            
+            // Bar B height varies
+            const heightB = maxBarHeight * absCos;
+            barB.style.height = `${heightB}px`;
+            valBLabel.style.bottom = (heightB + 10) + 'px'; // +10px padding
+
+            // --- Dynamic Color & Style Logic ---
+            const opacity = 0.3 + (0.7 * absCos);
+            const isParallel = (Math.abs(absCos - 1) < 0.001); 
+            
+            if (isParallel) {
+                // Match Green
+                barB.style.backgroundColor = `rgba(34, 197, 94, 1)`; // green-500
+                barB.style.opacity = '1';
+                
+                labelBContainer.classList.remove('text-blue-600', 'bg-blue-50', 'border-blue-100');
+                labelBContainer.classList.add('text-green-600', 'bg-green-50', 'border-green-100');
+                
+            } else {
+                // Normal Blue
+                barB.style.backgroundColor = `rgba(59, 130, 246, 1)`; // blue-500
+                barB.style.opacity = opacity.toString();
+                
+                labelBContainer.classList.remove('text-green-600', 'bg-green-50', 'border-green-100');
+                labelBContainer.classList.add('text-blue-600', 'bg-blue-50', 'border-blue-100');
+            }
+
+            let status = "";
+            if (angleDeg === 0) {
+                status = "向量平行 (同向)，等號成立！";
+            } else if (angleDeg === 180) {
+                status = "向量平行 (反向)，等號成立！";
+            } else if (angleDeg === 90) {
+                status = "向量垂直，內積為 0";
+            } else {
+                status = "向量不平行，不等式成立 (<)";
+            }
+            statusText.innerText = status;
+        }
+
+        sliderAngle.addEventListener('input', (e) => {
+            angleDeg = parseInt(e.target.value);
+            angleDisplay.innerText = angleDeg + "°";
+            draw();
+        });
+
+        sliderLenA.addEventListener('input', (e) => {
+            lenA = parseInt(e.target.value);
+            lenAText.innerText = lenA;
+            draw();
+        });
+
+        sliderLenB.addEventListener('input', (e) => {
+            lenB = parseInt(e.target.value);
+            lenBText.innerText = lenB;
+            draw();
+        });
+
+        resize();
+
+    </script>
+</body>
+</html>

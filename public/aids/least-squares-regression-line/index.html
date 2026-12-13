@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>最小平方法：最適合直線探索</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #f8fafc, #eef2ff);
+            min-height: 100vh;
+            margin: 0;
+            overscroll-behavior-y: contain; 
+        }
+
+        /* 隱藏/顯示區塊用的 class */
+        .hidden-view { display: none !important; }
+        
+        /* 動畫類別 */
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        .slide-up { animation: slideUp 0.3s ease-out forwards; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 確保 SVG 觸控不觸發網頁捲動 */
+        #svg-canvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 p-2 md:p-6 font-sans flex flex-col items-center justify-start overflow-hidden h-screen">
+
+    <div class="max-w-5xl w-full h-full flex flex-col space-y-2 md:space-y-4">
+        
+        <!-- ================= 標題列 ================= -->
+        <div class="bg-white/80 backdrop-blur-md p-2 md:p-4 rounded-xl md:rounded-2xl shadow-sm border border-white flex justify-between items-center shrink-0">
+            <div>
+                <h1 class="text-base md:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-500 flex items-center">
+                    <i data-lucide="target" class="w-5 h-5 md:w-7 md:h-7 text-blue-500 mr-1.5 md:mr-2 shrink-0"></i>
+                    最小平方法：最適合直線探索
+                </h1>
+                <p class="text-slate-500 mt-0.5 text-[10px] md:text-sm font-medium">調整斜率與截距，讓正方形總面積降到最低！</p>
+            </div>
+
+            <div id="score-board" class="hidden-view text-right bg-slate-50 p-1.5 md:p-3 rounded-lg md:rounded-xl border border-blue-50 shadow-inner min-w-[70px] md:min-w-[120px]">
+                <div class="text-[8px] md:text-[10px] text-blue-400 font-bold uppercase tracking-widest mb-0 md:mb-0.5">Total Score</div>
+                <div class="text-lg md:text-2xl font-black text-blue-600 flex items-baseline justify-end leading-none">
+                    <span id="current-score">0</span> <span class="text-[10px] md:text-xs text-slate-300 font-medium ml-1">/ 300</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 歡迎畫面 ================= -->
+        <div id="view-welcome" class="flex-1 bg-white/90 backdrop-blur-xl p-4 md:p-10 rounded-2xl md:rounded-3xl shadow-xl border border-white text-center flex flex-col justify-center items-center relative overflow-hidden fade-in">
+            <div class="absolute top-0 right-0 w-48 md:w-64 h-48 md:h-64 bg-blue-300/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
+            <div class="absolute bottom-0 left-0 w-48 md:w-64 h-48 md:h-64 bg-indigo-300/20 rounded-full blur-3xl translate-y-1/3 -translate-x-1/4"></div>
+            
+            <div class="relative z-10 w-full max-w-2xl space-y-2.5 md:space-y-6">
+                <div class="flex justify-center mb-1.5 md:mb-4">
+                    <div class="p-2.5 md:p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-full shadow-inner border border-white">
+                        <i data-lucide="trophy" class="w-10 h-10 md:w-16 md:h-16 text-blue-500"></i>
+                    </div>
+                </div>
+                <h2 class="text-xl md:text-4xl font-black text-slate-800 tracking-tight leading-tight">挑戰最小平方法 (OLS)</h2>
+                
+                <div class="bg-slate-50/80 backdrop-blur p-3 md:p-6 rounded-xl md:rounded-2xl border border-slate-100 text-left space-y-1.5 md:space-y-3 shadow-sm text-xs md:text-base">
+                    <h3 class="font-bold text-blue-600 flex items-center text-sm md:text-lg">
+                        <i data-lucide="info" class="w-4 h-4 md:w-5 md:h-5 mr-1.5 md:mr-2"></i> 遊戲規則
+                    </h3>
+                    <ul class="space-y-1 md:space-y-2 text-slate-600 ml-0.5 md:ml-1">
+                        <li class="flex items-start">
+                            <span class="text-blue-400 mr-1.5 md:mr-2 shrink-0 mt-0.5">✦</span> 
+                            <span>遊戲共進行 <strong>3 個回合</strong>，每回合產生 10 個明顯線性趨勢的資料點。</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-blue-400 mr-1.5 md:mr-2 shrink-0 mt-0.5">✦</span> 
+                            <span>透過拖曳散布圖上<strong class="text-blue-600">直線本身與兩端控制點</strong>來調整斜率與截距。</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-blue-400 mr-1.5 md:mr-2 shrink-0 mt-0.5">✦</span> 
+                            <span>觀察鉛直線段（誤差）如何長成紅色正方形（誤差平方）。</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-blue-400 mr-1.5 md:mr-2 shrink-0 mt-0.5">✦</span> 
+                            <span><strong>你的目標：</strong> 讓畫面上所有正方形的「總面積」降到最低！</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <button onclick="startGame()" class="mt-2 md:mt-4 w-full md:w-auto inline-flex justify-center items-center px-6 md:px-10 py-2.5 md:py-4 bg-slate-800 hover:bg-slate-900 text-white text-base md:text-lg font-bold rounded-xl md:rounded-2xl transition shadow-xl active:scale-95">
+                    <i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 mr-2 fill-current"></i> 開始 3 回合挑戰
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 遊戲進行與結算畫面 ================= -->
+        <div id="view-playing" class="hidden-view flex-1 flex flex-col lg:flex-row gap-2 md:gap-4 min-h-0 fade-in">
+            
+            <!-- 左側：SVG 動態幾何區 -->
+            <div class="lg:w-3/5 bg-white/90 backdrop-blur-md p-2 md:p-4 rounded-xl md:rounded-2xl shadow-sm border border-white flex flex-col min-h-[38vh] lg:min-h-0 relative">
+                
+                <div class="flex justify-between items-center mb-1.5 md:mb-2 px-1">
+                    <h3 class="font-bold text-slate-700 text-xs md:text-base flex items-center">
+                        <span class="bg-blue-100 text-blue-700 px-2 py-0.5 md:px-2 md:py-1 rounded-md mr-1.5 md:mr-2 text-[10px] md:text-xs">Round <span id="round-display">1</span> / 3</span>
+                    </h3>
+                </div>
+
+                <div class="absolute top-10 left-4 md:top-12 md:left-6 z-10 bg-white/90 p-1.5 md:p-2.5 rounded-lg md:rounded-xl border border-slate-100 shadow-sm backdrop-blur text-[10px] md:text-sm font-bold text-slate-600 flex flex-col gap-1.5 md:gap-2">
+                    <label class="flex items-center cursor-pointer hover:text-blue-600 transition-colors">
+                        <input type="checkbox" id="cb-squares" checked onchange="updateSVG()" class="mr-1.5 md:mr-2 w-3 h-3 md:w-4 md:h-4 accent-rose-500" />
+                        顯示誤差正方形
+                    </label>
+                </div>
+
+                <div class="flex-1 w-full bg-slate-50/50 rounded-lg md:rounded-xl border border-slate-200 relative overflow-hidden flex items-center justify-center">
+                    <svg id="svg-canvas" viewBox="0 0 500 500" class="w-full h-full max-h-full max-w-full drop-shadow-sm overflow-visible">
+                        <!-- 背景與坐標軸將由 JS 初始化，動態內容由 JS 產生 -->
+                    </svg>
+
+                    <!-- 🌟 評分與評語浮水印 (顯示於散布圖右下角) -->
+                    <div id="result-overlay" class="absolute bottom-3 right-3 md:bottom-5 md:right-5 z-20 opacity-0 pointer-events-none transition-all duration-500 transform translate-y-4">
+                        <div class="bg-white/95 backdrop-blur-md px-4 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.15)] border border-slate-200 flex flex-col items-center min-w-[130px] md:min-w-[170px]">
+                            <div class="flex items-center gap-1.5 md:gap-2 mb-1.5 md:mb-2">
+                                <div id="overlay-icon-bg" class="p-1 md:p-1.5 rounded-full flex items-center justify-center bg-yellow-100 text-yellow-600">
+                                    <span id="overlay-icon-wrapper"><i data-lucide="star" class="w-4 h-4 md:w-5 md:h-5"></i></span>
+                                </div>
+                                <h3 id="overlay-title" class="font-bold text-slate-800 text-sm md:text-lg m-0">完美命中！</h3>
+                            </div>
+                            <div class="text-[9px] md:text-[10px] text-slate-500 font-bold tracking-widest uppercase mb-0.5">精準度得分</div>
+                            <span id="overlay-score" class="text-4xl md:text-6xl font-black font-mono drop-shadow-sm leading-none text-blue-600">+100</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：操作與結果區 -->
+            <div class="lg:w-2/5 flex flex-col gap-2 md:gap-4 shrink-0 overflow-y-auto relative">
+                
+                <!-- 🌟 遊戲操作與動作區 -->
+                <div class="bg-white p-2 md:p-5 rounded-xl md:rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-center shrink-0 z-10">
+                    <div id="action-info-box" class="bg-blue-50 text-blue-800 p-2.5 md:p-4 rounded-lg md:rounded-xl border border-blue-100 flex flex-col items-center justify-center mb-2 md:mb-4 transition-colors duration-300">
+                        <div id="info-playing" class="flex flex-col items-center text-center">
+                            <p class="text-xs md:text-sm font-bold leading-relaxed mb-1.5 md:mb-2">
+                                直接拖曳圖表中<span class="text-blue-600 bg-blue-100 px-1 rounded mx-0.5">藍色直線或控制點</span>
+                            </p>
+                            <div class="space-y-1 text-[10px] md:text-xs font-medium">
+                                <p class="flex items-center justify-center"><span class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-blue-500 mr-2"></span>拖曳直線/左端點：上下平移 (截距)</p>
+                                <p class="flex items-center justify-center"><span class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-blue-500 mr-2"></span>拖曳右端點：旋轉 (斜率)</p>
+                            </div>
+                        </div>
+                        <div id="info-result" class="hidden flex-col items-center text-center">
+                            <i data-lucide="check-circle" class="w-5 h-5 md:w-6 md:h-6 text-emerald-500 mb-1.5"></i>
+                            <p class="text-xs md:text-sm font-bold text-emerald-800 leading-relaxed">
+                                請比對圖表中的 <span class="text-emerald-600 border-b border-emerald-300 border-dashed">綠色最適直線</span>。
+                            </p>
+                        </div>
+                    </div>
+                    <button id="btn-action" onclick="handleAction()" class="w-full py-2.5 md:py-4 bg-blue-600 hover:bg-blue-700 text-white text-sm md:text-lg font-bold rounded-lg md:rounded-xl transition-all shadow-md active:scale-95 flex justify-center items-center gap-2 shrink-0">
+                        <span id="btn-icon-wrapper"><i data-lucide="target" class="w-4 h-4 md:w-5 md:h-5"></i></span> 
+                        <span id="btn-action-text">提交本回合答案</span>
+                    </button>
+                </div>
+
+                <!-- 實時儀表板：顯示統計數據、SSE 與方程式 -->
+                <div class="bg-slate-800 text-white p-2.5 md:p-5 rounded-xl md:rounded-2xl shadow-md border border-slate-700 shrink-0 z-20">
+                    
+                    <!-- 比較區域 (SSE & 方程式) -->
+                    <div class="grid grid-cols-2 gap-2 md:gap-4 mb-2 md:mb-4 pb-1.5 md:pb-3 border-b border-slate-700/50">
+                        <!-- 左欄：玩家 -->
+                        <div class="flex flex-col items-center justify-center">
+                            <div class="text-center mb-2 md:mb-3">
+                                <p class="text-[9px] md:text-[10px] text-rose-300 font-bold uppercase tracking-widest mb-0.5 md:mb-1">你的平方和 (SSE)</p>
+                                <p id="sse-display" class="text-2xl md:text-4xl font-mono font-black tracking-tighter text-rose-400 transition-colors duration-200 leading-none">0</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[9px] md:text-[10px] text-blue-300 font-bold uppercase tracking-widest mb-0.5 md:mb-1">你的直線方程式</p>
+                                <p id="eq-display" class="text-sm md:text-lg font-mono font-black tracking-tighter">y = 0.00 x + 0.0</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 右欄：最佳解 -->
+                        <div class="flex flex-col items-center justify-center border-l border-slate-700/50 pl-2 md:pl-4">
+                            <div class="text-center mb-2 md:mb-3">
+                                <p class="text-[9px] md:text-[10px] text-emerald-300 font-bold uppercase tracking-widest mb-0.5 md:mb-1">最小平方和</p>
+                                <p id="opt-sse-display" class="text-2xl md:text-4xl font-mono font-black tracking-tighter text-emerald-400 opacity-0 transition-opacity duration-500 leading-none">0</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[9px] md:text-[10px] text-emerald-300 font-bold uppercase tracking-widest mb-0.5 md:mb-1">最適直線方程式</p>
+                                <p id="opt-eq-display" class="text-sm md:text-lg font-mono font-black tracking-tighter text-emerald-400 opacity-0 transition-opacity duration-500">y = 0.00 x + 0.0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 數據統計摘要 -->
+                    <div class="grid grid-cols-3 gap-1 md:gap-2">
+                        <div class="text-center">
+                            <p class="text-[8px] md:text-[10px] text-emerald-300 font-bold tracking-wider mb-0.5">相關係數 r</p>
+                            <p id="stat-r" class="text-sm md:text-lg font-mono font-bold text-emerald-400">0.00</p>
+                        </div>
+                        <div class="text-center border-l border-slate-700/50">
+                            <p class="text-[8px] md:text-[10px] text-slate-400 font-bold tracking-wider mb-0.5">x 標準差 σx</p>
+                            <p id="stat-sigmax" class="text-sm md:text-lg font-mono font-bold text-slate-300">0.0</p>
+                        </div>
+                        <div class="text-center border-l border-slate-700/50">
+                            <p class="text-[8px] md:text-[10px] text-slate-400 font-bold tracking-wider mb-0.5">y 標準差 σy</p>
+                            <p id="stat-sigmay" class="text-sm md:text-lg font-mono font-bold text-slate-300">0.0</p>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-2 md:mt-3 pt-1.5 md:pt-3 border-t border-slate-700/50">
+                        <p class="text-[9px] md:text-xs text-slate-400">盡可能調整斜率與截距，讓你的平方和接近最小平方和！</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================= 遊戲結束總結畫面 ================= -->
+        <div id="view-gameover" class="hidden-view flex-1 bg-white/95 backdrop-blur-xl p-4 md:p-8 rounded-2xl md:rounded-3xl shadow-2xl border border-white text-center flex flex-col items-center space-y-3 md:space-y-4 max-w-3xl mx-auto w-full fade-in overflow-y-auto">
+            <div class="inline-block p-3 md:p-4 bg-gradient-to-br from-yellow-100 to-amber-50 rounded-full shadow-inner border border-white mt-2">
+                <i data-lucide="trophy" class="w-10 h-10 md:w-16 md:h-16 text-yellow-500 drop-shadow-md"></i>
+            </div>
+            
+            <div class="space-y-0.5 md:space-y-1">
+                <h2 class="text-lg md:text-3xl font-black text-slate-800 tracking-tight">挑戰完成！</h2>
+                <p class="text-slate-500 text-[10px] md:text-sm">經過 3 個回合的極限測試，你的最終得分是</p>
+            </div>
+            
+            <div class="flex flex-col items-center">
+                <div class="flex items-baseline">
+                    <span id="final-score" class="text-4xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-500 font-mono tracking-tighter drop-shadow-sm leading-none">
+                        0
+                    </span>
+                    <span class="text-sm md:text-xl text-slate-300 font-bold ml-1 md:ml-2">/ 300</span>
+                </div>
+                
+                <div id="final-rank" class="mt-2 md:mt-4 text-xs md:text-xl font-black px-4 md:px-6 py-1 md:py-2 rounded-full border-2 shadow-sm">
+                    S 級 - 最小平方大師！
+                </div>
+            </div>
+
+            <div class="text-left w-full max-w-lg bg-slate-50 p-2 md:p-4 rounded-xl border border-slate-100 mt-2 md:mt-4">
+                <h3 class="font-bold text-slate-700 mb-1.5 md:mb-3 flex items-center text-[10px] md:text-sm">
+                    <i data-lucide="target" class="w-3 h-3 md:w-4 md:h-4 mr-1.5 text-blue-500"></i> 答題歷史記錄
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-[9px] md:text-xs text-left text-slate-600 whitespace-nowrap">
+                        <thead class="text-[8px] md:text-[10px] text-slate-400 uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="px-1.5 md:px-2 py-1 md:py-1.5">回合</th>
+                                <th class="px-1.5 md:px-2 py-1 md:py-1.5">最佳 (SSE)</th>
+                                <th class="px-1.5 md:px-2 py-1 md:py-1.5">你的平方和</th>
+                                <th class="px-1.5 md:px-2 py-1 md:py-1.5 text-right">得分</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body" class="divide-y divide-slate-100">
+                            <!-- 歷史紀錄由 JS 動態產生 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="w-full max-w-xs mt-2 shrink-0 pb-4">
+                <button onclick="goToWelcome()" class="w-full inline-flex justify-center items-center px-4 md:px-6 py-2.5 md:py-3 bg-slate-800 hover:bg-slate-900 text-white text-sm md:text-base font-bold rounded-xl transition shadow-md active:scale-95">
+                    <i data-lucide="home" class="w-4 h-4 md:w-5 md:h-5 mr-1.5 md:mr-2"></i> 回到初始畫面
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 腳本邏輯 -->
+    <script>
+        // 初始化 Lucide Icons
+        lucide.createIcons();
+
+        // --- 全域變數 ---
+        const TOTAL_ROUNDS = 3;
+        const NUM_POINTS = 10;
+        
+        let gameState = 'welcome'; // 'welcome', 'playing', 'result', 'gameover'
+        let round = 1;
+        let totalScore = 0;
+        let roundScore = 0;
+        let historyData = [];
+        
+        let currentPoints = [];
+        let optimal = { m: 0, c: 0, sse: 0, r: 0, sigmaX: 0, sigmaY: 0 };
+        let userM = 0;
+        let userC = 50;
+        
+        // 拖曳狀態控制
+        let draggingPointType = null; // 'left' or 'right' or 'line'
+        let dragStartValY = 0;
+        let dragStartC = 0;
+
+        // SVG 座標系統與映射
+        const SVG_SIZE = 500;
+        const PADDING = 40;
+        const PLOT_SIZE = SVG_SIZE - PADDING * 2;
+        const MIN_VAL = 0;
+        const MAX_VAL = 100;
+
+        const mapX = (val) => PADDING + ((val - MIN_VAL) / (MAX_VAL - MIN_VAL)) * PLOT_SIZE;
+        const mapY = (val) => SVG_SIZE - PADDING - ((val - MIN_VAL) / (MAX_VAL - MIN_VAL)) * PLOT_SIZE;
+
+        // DOM 元素
+        const svgCanvas = document.getElementById('svg-canvas');
+        const viewWelcome = document.getElementById('view-welcome');
+        const viewPlaying = document.getElementById('view-playing');
+        const viewGameover = document.getElementById('view-gameover');
+        const scoreBoard = document.getElementById('score-board');
+        const cbSquares = document.getElementById('cb-squares');
+        const actualOverlay = document.getElementById('actual-r-overlay');
+
+        // --- 音效合成器 (Web Audio API) ---
+        const playSound = (type) => {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            const now = ctx.currentTime;
+
+            switch (type) {
+                case 'round-s':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1046.50, now);
+                    osc.frequency.setValueAtTime(1318.51, now + 0.1);
+                    osc.frequency.setValueAtTime(1567.98, now + 0.2);
+                    osc.frequency.setValueAtTime(2093.00, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                    break;
+                case 'round-a':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1046.50, now);
+                    osc.frequency.setValueAtTime(1567.98, now + 0.15);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                    break;
+                case 'round-b':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                    break;
+                case 'round-c':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                    break;
+                case 'round-d':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(349.23, now);
+                    osc.frequency.setValueAtTime(261.63, now + 0.2);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                    break;
+                case 'victory-s':
+                    osc.type = 'sine';
+                    [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00].forEach((freq, i) => {
+                        osc.frequency.setValueAtTime(freq, now + i * 0.1);
+                    });
+                    gainNode.gain.setValueAtTime(0.2, now);
+                    gainNode.gain.linearRampToValueAtTime(0, now + 1.5);
+                    osc.start(now);
+                    osc.stop(now + 1.5);
+                    break;
+                case 'victory-a':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.15);
+                    osc.frequency.setValueAtTime(659.25, now + 0.3);
+                    osc.frequency.setValueAtTime(880, now + 0.45);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.linearRampToValueAtTime(0, now + 1.5);
+                    osc.start(now);
+                    osc.stop(now + 1.5);
+                    break;
+                case 'victory-b':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(523.25, now + 0.2);
+                    osc.frequency.setValueAtTime(659.25, now + 0.4);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.linearRampToValueAtTime(0, now + 1.0);
+                    osc.start(now);
+                    osc.stop(now + 1.0);
+                    break;
+                case 'fail-c':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(150, now + 1.0);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.linearRampToValueAtTime(0, now + 1.0);
+                    osc.start(now);
+                    osc.stop(now + 1.0);
+                    break;
+                case 'fail-d':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(250, now);
+                    osc.frequency.setValueAtTime(233.08, now + 0.3); 
+                    osc.frequency.setValueAtTime(220, now + 0.6); 
+                    osc.frequency.setValueAtTime(196, now + 0.9); 
+                    osc.frequency.linearRampToValueAtTime(50, now + 2.0);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.linearRampToValueAtTime(0, now + 2.0);
+                    osc.start(now);
+                    osc.stop(now + 2.0);
+                    break;
+            }
+        };
+
+        // --- 資料產生與計算 ---
+        const generateData = () => {
+            let isValid = false;
+            let newPoints = [];
+            let optM = 0, optC = 0, optSSE = 0;
+            let finalR = 0, finalSigmaX = 0, finalSigmaY = 0;
+            let attempts = 0;
+
+            while (!isValid && attempts < 2000) {
+                attempts++;
+                newPoints = [];
+                const sign = Math.random() < 0.5 ? 1 : -1;
+                
+                // 🌟 修改：斜率限制在 ±0.25 ~ ±1.25 之間
+                const trueM = sign * (Math.random() * 1.0 + 0.25); 
+                
+                // 🌟 移除動態重心演算法，改回簡單隨機重心 (Y重心約在 30~70 之間)
+                const midY = 50 + (Math.random() - 0.5) * 40; 
+                const trueC = midY - trueM * 50;
+
+                let sumX = 0, sumY = 0;
+                const xSpread = 80; 
+
+                for (let i = 0; i < NUM_POINTS; i++) {
+                    const x = 50 + (Math.random() - 0.5) * xSpread;
+                    const noise = (Math.random() - 0.5) * 30; 
+                    let y = trueM * x + trueC + noise;
+                    
+                    y = Math.max(5, Math.min(95, y));
+                    
+                    newPoints.push({ x, y });
+                    sumX += x;
+                    sumY += y;
+                }
+
+                const meanX = sumX / NUM_POINTS;
+                const meanY = sumY / NUM_POINTS;
+
+                let num = 0, denX = 0, denY = 0;
+                newPoints.forEach(p => {
+                    const dx = p.x - meanX;
+                    const dy = p.y - meanY;
+                    num += dx * dy;
+                    denX += dx * dx;
+                    denY += dy * dy;
+                });
+
+                if (denX === 0 || denY === 0) continue;
+
+                const r = num / Math.sqrt(denX * denY);
+                optM = num / denX;
+                optC = meanY - optM * meanX;
+
+                // 🌟 取消截距(optC)與右端點的範圍限制，讓資料更自然生成
+                if (
+                    Math.abs(r) >= 0.5 && Math.abs(r) <= 0.95 &&
+                    Math.abs(optM) >= 0.25 && Math.abs(optM) <= 1.25
+                ) {
+                    isValid = true;
+                    optSSE = newPoints.reduce((acc, p) => acc + Math.pow(p.y - (optM * p.x + optC), 2), 0);
+                    finalR = r;
+                    finalSigmaX = Math.sqrt(denX / NUM_POINTS);
+                    finalSigmaY = Math.sqrt(denY / NUM_POINTS);
+                }
+            }
+
+            if (!isValid) console.warn("Fallback to last generated valid-ish data.");
+
+            currentPoints = newPoints;
+            optimal = { m: optM, c: optC, sse: optSSE, r: finalR, sigmaX: finalSigmaX, sigmaY: finalSigmaY };
+            
+            userM = 0;
+            userC = 50;
+        };
+
+        // --- SVG 繪製邏輯 ---
+        const updateSVG = () => {
+            const showSquares = cbSquares.checked;
+            const showLines = true; 
+
+            let svgContent = `
+                <defs>
+                    <pattern id="grid" width="${PLOT_SIZE/10}" height="${PLOT_SIZE/10}" patternUnits="userSpaceOnUse">
+                        <path d="M ${PLOT_SIZE/10} 0 L 0 0 0 ${PLOT_SIZE/10}" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3"/>
+                    </pattern>
+                </defs>
+                <rect x="${PADDING}" y="${PADDING}" width="${PLOT_SIZE}" height="${PLOT_SIZE}" fill="url(#grid)" />
+                <line x1="${PADDING}" y1="${SVG_SIZE - PADDING}" x2="${SVG_SIZE - PADDING}" y2="${SVG_SIZE - PADDING}" stroke="#64748b" stroke-width="2" />
+                <line x1="${PADDING}" y1="${PADDING}" x2="${PADDING}" y2="${SVG_SIZE - PADDING}" stroke="#64748b" stroke-width="2" />
+                <text x="${SVG_SIZE - PADDING + 10}" y="${SVG_SIZE - PADDING + 5}" fill="#64748b" font-size="14" font-weight="bold">X</text>
+                <text x="${PADDING - 5}" y="${PADDING - 10}" fill="#64748b" font-size="14" font-weight="bold" text-anchor="end">Y</text>
+            `;
+
+            // 1. 誤差正方形
+            if (showSquares) {
+                currentPoints.forEach(p => {
+                    const lineYAtX = userM * p.x + userC;
+                    const error = p.y - lineYAtX;
+                    const sizeSVG = Math.abs(error) / (MAX_VAL - MIN_VAL) * PLOT_SIZE;
+                    const svgX = mapX(p.x);
+                    const svgY = Math.min(mapY(p.y), mapY(lineYAtX));
+                    const rectX = p.x + Math.abs(error) > MAX_VAL ? svgX - sizeSVG : svgX;
+
+                    svgContent += `<rect x="${rectX}" y="${svgY}" width="${sizeSVG}" height="${sizeSVG}" fill="rgba(244, 63, 94, 0.15)" stroke="rgba(225, 29, 72, 0.4)" stroke-width="1" style="transition: all 0.05s linear; pointer-events: none;" />`;
+                });
+            }
+
+            // 2. 鉛直誤差線段與數值標籤
+            if (showLines) {
+                currentPoints.forEach(p => {
+                    const lineYAtX = userM * p.x + userC;
+                    const error = p.y - lineYAtX;
+                    const absError = Math.abs(error);
+                    
+                    svgContent += `<line x1="${mapX(p.x)}" y1="${mapY(p.y)}" x2="${mapX(p.x)}" y2="${mapY(lineYAtX)}" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="4 3" style="transition: all 0.05s linear; pointer-events: none;" />`;
+                    
+                    if (absError > 2) {
+                        svgContent += `<text x="${mapX(p.x) + 6}" y="${mapY((p.y + lineYAtX) / 2) + 4}" fill="#be123c" font-size="13" font-weight="bold" style="text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; transition: all 0.05s linear; pointer-events: none;">${absError.toFixed(1)}</text>`;
+                    }
+                });
+            }
+
+            // 3. 玩家猜測的直線 (包含加粗隱形觸控區塊)
+            if (gameState === 'playing') {
+                svgContent += `
+                    <g style="cursor: move;">
+                        <line x1="${mapX(MIN_VAL)}" y1="${mapY(userM * MIN_VAL + userC)}" x2="${mapX(MAX_VAL)}" y2="${mapY(userM * MAX_VAL + userC)}" stroke="transparent" stroke-width="35" class="svg-handle" data-type="line" />
+                        <line x1="${mapX(MIN_VAL)}" y1="${mapY(userM * MIN_VAL + userC)}" x2="${mapX(MAX_VAL)}" y2="${mapY(userM * MAX_VAL + userC)}" stroke="#3b82f6" stroke-width="4" style="transition: all 0.05s linear; pointer-events: none;" />
+                    </g>
+                `;
+            } else {
+                svgContent += `<line x1="${mapX(MIN_VAL)}" y1="${mapY(userM * MIN_VAL + userC)}" x2="${mapX(MAX_VAL)}" y2="${mapY(userM * MAX_VAL + userC)}" stroke="#3b82f6" stroke-width="4" style="transition: all 0.05s linear; pointer-events: none;" />`;
+            }
+
+            // 4. 最適直線 (僅在結果顯示)
+            if (gameState === 'result') {
+                svgContent += `<line class="fade-in" x1="${mapX(MIN_VAL)}" y1="${mapY(optimal.m * MIN_VAL + optimal.c)}" x2="${mapX(MAX_VAL)}" y2="${mapY(optimal.m * MAX_VAL + optimal.c)}" stroke="#10b981" stroke-width="4" stroke-dasharray="8 6" style="pointer-events: none;" />`;
+            }
+
+            // 5. 數據散布點
+            currentPoints.forEach(p => {
+                svgContent += `<circle cx="${mapX(p.x)}" cy="${mapY(p.y)}" r="5" fill="#1e293b" stroke="#ffffff" stroke-width="1.5" style="pointer-events: none;" />`;
+            });
+
+            // 6. 互動控制端點 (左側截距 / 右側斜率)
+            if (gameState === 'playing') {
+                // Left Handle
+                const leftRVisible = draggingPointType === 'left' ? '14' : '10';
+                svgContent += `
+                    <g transform="translate(${mapX(MIN_VAL)}, ${mapY(userC)})" style="cursor: ns-resize;">
+                        <circle cx="0" cy="0" r="35" fill="transparent" class="svg-handle" data-type="left" />
+                        <circle cx="0" cy="0" r="${leftRVisible}" fill="#2563eb" stroke="#ffffff" stroke-width="3" style="transition: r 0.1s; pointer-events: none;" />
+                        <text x="-15" y="-15" fill="#1d4ed8" font-size="14" font-weight="bold" text-anchor="end" style="pointer-events: none; user-select: none;">截距</text>
+                    </g>
+                `;
+
+                // Right Handle
+                const rightRVisible = draggingPointType === 'right' ? '14' : '10';
+                svgContent += `
+                    <g transform="translate(${mapX(MAX_VAL)}, ${mapY(userM * MAX_VAL + userC)})" style="cursor: ns-resize;">
+                        <circle cx="0" cy="0" r="35" fill="transparent" class="svg-handle" data-type="right" />
+                        <circle cx="0" cy="0" r="${rightRVisible}" fill="#2563eb" stroke="#ffffff" stroke-width="3" style="transition: r 0.1s; pointer-events: none;" />
+                        <text x="15" y="-15" fill="#1d4ed8" font-size="14" font-weight="bold" text-anchor="start" style="pointer-events: none; user-select: none;">斜率</text>
+                    </g>
+                `;
+            }
+
+            svgCanvas.innerHTML = svgContent;
+
+            // 重新綁定事件
+            if (gameState === 'playing') {
+                const handles = svgCanvas.querySelectorAll('.svg-handle');
+                handles.forEach(h => {
+                    h.addEventListener('pointerdown', (e) => {
+                        e.stopPropagation();
+                        draggingPointType = e.target.getAttribute('data-type');
+                        
+                        // 🌟 若拖曳目標為整條直線，記錄起始 Y 座標與截距
+                        if (draggingPointType === 'line') {
+                            const svgRect = svgCanvas.getBoundingClientRect();
+                            const scaleY = SVG_SIZE / svgRect.height;
+                            const clientY = e.clientY - svgRect.top;
+                            const svgY = clientY * scaleY;
+                            dragStartValY = MIN_VAL + ((SVG_SIZE - PADDING - svgY) / PLOT_SIZE) * (MAX_VAL - MIN_VAL);
+                            dragStartC = userC;
+                        }
+                        
+                        svgCanvas.setPointerCapture(e.pointerId);
+                        updateSVG(); 
+                    });
+                });
+            }
+        };
+
+        // SVG 拖曳事件處理
+        svgCanvas.addEventListener('pointermove', (e) => {
+            if (!draggingPointType || gameState !== 'playing') return;
+            
+            const svgRect = svgCanvas.getBoundingClientRect();
+            const scaleY = SVG_SIZE / svgRect.height;
+            const clientY = e.clientY - svgRect.top;
+            const svgY = clientY * scaleY;
+            
+            let valY = MIN_VAL + ((SVG_SIZE - PADDING - svgY) / PLOT_SIZE) * (MAX_VAL - MIN_VAL);
+            
+            if (draggingPointType === 'left') {
+                valY = Math.max(-150, Math.min(250, valY));
+                userC = valY;
+            } else if (draggingPointType === 'right') {
+                valY = Math.max(-150, Math.min(250, valY));
+                userM = (valY - userC) / (MAX_VAL - MIN_VAL);
+            } else if (draggingPointType === 'line') {
+                // 🌟 計算 Y 軸位移量，並整體平移直線 (更新 userC)
+                let deltaY = valY - dragStartValY;
+                userC = dragStartC + deltaY;
+                userC = Math.max(-150, Math.min(250, userC));
+            }
+            
+            updateSVG();
+            updateDashboards();
+        });
+
+        svgCanvas.addEventListener('pointerup', (e) => {
+            if (draggingPointType) {
+                svgCanvas.releasePointerCapture(e.pointerId);
+                draggingPointType = null;
+                updateSVG();
+            }
+        });
+        
+        svgCanvas.addEventListener('pointerleave', (e) => {
+            if (draggingPointType) {
+                svgCanvas.releasePointerCapture(e.pointerId);
+                draggingPointType = null;
+                updateSVG();
+            }
+        });
+
+        // --- 視圖切換與 UI 更新 ---
+        const setView = (viewName) => {
+            viewWelcome.classList.add('hidden-view');
+            viewPlaying.classList.add('hidden-view');
+            viewGameover.classList.add('hidden-view');
+            scoreBoard.classList.add('hidden-view');
+
+            if (viewName === 'welcome') {
+                viewWelcome.classList.remove('hidden-view');
+            } else if (viewName === 'playing') {
+                viewPlaying.classList.remove('hidden-view');
+                scoreBoard.classList.remove('hidden-view');
+            } else if (viewName === 'gameover') {
+                viewGameover.classList.remove('hidden-view');
+            }
+        };
+
+        const updateDashboards = () => {
+            document.getElementById('stat-r').innerText = optimal.r.toFixed(2);
+            document.getElementById('stat-sigmax').innerText = optimal.sigmaX.toFixed(1);
+            document.getElementById('stat-sigmay').innerText = optimal.sigmaY.toFixed(1);
+
+            document.getElementById('eq-display').innerText = `y = ${userM.toFixed(2)} x ${userC >= 0 ? '+' : '-'} ${Math.abs(userC).toFixed(1)}`;
+            
+            const currentUserSSE = currentPoints.reduce((acc, p) => acc + Math.pow(p.y - (userM * p.x + userC), 2), 0);
+            const sseEl = document.getElementById('sse-display');
+            sseEl.innerText = currentUserSSE.toFixed(0);
+            
+            if(gameState === 'result') {
+                sseEl.classList.remove('text-rose-400');
+                sseEl.classList.add('text-slate-400');
+            } else {
+                sseEl.classList.remove('text-slate-400');
+                sseEl.classList.add('text-rose-400');
+            }
+        };
+
+        const goToWelcome = () => {
+            gameState = 'welcome';
+            setView('welcome');
+        };
+
+        const handleAction = () => {
+            if (gameState === 'playing') {
+                submitGuess();
+            } else if (gameState === 'result') {
+                nextRound();
+            }
+        };
+
+        const startRound = () => {
+            generateData();
+            document.getElementById('round-display').innerText = round;
+            
+            // 恢復 UI 狀態為答題模式
+            document.getElementById('info-playing').classList.remove('hidden');
+            document.getElementById('info-playing').classList.add('flex');
+            document.getElementById('info-result').classList.remove('flex');
+            document.getElementById('info-result').classList.add('hidden');
+            
+            document.getElementById('action-info-box').className = "bg-blue-50 text-blue-800 p-2.5 md:p-4 rounded-lg md:rounded-xl border border-blue-100 flex flex-col items-center justify-center mb-2 md:mb-4 transition-colors duration-300";
+            
+            const btn = document.getElementById('btn-action');
+            btn.className = "w-full py-2.5 md:py-4 bg-blue-600 hover:bg-blue-700 text-white text-sm md:text-lg font-bold rounded-lg md:rounded-xl transition-all shadow-md active:scale-95 flex justify-center items-center gap-2 shrink-0";
+            document.getElementById('btn-action-text').innerText = "提交本回合答案";
+            document.getElementById('btn-icon-wrapper').innerHTML = `<i data-lucide="target" class="w-4 h-4 md:w-5 md:h-5"></i>`;
+            lucide.createIcons();
+
+            // 隱藏右上角的完美最佳解
+            document.getElementById('opt-eq-display').classList.remove('opacity-100');
+            document.getElementById('opt-eq-display').classList.add('opacity-0');
+            document.getElementById('opt-sse-display').classList.remove('opacity-100');
+            document.getElementById('opt-sse-display').classList.add('opacity-0');
+
+            // 隱藏圖表上的結果浮水印
+            const overlay = document.getElementById('result-overlay');
+            overlay.classList.remove('opacity-100', 'translate-y-0');
+            overlay.classList.add('opacity-0', 'translate-y-4');
+            
+            updateSVG();
+            updateDashboards();
+        };
+
+        const startGame = () => {
+            totalScore = 0;
+            round = 1;
+            historyData = [];
+            document.getElementById('current-score').innerText = totalScore;
+            gameState = 'playing';
+            startRound();
+            setView('playing');
+        };
+
+        const submitGuess = () => {
+            gameState = 'result';
+            const currentUserSSE = currentPoints.reduce((acc, p) => acc + Math.pow(p.y - (userM * p.x + userC), 2), 0);
+            
+            const efficiency = optimal.sse / currentUserSSE;
+            let pts = Math.round(efficiency * 100);
+            if (efficiency > 0.99) pts = 100;
+            if (pts < 0) pts = 0;
+
+            roundScore = pts;
+            totalScore += pts;
+            document.getElementById('current-score').innerText = totalScore;
+            
+            historyData.push({
+                round,
+                optimalSSE: optimal.sse,
+                userSSE: currentUserSSE,
+                points: pts
+            });
+
+            // 🌟 改變按鈕區塊 UI 狀態
+            document.getElementById('info-playing').classList.remove('flex');
+            document.getElementById('info-playing').classList.add('hidden');
+            document.getElementById('info-result').classList.remove('hidden');
+            document.getElementById('info-result').classList.add('flex');
+
+            document.getElementById('action-info-box').className = "bg-emerald-50 text-emerald-800 p-2.5 md:p-4 rounded-lg md:rounded-xl border border-emerald-100 flex flex-col items-center justify-center mb-2 md:mb-4 transition-colors duration-300";
+            
+            const btn = document.getElementById('btn-action');
+            btn.className = "w-full py-2.5 md:py-4 bg-slate-800 hover:bg-slate-900 text-white text-sm md:text-lg font-bold rounded-lg md:rounded-xl transition-all shadow-md active:scale-95 flex justify-center items-center gap-2 shrink-0";
+            document.getElementById('btn-action-text').innerText = round < TOTAL_ROUNDS ? "進入下一回合" : "查看最終成績";
+            document.getElementById('btn-icon-wrapper').innerHTML = `<i data-lucide="${round < TOTAL_ROUNDS ? 'arrow-right' : 'award'}" class="w-4 h-4 md:w-5 md:h-5"></i>`;
+            
+            // 🌟 顯示右上角的完美最佳解
+            document.getElementById('opt-eq-display').innerText = `y = ${optimal.m.toFixed(2)} x ${optimal.c >= 0 ? '+' : '-'} ${Math.abs(optimal.c).toFixed(1)}`;
+            document.getElementById('opt-sse-display').innerText = optimal.sse.toFixed(0);
+            
+            document.getElementById('opt-eq-display').classList.remove('opacity-0');
+            document.getElementById('opt-eq-display').classList.add('opacity-100');
+            document.getElementById('opt-sse-display').classList.remove('opacity-0');
+            document.getElementById('opt-sse-display').classList.add('opacity-100');
+
+            // 🌟 更新散布圖區塊的評分與評語浮水印
+            const overlayTitle = document.getElementById('overlay-title');
+            const overlayIconBg = document.getElementById('overlay-icon-bg');
+            const overlayScore = document.getElementById('overlay-score');
+
+            overlayScore.innerText = `+${pts}`;
+            overlayScore.className = `text-4xl md:text-6xl font-black font-mono drop-shadow-sm leading-none ${pts >= 60 ? 'text-blue-600' : 'text-rose-500'}`;
+
+            let iconName = 'info';
+            let iconBgClass = 'p-1.5 md:p-2 rounded-full flex items-center justify-center ';
+            if (pts === 100) {
+                playSound('round-s');
+                overlayTitle.innerText = '完美命中！';
+                iconBgClass += 'bg-yellow-100 text-yellow-600';
+                iconName = 'star';
+            } else if (pts >= 80) {
+                playSound('round-a');
+                overlayTitle.innerText = '太神啦！';
+                iconBgClass += 'bg-blue-100 text-blue-600';
+                iconName = 'thumbs-up';
+            } else if (pts >= 60) {
+                playSound('round-b');
+                overlayTitle.innerText = '滿接近的！';
+                iconBgClass += 'bg-emerald-100 text-emerald-600';
+                iconName = 'check-circle';
+            } else if (pts >= 40) {
+                playSound('round-c');
+                overlayTitle.innerText = '差了一點點！';
+                iconBgClass += 'bg-slate-100 text-slate-500';
+                iconName = 'info';
+            } else {
+                playSound('round-d');
+                overlayTitle.innerText = '落差有點大！';
+                iconBgClass += 'bg-rose-100 text-rose-500';
+                iconName = 'alert-triangle';
+            }
+            overlayIconBg.className = iconBgClass;
+            document.getElementById('overlay-icon-wrapper').innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 md:w-5 md:h-5"></i>`;
+            lucide.createIcons();
+
+            const overlay = document.getElementById('result-overlay');
+            overlay.classList.remove('opacity-0', 'translate-y-4');
+            overlay.classList.add('opacity-100', 'translate-y-0');
+
+            updateSVG(); // 將最適直線畫出來
+            updateDashboards(); // 更新顏色
+        };
+
+        const nextRound = () => {
+            if (round < TOTAL_ROUNDS) {
+                round++;
+                gameState = 'playing';
+                startRound();
+            } else {
+                showGameOver();
+            }
+        };
+
+        const showGameOver = () => {
+            gameState = 'gameover';
+            let rankText = "";
+            let rankClass = "";
+
+            if (totalScore >= 260) {
+                playSound('victory-s');
+                rankText = "S 級 - 最小平方大師！";
+                rankClass = "text-yellow-600 border-yellow-400 bg-yellow-50";
+            } else if (totalScore >= 220) {
+                playSound('victory-a');
+                rankText = "A 級 - 直覺敏銳！";
+                rankClass = "text-emerald-600 border-emerald-400 bg-emerald-50";
+            } else if (totalScore >= 180) {
+                playSound('victory-b');
+                rankText = "B 級 - 穩紮穩打";
+                rankClass = "text-blue-600 border-blue-400 bg-blue-50";
+            } else if (totalScore >= 140) {
+                playSound('fail-c');
+                rankText = "C 級 - 再接再厲";
+                rankClass = "text-slate-600 border-slate-400 bg-slate-50";
+            } else {
+                playSound('fail-d');
+                rankText = "D 級 - 隨機瞎猜？";
+                rankClass = "text-rose-600 border-rose-400 bg-rose-50";
+            }
+            
+            document.getElementById('final-score').innerText = totalScore;
+            
+            const rankEl = document.getElementById('final-rank');
+            rankEl.innerText = rankText;
+            rankEl.className = `mt-2 md:mt-4 text-sm md:text-xl font-black px-4 md:px-6 py-1.5 md:py-2 rounded-full border-2 shadow-sm ${rankClass}`;
+            
+            const tbody = document.getElementById('history-body');
+            tbody.innerHTML = '';
+            
+            historyData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white transition-colors';
+                
+                tr.innerHTML = `
+                    <td class="px-1.5 md:px-2 py-1.5 md:py-2 font-bold text-slate-700">#${item.round}</td>
+                    <td class="px-1.5 md:px-2 py-1.5 md:py-2 font-mono text-emerald-600">${item.optimalSSE.toFixed(0)}</td>
+                    <td class="px-1.5 md:px-2 py-1.5 md:py-2 font-mono text-rose-500">${item.userSSE.toFixed(0)}</td>
+                    <td class="px-1.5 md:px-2 py-1.5 md:py-2 text-right font-black text-blue-600">+${item.points}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            setView('gameover');
+        };
+
+    </script>
+</body>
+</html>

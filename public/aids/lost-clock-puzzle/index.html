@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>失落的時鐘解謎</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overscroll-behavior-y: none;
+            touch-action: pan-x pan-y;
+            height: 100vh;
+            height: 100dvh; 
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* 擴大感應區游標樣式 */
+        .clock-hit-area {
+            cursor: grab;
+            touch-action: none;
+        }
+        .clock-hit-area.is-dragging {
+            cursor: grabbing;
+        }
+
+        /* 確保時鐘絕對是正圓形，並控制各裝置的尺寸 (修正橢圓問題) */
+        .clock-wrapper {
+            position: relative;
+            /* 配合上方區塊縮減至 46%，將時鐘最大高度設定為 38vh，並預留寬度安全距離 */
+            width: min(90%, 38vh); 
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            flex-shrink: 0;
+            border-radius: 50%;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.15);
+        }
+
+        @media (min-width: 640px) {
+            .clock-wrapper { width: min(95%, 40vh); }
+        }
+        
+        @media (min-width: 768px) {
+            /* 電腦/平板版為左右排版，高度不受 46% 限制，因此可以恢復較大尺寸 */
+            .clock-wrapper { 
+                width: min(100%, 55vh);
+                max-width: 400px; /* 電腦版限制最大寬度，避免過大 */
+            }
+        }
+
+        .clock-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: clamp(6px, 1.5vh, 10px) solid #1e293b;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+        }
+        
+        .clock-container.animate-rotation {
+            transition: transform 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .center-dot {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: clamp(12px, 3vh, 16px); height: clamp(12px, 3vh, 16px);
+            background-color: #1e293b;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            border: clamp(2px, 0.5vh, 3px) solid #e2e8f0;
+        }
+
+        .mark {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 2px; height: 10px;
+            background-color: #cbd5e1;
+            margin-top: -5px; 
+            margin-left: -1px; 
+            transform-origin: center center;
+            transition: opacity 0.3s, background-color 0.3s;
+        }
+        
+        .mark.hour-mark {
+            width: 4px; height: 16px;
+            background-color: #64748b;
+            margin-top: -8px;
+            margin-left: -2px;
+        }
+
+        .mark.highlight-mark {
+            background-color: #ef4444 !important;
+            box-shadow: 0 0 10px #ef4444;
+            z-index: 5;
+        }
+
+        .hand {
+            position: absolute;
+            bottom: 50%; left: 50%;
+            transform-origin: bottom center;
+            border-radius: 6px;
+            z-index: 10;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hour-hand {
+            width: 8px; height: 26%; margin-left: -4px;
+            background-color: #1e293b;
+        }
+
+        .minute-hand {
+            width: 6px; height: 38%; margin-left: -3px;
+            background-color: #475569;
+        }
+
+        .assist-line {
+            position: absolute;
+            bottom: 50%; left: 50%;
+            width: 2px; height: 46%; margin-left: -1px;
+            transform-origin: bottom center;
+            /* 加深顏色以提高可見度 */
+            border-left: 2px dashed rgba(100, 116, 139, 0.8);
+            z-index: 5; pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s;
+        }
+
+        .phantom-hand {
+            position: absolute;
+            bottom: 50%; left: 50%;
+            width: 6px; height: 38%; margin-left: -3px;
+            background-color: #3b82f6; 
+            transform-origin: bottom center;
+            border-radius: 6px;
+            z-index: 11;
+            opacity: 0.8;
+            display: none;
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.6);
+        }
+
+        .phantom-hour-hand {
+            width: 8px; height: 26%; margin-left: -4px;
+            z-index: 12;
+        }
+
+        .assist-line-phantom {
+            position: absolute;
+            bottom: 50%; left: 50%;
+            width: 2px; height: 46%; margin-left: -1px;
+            transform-origin: bottom center;
+            /* 加深顏色以提高可見度 */
+            border-left: 2px dashed rgba(59, 130, 246, 0.8);
+            z-index: 5; pointer-events: none;
+            display: none;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s;
+        }
+
+        #svg-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 2; pointer-events: none;
+        }
+        
+        .fade-out {
+            transition: opacity 1.5s ease-out;
+            opacity: 0 !important;
+        }
+
+        .btn-press:active { transform: scale(0.95); }
+
+        .panel-fade { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 垂直滾輪的遮罩漸變特效 */
+        .picker-mask {
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 25%, black 75%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, black 25%, black 75%, transparent 100%);
+        }
+        
+        .snap-container {
+            overscroll-behavior-y: contain; /* 防止滑動影響到底層背景 */
+        }
+    </style>
+</head>
+<body class="flex flex-col bg-slate-100">
+
+    <header class="bg-slate-900 text-white p-3 sm:p-4 shadow-md flex justify-between items-center z-30 shrink-0">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="p-1.5 sm:p-2 bg-indigo-500 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl md:text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300">失落的時鐘</h1>
+                <p class="text-[10px] sm:text-xs text-slate-400 font-medium">還原真正的時間</p>
+            </div>
+        </div>
+        <button id="btnNewGame" class="btn-press px-3 py-1.5 sm:px-4 sm:py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm md:text-base rounded-xl font-bold transition-colors shadow-lg shadow-indigo-500/30 flex items-center gap-1 sm:gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            新題目
+        </button>
+    </header>
+
+    <main class="flex-grow flex flex-col md:flex-row overflow-hidden bg-slate-100">
+        
+        <!-- 上方：時鐘區域 (鎖定 46%) -->
+        <div id="clockHitArea" class="h-[46%] md:h-full md:w-1/2 p-2 sm:p-4 flex flex-col items-center justify-center relative clock-hit-area shrink-0">
+            
+            <div id="interactionHint" class="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 text-[11px] sm:text-sm font-medium text-slate-400 flex items-center gap-1.5 transition-opacity duration-700 opacity-100 z-10 pointer-events-none">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" /></svg>
+                提示：可拖曳面盤旋轉
+            </div>
+
+            <div id="clockWrapper" class="clock-wrapper">
+                <div id="clockContainer" class="clock-container animate-rotation">
+                    <div id="clockMarks"></div>
+                    
+                    <svg id="svg-layer">
+                        <path id="arcPathHour" fill="rgba(239, 68, 68, 0.2)" stroke="#ef4444" stroke-width="3" d="" class="transition-opacity duration-1000" style="display: none;" />
+                        <path id="arcPathMinute" fill="rgba(59, 130, 246, 0.2)" stroke="#3b82f6" stroke-width="3" d="" class="transition-opacity duration-1000" style="display: none;" />
+                    </svg>
+
+                    <!-- 原位置指針的輔助虛線 -->
+                    <div id="assistLineHour" class="assist-line"></div>
+                    <div id="assistLineMinute" class="assist-line"></div>
+
+                    <!-- 虛擬指針的輔助虛線 -->
+                    <div id="assistLineHourPhantom" class="assist-line-phantom"></div>
+                    <div id="assistLineMinutePhantom" class="assist-line-phantom"></div>
+
+                    <div id="hourHand" class="hand hour-hand"></div>
+                    <div id="minuteHand" class="hand minute-hand"></div>
+                    
+                    <div id="phantomHand" class="phantom-hand"></div>
+                    <div id="phantomHourHand" class="phantom-hand phantom-hour-hand"></div>
+
+                    <div class="center-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 下方：控制面板區域 (鎖定 50%) -->
+        <div class="h-[50%] md:h-full md:w-1/2 bg-white flex flex-col shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.15)] md:shadow-[-10px_0_40px_-15px_rgba(0,0,0,0.15)] z-20 shrink-0">
+            
+            <div class="flex border-b-2 border-slate-100 shrink-0">
+                <button id="btnModeChallenge" class="flex-1 py-3 sm:py-4 text-sm md:text-base font-black text-indigo-600 border-b-4 border-indigo-600 bg-indigo-50/30 transition-colors">
+                    挑戰模式
+                </button>
+                <button id="btnModeExplain" class="flex-1 py-3 sm:py-4 text-sm md:text-base font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 border-b-4 border-transparent transition-colors">
+                    解說模式
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-hidden relative">
+                <!-- 挑戰模式 Panel -->
+                <div id="panelChallenge" class="absolute inset-0 p-4 pb-4 sm:p-6 sm:pb-6 md:p-8 flex flex-col hide-scrollbar overflow-y-auto bg-white panel-fade">
+                    <h2 class="text-lg sm:text-xl md:text-2xl font-black text-slate-800 mb-1 shrink-0">輸入解答</h2>
+                    <p class="text-[11px] sm:text-xs md:text-sm text-slate-500 mb-2 sm:mb-4 font-medium shrink-0">推理出時鐘掉落前的正確時間。</p>
+
+                    <!-- 新的觸發滾輪大按鈕 -->
+                    <div class="flex-1 flex flex-col items-center justify-center gap-3 sm:gap-4 shrink-0">
+                        <p class="text-xs sm:text-sm text-slate-400 font-bold bg-slate-100 px-3 py-1 rounded-full">點擊下方時間進行設定</p>
+                        <button id="btnOpenPicker" class="flex items-center justify-center gap-3 sm:gap-4 bg-slate-50 py-4 px-8 sm:py-6 sm:px-12 rounded-3xl border-2 border-slate-200 shadow-[inset_0_4px_15px_rgba(0,0,0,0.03)] hover:bg-slate-100 transition-colors group">
+                            <span id="displayHour" class="text-5xl sm:text-6xl font-black text-slate-800 group-hover:text-indigo-600 transition-colors w-16 sm:w-20 text-right">12</span>
+                            <span class="text-4xl sm:text-5xl text-slate-300 font-light pb-2">:</span>
+                            <span id="displayMinute" class="text-5xl sm:text-6xl font-black text-slate-800 group-hover:text-indigo-600 transition-colors w-16 sm:w-20 text-left">00</span>
+                        </button>
+                    </div>
+                    
+                    <button id="btnSubmit" class="btn-press w-full py-3 sm:py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl sm:rounded-2xl font-bold text-sm sm:text-base md:text-lg shadow-xl shadow-indigo-500/40 transition-all shrink-0 mt-4">
+                        確認答案
+                    </button>
+                </div>
+
+                <!-- 解說模式 Panel -->
+                <div id="panelExplain" class="hidden absolute inset-0 p-4 pb-4 sm:p-6 sm:pb-6 md:p-8 flex-col bg-slate-50 panel-fade">
+                    
+                    <div id="explainContent" class="flex-1 bg-white p-4 sm:p-5 rounded-2xl border border-blue-100 shadow-sm mb-4 text-slate-700 text-sm sm:text-base leading-relaxed font-medium overflow-y-auto hide-scrollbar">
+                        <p class="text-center text-slate-400 italic mt-6 sm:mt-10">點擊下方按鈕開始逐步解說</p>
+                    </div>
+
+                    <div class="flex gap-2 sm:gap-3 shrink-0">
+                        <button id="btnExplainReset" class="btn-press py-2.5 sm:py-3 px-3 sm:px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold transition-all text-xs sm:text-sm md:text-base">
+                            重播
+                        </button>
+                        <button id="btnExplainPrev" class="hidden btn-press py-2.5 sm:py-3 px-3 sm:px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold transition-all flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                        </button>
+                        <button id="btnExplainNext" class="btn-press flex-1 py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm sm:text-base md:text-lg shadow-lg shadow-blue-500/40 transition-all flex justify-center items-center gap-1 sm:gap-2">
+                            開始解說 <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 sm:h-4 sm:w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 安全留白區塊 (鎖定 4%) -->
+        <div class="h-[4%] md:hidden bg-slate-100 shrink-0"></div>
+
+    </main>
+
+    <!-- 自訂彈出式無限循環滾輪選擇器 -->
+    <div id="timePickerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex-col justify-end md:justify-center items-center z-50 transition-opacity duration-300 opacity-0 px-0 md:px-4">
+        <div class="bg-white w-full max-w-md md:rounded-3xl rounded-t-3xl shadow-2xl transform transition-transform duration-300 translate-y-full md:translate-y-10" id="timePickerContent">
+            
+            <!-- 標頭 -->
+            <div class="flex justify-between items-center p-4 border-b border-slate-100">
+                <button id="btnPickerCancel" class="px-3 py-2 text-slate-500 font-bold hover:text-slate-700 transition-colors">取消</button>
+                <h3 class="text-lg font-black text-slate-800">設定時間</h3>
+                <button id="btnPickerConfirm" class="px-3 py-2 text-indigo-600 font-bold hover:text-indigo-800 transition-colors">完成</button>
+            </div>
+            
+            <!-- 滾輪主體 (高 240px，每個 item 高 48px，共顯示 5 個) -->
+            <div class="relative h-[240px] flex bg-slate-50 picker-mask overflow-hidden touch-none select-none">
+                <!-- 中央對齊的半透明反白框 (高度 48px) -->
+                <div class="absolute top-1/2 left-4 right-4 h-12 -mt-6 bg-indigo-500/10 border-y border-indigo-500/30 rounded-xl pointer-events-none flex justify-around items-center px-12 z-10">
+                    <span class="text-indigo-600/40 font-black text-xs md:text-sm ml-6">時</span>
+                    <span class="text-indigo-600/40 font-black text-xs md:text-sm mr-2">分</span>
+                </div>
+
+                <!-- 小時無限滾輪 -->
+                <div id="scrollHour" class="flex-1 overflow-y-auto snap-y snap-mandatory hide-scrollbar snap-container cursor-grab active:cursor-grabbing">
+                    <!-- JS 動態大量生成 -->
+                </div>
+
+                <!-- 分鐘無限滾輪 -->
+                <div id="scrollMinute" class="flex-1 overflow-y-auto snap-y snap-mandatory hide-scrollbar snap-container cursor-grab active:cursor-grabbing">
+                    <!-- JS 動態大量生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 訊息提示 Modal -->
+    <div id="customModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex-col items-center justify-center z-50 px-4 transition-opacity duration-300 opacity-0">
+        <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full mx-auto transform transition-all duration-300 scale-95 opacity-0" id="modalContent">
+            <div id="modalIcon" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl sm:text-3xl"></div>
+            <h3 class="text-xl sm:text-2xl font-black mb-2 sm:mb-3 text-center text-slate-800" id="modalTitle">提示</h3>
+            <p class="text-sm sm:text-base text-slate-500 mb-6 sm:mb-8 text-center font-medium leading-relaxed" id="modalMessage">訊息內容</p>
+            <button id="btnModalClose" class="btn-press w-full py-3 sm:py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-base sm:text-lg transition-colors shadow-lg">
+                繼續
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心變數與狀態 ---
+        let targetHour = 12;
+        let targetMinute = 0;
+        let currentRotation = 0; 
+        
+        let isDragging = false;
+        let startAngle = 0;
+        let initialRotation = 0;
+        let hintFadeTimeout = null;
+
+        // 使用者的選擇值 (預設為 12:00)
+        let selectedHour = 12;
+        let selectedMinute = 0;
+
+        const clockHitArea = document.getElementById('clockHitArea');
+        const clockWrapper = document.getElementById('clockWrapper');
+        const clockContainer = document.getElementById('clockContainer');
+        const clockMarks = document.getElementById('clockMarks');
+        
+        const hourHand = document.getElementById('hourHand');
+        const minuteHand = document.getElementById('minuteHand');
+        const phantomHand = document.getElementById('phantomHand');
+        const phantomHourHand = document.getElementById('phantomHourHand');
+        const assistLineHour = document.getElementById('assistLineHour');
+        const assistLineMinute = document.getElementById('assistLineMinute');
+        const assistLineHourPhantom = document.getElementById('assistLineHourPhantom');
+        const assistLineMinutePhantom = document.getElementById('assistLineMinutePhantom');
+        
+        const displayHour = document.getElementById('displayHour');
+        const displayMinute = document.getElementById('displayMinute');
+        const interactionHint = document.getElementById('interactionHint');
+        
+        // --- 刻度生成邏輯 ---
+        function initClockMarks() {
+            clockMarks.innerHTML = '';
+            const rect = clockContainer.getBoundingClientRect();
+            const size = rect.width > 0 ? rect.width : 300; 
+            
+            const borderWidth = parseFloat(getComputedStyle(clockContainer).borderWidth) || 10;
+            const contentRadius = (size / 2) - borderWidth;
+            const markMargin = size * 0.02;
+
+            for (let i = 0; i < 60; i++) {
+                const mark = document.createElement('div');
+                mark.className = 'mark';
+                
+                let distFromCenter;
+                if (i % 5 === 0) {
+                    mark.classList.add('hour-mark');
+                    mark.id = `mark-${i}`;
+                    distFromCenter = contentRadius - markMargin - 8; 
+                } else {
+                    mark.id = `mark-${i}`;
+                    distFromCenter = contentRadius - markMargin - 5;
+                }
+
+                mark.style.transform = `rotate(${i * 6}deg) translateY(-${distFromCenter}px)`;
+                clockMarks.appendChild(mark);
+            }
+        }
+        window.addEventListener('resize', initClockMarks);
+
+        // --- 遊戲邏輯與旋轉事件 ---
+        document.getElementById('btnNewGame').addEventListener('click', generateNewGame);
+
+        function generateNewGame() {
+            if(clockMarks.children.length === 0) initClockMarks();
+
+            targetHour = Math.floor(Math.random() * 12) + 1;
+            const minOptions = [0, 12, 24, 36, 48];
+            targetMinute = minOptions[Math.floor(Math.random() * minOptions.length)];
+            
+            const dropRotationMarks = Math.floor(Math.random() * 12);
+            currentRotation = dropRotationMarks * 30;
+
+            const minAngle = targetMinute * 6;
+            const hrAngle = (targetHour % 12) * 30 + (targetMinute * 0.5);
+
+            hourHand.style.transform = `rotate(${hrAngle}deg)`;
+            minuteHand.style.transform = `rotate(${minAngle}deg)`;
+            assistLineHour.style.transform = `rotate(${hrAngle}deg)`;
+            assistLineMinute.style.transform = `rotate(${minAngle}deg)`;
+            assistLineHourPhantom.style.display = 'none';
+            assistLineMinutePhantom.style.display = 'none';
+
+            applyClockRotation(currentRotation, true);
+
+            // 確保新題目時，答案輸入預設為 12:00
+            selectedHour = 12;
+            selectedMinute = 0;
+            updateDisplay();
+            
+            switchMode('challenge');
+            resetExplainState();
+        }
+
+        function updateDisplay() {
+            displayHour.textContent = selectedHour;
+            displayMinute.textContent = selectedMinute.toString().padStart(2, '0');
+        }
+
+        function applyClockRotation(angle, animate = false) {
+            if (animate) clockContainer.classList.add('animate-rotation');
+            else clockContainer.classList.remove('animate-rotation');
+            clockContainer.style.transform = `rotate(${angle}deg)`;
+        }
+
+        function getAngleFromEvent(e) {
+            const rect = clockWrapper.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            let clientX = e.clientX, clientY = e.clientY;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX; clientY = e.touches[0].clientY;
+            }
+            const dx = clientX - centerX; const dy = clientY - centerY;
+            let angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+            if (angle < 0) angle += 360;
+            return angle;
+        }
+
+        function handleDragStart(e) {
+            interactionHint.style.opacity = '0';
+            if (hintFadeTimeout) clearTimeout(hintFadeTimeout);
+
+            isDragging = true;
+            startAngle = getAngleFromEvent(e);
+            initialRotation = currentRotation;
+            clockHitArea.classList.add('is-dragging');
+            e.preventDefault();
+        }
+
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            const currentAngle = getAngleFromEvent(e);
+            let diff = currentAngle - startAngle;
+            currentRotation = (initialRotation + diff + 360) % 360;
+            applyClockRotation(currentRotation, false);
+        }
+
+        function handleDragEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            clockHitArea.classList.remove('is-dragging');
+            
+            if (hintFadeTimeout) clearTimeout(hintFadeTimeout);
+            hintFadeTimeout = setTimeout(() => {
+                if(document.getElementById('panelChallenge').classList.contains('flex') || document.getElementById('panelExplain').classList.contains('flex')){
+                    interactionHint.style.display = 'flex';
+                    void interactionHint.offsetWidth; 
+                    interactionHint.style.opacity = '1';
+                }
+            }, 2500);
+            
+            interactionHint.addEventListener('transitionend', function(e) {
+                if (e.propertyName === 'opacity' && this.style.opacity === '0') {
+                    this.style.display = 'none';
+                }
+            }, {once: true});
+        }
+
+        clockHitArea.addEventListener('mousedown', handleDragStart);
+        document.addEventListener('mousemove', handleDragMove);
+        document.addEventListener('mouseup', handleDragEnd);
+        clockHitArea.addEventListener('touchstart', handleDragStart, {passive: false});
+        document.addEventListener('touchmove', handleDragMove, {passive: false});
+        document.addEventListener('touchend', handleDragEnd);
+
+        // --- 無限循環滾輪選擇器 (Infinite Scroll Picker) 邏輯 ---
+        const scrollHour = document.getElementById('scrollHour');
+        const scrollMinute = document.getElementById('scrollMinute');
+        const timePickerModal = document.getElementById('timePickerModal');
+        const timePickerContent = document.getElementById('timePickerContent');
+        const ITEM_HEIGHT = 48; // Tailwind h-12 = 48px
+        
+        // 為了營造無限循環，我們大量複製區塊 (現代瀏覽器能輕鬆處理數千個簡單 div)
+        const HOUR_SETS = 81; // 重複 81 次 1-12
+        const MIN_SETS = 31;  // 重複 31 次 0-59
+        const MIDDLE_HOUR_SET = Math.floor(HOUR_SETS / 2);
+        const MIDDLE_MIN_SET = Math.floor(MIN_SETS / 2);
+
+        // 初始化產生滾輪內的數字 div
+        function initPickers() {
+            const inactiveClass = "h-[48px] shrink-0 flex items-center justify-center snap-center text-xl sm:text-2xl font-bold text-slate-400 transition-all duration-150 transform scale-100 opacity-60";
+            
+            let hourHTML = '<div class="h-[96px] shrink-0"></div>'; // 上方空白
+            for(let s = 0; s < HOUR_SETS; s++) {
+                for(let i = 1; i <= 12; i++) {
+                    hourHTML += `<div class="${inactiveClass}" data-val="${i}">${i}</div>`;
+                }
+            }
+            hourHTML += '<div class="h-[96px] shrink-0"></div>'; // 下方空白
+            scrollHour.innerHTML = hourHTML;
+
+            let minHTML = '<div class="h-[96px] shrink-0"></div>'; // 上方空白
+            for(let s = 0; s < MIN_SETS; s++) {
+                for(let i = 0; i < 60; i++) {
+                    let valStr = i.toString().padStart(2, '0');
+                    minHTML += `<div class="${inactiveClass}" data-val="${i}">${valStr}</div>`;
+                }
+            }
+            minHTML += '<div class="h-[96px] shrink-0"></div>'; // 下方空白
+            scrollMinute.innerHTML = minHTML;
+        }
+
+        // 高效能滾動高亮更新 (O(1) 複雜度)
+        let lastActiveHourIndex = -1;
+        let lastActiveMinIndex = -1;
+
+        function updateScrollerHighlightOptimized(scroller, isHour) {
+            const index = Math.round(scroller.scrollTop / ITEM_HEIGHT);
+            const children = scroller.children;
+            const itemNode = children[index + 1]; // +1 跳過最上方的空白 padding div
+            
+            if (!itemNode || !itemNode.hasAttribute('data-val')) return 0;
+            
+            const lastIndex = isHour ? lastActiveHourIndex : lastActiveMinIndex;
+            
+            // 如果目前滑到的 item 跟上次不一樣，才切換 class，節省效能
+            if (lastIndex !== -1 && lastIndex !== index) {
+                const prevItem = children[lastIndex + 1];
+                if (prevItem) {
+                    prevItem.className = "h-[48px] shrink-0 flex items-center justify-center snap-center text-xl sm:text-2xl font-bold text-slate-400 transition-all duration-150 transform scale-100 opacity-60";
+                }
+            }
+            
+            if (lastIndex !== index) {
+                itemNode.className = "h-[48px] shrink-0 flex items-center justify-center snap-center text-3xl sm:text-4xl font-black text-indigo-600 transition-all duration-150 transform scale-110";
+                if (isHour) lastActiveHourIndex = index;
+                else lastActiveMinIndex = index;
+            }
+            
+            return parseInt(itemNode.dataset.val);
+        }
+
+        // 監聽滾動事件
+        let isScrollingHour = false;
+        scrollHour.addEventListener('scroll', () => {
+            if (!isScrollingHour) {
+                window.requestAnimationFrame(() => {
+                    updateScrollerHighlightOptimized(scrollHour, true);
+                    isScrollingHour = false;
+                });
+                isScrollingHour = true;
+            }
+        });
+
+        let isScrollingMinute = false;
+        scrollMinute.addEventListener('scroll', () => {
+            if (!isScrollingMinute) {
+                window.requestAnimationFrame(() => {
+                    updateScrollerHighlightOptimized(scrollMinute, false);
+                    isScrollingMinute = false;
+                });
+                isScrollingMinute = true;
+            }
+        });
+
+        // 開啟選擇器
+        document.getElementById('btnOpenPicker').addEventListener('click', () => {
+            timePickerModal.classList.remove('hidden');
+            timePickerModal.classList.add('flex');
+            void timePickerModal.offsetWidth; 
+            
+            // 瞬間將捲軸移動到最中間的 Set (營造兩邊都能無限滑動的效果)
+            // Hour: 1-12, index=val-1
+            const targetHourIndex = (MIDDLE_HOUR_SET * 12) + (selectedHour - 1);
+            scrollHour.scrollTop = targetHourIndex * ITEM_HEIGHT;
+            
+            // Minute: 0-59, index=val
+            const targetMinIndex = (MIDDLE_MIN_SET * 60) + selectedMinute;
+            scrollMinute.scrollTop = targetMinIndex * ITEM_HEIGHT;
+            
+            // 強制重置快取，讓 class 正確更新
+            lastActiveHourIndex = -1;
+            lastActiveMinIndex = -1;
+            
+            updateScrollerHighlightOptimized(scrollHour, true);
+            updateScrollerHighlightOptimized(scrollMinute, false);
+
+            timePickerModal.classList.remove('opacity-0');
+            timePickerContent.classList.remove('translate-y-full');
+            timePickerContent.classList.remove('md:translate-y-10');
+        });
+
+        // 關閉選擇器
+        function closePicker() {
+            timePickerModal.classList.add('opacity-0');
+            timePickerContent.classList.add('translate-y-full');
+            timePickerContent.classList.add('md:translate-y-10');
+            
+            setTimeout(() => {
+                timePickerModal.classList.add('hidden');
+                timePickerModal.classList.remove('flex');
+            }, 300);
+        }
+
+        document.getElementById('btnPickerCancel').addEventListener('click', closePicker);
+        
+        document.getElementById('btnPickerConfirm').addEventListener('click', () => {
+            selectedHour = updateScrollerHighlightOptimized(scrollHour, true) || 12;
+            selectedMinute = updateScrollerHighlightOptimized(scrollMinute, false) || 0;
+            updateDisplay();
+            closePicker();
+        });
+
+        timePickerModal.addEventListener('click', (e) => {
+            if (e.target === timePickerModal) closePicker();
+        });
+
+        // --- 送出答案邏輯 ---
+        document.getElementById('btnSubmit').addEventListener('click', () => {
+            if (selectedHour === targetHour && selectedMinute === targetMinute) {
+                let targetRot = Math.round(currentRotation / 360) * 360;
+                
+                currentRotation = targetRot;
+                applyClockRotation(targetRot, true);
+                assistLineHour.style.opacity = '0';
+                assistLineMinute.style.opacity = '0';
+                
+                setTimeout(() => {
+                    showModal(
+                        '🎉 破解成功！', 
+                        `你找出了真正的時間 ${targetHour}:${targetMinute.toString().padStart(2, '0')}！`, 
+                        'success',
+                        '下一題',
+                        () => generateNewGame()
+                    );
+                }, 600);
+            } else {
+                showModal('🤔 推理有誤', '指針的位置關係不吻合，試著點選「解說模式」學習推斷技巧吧！', 'error', '繼續', null);
+            }
+        });
+
+        // --- Modal & 模式切換邏輯 ---
+        const customModal = document.getElementById('customModal');
+        const modalContent = document.getElementById('modalContent');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalIcon = document.getElementById('modalIcon');
+        const btnModalClose = document.getElementById('btnModalClose');
+        let modalCloseCallback = null;
+
+        function showModal(title, message, type, buttonText, callback) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            btnModalClose.textContent = buttonText || '繼續';
+            modalCloseCallback = callback;
+            
+            if(type === 'success') {
+                modalIcon.innerHTML = '✨';
+                modalIcon.className = 'w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl sm:text-4xl bg-green-100 border-4 border-green-200';
+                modalTitle.className = 'text-xl sm:text-2xl font-black mb-2 sm:mb-3 text-center text-green-600';
+                btnModalClose.className = 'btn-press w-full py-3 sm:py-3.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-base sm:text-lg transition-colors shadow-lg';
+            } else {
+                modalIcon.innerHTML = '💡';
+                modalIcon.className = 'w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl sm:text-4xl bg-yellow-100 border-4 border-yellow-200';
+                modalTitle.className = 'text-xl sm:text-2xl font-black mb-2 sm:mb-3 text-center text-yellow-600';
+                btnModalClose.className = 'btn-press w-full py-3 sm:py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-base sm:text-lg transition-colors shadow-lg';
+            }
+
+            customModal.classList.remove('hidden');
+            customModal.classList.add('flex');
+            void customModal.offsetWidth;
+            customModal.classList.remove('opacity-0');
+            modalContent.classList.remove('scale-95', 'opacity-0');
+        }
+
+        btnModalClose.addEventListener('click', () => {
+            customModal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                customModal.classList.add('hidden');
+                customModal.classList.remove('flex');
+                if (modalCloseCallback) modalCloseCallback();
+            }, 300);
+        });
+
+        const btnModeChallenge = document.getElementById('btnModeChallenge');
+        const btnModeExplain = document.getElementById('btnModeExplain');
+        const panelChallenge = document.getElementById('panelChallenge');
+        const panelExplain = document.getElementById('panelExplain');
+        
+        function switchMode(mode) {
+            if (mode === 'challenge') {
+                btnModeChallenge.className = 'flex-1 py-3 sm:py-4 text-sm md:text-base font-black text-indigo-600 border-b-4 border-indigo-600 bg-indigo-50/30 transition-colors';
+                btnModeExplain.className = 'flex-1 py-3 sm:py-4 text-sm md:text-base font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 border-b-4 border-transparent transition-colors';
+                
+                panelChallenge.classList.remove('hidden'); panelChallenge.classList.add('flex');
+                panelExplain.classList.add('hidden'); panelExplain.classList.remove('flex');
+                
+                assistLineHour.style.opacity = '1'; assistLineMinute.style.opacity = '1';
+                assistLineHourPhantom.style.display = 'none'; assistLineMinutePhantom.style.display = 'none';
+                
+                if (hintFadeTimeout) clearTimeout(hintFadeTimeout);
+                interactionHint.style.display = 'flex';
+                setTimeout(() => interactionHint.style.opacity = '1', 50);
+            } else {
+                btnModeExplain.className = 'flex-1 py-3 sm:py-4 text-sm md:text-base font-black text-blue-600 border-b-4 border-blue-600 bg-blue-50/30 transition-colors';
+                btnModeChallenge.className = 'flex-1 py-3 sm:py-4 text-sm md:text-base font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 border-b-4 border-transparent transition-colors';
+                
+                panelExplain.classList.remove('hidden'); panelExplain.classList.add('flex');
+                panelChallenge.classList.add('hidden'); panelChallenge.classList.remove('flex');
+                
+                assistLineHour.style.opacity = '0'; assistLineMinute.style.opacity = '0';
+                assistLineHourPhantom.style.display = 'none'; assistLineMinutePhantom.style.display = 'none';
+                
+                interactionHint.style.opacity = '0';
+                if (hintFadeTimeout) clearTimeout(hintFadeTimeout);
+                
+                resetExplainState();
+            }
+        }
+
+        btnModeChallenge.addEventListener('click', () => switchMode('challenge'));
+        btnModeExplain.addEventListener('click', () => switchMode('explain'));
+
+        // --- 解說動畫引擎 ---
+        let explainStep = 0;
+        let arcAnimId = null; 
+        let phantomTimeout = null;
+        
+        const explainContent = document.getElementById('explainContent');
+        const btnExplainNext = document.getElementById('btnExplainNext');
+        const btnExplainPrev = document.getElementById('btnExplainPrev');
+        const btnExplainReset = document.getElementById('btnExplainReset');
+        const arcPathHour = document.getElementById('arcPathHour');
+        const arcPathMinute = document.getElementById('arcPathMinute');
+        
+        function resetExplainState() {
+            explainStep = 0;
+            renderExplainStep(0);
+        }
+
+        btnExplainReset.addEventListener('click', resetExplainState);
+
+        btnExplainPrev.addEventListener('click', () => {
+            if (targetMinute === 0) {
+                if (explainStep === 5) explainStep = 4;
+                else if (explainStep === 4) explainStep = 1;
+                else if (explainStep > 0) explainStep--;
+            } else {
+                if (explainStep > 0) explainStep--;
+            }
+            renderExplainStep(explainStep);
+        });
+
+        btnExplainNext.addEventListener('click', () => {
+            if (targetMinute === 0) {
+                if (explainStep === 1) explainStep = 4;
+                else if (explainStep === 4) explainStep = 5;
+                else if (explainStep < 5) explainStep++;
+            } else {
+                if (explainStep < 5) explainStep++;
+            }
+            renderExplainStep(explainStep);
+        });
+
+        function createArcPath(cx, cy, r, startAngle, endAngle) {
+            let diff = endAngle - startAngle;
+            
+            // 防微小浮點數誤差
+            if (Math.abs(diff) < 0.5) return 'M 0 0';
+
+            diff = diff % 360;
+            while (diff < 0) diff += 360;
+            if (diff < 0.5) return 'M 0 0';
+            if (diff > 359.5) return 'M 0 0';
+
+            const startRad = (startAngle - 90) * Math.PI / 180;
+            const endRad = (startAngle + diff - 90) * Math.PI / 180;
+            const x1 = cx + r * Math.cos(startRad);
+            const y1 = cy + r * Math.sin(startRad);
+            const x2 = cx + r * Math.cos(endRad);
+            const y2 = cy + r * Math.sin(endRad);
+            
+            const largeArc = diff > 180 ? 1 : 0;
+            return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+        }
+
+        function animateArc(cx, cy, r, startAngle, targetEndAngle, duration, pathElement, onComplete) {
+            pathElement.setAttribute('d', 'M 0 0');
+            pathElement.style.display = 'block'; 
+            
+            const startTime = performance.now();
+            let diff = targetEndAngle - startAngle;
+            if (Math.abs(diff) < 0.5) diff = 0;
+            diff = diff % 360;
+            while (diff < 0) diff += 360;
+            if (diff > 359.5) diff = 0; 
+
+            function update(time) {
+                const progress = Math.min((time - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3); 
+                const currentEnd = startAngle + diff * ease;
+                pathElement.setAttribute('d', createArcPath(cx, cy, r, startAngle, currentEnd));
+                if (progress < 1) {
+                    arcAnimId = requestAnimationFrame(update);
+                } else if (onComplete) onComplete();
+            }
+            if (arcAnimId) cancelAnimationFrame(arcAnimId);
+            arcAnimId = requestAnimationFrame(update);
+        }
+
+        function updateHighlights(step, nextMarkId, mark12Id) {
+            document.querySelectorAll('.mark').forEach(m => {
+                let shouldHighlight = false;
+                if (step >= 1 && step <= 3 && nextMarkId !== null && m.id === `mark-${nextMarkId}`) {
+                    shouldHighlight = true;
+                }
+                if (step >= 3 && step <= 5 && mark12Id !== null && m.id === `mark-${mark12Id}`) {
+                    shouldHighlight = true;
+                }
+                
+                if (shouldHighlight) {
+                    m.classList.add('highlight-mark');
+                } else {
+                    m.classList.remove('highlight-mark');
+                }
+            });
+        }
+
+        function clearExplainVisuals() {
+            if (arcAnimId) cancelAnimationFrame(arcAnimId);
+            if (phantomTimeout) clearTimeout(phantomTimeout);
+            
+            arcPathHour.style.display = 'none';
+            arcPathMinute.style.display = 'none';
+            arcPathHour.setAttribute('d', 'M 0 0');
+            arcPathMinute.setAttribute('d', 'M 0 0');
+            
+            arcPathHour.classList.remove('fade-out');
+            arcPathMinute.classList.remove('fade-out');
+            
+            phantomHand.style.display = 'none';
+            phantomHand.style.transition = 'none'; 
+            phantomHourHand.style.display = 'none';
+            phantomHourHand.style.transition = 'none';
+
+            assistLineHourPhantom.style.display = 'none';
+            assistLineHourPhantom.style.transition = 'none';
+            assistLineMinutePhantom.style.display = 'none';
+            assistLineMinutePhantom.style.transition = 'none';
+        }
+
+        function renderExplainStep(step) {
+            clearExplainVisuals();
+            
+            assistLineHour.style.opacity = '1';
+            assistLineMinute.style.opacity = '1';
+            
+            if (step === 0) {
+                btnExplainPrev.classList.add('hidden');
+                btnExplainNext.innerHTML = '開始解說 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>';
+                btnExplainNext.disabled = false;
+                btnExplainNext.classList.remove('opacity-50', 'cursor-not-allowed');
+                explainContent.innerHTML = '<p class="text-center text-slate-400 italic mt-6 md:mt-10">點擊下方按鈕開始逐步解說</p>';
+                updateHighlights(0, null, null);
+                return;
+            } else {
+                btnExplainPrev.classList.remove('hidden');
+                if (step === 5) {
+                    btnExplainNext.innerHTML = '完成 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>';
+                    btnExplainNext.disabled = true;
+                    btnExplainNext.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    btnExplainNext.innerHTML = '下一步 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>';
+                    btnExplainNext.disabled = false;
+                    btnExplainNext.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }
+
+            const internalHrAngle = (targetHour % 12) * 30 + (targetMinute * 0.5);
+            const internalMinAngle = targetMinute * 6;
+            const svgLayer = document.getElementById('svg-layer');
+            const cx = svgLayer.clientWidth / 2;
+            const cy = svgLayer.clientHeight / 2;
+            
+            const rHour = svgLayer.clientWidth * 0.28; 
+            const rMinute = svgLayer.clientWidth * 0.42; 
+            
+            const offsetTicks = targetMinute / 12;
+            const ticksToNext = offsetTicks === 0 ? 0 : 5 - offsetTicks;
+            const minsRemaining = ticksToNext * 12;
+            const sweepAngle = minsRemaining * 6; 
+
+            const internalNextHrAngle = (Math.ceil(internalHrAngle / 30) * 30) % 360;
+            const true12Angle = (internalMinAngle + sweepAngle) % 360;
+
+            const nextMarkId = offsetTicks === 0 ? Math.round(internalHrAngle / 6) % 60 : Math.round(internalNextHrAngle / 6) % 60;
+            const true12MarkId = Math.round(true12Angle / 6) % 60;
+
+            if (step === 1) {
+                if (offsetTicks === 0) {
+                    explainContent.innerHTML = `
+                        <div class="mb-3 text-blue-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                            <span class="bg-blue-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">1</span>
+                            觀察時針位置
+                        </div>
+                        <p class="text-[13px] sm:text-base">時針目前 <strong class="text-rose-500 text-base sm:text-lg">不偏不倚指在整點大刻度上</strong>。</p>
+                        <p class="mt-2 text-xs sm:text-sm text-slate-500">這表示時間剛剛好是整點 (0分)，分針指的方向就是真正的 12 點！</p>
+                    `;
+                    updateHighlights(1, null, true12MarkId);
+                } else {
+                    explainContent.innerHTML = `
+                        <div class="mb-3 text-blue-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                            <span class="bg-blue-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">1</span>
+                            時針距離「下一個整點」幾小格
+                        </div>
+                        <p class="text-[13px] sm:text-base">仔細看時針，它順時針距離下一個粗刻度 (整點) 還有 <strong class="text-rose-500 text-xl sm:text-2xl mx-1">${ticksToNext}</strong> 小格。</p>
+                    `;
+                    updateHighlights(1, nextMarkId, null);
+                    animateArc(cx, cy, rHour, internalHrAngle, internalNextHrAngle, 1000, arcPathHour);
+                }
+            } 
+            else if (step === 2) {
+                if (offsetTicks !== 0) {
+                    arcPathHour.style.display = 'block';
+                    arcPathHour.setAttribute('d', createArcPath(cx, cy, rHour, internalHrAngle, internalNextHrAngle));
+                    updateHighlights(2, nextMarkId, null);
+
+                    explainContent.innerHTML = `
+                        <div class="mb-3 text-blue-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                            <span class="bg-blue-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">2</span>
+                            推算分針與 12 點的距離
+                        </div>
+                        <p class="text-[13px] sm:text-base">時針每走 1 小格代表過了 12 分鐘。</p>
+                        <p class="mt-2 bg-blue-50 p-2 sm:p-3 rounded-lg text-blue-800 font-mono text-xs sm:text-sm border border-blue-200">
+                            推算 = ${ticksToNext} 格 × 12 分 = <strong class="text-base sm:text-lg text-rose-500">${minsRemaining} 分鐘</strong>
+                        </p>
+                        <p class="mt-2 text-[13px] sm:text-base">這代表：將現在的分針<strong class="text-blue-600">順時針往前推 ${minsRemaining} 分鐘</strong>，就會到達真正的 12 點位置！</p>
+                    `;
+                }
+            }
+            else if (step === 3) {
+                if (offsetTicks !== 0) {
+                    arcPathHour.style.display = 'block';
+                    arcPathHour.setAttribute('d', createArcPath(cx, cy, rHour, internalHrAngle, internalNextHrAngle));
+                    updateHighlights(3, nextMarkId, true12MarkId);
+
+                    explainContent.innerHTML = `
+                        <div class="mb-3 text-blue-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                            <span class="bg-blue-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">3</span>
+                            找出真正的 12 點
+                        </div>
+                        <p class="text-[13px] sm:text-base">從分針往前推 ${minsRemaining} 分鐘，紅色的位置就是真正的 <strong class="text-rose-500">12 點大刻度</strong>！</p>
+                    `;
+
+                    phantomHand.style.display = 'block';
+                    phantomHand.style.transform = `rotate(${internalMinAngle}deg)`;
+                    phantomHourHand.style.display = 'block';
+                    phantomHourHand.style.transform = `rotate(${internalHrAngle}deg)`;
+                    assistLineHourPhantom.style.display = 'block';
+                    assistLineHourPhantom.style.transform = `rotate(${internalHrAngle}deg)`;
+                    assistLineMinutePhantom.style.display = 'block';
+                    assistLineMinutePhantom.style.transform = `rotate(${internalMinAngle}deg)`;
+                    
+                    phantomHand.offsetHeight;
+                    phantomHourHand.offsetHeight;
+                    
+                    phantomTimeout = setTimeout(() => {
+                        const duration = 1500;
+                        const ease = "cubic-bezier(0.4, 0, 0.2, 1)";
+                        phantomHand.style.transition = `transform ${duration}ms ${ease}`;
+                        phantomHand.style.transform = `rotate(${internalMinAngle + sweepAngle}deg)`;
+                        
+                        phantomHourHand.style.transition = `transform ${duration}ms ${ease}`;
+                        phantomHourHand.style.transform = `rotate(${internalHrAngle + sweepAngle / 12}deg)`;
+
+                        assistLineHourPhantom.style.transition = `transform ${duration}ms ${ease}`;
+                        assistLineHourPhantom.style.transform = `rotate(${internalHrAngle + sweepAngle / 12}deg)`;
+                        assistLineMinutePhantom.style.transition = `transform ${duration}ms ${ease}`;
+                        assistLineMinutePhantom.style.transform = `rotate(${internalMinAngle + sweepAngle}deg)`;
+
+                        animateArc(cx, cy, rMinute, internalMinAngle, internalMinAngle + sweepAngle, duration, arcPathMinute);
+                    }, 50);
+                }
+            }
+            else if (step === 4) {
+                updateHighlights(4, null, true12MarkId); 
+
+                explainContent.innerHTML = `
+                    <div class="mb-3 text-blue-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                        <span class="bg-blue-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">${offsetTicks===0 ? '2' : '4'}</span>
+                        將時鐘扶正
+                    </div>
+                    <p class="text-[13px] sm:text-base">既然找到了 12 點的方向，我們就將它轉到正上方吧！</p>
+                `;
+                
+                if(offsetTicks !== 0) {
+                    arcPathHour.style.display = 'block';
+                    arcPathMinute.style.display = 'block';
+                    arcPathHour.setAttribute('d', createArcPath(cx, cy, rHour, internalHrAngle, internalNextHrAngle));
+                    arcPathMinute.setAttribute('d', createArcPath(cx, cy, rMinute, internalMinAngle, internalMinAngle + sweepAngle));
+                }
+                
+                phantomHand.style.display = 'block';
+                phantomHand.style.transform = `rotate(${internalMinAngle + sweepAngle}deg)`;
+                phantomHourHand.style.display = 'block';
+                phantomHourHand.style.transform = `rotate(${internalHrAngle + (sweepAngle / 12)}deg)`;
+                assistLineHourPhantom.style.display = 'block';
+                assistLineHourPhantom.style.transform = `rotate(${internalHrAngle + (sweepAngle / 12)}deg)`;
+                assistLineMinutePhantom.style.display = 'block';
+                assistLineMinutePhantom.style.transform = `rotate(${internalMinAngle + sweepAngle}deg)`;
+
+                let targetRot = Math.round(currentRotation / 360) * 360;
+                currentRotation = targetRot; 
+                applyClockRotation(currentRotation, true);
+            }
+            else if (step === 5) {
+                updateHighlights(5, null, true12MarkId);
+
+                if (offsetTicks === 0) {
+                    explainContent.innerHTML = `
+                        <div class="mb-3 text-green-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                            <span class="bg-green-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">3</span>
+                            還原時間
+                        </div>
+                        <p class="mt-3 sm:mt-4 text-[13px] sm:text-base">答案揭曉：原來時間是 <strong class="text-green-600 text-lg sm:text-xl">${targetHour} 點 00 分</strong>！</p>
+                    `;
+                } else {
+                    explainContent.innerHTML = `
+                        <div class="mb-3 text-green-600 font-bold flex items-center gap-2 text-sm sm:text-base">
+                            <span class="bg-green-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm">5</span>
+                            還原時間
+                        </div>
+                        <p class="text-[13px] sm:text-base">時鐘扶正後，現在將指針 <strong class="text-blue-600">逆時針倒轉回</strong> 發現它們時的位置。</p>
+                        <p class="mt-3 sm:mt-4 text-[13px] sm:text-base">答案揭曉：原來時間是 <strong class="text-green-600 text-lg sm:text-xl">${targetHour} 點 ${targetMinute.toString().padStart(2, '0')} 分</strong>！</p>
+                    `;
+                }
+
+                if(offsetTicks !== 0) {
+                    arcPathHour.style.display = 'block';
+                    arcPathMinute.style.display = 'block';
+                    arcPathHour.setAttribute('d', createArcPath(cx, cy, rHour, internalHrAngle, internalNextHrAngle));
+                    arcPathMinute.setAttribute('d', createArcPath(cx, cy, rMinute, internalMinAngle, internalMinAngle + sweepAngle));
+                    
+                    phantomHand.style.display = 'block';
+                    phantomHourHand.style.display = 'block';
+                    assistLineHourPhantom.style.display = 'block';
+                    assistLineMinutePhantom.style.display = 'block';
+                    phantomHand.offsetHeight; 
+                    phantomHourHand.offsetHeight;
+
+                    phantomHand.style.transform = `rotate(${internalMinAngle + sweepAngle}deg)`;
+                    phantomHourHand.style.transform = `rotate(${internalHrAngle + (sweepAngle / 12)}deg)`;
+                    assistLineHourPhantom.style.transform = `rotate(${internalHrAngle + (sweepAngle / 12)}deg)`;
+                    assistLineMinutePhantom.style.transform = `rotate(${internalMinAngle + sweepAngle}deg)`;
+
+                    phantomTimeout = setTimeout(() => {
+                        const duration = 1500;
+                        const ease = "cubic-bezier(0.4, 0, 0.2, 1)";
+                        
+                        phantomHand.style.transition = `transform ${duration}ms ${ease}`;
+                        phantomHourHand.style.transition = `transform ${duration}ms ${ease}`;
+                        phantomHand.style.transform = `rotate(${internalMinAngle}deg)`;
+                        phantomHourHand.style.transform = `rotate(${internalHrAngle}deg)`;
+
+                        assistLineHourPhantom.style.transition = `transform ${duration}ms ${ease}`;
+                        assistLineHourPhantom.style.transform = `rotate(${internalHrAngle}deg)`;
+                        assistLineMinutePhantom.style.transition = `transform ${duration}ms ${ease}`;
+                        assistLineMinutePhantom.style.transform = `rotate(${internalMinAngle}deg)`;
+                        
+                        arcPathHour.classList.add('fade-out');
+                        arcPathMinute.classList.add('fade-out');
+                        
+                        setTimeout(() => {
+                            phantomHand.style.display = 'none';
+                            phantomHourHand.style.display = 'none';
+                            assistLineHourPhantom.style.display = 'none';
+                            assistLineMinutePhantom.style.display = 'none';
+                        }, duration);
+                    }, 50);
+                }
+            }
+        }
+
+        window.onload = () => {
+            initPickers();
+            setTimeout(generateNewGame, 200);
+        };
+
+    </script>
+</body>
+</html>

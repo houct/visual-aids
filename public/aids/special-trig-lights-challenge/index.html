@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>特殊三角比點燈大挑戰</title>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- 強制 Babel 使用傳統的 React 編譯模式，避免 react/jsx-runtime 模組報錯 -->
+  <script>
+    Babel.registerPreset('my-react', {
+      presets: [[Babel.availablePresets['react'], { runtime: 'classic' }]]
+    });
+  </script>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    
+    /* 質感動態效果 */
+    @keyframes flyIn {
+      0% { transform: perspective(600px) translate3d(0, -60px, 150px) rotateX(35deg) scale(0.7); opacity: 0; }
+      50% { transform: perspective(600px) translate3d(0, 10px, 0px) rotateX(-10deg) scale(1.05); opacity: 1; }
+      75% { transform: perspective(600px) translate3d(0, -4px, 0px) rotateX(4deg) scale(0.98); opacity: 1; }
+      100% { transform: perspective(600px) translate3d(0, 0, 0) rotateX(0deg) scale(1); opacity: 1; }
+    }
+    
+    @keyframes popOut {
+      0% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 rgba(250,204,21,0); }
+      40% { transform: scale(1.25); opacity: 1; filter: brightness(1.2); box-shadow: 0 0 25px rgba(250,204,21,1); border-color: rgb(250,204,21); }
+      100% { transform: scale(0) translateY(40px) rotate(15deg); opacity: 0; filter: brightness(1.5); }
+    }
+
+    @keyframes shuffleOut {
+      0% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+      30% { transform: scale(1.1) translateY(-10px) rotate(-5deg); opacity: 1; }
+      100% { transform: scale(0) translateY(120px) rotate(180deg); opacity: 0; filter: blur(2px); }
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { background-color: rgb(239 68 68); }
+      50% { background-color: rgb(185 28 28); }
+    }
+    
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(250,204,21,0.6); }
+      50% { box-shadow: 0 0 20px rgba(250,204,21,1), 0 0 10px rgba(250,204,21,0.8) inset; }
+    }
+
+    /* 主畫面背景光暈與按鈕光澤特效 */
+    @keyframes blob {
+      0% { transform: translate(0px, 0px) scale(1); }
+      33% { transform: translate(20px, -30px) scale(1.1); }
+      66% { transform: translate(-20px, 20px) scale(0.9); }
+      100% { transform: translate(0px, 0px) scale(1); }
+    }
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+    .animate-blob { animation: blob 7s infinite; }
+    .animation-delay-2000 { animation-delay: 2s; }
+
+    .animate-fly-in { animation: flyIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+    .animate-pop-out { animation: popOut 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards; pointer-events: none; }
+    .animate-shuffle-out { animation: shuffleOut 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards; pointer-events: none; }
+    .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .timer-critical { animation: pulseRed 1s infinite; }
+    .light-active { animation: glowPulse 1.5s infinite; }
+    ::-webkit-scrollbar { width: 0px; background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-100 overflow-x-hidden">
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="env,my-react">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    const FUNC_TYPES = ['sin', 'cos', 'tan'];
+    const ANGLE_TYPES = [
+      '0', '30', '45', '60', '90', '120', '135', '150', '180',
+      '210', '225', '240', '270', '300', '315', '330'
+    ];
+    const VAL_TYPES = [
+      '0', '1/2', 'rt2/2', 'rt3/2', '1', 
+      '-1/2', '-rt2/2', '-rt3/2', '-1', 
+      'rt3', 'rt3/3', '-rt3', '-rt3/3', 'undef'
+    ];
+
+    const ANGLE_GROUPS = {
+      'axis': ['0', '90', '180', '270'],
+      'q1': ['30', '45', '60'],
+      'q2': ['120', '135', '150'],
+      'q3': ['210', '225', '240'],
+      'q4': ['300', '315', '330']
+    };
+
+    // 三個闖關階段配置
+    const STAGE_CONFIG = {
+      1: { title: "初級階段", subtitle: "第一象限基礎", desc: "熟悉基本三角函數在第一象限的數值。全是正數，請安心作答！", levels: [1, 2, 3, 4] },
+      2: { title: "中級階段", subtitle: "全象限符號判斷", desc: "加入第二、三、四象限。請小心 ASTC 象限正負號法則！", levels: [5, 6, 7, 8] },
+      3: { title: "高級階段", subtitle: "極限與象限角", desc: "包含 0°、90°、180° 等邊界角度。挑戰特殊燈號條件！", levels: [9, 10, 11, 12] }
+    };
+
+    // 關卡詳細設計
+    const LEVEL_CONFIGS = {
+      // 第一階段：第一象限基礎
+      1: { functions: { sin: true, cos: false, tan: false }, quadrants: { q1: true, q2: false, q3: false, q4: false, axis: false }, targetLights: 3, difficulty: 'easy', angleMode: 'degree', baseTime: 30, mixDistractors: true },
+      2: { functions: { sin: false, cos: true, tan: false }, quadrants: { q1: true, q2: false, q3: false, q4: false, axis: false }, targetLights: 3, difficulty: 'easy', angleMode: 'degree', baseTime: 30, mixDistractors: true },
+      3: { functions: { sin: false, cos: false, tan: true }, quadrants: { q1: true, q2: false, q3: false, q4: false, axis: false }, targetLights: 3, difficulty: 'normal', angleMode: 'degree', baseTime: 30, mixDistractors: true },
+      4: { functions: { sin: true, cos: true, tan: true }, quadrants: { q1: true, q2: false, q3: false, q4: false, axis: false }, targetLights: 5, difficulty: 'normal', angleMode: 'degree', baseTime: 45, mixDistractors: true, minFuncs: {sin:1, cos:1, tan:1} },
+      
+      // 第二階段：全象限符號判斷 (實際上只出二、三、四象限)
+      5: { functions: { sin: true, cos: false, tan: false }, quadrants: { q1: false, q2: true, q3: true, q4: true, axis: false }, targetLights: 3, difficulty: 'normal', angleMode: 'degree', baseTime: 30, randomQuadRequirement: true },
+      6: { functions: { sin: false, cos: true, tan: false }, quadrants: { q1: false, q2: true, q3: true, q4: true, axis: false }, targetLights: 3, difficulty: 'normal', angleMode: 'degree', baseTime: 30, randomQuadRequirement: true },
+      7: { functions: { sin: false, cos: false, tan: true }, quadrants: { q1: false, q2: true, q3: true, q4: true, axis: false }, targetLights: 3, difficulty: 'normal', angleMode: 'degree', baseTime: 30, randomQuadRequirement: true },
+      8: { functions: { sin: true, cos: true, tan: true }, quadrants: { q1: false, q2: true, q3: true, q4: true, axis: false }, targetLights: 5, difficulty: 'normal', angleMode: 'degree', baseTime: 45, minFuncs: {sin:1, cos:1, tan:1} },
+      
+      // 第三階段：加入象限角邊界
+      9: { functions: { sin: true, cos: false, tan: false }, quadrants: { q1: true, q2: true, q3: true, q4: true, axis: true }, targetLights: 3, difficulty: 'hard', angleMode: 'degree', limitAxis: true, minAxisLights: 1, baseTime: 30, minQ234: 1 },
+      10: { functions: { sin: false, cos: true, tan: false }, quadrants: { q1: true, q2: true, q3: true, q4: true, axis: true }, targetLights: 3, difficulty: 'hard', angleMode: 'degree', limitAxis: true, minAxisLights: 1, baseTime: 30, minQ234: 1 },
+      11: { functions: { sin: false, cos: false, tan: true }, quadrants: { q1: true, q2: true, q3: true, q4: true, axis: true }, targetLights: 3, difficulty: 'hard', angleMode: 'degree', limitAxis: true, minAxisLights: 1, baseTime: 30, minQ234: 1 },
+      12: { functions: { sin: true, cos: true, tan: true }, quadrants: { q1: true, q2: true, q3: true, q4: true, axis: true }, targetLights: 5, difficulty: 'hard', angleMode: 'degree', limitAxis: true, minAxisLights: 1, baseTime: 45, minFuncs: {sin:1, cos:1, tan:1}, minQ234: 2 }
+    };
+
+    const TEXT_MAP = {
+      'func': { 'sin': 'sin', 'cos': 'cos', 'tan': 'tan' },
+      'angle_deg': {
+        '0': '0°', '30': '30°', '45': '45°', '60': '60°', '90': '90°', 
+        '120': '120°', '135': '135°', '150': '150°', '180': '180°',
+        '210': '210°', '225': '225°', '240': '240°', '270': '270°', 
+        '300': '300°', '315': '315°', '330': '330°'
+      },
+      'angle_rad': {
+        '0': '0', '30': 'π/6', '45': 'π/4', '60': 'π/3', '90': 'π/2', 
+        '120': '2π/3', '135': '3π/4', '150': '5π/6', '180': 'π',
+        '210': '7π/6', '225': '5π/4', '240': '4π/3', '270': '3π/2', 
+        '300': '5π/3', '315': '7π/4', '330': '11π/6'
+      },
+      'val': {
+        '0': '0', '1/2': '1 / 2', 'rt2/2': '1 / √2', 'rt3/2': '√3 / 2', '1': '1',
+        '-1/2': '-1 / 2', '-rt2/2': '-1 / √2', '-rt3/2': '-√3 / 2', '-1': '-1',
+        'rt3': '√3', 'rt3/3': '1 / √3', '-rt3': '-√3', '-rt3/3': '-1 / √3', 
+        'undef': '無意義'
+      }
+    };
+
+    const EVAL_MAP = {
+      'sin': { '0':'0', '30':'1/2', '45':'rt2/2', '60':'rt3/2', '90':'1', '120':'rt3/2', '135':'rt2/2', '150':'1/2', '180':'0', '210':'-1/2', '225':'-rt2/2', '240':'-rt3/2', '270':'-1', '300':'-rt3/2', '315':'-rt2/2', '330':'-1/2' },
+      'cos': { '0':'1', '30':'rt3/2', '45':'rt2/2', '60':'1/2', '90':'0', '120':'-1/2', '135':'-rt2/2', '150':'-rt3/2', '180':'-1', '210':'-rt3/2', '225':'-rt2/2', '240':'-1/2', '270':'0', '300':'1/2', '315':'rt2/2', '330':'rt3/2' },
+      'tan': { '0':'0', '30':'rt3/3', '45':'1', '60':'rt3', '90':'undef', '120':'-rt3', '135':'-1', '150':'-rt3/3', '180':'0', '210':'rt3/3', '225':'1', '240':'rt3', '270':'undef', '300':'-rt3', '315':'-1', '330':'-rt3/3' }
+    };
+
+    const shuffle = (array) => {
+      let newArr = [...array];
+      for (let i = newArr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+      }
+      return newArr;
+    };
+
+    const drawUniqueCard = (deck, board) => {
+      if (deck.length === 0) return null;
+      let idx = deck.findIndex(c => !board.some(bc => bc.id === c.id));
+      if (idx === -1) idx = 0; 
+      return deck.splice(idx, 1)[0];
+    };
+
+    const fillAngles = (deck, board, isLimitAxis) => {
+      let newBoard = [...board];
+      while (newBoard.length < 6 && deck.length > 0) {
+        let axisCount = newBoard.filter(c => ANGLE_GROUPS['axis'].includes(c.id)).length;
+        let needAxis = isLimitAxis && axisCount < 1;
+        let forbidAxis = isLimitAxis && axisCount >= 2;
+
+        let validIdx = deck.findIndex(c => {
+          if (newBoard.some(bc => bc.id === c.id)) return false; 
+          let isAxis = ANGLE_GROUPS['axis'].includes(c.id);
+          if (needAxis && !isAxis) return false;
+          if (forbidAxis && isAxis) return false;
+          return true;
+        });
+
+        if (validIdx === -1) {
+          validIdx = deck.findIndex(c => !newBoard.some(bc => bc.id === c.id)); 
+        }
+        if (validIdx === -1) validIdx = 0; 
+
+        newBoard.push(deck.splice(validIdx, 1)[0]);
+      }
+      return newBoard;
+    };
+
+    const fillFunctions = (deck, board, activeFuncsCount) => {
+      let newBoard = [...board];
+      while (newBoard.length < 3 && deck.length > 0) {
+        if (activeFuncsCount > 1 && newBoard.length === 2 && newBoard[0].id === newBoard[1].id) {
+          const forbiddenId = newBoard[0].id;
+          const validIdx = deck.findIndex(c => c.id !== forbiddenId);
+          if (validIdx !== -1) {
+            newBoard.push(deck.splice(validIdx, 1)[0]);
+            continue;
+          }
+        }
+        newBoard.push(deck.shift());
+      }
+      return newBoard;
+    };
+
+    const checkHasSolution = (fCards, aCards, vCards, solvedCombos = []) => {
+      for (let f of fCards) {
+        for (let a of aCards) {
+          const comboKey = `${f.id}_${a.id}`;
+          if (solvedCombos.includes(comboKey)) continue; 
+          const correctValId = EVAL_MAP[f.id][a.id];
+          if (vCards.some(v => v.id === correctValId)) return true;
+        }
+      }
+      return false;
+    };
+
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.bgmInterval = null;
+        this.step = 0;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.5;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      playSynth(freq, type, duration, vol = 0.1, timeOffset = 0, pitchMultiplier = 1) {
+        if (!this.ctx || !this.enabled) return;
+        const t = this.ctx.currentTime + timeOffset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (pitchMultiplier !== 1) {
+            osc.frequency.exponentialRampToValueAtTime(freq * pitchMultiplier, t + duration);
+        }
+
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(vol, t + duration * 0.05); 
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration * 0.95); 
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(t);
+        osc.stop(t + duration);
+      }
+
+      sfxClick() { this.playSynth(800, 'sine', 0.05, 0.05); }
+      sfxSelect() { 
+        this.playSynth(600, 'triangle', 0.1, 0.08); 
+        this.playSynth(1200, 'sine', 0.15, 0.03); 
+      }
+      
+      sfxSuccess() { 
+        this.playSynth(523.25, 'triangle', 0.15, 0.1, 0);       
+        this.playSynth(659.25, 'triangle', 0.15, 0.1, 0.06);    
+        this.playSynth(783.99, 'triangle', 0.15, 0.1, 0.12);    
+        this.playSynth(1046.50, 'sine', 0.4, 0.15, 0.18);       
+      }
+      
+      sfxError() { 
+        this.playSynth(250, 'sawtooth', 0.3, 0.08, 0, 0.8);
+        this.playSynth(230, 'square', 0.4, 0.06, 0.1, 0.7);
+      }
+
+      sfxGameOver() { 
+        this.playSynth(196, 'sawtooth', 0.5, 0.1, 0, 0.5);
+        this.playSynth(164, 'sawtooth', 0.5, 0.1, 0.4, 0.5);
+        this.playSynth(130, 'sawtooth', 1.2, 0.15, 0.8, 0.5);
+      }
+
+      sfxBonus() { 
+        this.playSynth(1046.50, 'sine', 0.1, 0.08, 0);
+        this.playSynth(1318.51, 'sine', 0.3, 0.06, 0.1); 
+      }
+
+      sfxShuffle() { 
+        this.playSynth(400, 'sine', 0.3, 0.06, 0, 2);
+        this.playSynth(600, 'triangle', 0.4, 0.05, 0.05, 1.5);
+      }
+
+      sfxReset() { 
+        this.playSynth(440, 'sine', 0.1, 0.08, 0); 
+        this.playSynth(880, 'sine', 0.25, 0.06, 0.1); 
+      } 
+
+      sfxLevelClear() {
+        this.playSynth(523.25, 'square', 0.2, 0.06, 0);     
+        this.playSynth(659.25, 'square', 0.2, 0.06, 0.12);  
+        this.playSynth(783.99, 'square', 0.2, 0.06, 0.24);  
+        this.playSynth(1046.50, 'square', 0.6, 0.08, 0.36); 
+        this.playSynth(523.25, 'sine', 0.8, 0.08, 0.36);    
+      }
+
+      startBGM() {
+        if (this.bgmInterval) return;
+        const m = [329.63, 0, 392.00, 0, 523.25, 0, 440.00, 0, 329.63, 0, 293.66, 0, 261.63, 0, 392.00, 440.00]; 
+        const b = [130.81, 0, 0, 0, 174.61, 0, 0, 0, 146.83, 0, 0, 0, 196.00, 0, 0, 0]; 
+        this.step = 0;
+        this.bgmInterval = setInterval(() => { 
+          if (this.enabled && this.ctx) { 
+            const idx = this.step % 16;
+            if (m[idx]) this.playSynth(m[idx], 'sine', 0.3, 0.04); 
+            if (b[idx]) this.playSynth(b[idx], 'triangle', 0.5, 0.06);
+            if (idx % 2 === 0) this.playSynth(4000, 'square', 0.05, 0.005); 
+            this.step++; 
+          } 
+        }, 230); 
+      }
+      
+      stopBGM() { 
+        clearInterval(this.bgmInterval); 
+        this.bgmInterval = null; 
+      }
+    }
+
+    const audio = new AudioEngine();
+
+    function App() {
+      const [gameState, setGameState] = useState('start'); 
+      const [gameMode, setGameMode] = useState('challenge'); 
+      
+      const [currentStage, setCurrentStage] = useState(1);
+      const [currentLevel, setCurrentLevel] = useState(1);
+      
+      // 動態計算的燈號與進度狀態
+      const [solvedCombos, setSolvedCombos] = useState([]);
+      const [timeLeft, setTimeLeft] = useState(30.0);
+      
+      const [levelStartTime, setLevelStartTime] = useState(0);
+      const [lastClearTime, setLastClearTime] = useState(0);
+      const [levelTimeBonus, setLevelTimeBonus] = useState(0);
+
+      const [lastHintTime, setLastHintTime] = useState(0);
+      const [hintIndex, setHintIndex] = useState(0);
+      const [currentLevelScore, setCurrentLevelScore] = useState(0);
+      const [dynamicReq, setDynamicReq] = useState(null); // 動態指定的過關象限
+
+      const [timeoutTrigger, setTimeoutTrigger] = useState(0);
+
+      const [settings, setSettings] = useState({
+        functions: { sin: true, cos: true, tan: true },
+        quadrants: { q1: true, q2: true, q3: true, q4: true, axis: true },
+        angleMode: 'degree',
+        sound: true,
+        difficulty: 'normal',
+        freeModeTime: 40 
+      });
+      const [showSettings, setShowSettings] = useState(false);
+      const [tempSettings, setTempSettings] = useState(settings);
+
+      const [score, setScore] = useState(0);
+      const [levelScores, setLevelScores] = useState({}); 
+
+      const [boardF, setBoardF] = useState([]);
+      const [boardA, setBoardA] = useState([]);
+      const [boardV, setBoardV] = useState([]);
+
+      const [deckF, setDeckF] = useState([]);
+      const [deckA, setDeckA] = useState([]);
+      const [deckV, setDeckV] = useState([]);
+
+      const [selF, setSelF] = useState(null);
+      const [selA, setSelA] = useState(null);
+      const [selV, setSelV] = useState(null);
+      const [animatingOut, setAnimatingOut] = useState([]); 
+      const [shufflingOut, setShufflingOut] = useState([]); 
+      const [isProcessing, setIsProcessing] = useState(false); 
+
+      const [message, setMessage] = useState("點擊卡牌完成方程式拼圖！");
+      const [messageColor, setMessageColor] = useState("text-blue-600");
+
+      const currentMaxTime = gameMode === 'campaign' ? LEVEL_CONFIGS[currentLevel].baseTime : settings.freeModeTime;
+      const freeThreshold = 10; 
+
+      // 衍生狀態計算 (主燈號與特殊條件)
+      const targetMainLights = gameMode === 'campaign' ? LEVEL_CONFIGS[currentLevel].targetLights : solvedCombos.length + 1;
+      const curMainLights = Math.min(solvedCombos.length, targetMainLights);
+      
+      const axisLights = solvedCombos.filter(c => ANGLE_GROUPS['axis'].includes(c.split('_')[1])).length;
+      
+      // 計算各象限角
+      const q2Lights = solvedCombos.filter(c => ANGLE_GROUPS['q2'].includes(c.split('_')[1])).length;
+      const q3Lights = solvedCombos.filter(c => ANGLE_GROUPS['q3'].includes(c.split('_')[1])).length;
+      const q4Lights = solvedCombos.filter(c => ANGLE_GROUPS['q4'].includes(c.split('_')[1])).length;
+      const q234Lights = q2Lights + q3Lights + q4Lights;
+
+      const sinLights = solvedCombos.filter(c => c.startsWith('sin_')).length;
+      const cosLights = solvedCombos.filter(c => c.startsWith('cos_')).length;
+      const tanLights = solvedCombos.filter(c => c.startsWith('tan_')).length;
+
+      const getCardText = useCallback((type, id, currentSettings = settings) => {
+        if (type === 'angle') {
+          return currentSettings.angleMode === 'degree' ? TEXT_MAP['angle_deg'][id] : TEXT_MAP['angle_rad'][id];
+        }
+        return TEXT_MAP[type][id];
+      }, [settings]);
+
+      const toggleAngleMode = () => {
+        audio.sfxClick();
+        setSettings(s => ({...s, angleMode: s.angleMode === 'degree' ? 'radian' : 'degree'}));
+      };
+
+      const handleReturnHome = () => {
+        audio.stopBGM();
+        audio.sfxClick();
+        setGameState('start');
+      };
+
+      const startChallengeMode = () => {
+        audio.sfxClick();
+        setGameMode('challenge');
+        audio.enabled = settings.sound;
+        audio.init(); audio.startBGM();
+        initGame(settings, null, true);
+        setGameState('playing');
+      };
+
+      const startStage = (stageId) => {
+        audio.sfxClick();
+        setGameMode('campaign');
+        setCurrentStage(stageId);
+        setScore(0); 
+        setLevelScores({}); 
+        setGameState('stage_intro');
+      };
+
+      const startLevel = (lvl, resetScore = false) => {
+        const config = LEVEL_CONFIGS[lvl];
+        const newSettings = { 
+          ...settings, 
+          functions: config.functions, 
+          quadrants: config.quadrants, 
+          angleMode: config.angleMode || 'degree',
+          difficulty: config.difficulty || 'normal'
+        };
+        setSettings(newSettings); 
+        setTempSettings(newSettings);
+        setCurrentLevel(lvl);
+        setGameMode('campaign');
+        audio.enabled = newSettings.sound;
+        audio.init(); audio.startBGM();
+        initGame(newSettings, config, resetScore);
+        setGameState('playing');
+      };
+
+      const initGame = useCallback((configSettings = settings, levelConf = null, resetScore = false) => {
+        if (resetScore) {
+          setScore(0);
+          setLevelScores({});
+        }
+
+        const activeFuncs = FUNC_TYPES.filter(f => configSettings.functions[f]);
+        let activeAngles = [];
+        Object.keys(configSettings.quadrants).forEach(q => { if (configSettings.quadrants[q]) activeAngles.push(...ANGLE_GROUPS[q]); });
+        
+        // 防呆預設
+        if (activeFuncs.length === 0) activeFuncs.push('sin');
+        if (activeAngles.length === 0) activeAngles.push(...ANGLE_GROUPS['q1']);
+
+        let activeAnglesPool = [...activeAngles];
+
+        let activeValsSet = new Set();
+        const funcsForVals = (levelConf && levelConf.mixDistractors) ? FUNC_TYPES : activeFuncs;
+        funcsForVals.forEach(f => { activeAnglesPool.forEach(a => { activeValsSet.add(EVAL_MAP[f][a]); }); });
+        const activeVals = Array.from(activeValsSet);
+
+        let fDeck = [], aDeck = [], vDeck = [];
+        let idCounter = Date.now();
+        while (fDeck.length < 30) activeFuncs.forEach(id => fDeck.push({ id, type: 'func', uid: `f_${idCounter++}_${id}` }));
+        while (aDeck.length < 48) activeAnglesPool.forEach(id => aDeck.push({ id, type: 'angle', uid: `a_${idCounter++}_${id}` }));
+        while (vDeck.length < 42) activeVals.forEach(id => vDeck.push({ id, type: 'val', uid: `v_${idCounter++}_${id}` }));
+
+        fDeck = shuffle(fDeck); aDeck = shuffle(aDeck); vDeck = shuffle(vDeck);
+
+        const isLimitAxis = levelConf ? levelConf.limitAxis : false;
+
+        let fBoardInit = []; let aBoardInit = []; let vBoardInit = [];
+        fBoardInit = fillFunctions(fDeck, fBoardInit, activeFuncs.length);
+        aBoardInit = fillAngles(aDeck, aBoardInit, isLimitAxis);
+        for(let i=0; i<6; i++) vBoardInit.push(drawUniqueCard(vDeck, vBoardInit));
+
+        let attempts = 0;
+        while (!checkHasSolution(fBoardInit, aBoardInit, vBoardInit, []) && attempts < 50) {
+          fDeck = shuffle([...fDeck, ...fBoardInit]);
+          aDeck = shuffle([...aDeck, ...aBoardInit]);
+          vDeck = shuffle([...vDeck, ...vBoardInit]);
+          fBoardInit = []; aBoardInit = []; vBoardInit = [];
+          fBoardInit = fillFunctions(fDeck, fBoardInit, activeFuncs.length);
+          aBoardInit = fillAngles(aDeck, aBoardInit, isLimitAxis);
+          for(let i=0; i<6; i++) vBoardInit.push(drawUniqueCard(vDeck, vBoardInit));
+          attempts++;
+        }
+        
+        // 隨機設定指定象限 (適用於第5~7關)
+        if (levelConf && levelConf.randomQuadRequirement) {
+          const quads = ['q2', 'q3', 'q4'];
+          setDynamicReq(quads[Math.floor(Math.random() * quads.length)]);
+        } else {
+          setDynamicReq(null);
+        }
+
+        setBoardF(fBoardInit); setBoardA(aBoardInit); setBoardV(vBoardInit);
+        setDeckF(fDeck); setDeckA(aDeck); setDeckV(vDeck);
+
+        setSelF(null); setSelA(null); setSelV(null);
+        setAnimatingOut([]);  
+        setShufflingOut([]); 
+        setSolvedCombos([]); 
+        
+        const maxT = levelConf ? levelConf.baseTime : configSettings.freeModeTime;
+        setTimeLeft(maxT);
+        setCurrentLevelScore(0);
+        setLastHintTime(0);
+        setHintIndex(0);
+        setTimeoutTrigger(0);
+        setLevelStartTime(Date.now());
+        setIsProcessing(false);
+        setMessage(`計時開始！點亮燈號即可恢復 ${maxT} 秒！`);
+        setMessageColor("text-blue-600");
+      }, []);
+
+      // 計時器觸發與暫停機制
+      useEffect(() => {
+        if (gameState !== 'playing' || showSettings || isProcessing) return; 
+        const timer = setInterval(() => {
+          setTimeLeft(t => {
+            const newT = t - 0.1; 
+            if (newT <= 0) {
+              if (gameMode === 'campaign') {
+                setTimeoutTrigger(Date.now());
+                return currentMaxTime; 
+              } else {
+                setGameState('gameover');
+                audio.stopBGM();
+                audio.sfxGameOver();
+                return 0;
+              }
+            }
+            return newT;
+          });
+        }, 100);
+        return () => clearInterval(timer);
+      }, [gameState, showSettings, isProcessing, gameMode, currentMaxTime]);
+
+      // 獨立的超時懲罰與強制洗牌處理
+      useEffect(() => {
+        if (timeoutTrigger === 0) return;
+        setTimeoutTrigger(0); 
+
+        audio.sfxError();
+              
+        const oldCombosCount = solvedCombos.length;
+        let newCombos = [...solvedCombos];
+        
+        // 超時統一懲罰：隨機移除一組配對
+        if (newCombos.length > 0) {
+          const removeIdx = Math.floor(Math.random() * newCombos.length);
+          newCombos.splice(removeIdx, 1);
+        }
+
+        const removedCount = oldCombosCount - newCombos.length;
+        const targetLights = LEVEL_CONFIGS[currentLevel].targetLights;
+        
+        // 只針對「主燈號」按比例扣除分數 (額外條件燈號不佔分數)
+        const oldMainLights = Math.min(oldCombosCount, targetLights);
+        const newMainLights = Math.min(newCombos.length, targetLights);
+        const lostMainLights = oldMainLights - newMainLights;
+
+        let proportionalScore = oldMainLights > 0 ? Math.floor(currentLevelScore / oldMainLights) : 0;
+        let scoreDeduction = proportionalScore * lostMainLights;
+        let newLevelScore = Math.max(0, currentLevelScore - scoreDeduction);
+
+        setSolvedCombos(newCombos);
+        setCurrentLevelScore(newLevelScore);
+        setScore(s => Math.max(0, s - scoreDeduction));
+        setLevelScores(prev => ({...prev, [currentLevel]: newLevelScore}));
+        
+        setMessage(`時間到！隨機扣除一組紀錄${lostMainLights > 0 ? '與主燈分數' : ''}，並強制洗牌！`);
+        setMessageColor("text-red-500");
+
+        // 啟動強制洗牌動畫
+        setIsProcessing(true);
+        const activeFuncsCount = Object.values(settings.functions).filter(Boolean).length;
+        const allUids = [...boardF, ...boardA, ...boardV].map(c => c.uid);
+        setShufflingOut(allUids);
+
+        setTimeout(() => {
+          let curDeckF = [...deckF, ...boardF];
+          let curDeckA = [...deckA, ...boardA];
+          let curDeckV = [...deckV, ...boardV];
+
+          let newBoardF = []; let newBoardA = []; let newBoardV = [];
+          let attempts = 0;
+          const relevantSolved = newCombos;
+          const isLimitAxis = LEVEL_CONFIGS[currentLevel].limitAxis || false;
+
+          do {
+            curDeckF = shuffle(curDeckF);
+            curDeckA = shuffle(curDeckA);
+            curDeckV = shuffle(curDeckV);
+
+            newBoardF = []; newBoardA = []; newBoardV = [];
+            newBoardF = fillFunctions(curDeckF, newBoardF, activeFuncsCount);
+            newBoardA = fillAngles(curDeckA, newBoardA, isLimitAxis);
+            for(let i=0; i<6; i++) newBoardV.push(drawUniqueCard(curDeckV, newBoardV));
+
+            if (checkHasSolution(newBoardF, newBoardA, newBoardV, relevantSolved)) break;
+            else {
+              curDeckF = [...curDeckF, ...newBoardF];
+              curDeckA = [...curDeckA, ...newBoardA];
+              curDeckV = [...curDeckV, ...newBoardV];
+            }
+            attempts++;
+          } while (attempts < 50);
+
+          const regenUids = (arr, p) => arr.map((c, i) => ({...c, uid: `${p}_timeout_${Date.now()}_${i}`}));
+          
+          setBoardF(regenUids(newBoardF, 'f'));
+          setBoardA(regenUids(newBoardA, 'a'));
+          setBoardV(regenUids(newBoardV, 'v'));
+          setDeckF(curDeckF); setDeckA(curDeckA); setDeckV(curDeckV);
+
+          setSelF(null); setSelA(null); setSelV(null);
+          setAnimatingOut([]);
+          setShufflingOut([]);
+          setIsProcessing(false);
+        }, 350);
+
+      }, [timeoutTrigger, currentStage, currentLevel, solvedCombos, currentLevelScore, boardF, boardA, boardV, deckF, deckA, deckV, currentMaxTime, settings.functions]);
+
+      const handleManualReshuffle = () => {
+        if (isProcessing) return;
+        audio.sfxShuffle();
+        // 洗牌免費，不扣除時間
+        setIsProcessing(true);
+        const activeFuncsCount = Object.values(settings.functions).filter(Boolean).length;
+
+        const allUids = [...boardF, ...boardA, ...boardV].map(c => c.uid);
+        setShufflingOut(allUids);
+
+        setTimeout(() => {
+          let curDeckF = [...deckF, ...boardF];
+          let curDeckA = [...deckA, ...boardA];
+          let curDeckV = [...deckV, ...boardV];
+
+          let newBoardF = []; let newBoardA = []; let newBoardV = [];
+          let attempts = 0;
+          const relevantSolved = gameMode === 'campaign' ? solvedCombos : [];
+          const isLimitAxis = gameMode === 'campaign' ? LEVEL_CONFIGS[currentLevel].limitAxis : false;
+
+          do {
+            curDeckF = shuffle(curDeckF);
+            curDeckA = shuffle(curDeckA);
+            curDeckV = shuffle(curDeckV);
+
+            newBoardF = []; newBoardA = []; newBoardV = [];
+            newBoardF = fillFunctions(curDeckF, newBoardF, activeFuncsCount);
+            newBoardA = fillAngles(curDeckA, newBoardA, isLimitAxis);
+            for(let i=0; i<6; i++) newBoardV.push(drawUniqueCard(curDeckV, newBoardV));
+
+            if (checkHasSolution(newBoardF, newBoardA, newBoardV, relevantSolved)) break;
+            else {
+              curDeckF = [...curDeckF, ...newBoardF];
+              curDeckA = [...curDeckA, ...newBoardA];
+              curDeckV = [...curDeckV, ...newBoardV];
+            }
+            attempts++;
+          } while (attempts < 50);
+
+          const regenUids = (arr, p) => arr.map((c, i) => ({...c, uid: `${p}_man_${Date.now()}_${i}`}));
+          
+          setBoardF(regenUids(newBoardF, 'f'));
+          setBoardA(regenUids(newBoardA, 'a'));
+          setBoardV(regenUids(newBoardV, 'v'));
+          setDeckF(curDeckF); setDeckA(curDeckA); setDeckV(curDeckV);
+
+          setSelF(null); setSelA(null); setSelV(null);
+          setAnimatingOut([]);
+          setShufflingOut([]);
+          setIsProcessing(false);
+          setMessage("已為您手動洗牌！");
+          setMessageColor("text-indigo-600");
+        }, 350); 
+      };
+
+      const showHint = () => {
+        if (isProcessing) return;
+
+        const now = Date.now();
+        const isConsecutive = (now - lastHintTime) < 3000;
+        
+        const validCombos = [];
+        for (let f of boardF) {
+          for (let a of boardA) {
+            const comboKey = `${f.id}_${a.id}`;
+            if (gameMode === 'campaign' && solvedCombos.includes(comboKey)) continue;
+
+            const correctValId = EVAL_MAP[f.id][a.id];
+            const matchV = boardV.find(v => v.id === correctValId);
+            if (matchV) {
+              validCombos.push({ f, a, v: matchV });
+            }
+          }
+        }
+        
+        if (validCombos.length > 0) {
+          let nextIndex;
+          if (isConsecutive) {
+            nextIndex = (hintIndex + 1) % validCombos.length;
+          } else {
+            nextIndex = Math.floor(Math.random() * validCombos.length);
+          }
+          const selected = validCombos[nextIndex];
+          
+          const isFree = timeLeft <= freeThreshold || isConsecutive;
+          if (!isFree) {
+            setTimeLeft(t => Math.max(freeThreshold, t - 5)); 
+            setLastHintTime(now); // 只有確實扣秒時才更新基準時間，防止免費時間被無限延續
+          }
+          
+          audio.sfxBonus();
+          setSelF(selected.f);
+          setSelA(selected.a);
+          setSelV(null);
+          setHintIndex(nextIndex);
+          
+          setMessage(isFree ? "💡 提示已幫您選取！ (免費)" : "💡 提示已幫您選取！ (-5秒)");
+          setMessageColor("text-purple-600");
+        } else {
+          audio.sfxError();
+          setMessage("盤面無新組合可用！");
+          setMessageColor("text-orange-500");
+        }
+      };
+
+      // 配對邏輯與自動洗牌機制
+      useEffect(() => {
+        if (selF && selA && selV && !isProcessing) {
+          setIsProcessing(true);
+          const correctValId = EVAL_MAP[selF.id][selA.id];
+          
+          if (correctValId === selV.id) {
+            const comboKey = `${selF.id}_${selA.id}`;
+            const isDuplicate = solvedCombos.includes(comboKey);
+            
+            // 基礎得分計算
+            let earnedScore = 100 + Math.floor(timeLeft * 10);
+            let bonusMsg = '';
+
+            let newSolvedCombos = [...solvedCombos];
+
+            if (gameMode === 'campaign') {
+              if (!isDuplicate) {
+                audio.sfxSuccess();
+                // 計算是否屬於「主燈號加分」區間 (點亮主燈才有分數)
+                const isPointEarning = solvedCombos.length < LEVEL_CONFIGS[currentLevel].targetLights;
+                newSolvedCombos.push(comboKey);
+                
+                setTimeLeft(currentMaxTime);
+                if (isPointEarning) {
+                  setScore(s => s + earnedScore);
+                  setCurrentLevelScore(cs => cs + earnedScore);
+                  setLevelScores(prev => ({...prev, [currentLevel]: (prev[currentLevel] || 0) + earnedScore}));
+                  setMessage(`漂亮！獲得主燈！ +${earnedScore} 分${bonusMsg}`);
+                  setMessageColor("text-green-600");
+                } else {
+                  setMessage(`漂亮！點亮條件燈！(主燈滿無分)`);
+                  setMessageColor("text-indigo-500");
+                }
+              } else {
+                audio.sfxReset(); 
+                setTimeLeft(currentMaxTime);
+                setMessage(`已解過的組合！時間已重置為 ${currentMaxTime} 秒`);
+                setMessageColor("text-orange-500");
+              }
+            } else {
+              audio.sfxSuccess();
+              setTimeLeft(currentMaxTime);
+              if(!isDuplicate) newSolvedCombos.push(comboKey); 
+              setScore(s => s + earnedScore);
+              setCurrentLevelScore(cs => cs + earnedScore);
+              setMessage(`漂亮！ +${earnedScore} 分${bonusMsg}`);
+              setMessageColor("text-green-600");
+            }
+
+            setSolvedCombos(newSolvedCombos);
+            setAnimatingOut([selF.uid, selA.uid, selV.uid]);
+
+            setTimeout(() => {
+              if (gameMode === 'campaign') {
+                const targetLights = LEVEL_CONFIGS[currentLevel].targetLights;
+                const requiredAxis = LEVEL_CONFIGS[currentLevel].minAxisLights || 0;
+                const requiredQ234 = LEVEL_CONFIGS[currentLevel].minQ234 || 0;
+                const requiredFuncs = LEVEL_CONFIGS[currentLevel].minFuncs || null;
+                const requiredQuads = LEVEL_CONFIGS[currentLevel].minQuads || null;
+                
+                const curLights = newSolvedCombos.length;
+                const curAxisLights = newSolvedCombos.filter(c => ANGLE_GROUPS['axis'].includes(c.split('_')[1])).length;
+                const curQ234LightsCheck = newSolvedCombos.filter(c => {
+                  const aId = c.split('_')[1];
+                  return ANGLE_GROUPS['q2'].includes(aId) || ANGLE_GROUPS['q3'].includes(aId) || ANGLE_GROUPS['q4'].includes(aId);
+                }).length;
+                
+                const curQ2LightsCheck = newSolvedCombos.filter(c => ANGLE_GROUPS['q2'].includes(c.split('_')[1])).length;
+                const curQ3LightsCheck = newSolvedCombos.filter(c => ANGLE_GROUPS['q3'].includes(c.split('_')[1])).length;
+                const curQ4LightsCheck = newSolvedCombos.filter(c => ANGLE_GROUPS['q4'].includes(c.split('_')[1])).length;
+
+                const curSinLightsCheck = newSolvedCombos.filter(c => c.startsWith('sin_')).length;
+                const curCosLightsCheck = newSolvedCombos.filter(c => c.startsWith('cos_')).length;
+                const curTanLightsCheck = newSolvedCombos.filter(c => c.startsWith('tan_')).length;
+
+                let hasFuncs = true;
+                let missing = [];
+                if (requiredFuncs) {
+                    if (curSinLightsCheck < requiredFuncs.sin) { hasFuncs = false; missing.push(`sin`); }
+                    if (curCosLightsCheck < requiredFuncs.cos) { hasFuncs = false; missing.push(`cos`); }
+                    if (curTanLightsCheck < requiredFuncs.tan) { hasFuncs = false; missing.push(`tan`); }
+                }
+                
+                let hasQuads = true;
+                if (requiredQuads) {
+                    if (requiredQuads.q2 && curQ2LightsCheck < requiredQuads.q2) { hasQuads = false; missing.push(`第二象限`); }
+                    if (requiredQuads.q3 && curQ3LightsCheck < requiredQuads.q3) { hasQuads = false; missing.push(`第三象限`); }
+                    if (requiredQuads.q4 && curQ4LightsCheck < requiredQuads.q4) { hasQuads = false; missing.push(`第四象限`); }
+                }
+                
+                if (dynamicReq) {
+                    if (dynamicReq === 'q2' && curQ2LightsCheck < 1) { hasQuads = false; missing.push(`第二象限`); }
+                    if (dynamicReq === 'q3' && curQ3LightsCheck < 1) { hasQuads = false; missing.push(`第三象限`); }
+                    if (dynamicReq === 'q4' && curQ4LightsCheck < 1) { hasQuads = false; missing.push(`第四象限`); }
+                }
+
+                if (curLights >= targetLights && curAxisLights >= requiredAxis && curQ234LightsCheck >= requiredQ234 && hasFuncs && hasQuads) {
+                  const timeTakenSec = (Date.now() - levelStartTime) / 1000;
+                  setLastClearTime(timeTakenSec);
+                  
+                  const expectedMaxTime = targetLights * currentMaxTime;
+                  const calculatedTimeBonus = Math.max(0, Math.floor((expectedMaxTime - timeTakenSec) * 20));
+                  
+                  setLevelTimeBonus(calculatedTimeBonus);
+                  setScore(s => s + calculatedTimeBonus);
+                  setCurrentLevelScore(cs => cs + calculatedTimeBonus);
+                  setLevelScores(prev => ({...prev, [currentLevel]: (prev[currentLevel] || 0) + calculatedTimeBonus}));
+
+                  setGameState('level_clear');
+                  audio.stopBGM();
+                  audio.sfxLevelClear();
+                  return; 
+                } else if (curLights >= targetLights) {
+                  if (curAxisLights < requiredAxis) missing.push(`象限角`);
+                  if (curQ234LightsCheck < requiredQ234 && !dynamicReq && !requiredQuads) missing.push(`二三四象限角`);
+                  
+                  if (missing.length > 0) {
+                    setMessage(`主燈已滿，還差條件燈: ${missing.join('、')}！`);
+                    setMessageColor("text-orange-500");
+                  }
+                }
+              }
+
+              let newBoardF = boardF.filter(c => c.uid !== selF.uid);
+              let newBoardA = boardA.filter(c => c.uid !== selA.uid);
+              let newBoardV = boardV.filter(c => c.uid !== selV.uid);
+              let curDeckF = [...deckF], curDeckA = [...deckA], curDeckV = [...deckV];
+              const isLimitAxis = gameMode === 'campaign' ? LEVEL_CONFIGS[currentLevel].limitAxis : false;
+              const activeFuncsCount = Object.values(settings.functions).filter(Boolean).length;
+
+              newBoardF = fillFunctions(curDeckF, newBoardF, activeFuncsCount);
+              newBoardA = fillAngles(curDeckA, newBoardA, isLimitAxis);
+              while (newBoardV.length < 6 && curDeckV.length > 0) newBoardV.push(drawUniqueCard(curDeckV, newBoardV));
+
+              let autoReshuffled = false;
+              let attempts = 0;
+              const relevantSolved = gameMode === 'campaign' ? newSolvedCombos : [];
+              
+              while (!checkHasSolution(newBoardF, newBoardA, newBoardV, relevantSolved) && attempts < 50) {
+                autoReshuffled = true;
+                curDeckF = shuffle([...curDeckF, ...newBoardF]);
+                curDeckA = shuffle([...curDeckA, ...newBoardA]);
+                curDeckV = shuffle([...curDeckV, ...newBoardV]);
+                
+                newBoardF = []; newBoardA = []; newBoardV = [];
+                newBoardF = fillFunctions(curDeckF, newBoardF, activeFuncsCount);
+                newBoardA = fillAngles(curDeckA, newBoardA, isLimitAxis);
+                for(let i=0; i<6; i++) newBoardV.push(drawUniqueCard(curDeckV, newBoardV));
+                attempts++;
+              }
+
+              if (autoReshuffled) {
+                const regenUids = (arr, p) => arr.map((c, i) => ({...c, uid: `${p}_auto_${Date.now()}_${i}`}));
+                newBoardF = regenUids(newBoardF, 'f');
+                newBoardA = regenUids(newBoardA, 'a');
+                newBoardV = regenUids(newBoardV, 'v');
+              }
+
+              setBoardF(newBoardF); setBoardA(newBoardA); setBoardV(newBoardV);
+              setDeckF(curDeckF); setDeckA(curDeckA); setDeckV(curDeckV);
+              setSelF(null); setSelA(null); setSelV(null);
+              setAnimatingOut([]); setIsProcessing(false);
+              
+              if (attempts >= 50) {
+                setMessage("似乎已窮盡所有可能組合！");
+                setMessageColor("text-red-500");
+              } else if (autoReshuffled) {
+                audio.sfxShuffle();
+                setMessage("盤面無新組合，已自動為您重新洗牌！");
+                setMessageColor("text-purple-600");
+              } else if (gameMode === 'campaign' && isDuplicate) {
+                // do nothing, keep existing message
+              } else {
+                if (messageColor !== "text-orange-500" && messageColor !== "text-indigo-500") {
+                   setMessage("保持節奏！繼續尋找下一組！");
+                   setMessageColor("text-gray-600");
+                }
+              }
+            }, 250);
+
+          } else {
+            audio.sfxError();
+            setTimeLeft(t => t > freeThreshold ? Math.max(freeThreshold, t - 5) : t); 
+            setMessage(timeLeft > freeThreshold ? `計算錯誤！扣除時間` : `計算錯誤！`);
+            setMessageColor("text-red-500");
+            
+            setTimeout(() => {
+              setSelF(null); setSelA(null); setSelV(null);
+              setIsProcessing(false);
+              setMessage("請重新選擇。");
+              setMessageColor("text-gray-600");
+            }, 1000);
+          }
+        }
+      }, [selF, selA, selV, boardF, boardA, boardV, deckF, deckA, deckV, isProcessing, timeLeft, solvedCombos, settings, gameMode, currentLevel, levelStartTime, currentMaxTime, currentLevelScore, freeThreshold]);
+
+      const handleCardClick = (card) => {
+        if (isProcessing) return;
+        audio.sfxSelect();
+        if (card.type === 'func') setSelF(selF?.uid === card.uid ? null : card);
+        else if (card.type === 'angle') setSelA(selA?.uid === card.uid ? null : card);
+        else if (card.type === 'val') setSelV(selV?.uid === card.uid ? null : card);
+      };
+
+      const getTimeColor = () => {
+        if (timeLeft > 15) return 'bg-green-500';
+        if (timeLeft > 5) return 'bg-yellow-500';
+        return 'bg-red-500';
+      };
+
+      const renderCard = (card, isSelected, type, index) => {
+        const isOut = animatingOut.includes(card.uid);
+        const isShuffling = shufflingOut.includes(card.uid);
+        
+        let baseColors, selectedColors;
+        if (type === 'func') {
+          baseColors = "bg-gradient-to-b from-pink-50 to-white border-pink-200 border-b-pink-300 text-pink-900";
+          selectedColors = "bg-gradient-to-b from-pink-100 to-pink-50 border-pink-400 border-b-[3px] text-pink-800";
+        } else if (type === 'angle') {
+          baseColors = "bg-gradient-to-b from-emerald-50 to-white border-emerald-200 border-b-emerald-300 text-emerald-900";
+          selectedColors = "bg-gradient-to-b from-emerald-100 to-emerald-50 border-emerald-400 border-b-[3px] text-emerald-800";
+        } else {
+          baseColors = "bg-gradient-to-b from-amber-50 to-white border-amber-200 border-b-amber-300 text-amber-900";
+          selectedColors = "bg-gradient-to-b from-amber-100 to-amber-50 border-amber-400 border-b-[3px] text-amber-800";
+        }
+
+        const standardClasses = "border-[2px] border-b-[5px] shadow-sm hover:shadow-md hover:-translate-y-[2px] hover:border-b-[7px] transition-all";
+        const activeClasses = "border-[3px] shadow-[inset_0_3px_6px_rgba(0,0,0,0.1)] translate-y-[3px]"; 
+        const animDelay = `${(index % 6) * 0.05}s`;
+
+        return (
+          <div
+            key={card.uid}
+            onClick={() => handleCardClick(card)}
+            style={{ animationDelay: (isOut || isShuffling) ? '0s' : animDelay }}
+            className={`
+              flex items-center justify-center rounded-lg sm:rounded-xl cursor-pointer
+              select-none text-sm sm:text-lg md:text-xl font-serif font-bold 
+              whitespace-nowrap h-full min-h-[40px] relative
+              ${isOut ? 'animate-pop-out z-20' : ''}
+              ${isShuffling ? 'animate-shuffle-out z-20' : ''}
+              ${!isOut && !isShuffling ? 'animate-fly-in' : ''}
+              ${isSelected ? `${selectedColors} ${activeClasses}` : `${baseColors} ${standardClasses}`}
+            `}
+          >
+            {getCardText(card.type, card.id)}
+          </div>
+        );
+      };
+
+      const isCampaignLocked = gameState === 'playing' && gameMode === 'campaign';
+      const timerPercentage = Math.min(100, Math.max(0, (timeLeft / currentMaxTime) * 100));
+      const canReshuffle = !isProcessing;
+      const canHint = !isProcessing;
+      const isHintFree = timeLeft <= freeThreshold || (Date.now() - lastHintTime < 3000);
+      const isStageComplete = gameMode === 'campaign' && currentLevel === STAGE_CONFIG[currentStage].levels[STAGE_CONFIG[currentStage].levels.length - 1];
+
+      return (
+        <div className="min-h-[100dvh] bg-slate-100 flex flex-col items-center py-2 px-2 sm:py-4 sm:px-4 font-sans select-none overflow-hidden pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+          <div className="w-full max-w-4xl flex-1 flex flex-col h-full">
+            
+            {/* 遊戲中頂部區塊 */}
+            {gameState === 'playing' && (
+              <div className="mb-2 sm:mb-3 bg-white p-2 sm:p-3 rounded-xl shadow-sm border border-slate-200 shrink-0">
+                <div className="flex flex-col sm:flex-row justify-between gap-2 mb-2">
+                  <div className="flex justify-between items-center w-full sm:w-auto">
+                    <h1 className="text-base sm:text-2xl font-bold text-slate-800 flex items-center gap-1 sm:gap-2">
+                      {gameMode === 'campaign' ? `🏆 第 ${currentLevel} 關` : '🧩 自由練習'}
+                      
+                      <button 
+                        onClick={handleReturnHome}
+                        className="ml-1 px-2 py-1 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 text-[10px] sm:text-sm rounded-md border border-rose-200 shadow-sm font-bold transition-colors"
+                      >🏠 主畫面</button>
+
+                      {/* 滑動式開關 (Switch) - 角度/弧度切換 */}
+                      <div 
+                        onClick={toggleAngleMode}
+                        className="ml-1 sm:ml-2 relative inline-flex items-center w-[68px] sm:w-[80px] h-6 sm:h-7 rounded-full bg-slate-200 cursor-pointer shadow-inner border border-slate-300"
+                      >
+                        <div className={`absolute w-[32px] sm:w-[38px] h-[18px] sm:h-5 bg-white rounded-full shadow transition-transform duration-300 ${settings.angleMode === 'radian' ? 'translate-x-[32px] sm:translate-x-[38px]' : 'translate-x-[2px]'}`}></div>
+                        <span className={`absolute left-2 sm:left-2.5 text-[9px] sm:text-[11px] font-bold z-10 transition-colors ${settings.angleMode === 'degree' ? 'text-indigo-700' : 'text-slate-500'}`}>度數</span>
+                        <span className={`absolute right-2 sm:right-2.5 text-[9px] sm:text-[11px] font-bold z-10 transition-colors ${settings.angleMode === 'radian' ? 'text-indigo-700' : 'text-slate-500'}`}>弧度</span>
+                      </div>
+
+                      {gameMode !== 'campaign' && (
+                        <button 
+                          onClick={() => { setTempSettings(settings); setShowSettings(true); audio.sfxClick(); }}
+                          className="px-2 py-1 bg-slate-100 active:bg-slate-200 text-slate-600 text-sm rounded-md border border-slate-300 shadow-sm ml-1"
+                        >⚙️</button>
+                      )}
+                    </h1>
+                    <div className="text-right sm:hidden">
+                      <p className="text-[10px] text-slate-500 font-bold uppercase leading-none">本關/總分</p>
+                      <p className="text-lg font-black text-indigo-600 leading-none"><span className="text-sm text-indigo-400">{currentLevelScore}</span> / {score}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2 sm:gap-4 items-center justify-between sm:justify-end">
+                    {gameMode === 'campaign' ? (
+                      <div className="bg-slate-800 px-3 py-2 rounded-lg border border-slate-700 flex flex-row flex-wrap items-center gap-x-4 gap-y-2 shadow-inner min-w-0">
+                        {/* 主燈 (計分目標) */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider">💡 主燈</span>
+                          <div className="flex gap-1">
+                            {Array.from({length: LEVEL_CONFIGS[currentLevel].targetLights}).map((_, i) => (
+                              <div key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all duration-300 ${i < curMainLights ? 'bg-yellow-400 shadow-[0_0_10px_rgba(250,204,21,1)] light-active' : 'bg-slate-600 border border-slate-500'}`}></div>
+                            ))}
+                          </div>
+                        </div>
+                        
+                        {/* 條件燈區 - 緊接同一排 */}
+                        {(LEVEL_CONFIGS[currentLevel].minQ234 || LEVEL_CONFIGS[currentLevel].minAxisLights || LEVEL_CONFIGS[currentLevel].minFuncs || LEVEL_CONFIGS[currentLevel].minQuads || dynamicReq) && (
+                          <>
+                            {LEVEL_CONFIGS[currentLevel].minFuncs?.sin && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-pink-400 tracking-wider">sin</span>
+                                <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${sinLights >= LEVEL_CONFIGS[currentLevel].minFuncs.sin ? 'bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                              </div>
+                            )}
+                            {LEVEL_CONFIGS[currentLevel].minFuncs?.cos && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-pink-400 tracking-wider">cos</span>
+                                <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${cosLights >= LEVEL_CONFIGS[currentLevel].minFuncs.cos ? 'bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                              </div>
+                            )}
+                            {LEVEL_CONFIGS[currentLevel].minFuncs?.tan && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-pink-400 tracking-wider">tan</span>
+                                <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${tanLights >= LEVEL_CONFIGS[currentLevel].minFuncs.tan ? 'bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                              </div>
+                            )}
+                            {dynamicReq && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">
+                                  {dynamicReq === 'q2' ? '第二' : dynamicReq === 'q3' ? '第三' : '第四'}象限
+                                </span>
+                                <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${(dynamicReq === 'q2' ? q2Lights : dynamicReq === 'q3' ? q3Lights : q4Lights) >= 1 ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                              </div>
+                            )}
+                            {LEVEL_CONFIGS[currentLevel].minQuads && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">II/III/IV</span>
+                                <div className="flex gap-1">
+                                  <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${q2Lights >= 1 ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                                  <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${q3Lights >= 1 ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                                  <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${q4Lights >= 1 ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                                </div>
+                              </div>
+                            )}
+                            {LEVEL_CONFIGS[currentLevel].minQ234 && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">二三四象限</span>
+                                <div className="flex gap-1">
+                                  {Array.from({length: LEVEL_CONFIGS[currentLevel].minQ234}).map((_, i) => (
+                                    <div key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${i < q234Lights ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {LEVEL_CONFIGS[currentLevel].minAxisLights && (
+                              <div className="flex items-center gap-1.5 sm:border-l border-slate-600 sm:pl-3">
+                                <span className="text-xs sm:text-sm font-bold text-amber-400 tracking-wider">象限角</span>
+                                <div className="flex gap-1">
+                                  {Array.from({length: LEVEL_CONFIGS[currentLevel].minAxisLights}).map((_, i) => (
+                                    <div key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${i < axisLights ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,1)]' : 'bg-slate-600 border border-slate-500'}`}></div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="bg-indigo-100 px-3 py-1.5 rounded text-sm font-bold text-indigo-800 flex-1 sm:flex-none text-center">
+                        ⏳ 生存挑戰
+                      </div>
+                    )}
+                    <div className="text-right hidden sm:block">
+                      <p className="text-xs text-slate-500 font-bold uppercase">本關得分 / 總得分</p>
+                      <p className="text-xl font-black text-indigo-600"><span className="text-base text-indigo-400">{currentLevelScore}</span> / {score.toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="w-full bg-slate-200 rounded-full h-3 sm:h-4 mb-1 overflow-hidden border border-slate-300 relative shadow-inner">
+                  <div className={`h-full rounded-full transition-all duration-100 ease-linear ${getTimeColor()} ${timeLeft < 5 ? 'timer-critical' : ''}`} style={{ width: `${timerPercentage}%` }}></div>
+                </div>
+                <div className="flex justify-between text-[10px] sm:text-xs text-slate-500 font-bold">
+                  <span>倒數 {Math.ceil(timeLeft)} 秒</span>
+                  <span>滿時 {currentMaxTime} 秒</span>
+                </div>
+              </div>
+            )}
+
+            {/* 開始畫面 */}
+            {gameState === 'start' && (
+              <div className="flex-1 flex flex-col items-center justify-center bg-gradient-to-b from-white to-slate-50 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-200/60 p-6 sm:p-10 text-center my-auto relative overflow-hidden w-full max-w-lg mx-auto">
+                <div className="absolute top-[-10%] left-[-10%] w-40 sm:w-56 h-40 sm:h-56 bg-indigo-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+                <div className="absolute bottom-[-10%] right-[-10%] w-40 sm:w-56 h-40 sm:h-56 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+
+                <div className="text-6xl sm:text-7xl mb-4 sm:mb-6 drop-shadow-md animate-bounce" style={{ animationDuration: '2.5s' }}>💡🧩</div>
+                
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black mb-4 leading-tight tracking-tight relative z-10">
+                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-slate-700 to-slate-900">特殊三角比</span><br/>
+                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 drop-shadow-sm">點燈大挑戰</span>
+                </h1>
+                
+                <p className="text-sm sm:text-base text-slate-600 mb-8 max-w-sm leading-relaxed font-medium relative z-10">
+                  挑戰大腦迴路！選擇適合的難度，開始點燈挑戰吧。
+                </p>
+                
+                <div className="flex flex-col gap-3.5 w-full max-w-xs sm:max-w-sm relative z-10">
+                  <button onClick={() => startStage(1)} className="group relative w-full py-3.5 sm:py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-lg sm:text-xl font-bold rounded-2xl shadow-lg transition-all active:scale-95 border-b-4 border-emerald-800 active:border-b-0 active:translate-y-[4px] overflow-hidden">
+                    <div className="absolute inset-0 w-full h-full bg-white/20 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
+                    🔰 初級挑戰 <span className="text-sm opacity-90 font-normal tracking-wider">(第 1~4 關)</span>
+                  </button>
+                  
+                  <button onClick={() => startStage(2)} className="group relative w-full py-3.5 sm:py-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-lg sm:text-xl font-bold rounded-2xl shadow-lg transition-all active:scale-95 border-b-4 border-indigo-800 active:border-b-0 active:translate-y-[4px] overflow-hidden">
+                    <div className="absolute inset-0 w-full h-full bg-white/20 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
+                    🚀 中級挑戰 <span className="text-sm opacity-90 font-normal tracking-wider">(第 5~8 關)</span>
+                  </button>
+                  
+                  <button onClick={() => startStage(3)} className="group relative w-full py-3.5 sm:py-4 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white text-lg sm:text-xl font-bold rounded-2xl shadow-lg transition-all active:scale-95 border-b-4 border-fuchsia-900 active:border-b-0 active:translate-y-[4px] overflow-hidden">
+                    <div className="absolute inset-0 w-full h-full bg-white/20 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
+                    🔥 高級挑戰 <span className="text-sm opacity-90 font-normal tracking-wider">(第 9~12 關)</span>
+                  </button>
+                  
+                  <button onClick={() => { setGameMode('challenge'); setShowSettings(true); audio.sfxClick(); }} className="w-full py-3.5 bg-slate-100 text-slate-700 text-base sm:text-lg font-bold rounded-2xl shadow-sm transition-all active:scale-95 border-2 border-b-4 border-slate-300 active:border-b-2 active:translate-y-[2px] mt-2 hover:bg-slate-200">
+                    ⚔️ 自由練習 <span className="text-sm opacity-70 font-normal">(自訂設定)</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 階段說明畫面 */}
+            {gameState === 'stage_intro' && (
+              <div className="flex-1 flex flex-col items-center justify-center bg-white rounded-2xl shadow-lg border border-slate-200 p-6 text-center my-auto animate-pop-in">
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-500 mb-1 tracking-widest">{STAGE_CONFIG[currentStage].title}</h2>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-indigo-700 mb-4">{STAGE_CONFIG[currentStage].subtitle}</h1>
+                
+                <div className="text-left bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200 mb-6 max-w-md w-full shadow-inner">
+                  <h3 className="font-bold text-indigo-800 mb-3 border-b border-indigo-100 pb-1.5">📋 戰術與規則</h3>
+                  <ul className="text-sm sm:text-base text-slate-700 space-y-2.5">
+                    <li className="flex items-start gap-2">
+                      <span className="shrink-0 text-base">💡</span>
+                      <span className="leading-snug">配對<strong className="text-indigo-600">不重複</strong>等式收集燈號與分數。</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="shrink-0 text-base">🔄</span>
+                      <span className="leading-snug">配對<strong className="text-orange-500">重複組合</strong>倒數時間重置但不加燈。</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="shrink-0 text-base">⏳</span>
+                      <span className="leading-snug">答越快，分數越高！超時<strong className="text-red-500">扣燈號與分數</strong>。</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="shrink-0 text-base">🌟</span>
+                      <span className="leading-snug"><strong className="text-green-600">主燈號</strong>及特殊燈號全亮即過關。</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="shrink-0 text-base">🎁</span>
+                      <span className="leading-snug">倒數 {freeThreshold} 秒內，提示免費。</span>
+                    </li>
+                  </ul>
+                  <div className="mt-4 pt-3 border-t border-slate-200 text-sm sm:text-base text-slate-700 font-medium flex items-start gap-2">
+                    <span className="shrink-0">🎯</span>
+                    <span className="text-purple-700 leading-tight">{STAGE_CONFIG[currentStage].desc}</span>
+                  </div>
+                </div>
+
+                <button onClick={() => startLevel(STAGE_CONFIG[currentStage].levels[0], true)} className="w-full max-w-xs py-3 sm:py-4 bg-indigo-600 active:bg-indigo-700 text-white text-lg sm:text-xl font-bold rounded-xl shadow-lg transition-transform active:scale-95 border-b-4 border-indigo-800 active:border-b-0 active:translate-y-[4px]">
+                  開始階段挑戰
+                </button>
+                <button onClick={() => setGameState('start')} className="mt-6 text-slate-400 hover:text-slate-600 font-bold underline underline-offset-4 active:scale-95 transition-transform">
+                  返回主畫面
+                </button>
+              </div>
+            )}
+
+            {/* 單關過關畫面 */}
+            {gameState === 'level_clear' && (
+              <div className="flex-1 flex flex-col items-center justify-center bg-purple-900 rounded-2xl shadow-xl p-6 text-center my-auto w-full border-4 border-purple-600 animate-pop-in">
+                <div className="text-5xl mb-2 animate-bounce">🌟</div>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-yellow-400 mb-2 drop-shadow-lg">STAGE CLEARED</h1>
+                <p className="text-purple-200 mb-6 text-base sm:text-xl font-bold">第 {currentLevel} 關完成！</p>
+                
+                <div className="bg-purple-800 p-4 sm:p-6 rounded-xl mb-6 w-full max-w-xs shadow-[inset_0_4px_10px_rgba(0,0,0,0.5)] border border-purple-500">
+                  <p className="text-xs text-purple-300 font-bold uppercase mb-1">本關得分 / 總得分</p>
+                  <p className="text-4xl sm:text-5xl font-black text-white mb-4 drop-shadow-md">
+                    {levelScores[currentLevel] ? levelScores[currentLevel].toLocaleString() : 0} 
+                    <span className="text-xl sm:text-2xl text-purple-300 ml-1">/ {score.toLocaleString()}</span>
+                  </p>
+                  <div className="bg-purple-900/70 p-2 sm:p-3 rounded-lg text-xs sm:text-sm text-purple-200 text-left border border-purple-700/50">
+                    <p className="flex justify-between mb-1"><span>✔️ 主燈</span><span className="font-bold text-green-400">{LEVEL_CONFIGS[currentLevel].targetLights} 燈</span></p>
+                    {dynamicReq && (
+                      <p className="flex justify-between mb-1"><span>✔️ 含{dynamicReq === 'q2' ? '第二' : dynamicReq === 'q3' ? '第三' : '第四'}象限</span><span className="font-bold text-green-400">達成</span></p>
+                    )}
+                    {LEVEL_CONFIGS[currentLevel].minQuads && (
+                      <p className="flex justify-between mb-1"><span>✔️ 包含 II/III/IV 象限</span><span className="font-bold text-green-400">達成</span></p>
+                    )}
+                    {LEVEL_CONFIGS[currentLevel].minQ234 && (
+                      <p className="flex justify-between mb-1"><span>✔️ 含二三四象限</span><span className="font-bold text-green-400">{LEVEL_CONFIGS[currentLevel].minQ234} 燈</span></p>
+                    )}
+                    {LEVEL_CONFIGS[currentLevel].minAxisLights && (
+                      <p className="flex justify-between mb-1"><span>✔️ 象限角</span><span className="font-bold text-green-400">{LEVEL_CONFIGS[currentLevel].minAxisLights} 燈</span></p>
+                    )}
+                    {LEVEL_CONFIGS[currentLevel].minFuncs?.sin && (
+                      <p className="flex justify-between mb-1"><span>✔️ 包含 sin</span><span className="font-bold text-green-400">達成</span></p>
+                    )}
+                    {LEVEL_CONFIGS[currentLevel].minFuncs?.cos && (
+                      <p className="flex justify-between mb-1"><span>✔️ 包含 cos</span><span className="font-bold text-green-400">達成</span></p>
+                    )}
+                    {LEVEL_CONFIGS[currentLevel].minFuncs?.tan && (
+                      <p className="flex justify-between mb-1"><span>✔️ 包含 tan</span><span className="font-bold text-green-400">達成</span></p>
+                    )}
+                    <p className="flex justify-between border-t border-purple-600 pt-1 mt-1"><span>⚡ 獲得時間加成</span><span className="font-bold text-amber-400">+{levelTimeBonus.toLocaleString()}</span></p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 w-full max-w-xs">
+                  {!isStageComplete ? (
+                    <button onClick={() => startLevel(currentLevel + 1, false)} className="py-3 bg-yellow-500 active:bg-yellow-600 text-purple-900 text-base sm:text-lg font-bold rounded-xl shadow-lg border-b-4 border-yellow-700 active:border-b-0 active:translate-y-[4px]">➡️ 挑戰下一關</button>
+                  ) : (
+                    <button onClick={() => setGameState('stage_summary')} className="py-3 bg-green-500 active:bg-green-600 text-white text-base sm:text-lg font-bold rounded-xl shadow-lg border-b-4 border-green-700 active:border-b-0 active:translate-y-[4px]">🏆 完成階段，查看統計</button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 階段統計畫面 (顯示各關卡成績) */}
+            {gameState === 'stage_summary' && (
+              <div className="flex-1 flex flex-col items-center justify-center bg-amber-50 rounded-2xl shadow-xl border-[4px] border-amber-400 p-6 text-center my-auto animate-pop-in">
+                <div className="text-6xl mb-4 animate-bounce">🏆</div>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-amber-600 mb-2">階段通關！</h1>
+                <p className="text-amber-700 mb-6 text-base sm:text-xl font-bold">
+                  恭喜完成 {STAGE_CONFIG[currentStage].title}
+                </p>
+                
+                <div className="bg-white p-4 sm:p-6 rounded-xl mb-8 w-full max-w-sm shadow-md border border-amber-200">
+                  <div className="space-y-2 mb-4 text-left">
+                    {STAGE_CONFIG[currentStage].levels.map(lvl => (
+                      <div key={lvl} className="flex justify-between text-sm sm:text-base font-bold text-slate-600 border-b border-slate-100 pb-1">
+                        <span>第 {lvl} 關</span>
+                        <span className="text-amber-600">{levelScores[lvl] ? levelScores[lvl].toLocaleString() : 0} 分</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-400 font-bold uppercase mb-1 border-t border-slate-200 pt-3">本階段總得分</p>
+                  <p className="text-4xl sm:text-5xl font-black text-amber-500 drop-shadow-sm">{score.toLocaleString()}</p>
+                </div>
+
+                <button onClick={() => setGameState('start')} className="w-full max-w-xs py-3 sm:py-4 bg-amber-500 active:bg-amber-600 text-white text-lg sm:text-xl font-bold rounded-xl shadow-lg transition-transform active:scale-95 border-b-4 border-amber-700 active:border-b-0 active:translate-y-[4px]">
+                  🎉 回到主畫面
+                </button>
+              </div>
+            )}
+
+            {/* 遊戲結束/自由模式清空畫面 */}
+            {(gameState === 'gameover' || gameState === 'gameclear') && (() => {
+              return (
+                <div className={`flex-1 flex flex-col items-center justify-center rounded-2xl shadow-xl p-6 text-center my-auto w-full border-4 ${gameState === 'gameclear' ? 'bg-indigo-900 border-indigo-600' : 'bg-slate-900 border-slate-700'}`}>
+                  <h1 className={`text-3xl sm:text-5xl font-extrabold mb-2 drop-shadow-lg ${gameState === 'gameclear' ? 'text-green-400' : 'text-red-500'}`}>
+                    {gameState === 'gameclear' ? 'ALL CLEARED' : 'TIME OUT'}
+                  </h1>
+                  <p className="text-slate-400 text-sm sm:text-base mb-6">
+                    {gameState === 'gameclear' ? '恭喜通關！' : '倒數歸零！'}
+                  </p>
+                  
+                  <div className="bg-slate-800 p-4 sm:p-6 rounded-xl mb-6 w-full max-w-xs shadow-[inset_0_4px_10px_rgba(0,0,0,0.5)] border border-slate-600">
+                    <p className="text-xs text-slate-400 font-bold uppercase mb-1">最終成績</p>
+                    <p className="text-4xl sm:text-6xl font-black text-amber-400 drop-shadow-md">{score.toLocaleString()}</p>
+                  </div>
+
+                  <div className="flex flex-col gap-3 w-full max-w-xs">
+                    {gameMode === 'campaign' ? (
+                      <button onClick={() => startLevel(currentLevel, false)} className="py-3 bg-purple-600 active:bg-purple-700 text-white font-bold rounded-xl shadow-lg border-b-4 border-purple-800 active:border-b-0 active:translate-y-[4px]">🔄 重新挑戰本關</button>
+                    ) : (
+                      <button onClick={startChallengeMode} className="py-3 bg-indigo-600 active:bg-indigo-700 text-white font-bold rounded-xl shadow-lg border-b-4 border-indigo-800 active:border-b-0 active:translate-y-[4px]">🔄 再玩一次</button>
+                    )}
+                    <button onClick={() => setGameState('start')} className="py-3 bg-slate-600 active:bg-slate-700 text-white font-bold rounded-xl shadow-lg border-b-4 border-slate-800 active:border-b-0 active:translate-y-[4px]">🏠 回主畫面</button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 遊戲主體 UI */}
+            {gameState === 'playing' && (
+              <div className="flex-1 flex flex-col justify-between overflow-hidden pb-8 sm:pb-12">
+                
+                {/* 預覽黑板 */}
+                <div className="bg-slate-800 rounded-xl p-1 sm:p-3 mb-2 shadow-[inset_0_5px_15px_rgba(0,0,0,0.5)] flex justify-center items-center gap-1 sm:gap-3 text-base sm:text-2xl font-serif text-white border-[3px] sm:border-[4px] border-slate-600 min-h-[45px] sm:min-h-[60px] shrink-0">
+                  <div className={`px-2 py-1 sm:px-4 sm:py-2 rounded border-b-2 sm:border-b-4 transition-colors shadow-sm ${selF ? 'text-pink-400 border-pink-400 bg-slate-700' : 'text-slate-500 border-slate-600 bg-slate-900'}`}>
+                    {selF ? getCardText('func', selF.id) : '函數'}
+                  </div>
+                  <span className="text-slate-400 text-sm sm:text-xl">(</span>
+                  <div className={`px-2 py-1 sm:px-4 sm:py-2 rounded border-b-2 sm:border-b-4 transition-colors shadow-sm ${selA ? 'text-emerald-400 border-emerald-400 bg-slate-700' : 'text-slate-500 border-slate-600 bg-slate-900'}`}>
+                    {selA ? getCardText('angle', selA.id) : '角度'}
+                  </div>
+                  <span className="text-slate-400 text-sm sm:text-xl">)</span>
+                  <span className="text-slate-400 mx-1 sm:mx-2">=</span>
+                  <div className={`px-2 py-1 sm:px-4 sm:py-2 rounded border-b-2 sm:border-b-4 transition-colors shadow-sm ${selV ? 'text-amber-400 border-amber-400 bg-slate-700' : 'text-slate-500 border-slate-600 bg-slate-900'}`}>
+                    {selV ? getCardText('val', selV.id) : '數值'}
+                  </div>
+                </div>
+
+                {/* 訊息與操作列 */}
+                <div className="flex justify-between items-center mb-1 shrink-0 gap-1 px-1">
+                  <div className={`font-bold text-[12px] sm:text-base transition-colors duration-300 flex-1 text-left ${messageColor}`}>
+                    {message}
+                  </div>
+                  <div className="flex gap-1 sm:gap-2">
+                  <button 
+                    onClick={showHint}
+                    disabled={!canHint}
+                    className={`py-1 sm:py-2 px-2 sm:px-3 rounded-lg text-[11px] sm:text-sm font-bold shadow-sm transition-all border-[2px] ${
+                      !canHint
+                        ? 'bg-slate-200 text-slate-400 border-slate-300 border-b-[2px] cursor-not-allowed opacity-70' 
+                        : 'bg-purple-50 text-purple-700 border-purple-200 border-b-[3px] hover:bg-purple-100 active:border-b-[2px] active:translate-y-[1px]'
+                    }`}
+                  >
+                    💡 提示 <span className="text-[9px] sm:text-xs">({isHintFree ? '免費' : '-5s'})</span>
+                  </button>
+                  <button 
+                    onClick={handleManualReshuffle}
+                    disabled={!canReshuffle}
+                    className={`py-1 sm:py-2 px-2 sm:px-3 rounded-lg text-[11px] sm:text-sm font-bold shadow-sm transition-all border-[2px] ${
+                      !canReshuffle 
+                        ? 'bg-slate-200 text-slate-400 border-slate-300 border-b-[2px] cursor-not-allowed opacity-70' 
+                        : 'bg-indigo-50 text-indigo-700 border-indigo-200 border-b-[3px] hover:bg-indigo-100 active:border-b-[2px] active:translate-y-[1px]'
+                    }`}
+                  >
+                    🔄 洗牌
+                  </button>
+                </div>
+              </div>
+
+              {/* 顯示已完成的組合紀錄區 (預留固定高度空間避免跳動) */}
+                <div className="flex flex-wrap gap-1.5 mb-2 px-1 justify-center sm:justify-start items-center min-h-[32px]">
+                  {solvedCombos.length > 0 ? (
+                    solvedCombos.map(combo => {
+                      const [fId, aId] = combo.split('_');
+                      return (
+                        <span key={combo} className="bg-emerald-100 text-emerald-800 text-[10px] sm:text-xs px-2 py-1 rounded-md border border-emerald-200 shadow-sm font-serif font-bold animate-pop-in leading-none">
+                          {TEXT_MAP['func'][fId]}({getCardText('angle', aId)})
+                        </span>
+                      );
+                    })
+                  ) : (
+                    <span className="text-[11px] sm:text-xs text-slate-400 font-bold opacity-60">尚無已解出的組合紀錄</span>
+                  )}
+                </div>
+
+                {/* 卡牌區塊 - 左中右三欄佈局，加上頁底安全邊界 (pb-6) */}
+                <div className="flex flex-row gap-1 sm:gap-3 flex-1 overflow-y-auto items-stretch min-h-[220px] pb-6 sm:pb-8">
+                  <div className="bg-slate-200/50 p-1 sm:p-2 rounded-lg sm:rounded-xl border border-slate-300 shadow-inner flex-1 flex flex-col overflow-hidden">
+                    <div className="grid grid-cols-1 gap-1 sm:gap-2 flex-1 auto-rows-[1fr]">
+                      {boardF.map((card, idx) => renderCard(card, selF?.uid === card.uid, 'func', idx))}
+                    </div>
+                  </div>
+                  <div className="bg-slate-200/50 p-1 sm:p-2 rounded-lg sm:rounded-xl border border-slate-300 shadow-inner flex-[1.4] flex flex-col overflow-hidden">
+                    <div className="grid grid-cols-2 gap-1 sm:gap-2 flex-1 auto-rows-[1fr]">
+                      {boardA.map((card, idx) => renderCard(card, selA?.uid === card.uid, 'angle', idx))}
+                    </div>
+                  </div>
+                  <div className="bg-slate-200/50 p-1 sm:p-2 rounded-lg sm:rounded-xl border border-slate-300 shadow-inner flex-[1.4] flex flex-col overflow-hidden">
+                    <div className="grid grid-cols-2 gap-1 sm:gap-2 flex-1 auto-rows-[1fr]">
+                      {boardV.map((card, idx) => renderCard(card, selV?.uid === card.uid, 'val', idx))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 設定 Modal */}
+          {showSettings && (
+            <div className="fixed inset-0 bg-slate-900/60 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-pop-in">
+              <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-md p-5 sm:p-6 max-h-[85vh] overflow-y-auto pb-8 sm:pb-6 border-2 border-slate-200">
+                <div className="flex justify-between items-center mb-4 border-b border-slate-200 pb-3">
+                  <h2 className="text-xl font-bold text-slate-800">⚙️ 自由練習設定</h2>
+                  <button onClick={() => setShowSettings(false)} className="text-slate-400 hover:text-slate-600 text-3xl leading-none transition-colors">&times;</button>
+                </div>
+                
+                <div className="space-y-5 sm:space-y-6">
+                  {/* 快速載入預設關卡配置 */}
+                  <div className="bg-indigo-50 p-3 sm:p-4 rounded-xl border border-indigo-100 shadow-inner">
+                    <p className="text-sm font-bold text-indigo-800 mb-2 flex justify-between items-center">
+                      <span>⭐ 載入預設關卡配置</span>
+                      <span className="text-[11px] sm:text-xs font-normal opacity-80 text-indigo-600">一鍵套用卡池與秒數</span>
+                    </p>
+                    <div className="grid grid-cols-6 gap-2 text-sm">
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(lvl => (
+                        <button
+                          key={lvl}
+                          onClick={() => {
+                            audio.sfxClick();
+                            const config = LEVEL_CONFIGS[lvl];
+                            setTempSettings(prev => ({
+                              ...prev,
+                              functions: { ...config.functions },
+                              quadrants: { ...config.quadrants },
+                              angleMode: config.angleMode || 'degree',
+                              freeModeTime: config.baseTime || 40
+                            }));
+                          }}
+                          className="py-1.5 bg-white hover:bg-indigo-200 active:bg-indigo-300 text-indigo-800 font-bold rounded-lg border border-indigo-200 shadow-sm transition-colors active:scale-95"
+                        >
+                          {lvl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                    <div>
+                      <p className="text-sm font-bold text-slate-500 mb-2">1. 出現的函數</p>
+                      <div className="flex gap-4">
+                        {['sin', 'cos', 'tan'].map(f => (
+                          <label key={f} className="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked={tempSettings.functions[f]} onChange={e => { audio.sfxClick(); setTempSettings({...tempSettings, functions: {...tempSettings.functions, [f]: e.target.checked}}) }} className="w-4 h-4 accent-pink-600" />
+                            <span className="font-serif text-slate-700 font-bold">{f}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-bold text-slate-500 mb-2">2. 角度單位</p>
+                      <div className="flex gap-4 text-sm">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" name="ang" checked={tempSettings.angleMode === 'degree'} onChange={() => { audio.sfxClick(); setTempSettings({...tempSettings, angleMode: 'degree'}) }} className="w-4 h-4 accent-indigo-600" />
+                          <span className="text-slate-700 font-medium">角度</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" name="ang" checked={tempSettings.angleMode === 'radian'} onChange={() => { audio.sfxClick(); setTempSettings({...tempSettings, angleMode: 'radian'}) }} className="w-4 h-4 accent-indigo-600" />
+                          <span className="text-slate-700 font-medium">弧度</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-bold text-slate-500 mb-2">3. 角度 (象限區間)</p>
+                    <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm">
+                      {[{ id: 'q1', l: 'I' }, { id: 'q2', l: 'II' }, { id: 'q3', l: 'III' }, { id: 'q4', l: 'IV' }, { id: 'axis', l: '象限角' }].map(q => (
+                        <label key={q.id} className="flex items-center gap-1.5 cursor-pointer">
+                          <input type="checkbox" checked={tempSettings.quadrants[q.id]} onChange={e => { audio.sfxClick(); setTempSettings({...tempSettings, quadrants: {...tempSettings.quadrants, [q.id]: e.target.checked}}) }} className="w-4 h-4 accent-emerald-600" />
+                          <span className={`text-slate-700 font-bold ${q.id !== 'axis' ? 'font-serif' : ''}`}>{q.l}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 items-end">
+                    <div>
+                      <div className="flex justify-between items-center mb-1.5">
+                        <p className="text-sm font-bold text-slate-500">4. 倒數秒數</p>
+                        <span className="text-indigo-700 font-bold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 text-xs shadow-sm">{tempSettings.freeModeTime} 秒</span>
+                      </div>
+                      <input 
+                        type="range" 
+                        min="30" max="60" step="5" 
+                        value={tempSettings.freeModeTime} 
+                        onChange={e => setTempSettings({...tempSettings, freeModeTime: parseInt(e.target.value)})}
+                        onPointerUp={() => audio.sfxClick()}
+                        className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600 outline-none" 
+                      />
+                      <div className="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium px-0.5">
+                        <span>30</span><span>35</span><span>40</span><span>45</span><span>50</span><span>55</span><span>60</span>
+                      </div>
+                    </div>
+
+                    <div className="pb-1 sm:justify-self-end border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0">
+                      <label className="flex items-center gap-2 cursor-pointer text-sm">
+                        <input type="checkbox" checked={tempSettings.sound} onChange={e => { audio.sfxClick(); setTempSettings({...tempSettings, sound: e.target.checked}) }} className="w-4 h-4 accent-slate-800" />
+                        <span className="text-slate-700 font-bold">開啟音效與音樂</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <button onClick={() => { 
+                    audio.sfxSelect(); 
+                    
+                    // --- 防呆處理：確保至少勾選一個函數與一個象限 ---
+                    let finalSettings = { ...tempSettings };
+                    const hasFunc = ['sin', 'cos', 'tan'].some(f => finalSettings.functions[f]);
+                    if (!hasFunc) {
+                      finalSettings.functions = { ...finalSettings.functions, sin: true };
+                    }
+                    const hasQuad = Object.keys(finalSettings.quadrants).some(q => finalSettings.quadrants[q]);
+                    if (!hasQuad) {
+                      finalSettings.quadrants = { ...finalSettings.quadrants, q1: true };
+                    }
+                    // ------------------------------------------------
+
+                    setTempSettings(finalSettings);
+                    setSettings(finalSettings); 
+                    
+                    if (gameState === 'start') {
+                      audio.enabled = finalSettings.sound;
+                      audio.init(); audio.startBGM();
+                      initGame(finalSettings, null, true);
+                      setGameState('playing');
+                    } else if (gameState === 'playing') {
+                      initGame(finalSettings, null, false);
+                    }
+                    setShowSettings(false); 
+                  }} 
+                  className="w-full mt-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 active:from-indigo-700 active:to-indigo-800 text-white rounded-lg font-bold shadow-md border-b-4 border-indigo-900 active:border-b-0 active:translate-y-[4px] transition-all text-lg">
+                  {gameState === 'start' ? '開始自由練習' : '套用設定'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自然數的立方和：幾何拼圖解釋法</title>
+    <!-- 引入核心套件 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        .grid-cell { 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            /* 強制硬體加速，穩定高解析度手機版邊緣渲染 */
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        /* 飛入動畫 - 只處理外層容器位移，不干擾內部樣式 */
+        @keyframes fly-in {
+            0% { transform: translate(var(--dx), var(--dy)) scale(0.5); opacity: 0; }
+            100% { transform: translate(0, 0) scale(1); opacity: 1; }
+        }
+        .anim-fly { 
+            animation: fly-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; 
+            will-change: transform, opacity;
+        }
+        
+        /* 標籤延遲淡入 */
+        @keyframes fade-in-delay {
+            0%, 75% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .anim-label-delay { animation: fade-in-delay 1.2s ease-out both; }
+
+        /* 一般快速淡入 */
+        @keyframes fade-in {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        .anim-fade { animation: fade-in 0.3s ease-out forwards; }
+
+        /* 滑桿美化：增加物理高度以擴大滑鼠/觸控感應區，並透過 background-size 維持視覺粗細 */
+        .custom-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 24px; /* 加大拖曳感應區 */
+            background-color: transparent;
+            outline: none;
+            cursor: pointer;
+            margin: 0;
+        }
+        .custom-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px; /* 稍微放大按鈕 */
+            height: 22px;
+            background: #4f46e5;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease-in-out, background-color 0.1s ease-in-out;
+        }
+        /* 針對 Firefox 的特製樣式 */
+        .custom-range::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            background: #4f46e5;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease-in-out, background-color 0.1s ease-in-out;
+            cursor: pointer;
+            border: none;
+        }
+
+        .custom-range::-webkit-slider-thumb:hover,
+        .custom-range::-moz-range-thumb:hover {
+            transform: scale(1.15);
+        }
+        
+        .custom-range::-webkit-slider-thumb:active,
+        .custom-range::-moz-range-thumb:active {
+            transform: scale(1.15);
+            background: #4338ca;
+            cursor: grabbing;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const ArrowRight = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        );
+
+        const MATH_HEADER = "1^3 + 2^3 + \\dots + n^3 = (1 + 2 + \\dots + n)^2";
+        const MATH_FINAL = "1^3 + 2^3 + \\dots + n^3 = \\left[ \\frac{n(n+1)}{2} \\right]^2";
+        const MATH_SIDE = "1 + 2 + \\dots + n";
+
+        const MathDisplay = ({ math, displayMode = false, className = "" }) => {
+            try {
+                const html = katex.renderToString(math, { displayMode, throwOnError: false });
+                return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+            } catch (e) {
+                return <span className={className}>{math}</span>;
+            }
+        };
+
+        const StepSection = ({ title, isActive, children }) => (
+            <div className={`relative pl-8 transition-all duration-500 ${isActive ? 'opacity-100' : 'opacity-25'}`}>
+                <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-slate-700"></div>
+                <div className={`absolute left-[-5px] top-1 w-3 h-3 rounded-full border-2 border-slate-900 transition-all duration-500 ${isActive ? 'bg-indigo-400 shadow-[0_0_10px_#818cf8]' : 'bg-slate-700'}`}></div>
+                <h4 className={`font-bold mb-2 ${isActive ? 'text-indigo-300' : 'text-slate-400'}`}>{title}</h4>
+                <div className="text-slate-400 text-sm leading-relaxed">{children}</div>
+            </div>
+        );
+
+        const getSumString = (k, desc = false) => {
+            if (k <= 1) return "";
+            if (k === 2) return "1";
+            let parts = [];
+            for (let i = 1; i < k; i++) parts.push(i);
+            if (desc) parts.reverse();
+            return parts.join('+');
+        };
+
+        function App() {
+            const [n, setN] = useState(5);
+            const [step, setStep] = useState(1);
+            const [hoveredK, setHoveredK] = useState(null);
+            const mainRef = useRef(null);
+
+            useEffect(() => { setStep(1); setHoveredK(null); }, [n]);
+            useEffect(() => { setHoveredK(null); }, [step]);
+
+            const getSideLen = (k) => (k * (k + 1)) / 2;
+            const totalSide = getSideLen(n);
+
+            // 【兼顧美感與色弱友善的明暗交替色盤】
+            // 透過相鄰顏色的「明暗度 (Lightness)」顯著差異，讓邊界清晰可見，同時維持彩虹般的漸層美感
+            const colors = [
+                'bg-rose-500',    // 1: 桃紅 (中暗)
+                'bg-orange-400',  // 2: 亮橘 (中等)
+                'bg-amber-400',   // 3: 鵝黃 (高亮)
+                'bg-emerald-500', // 4: 翠綠 (中暗) -> 與鵝黃形成強烈對比
+                'bg-sky-400',     // 5: 天藍 (高亮) -> 與翠綠、紫羅蘭形成強烈對比
+                'bg-violet-500',  // 6: 紫羅蘭 (中暗) 
+                'bg-fuchsia-400'  // 7: 紫紅 (高亮)
+            ];
+            
+            const textColors = [
+                'text-rose-600',
+                'text-orange-600',
+                'text-amber-500',
+                'text-emerald-600',
+                'text-sky-500',
+                'text-violet-600',
+                'text-fuchsia-500'
+            ];
+
+            const sliderPercent = ((n - 3) / (6 - 3)) * 100;
+            const maxStep = n + 1;
+
+            const handleInteraction = (kBelongs, currentN, e) => {
+                if (e) e.stopPropagation(); // 防止事件冒泡觸發父層的重置
+                if (kBelongs <= currentN) {
+                    setHoveredK(kBelongs);
+                }
+            };
+
+            const renderGrid = () => {
+                const cells = [];
+                const currentN = Math.min(step, n);
+
+                for (let r = 0; r < totalSide; r++) {
+                    for (let c = 0; c < totalSide; c++) {
+                        let kBelongs = 0;
+                        for (let k = 1; k <= n; k++) {
+                            if (r < getSideLen(k) && c < getSideLen(k)) {
+                                kBelongs = k;
+                                break;
+                            }
+                        }
+
+                        const isVisible = kBelongs > 0 && kBelongs <= currentN;
+                        const isHoveredGroup = hoveredK === kBelongs;
+                        const isDimmedByGroup = isVisible && hoveredK !== null && !isHoveredGroup;
+
+                        const isJustAdded = (kBelongs === step && step <= n);
+                        const delay = (isJustAdded && kBelongs >= 3) ? (kBelongs - 3) * 0.15 : 0;
+                        const dx = kBelongs * 50 + "px";
+                        const dy = kBelongs * 50 + "px";
+
+                        cells.push(
+                            <div key={`${r}-${c}`} 
+                                 className={`relative w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 ${isVisible && isJustAdded ? 'anim-fly' : ''}`}
+                                 style={isVisible && isJustAdded ? { '--dx': dx, '--dy': dy, animationDelay: `${delay}s` } : {}}
+                            >
+                                <div 
+                                    onMouseEnter={(e) => handleInteraction(kBelongs, currentN, e)}
+                                    onClick={(e) => handleInteraction(kBelongs, currentN, e)}
+                                    className={`
+                                        absolute inset-0 w-full h-full grid-cell rounded-sm
+                                        ${isVisible ? colors[kBelongs-1] : 'bg-slate-100/60'}
+                                        ${isHoveredGroup ? 'ring-[2px] ring-white z-20 scale-[1.15] shadow-lg brightness-110' : 'z-10'}
+                                        ${isDimmedByGroup ? 'opacity-25 saturate-50 scale-95' : 'opacity-100'}
+                                        ${isVisible ? 'cursor-pointer sm:cursor-crosshair' : 'cursor-default'}
+                                    `}
+                                />
+                            </div>
+                        );
+                    }
+                }
+                return cells;
+            };
+
+            const renderAxesLabels = () => {
+                const labels = [];
+                const currentN = Math.min(step, n);
+                
+                for (let k = 1; k <= currentN; k++) {
+                    const prevLimit = getSideLen(k - 1);
+                    const size = k;
+                    const posPct = (prevLimit / totalSide) * 100;
+                    const sizePct = (size / totalSide) * 100;
+                    
+                    const isJustAdded = (k === step && step <= n);
+                    const labelClass = isJustAdded ? 'anim-label-delay' : '';
+                    
+                    labels.push(
+                        <div key={`top-${k}`} className={`absolute flex justify-center items-end font-bold text-[10px] sm:text-xs md:text-sm transition-all duration-300 ${labelClass} ${hoveredK === k ? textColors[k-1] + ' scale-125' : 'text-slate-400'}`}
+                             style={{ bottom: '100%', left: `${posPct}%`, width: `${sizePct}%`, paddingBottom: '4px' }}>
+                            {k}
+                        </div>
+                    );
+                    labels.push(
+                        <div key={`left-${k}`} className={`absolute flex justify-end items-center font-bold text-[10px] sm:text-xs md:text-sm transition-all duration-300 ${labelClass} ${hoveredK === k ? textColors[k-1] + ' scale-125' : 'text-slate-400'}`}
+                             style={{ right: '100%', top: `${posPct}%`, height: `${sizePct}%`, paddingRight: '4px' }}>
+                            {k}
+                        </div>
+                    );
+                }
+                return labels;
+            };
+
+            const renderInsideLabels = () => {
+                const overlays = [];
+                const currentN = Math.min(step, n);
+
+                for (let k = 1; k <= currentN; k++) {
+                    const prevLimit = getSideLen(k - 1);
+                    const size = k;
+                    const posPct = (prevLimit / totalSide) * 100;
+                    const sizePct = (size / totalSide) * 100;
+                    const isHovered = hoveredK === k;
+                    
+                    const isJustAdded = (k === step && step <= n);
+                    const labelClass = isJustAdded ? 'anim-label-delay' : '';
+
+                    if (!isHovered) {
+                        overlays.push(
+                            <div key={`label-${k}`} className={`absolute flex justify-center items-center pointer-events-none z-30 ${labelClass}`}
+                                 style={{ left: `${posPct}%`, top: `${posPct}%`, width: `${sizePct}%`, height: `${sizePct}%` }}>
+                                <span className={`text-white/90 font-bold drop-shadow-md ${totalSide > 15 ? 'text-[9px] sm:text-xs' : 'text-sm sm:text-base'}`}>
+                                    {k}³
+                                </span>
+                            </div>
+                        );
+                    } 
+                    else if (k >= 2) {
+                        const prevSizePct = (prevLimit / totalSide) * 100;
+                        
+                        const bottomStr = k === 2 ? `2×1` : `${k} × (${getSumString(k, false)})`;
+                        const rightStr = k === 2 ? `2×1` : `${k} × (${getSumString(k, true)})`;
+                        const cornerStr = k === 2 ? `2×2` : `${k} × ${k}`;
+                        
+                        // 字體縮放策略優化：第4層以上因為寬度夠大，不需要縮小字體，反而略微放大與加粗
+                        let textScaleClass = '';
+                        if (k === 2) {
+                            textScaleClass = 'text-[9px] sm:text-[11px] tracking-tighter scale-90 sm:scale-100';
+                        } else if (k === 3) {
+                            textScaleClass = 'text-[10px] sm:text-[12px] tracking-tight';
+                        } else {
+                            // k >= 4 時字體放大加粗
+                            textScaleClass = 'text-[11px] sm:text-[14px] font-black tracking-wide';
+                        }
+                        
+                        overlays.push(
+                            <React.Fragment key={`hover-overlay-${k}`}>
+                                {/* 下方矩形 */}
+                                <div className="absolute border-2 border-white/80 bg-black/30 backdrop-blur-[1px] pointer-events-none z-30 anim-fade"
+                                     style={{ left: 0, top: `${posPct}%`, width: `${prevSizePct}%`, height: `${sizePct}%` }}>
+                                     <span className={`absolute top-1/2 left-1/2 text-white drop-shadow-lg whitespace-nowrap ${textScaleClass}`}
+                                           style={{ transform: 'translate(-50%, -50%)' }}>
+                                         {bottomStr}
+                                     </span>
+                                </div>
+                                {/* 右方矩形：旋轉 90 度並絕對置中 */}
+                                <div className="absolute border-2 border-white/80 bg-black/30 backdrop-blur-[1px] pointer-events-none z-30 anim-fade"
+                                     style={{ left: `${posPct}%`, top: 0, width: `${sizePct}%`, height: `${prevSizePct}%` }}>
+                                     <span className={`absolute top-1/2 left-1/2 text-white drop-shadow-lg whitespace-nowrap ${textScaleClass}`} 
+                                           style={{ transform: 'translate(-50%, -50%) rotate(90deg)' }}>
+                                         {rightStr}
+                                     </span>
+                                </div>
+                                {/* 角落正方形 */}
+                                <div className="absolute border-2 border-white/80 bg-black/30 backdrop-blur-[1px] pointer-events-none z-30 anim-fade"
+                                     style={{ left: `${posPct}%`, top: `${posPct}%`, width: `${sizePct}%`, height: `${sizePct}%` }}>
+                                     <span className={`absolute top-1/2 left-1/2 text-white drop-shadow-lg whitespace-nowrap ${textScaleClass}`}
+                                           style={{ transform: 'translate(-50%, -50%)' }}>
+                                         {cornerStr}
+                                     </span>
+                                </div>
+                            </React.Fragment>
+                        );
+                    } else if (k === 1) {
+                         overlays.push(
+                            <div key={`hover-overlay-1`} className="absolute border-2 border-white/80 bg-black/30 backdrop-blur-[1px] flex justify-center items-center pointer-events-none z-30 anim-fade"
+                                 style={{ left: 0, top: 0, width: `${sizePct}%`, height: `${sizePct}%` }}>
+                                 <span className="text-white font-bold drop-shadow-lg text-[9px] sm:text-xs">1×1</span>
+                            </div>
+                        );
+                    }
+                }
+                return overlays;
+            };
+
+            return (
+                <div ref={mainRef} className="min-h-screen p-3 md:p-6 flex flex-col items-center max-w-5xl mx-auto overflow-x-hidden">
+                    {/* 標題與滑桿 */}
+                    <header className="w-full bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 mb-4 sm:mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 z-20 relative">
+                        <div className="space-y-1 w-full text-center md:text-left">
+                            <h1 className="text-lg sm:text-2xl font-bold text-slate-900 mb-1">自然數的立方和：幾何拼圖解釋法</h1>
+                            <MathDisplay math={MATH_HEADER} className="text-indigo-600 font-mono text-xs sm:text-sm font-bold block" />
+                        </div>
+                        <div className="bg-slate-50 px-4 py-3 rounded-xl border border-slate-100 flex items-center justify-center gap-4 w-full md:w-auto min-w-[240px]">
+                            <div className="text-sm font-bold text-slate-600 whitespace-nowrap">規模 n = <span className="text-indigo-600 text-lg">{n}</span></div>
+                            <input 
+                                type="range" min="3" max="6" step="1" value={n} 
+                                onChange={(e)=>setN(parseInt(e.target.value))} 
+                                className="custom-range flex-grow"
+                                style={{ background: `linear-gradient(to right, #4f46e5 ${sliderPercent}%, #e2e8f0 ${sliderPercent}%) center / 100% 6px no-repeat` }}
+                            />
+                        </div>
+                    </header>
+
+                    {/* 核心互動區 */}
+                    <div 
+                        className="w-full bg-white py-6 px-2 sm:p-8 rounded-3xl shadow-xl border border-slate-100 flex flex-col items-center relative overflow-hidden mb-6"
+                        onMouseLeave={() => setHoveredK(null)}
+                        onClick={() => setHoveredK(null)}
+                    >
+                        <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_0.8px,transparent_0.8px)] [background-size:24px_24px] pointer-events-none opacity-40"></div>
+
+                        {/* 上半部：精確對齊的網格與覆蓋層 */}
+                        <div className="relative mt-8 sm:mt-12 mb-4 sm:mb-8 ml-6 sm:ml-10 z-10" onClick={(e) => e.stopPropagation()}>
+                            {/* 外框限制容器 */}
+                            <div className="relative inline-flex border-[2px] sm:border-[3px] border-slate-300 p-[1px] bg-slate-100 shadow-2xl rounded-sm">
+                                
+                                {/* 網格本體：採用 CSS Grid + Gap 架構 */}
+                                <div className="relative grid gap-[1px] bg-slate-300/80"
+                                     style={{
+                                         gridTemplateColumns: `repeat(${totalSide}, max-content)`,
+                                         gridTemplateRows: `repeat(${totalSide}, max-content)`
+                                     }}>
+                                    {renderGrid()}
+                                    
+                                    {/* 絕對定位的標籤覆蓋層 */}
+                                    <div className="absolute inset-0 pointer-events-none z-30">
+                                        {renderAxesLabels()}
+                                        {renderInsideLabels()}
+                                    </div>
+                                </div>
+
+                                {/* 總邊長標註 (最終步顯示) */}
+                                {step === maxStep && (
+                                    <React.Fragment>
+                                        <div className="absolute -left-8 sm:-left-12 top-0 bottom-0 flex flex-col items-center justify-center anim-fade pointer-events-none">
+                                            <div className="w-[2px] sm:w-[3px] h-full bg-indigo-400/50 rounded-full relative"></div>
+                                            <span className="absolute right-full mr-1.5 sm:mr-2 top-1/2 -translate-y-1/2 text-[10px] sm:text-xs font-bold text-indigo-600 whitespace-nowrap" style={{ writingMode: 'vertical-rl' }}>邊長</span>
+                                        </div>
+                                        <div className="absolute -bottom-8 sm:-bottom-10 left-0 right-0 text-center anim-fade flex flex-col items-center pointer-events-none">
+                                            <div className="h-[2px] sm:h-[3px] w-full bg-indigo-400/50 rounded-full mb-1"></div>
+                                            <MathDisplay math={MATH_SIDE} className="text-[9px] sm:text-xs font-bold text-indigo-600" />
+                                        </div>
+                                    </React.Fragment>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* 下半部：多重區塊代數推導列 */}
+                        <div className="w-full max-w-4xl min-h-[90px] flex justify-center items-center z-10 mt-4 px-2" onClick={(e) => e.stopPropagation()}>
+                            {hoveredK ? (
+                                <div className={`w-full px-3 py-3 sm:px-6 sm:py-5 rounded-2xl shadow-lg text-white flex flex-col items-center gap-2 sm:gap-3 anim-fade ${colors[hoveredK-1]} border border-white/20`}>
+                                    <div className="font-bold text-xs sm:text-base border-b border-white/20 pb-1.5 sm:pb-2 w-full text-center tracking-wider">
+                                        📍 第 {hoveredK} 層面積推導
+                                    </div>
+                                    
+                                    {hoveredK === 1 ? (
+                                        <div className="font-mono text-sm sm:text-base whitespace-nowrap mx-auto pt-1">
+                                            <MathDisplay math="1 \times 1 = 1^3" className="font-bold text-sm sm:text-lg text-yellow-200" />
+                                        </div>
+                                    ) : (
+                                        <div className="font-mono text-[10px] sm:text-[13px] md:text-sm flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-2 w-full leading-relaxed pt-1">
+                                            <MathDisplay math={`${hoveredK}\\times(${getSumString(hoveredK, false)}) + ${hoveredK}\\times(${getSumString(hoveredK, true)}) + ${hoveredK}\\times ${hoveredK}`} />
+                                            <MathDisplay math={`= ${hoveredK}\\times(${Array(hoveredK - 1).fill(hoveredK).join('+')}) + ${hoveredK}^2`} />
+                                            <MathDisplay math={`= ${hoveredK - 1}\\times ${hoveredK}^2 + ${hoveredK}^2`} />
+                                            <MathDisplay math={`= ${hoveredK}^3`} className="font-bold text-xs sm:text-lg text-yellow-200 ml-0.5 sm:ml-1" />
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="bg-white/80 backdrop-blur-sm px-4 sm:px-6 py-2 sm:py-3 rounded-full border border-indigo-100 text-indigo-500 text-xs sm:text-sm font-medium italic flex items-center justify-center gap-2 sm:gap-3 shadow-sm w-full sm:w-auto h-12">
+                                    <div className="w-2 h-2 rounded-full bg-indigo-400 animate-ping flex-shrink-0"></div>
+                                    <span className="truncate">點擊或懸停上方積木區塊，查看代數推導！</span>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 按鈕控制 */}
+                        <div className="mt-6 flex gap-3 sm:gap-4 z-30">
+                            <button onClick={(e)=> { e.stopPropagation(); setStep(s=>Math.max(1, s-1)); }} disabled={step===1} className="px-5 py-2 sm:px-6 sm:py-2 rounded-xl border border-slate-200 text-slate-500 text-sm sm:text-base font-bold disabled:opacity-20 transition-all hover:bg-slate-50 active:scale-95">上一步</button>
+                            <button onClick={(e)=> { e.stopPropagation(); setStep(s=> s===maxStep ? 1 : s+1); }} className="px-8 py-2 sm:px-10 sm:py-2 rounded-xl bg-indigo-600 text-white text-sm sm:text-base font-bold hover:bg-indigo-700 shadow-md transition-all active:scale-95">
+                                {step === maxStep ? "🔄 重新觀察" : "下一步"}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* 下方解說區 */}
+                    <div className="w-full bg-slate-900 text-white p-5 sm:p-10 rounded-3xl shadow-2xl space-y-8 sm:space-y-10 z-20 relative">
+                        <h2 className="text-base sm:text-lg font-bold border-b border-slate-800 pb-3 sm:pb-4 flex justify-between items-center text-indigo-400 uppercase tracking-widest">
+                            <span>推導邏輯解說</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-mono border border-indigo-500/30">Step {step}/{maxStep}</span>
+                        </h2>
+                        
+                        <div className="space-y-8 sm:space-y-12">
+                            <StepSection title="階段一：立方的面積化 (1³)" isActive={step >= 1}>
+                                <p>我們將 1³ 看作一個 1 × 1 的正方形（面積為 1）。</p>
+                            </StepSection>
+
+                            <StepSection title="階段二：遞迴擴張 L 型層級 (k³)" isActive={step >= 2}>
+                                <p>逐步加入 2³、3³... 直到 n³。每次加入的 k³ 都會以「L 型區域」完美包覆在原正方形外圍。</p>
+                                
+                                {step >= 2 && step <= n && (
+                                    <div className="mt-4 p-4 sm:p-5 rounded-xl border-l-4 shadow-md bg-slate-800/80 border-indigo-500">
+                                        <div className="font-bold text-sm sm:text-lg mb-2 text-white">
+                                            📍 步驟 {step}：加入第 {step} 層 ({step}³)
+                                        </div>
+                                        <div className="text-slate-300 text-xs sm:text-sm space-y-1">
+                                            <p>觀察圖形，此 L 型區域被巧妙切分為三個部分：兩個對稱的矩形，以及一個角落正方形。</p>
+                                            <p className="text-amber-300 font-bold mt-2">
+                                                (💡 提示：點擊圖形上第 {step} 層區塊，驗證面積如何利用首尾配對法完美化為 {step}³！)
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                            </StepSection>
+
+                            <StepSection title="階段三：合併為大正方形" isActive={step === maxStep}>
+                                <div className="space-y-4 text-slate-300 text-sm sm:text-base">
+                                    <p>
+                                        所有的立方層拼湊起來後，形成了一個邊長為 <MathDisplay math={MATH_SIDE} className="text-indigo-300 font-bold" /> 的巨大正方形。
+                                    </p>
+                                    <p className="mt-4">因此，左側立方的總和等於大正方形的面積：</p>
+                                    <div className="mt-4 p-4 sm:p-5 bg-indigo-950/40 rounded-2xl border border-indigo-500/20 text-center shadow-inner overflow-x-auto hide-scrollbar w-full">
+                                        <MathDisplay math={MATH_HEADER} displayMode={true} className="text-sm sm:text-base" />
+                                    </div>
+                                    <p className="mt-6 text-slate-500 text-[11px] sm:text-xs italic">
+                                        由於邊長是公差為 1 的等差級數，整理後得出最終公式：
+                                    </p>
+                                    <div className="mt-2 py-4 px-4 sm:py-6 sm:px-6 bg-emerald-900/30 rounded-2xl border border-emerald-500/30 text-center overflow-x-auto hide-scrollbar w-full">
+                                        <MathDisplay math={MATH_FINAL} displayMode={true} className="text-base sm:text-xl text-emerald-400 font-bold" />
+                                    </div>
+                                </div>
+                            </StepSection>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>三角比三大基本關係式實驗室</title>
+  
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 載入 React 與 ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- 載入 Babel (用於在瀏覽器端即時編譯 JSX) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // 自定義純 SVG Icons
+    const InfoIcon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    );
+    const MousePointer2Icon = ({ className }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"></path></svg>
+    );
+
+    const App = () => {
+      const [angle, setAngle] = useState(40);
+      const [mode, setMode] = useState('pythagorean'); // 'pythagorean' | 'quotient' | 'cofunction'
+      const [isDragging, setIsDragging] = useState(false);
+      
+      const svgRef = useRef(null);
+      const isDraggingRef = useRef(false);
+
+      useEffect(() => {
+        isDraggingRef.current = isDragging;
+      }, [isDragging]);
+
+      // 全域防滾動鎖定 (優化手機觸控)
+      useEffect(() => {
+        const preventTouchScroll = (e) => {
+          if (isDraggingRef.current) e.preventDefault();
+        };
+        document.addEventListener('touchmove', preventTouchScroll, { passive: false });
+        return () => {
+          document.removeEventListener('touchmove', preventTouchScroll);
+        };
+      }, []);
+
+      // 【優化】畫布與幾何常數：調整寬度為 540，增加高度與下方空間
+      const width = 540;
+      const height = 490;
+      const origin = { x: 100, y: 400 };
+      const R = 240; 
+      const maxAngle = 88;
+      const minAngle = 2;
+
+      const rad = (angle * Math.PI) / 180;
+      const sinVal = Math.sin(rad);
+      const cosVal = Math.cos(rad);
+      const tanVal = Math.tan(rad);
+      
+      const coAngle = 90 - angle;
+      const coRad = (coAngle * Math.PI) / 180;
+      const sinCoVal = Math.sin(coRad);
+      const cosCoVal = Math.cos(coRad);
+
+      const ptP = { x: origin.x + R * cosVal, y: origin.y - R * sinVal };
+      const ptCos = { x: ptP.x, y: origin.y };
+      const ptTan = { x: origin.x + R, y: origin.y - R * tanVal };
+
+      const fmt = (num) => Number(num).toFixed(3);
+
+      const handlePointerDown = (e) => {
+        if (!svgRef.current) return;
+        setIsDragging(true);
+        e.target.setPointerCapture(e.pointerId);
+      };
+
+      const handlePointerMove = (e) => {
+        if (!isDragging || !svgRef.current) return;
+        
+        const ctm = svgRef.current.getScreenCTM();
+        if (!ctm) return;
+        const inv = ctm.inverse();
+        
+        const svgX = inv.a * e.clientX + inv.c * e.clientY + inv.e;
+        const svgY = inv.b * e.clientX + inv.d * e.clientY + inv.f;
+        
+        const dx = svgX - origin.x;
+        const dy = origin.y - svgY;
+        
+        let newAngle = Math.atan2(dy, dx) * (180 / Math.PI);
+        newAngle = Math.max(minAngle, Math.min(newAngle, maxAngle));
+        
+        setAngle(Math.round(newAngle));
+      };
+
+      const handlePointerUp = (e) => {
+        setIsDragging(false);
+        if (e.target.hasPointerCapture(e.pointerId)) {
+          e.target.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      const drawArc = (cx, cy, r, startAngle, endAngle, counterClockwise = false) => {
+        const startRad = (startAngle * Math.PI) / 180;
+        const endRad = (endAngle * Math.PI) / 180;
+        
+        const x1 = cx + r * Math.cos(startRad);
+        const y1 = cy - r * Math.sin(startRad);
+        const x2 = cx + r * Math.cos(endRad);
+        const y2 = cy - r * Math.sin(endRad);
+        
+        const largeArcFlag = Math.abs(endAngle - startAngle) <= 180 ? "0" : "1";
+        const sweepFlag = counterClockwise ? "1" : "0";
+        
+        return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArcFlag} ${sweepFlag} ${x2} ${y2} Z`;
+      };
+
+      const renderFormula = () => {
+        switch (mode) {
+          case 'pythagorean':
+            const sinSq = (sinVal * sinVal).toFixed(4);
+            const cosSq = (cosVal * cosVal).toFixed(4);
+            return (
+              <div className="bg-slate-800 p-4 md:p-5 rounded-xl border border-slate-700 shadow-inner text-white space-y-3">
+                 <div className="text-center font-bold text-amber-400 mb-2 border-b border-slate-600 pb-2">平方關係式</div>
+                 <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-lg md:text-xl font-mono">
+                   <span className="text-red-400">sin²({angle}°)</span> + <span className="text-green-400">cos²({angle}°)</span> = 1
+                 </div>
+                 <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm md:text-base font-mono text-slate-300">
+                   <span className="text-red-300">({fmt(sinVal)})²</span> + <span className="text-green-300">({fmt(cosVal)})²</span> = 1
+                 </div>
+                 <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm md:text-base font-mono font-bold">
+                   <span className="text-red-400">{sinSq}</span> + <span className="text-green-400">{cosSq}</span> = <span className="text-blue-300">1.0000</span>
+                 </div>
+              </div>
+            );
+          case 'quotient':
+            return (
+              <div className="bg-slate-800 p-4 md:p-5 rounded-xl border border-slate-700 shadow-inner text-white space-y-3">
+                 <div className="text-center font-bold text-blue-400 mb-2 border-b border-slate-600 pb-2">商數關係式</div>
+                 <div className="flex items-center justify-center gap-3 md:gap-4 text-lg md:text-xl font-mono">
+                   <span className="text-blue-400 whitespace-nowrap">tan({angle}°)</span> = 
+                   <div className="flex flex-col items-center">
+                     <span className="text-red-400 border-b border-slate-400 px-2 whitespace-nowrap">sin({angle}°)</span>
+                     <span className="text-green-400 px-2 whitespace-nowrap">cos({angle}°)</span>
+                   </div>
+                 </div>
+                 <div className="flex items-center justify-center gap-3 md:gap-4 text-sm md:text-base font-mono mt-2">
+                   <span className="text-blue-300 whitespace-nowrap">{fmt(tanVal)}</span> ≈ 
+                   <div className="flex flex-col items-center text-slate-300">
+                     <span className="text-red-300 border-b border-slate-500 px-2 whitespace-nowrap">{fmt(sinVal)}</span>
+                     <span className="text-green-300 px-2 whitespace-nowrap">{fmt(cosVal)}</span>
+                   </div>
+                 </div>
+              </div>
+            );
+          case 'cofunction':
+            return (
+              <div className="bg-slate-800 p-3 md:p-5 rounded-xl border border-slate-700 shadow-inner text-white space-y-4 overflow-x-auto">
+                 <div className="text-center font-bold text-purple-400 mb-2 border-b border-slate-600 pb-2">餘角關係式</div>
+                 
+                 <div className="grid grid-cols-2 gap-2 md:gap-4 divide-x divide-slate-600">
+                    <div className="space-y-2 text-center pr-1 md:pr-0">
+                      <div className="text-xs md:text-sm text-slate-400">視角: 底部角 θ = {angle}°</div>
+                      <div className="font-mono text-xs md:text-base text-red-400 whitespace-nowrap">sin({angle}°) = {fmt(sinVal)}</div>
+                      <div className="font-mono text-xs md:text-base text-green-400 whitespace-nowrap">cos({angle}°) = {fmt(cosVal)}</div>
+                    </div>
+                    <div className="space-y-2 text-center pl-2 md:pl-4">
+                      <div className="text-xs md:text-sm text-slate-400">視角: 頂部角 90°-θ = {coAngle}°</div>
+                      <div className="font-mono text-xs md:text-base text-green-300 whitespace-nowrap">sin({coAngle}°) = {fmt(sinCoVal)}</div>
+                      <div className="font-mono text-xs md:text-base text-red-300 whitespace-nowrap">cos({coAngle}°) = {fmt(cosCoVal)}</div>
+                    </div>
+                 </div>
+                 <div className="text-center text-xs md:text-sm text-amber-300 font-bold mt-2 pt-2 border-t border-slate-600 border-dashed">
+                    發現了嗎？ sin({angle}°) = cos(90°-θ)
+                 </div>
+              </div>
+            );
+          default: return null;
+        }
+      };
+
+      return (
+        // 【優化】加入 pb-32 給予頁面底部更多安全捲動空間
+        <div className="w-full min-h-screen bg-slate-50 p-2 md:p-6 pb-32 md:pb-12 font-sans text-slate-800 overflow-x-hidden box-border">
+          <div className="max-w-6xl mx-auto space-y-4 md:space-y-6">
+            
+            <header className="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+              <h1 className="text-lg md:text-2xl font-bold text-slate-800 mb-2 leading-tight">📐 三角比三大基本關係式實驗室</h1>
+              <p className="text-slate-600 text-xs md:text-base leading-relaxed">
+                透過幾何圖形的輔助，讓我們來驗證三角比的三個重要公式。切換不同的「實驗模式」，拖曳藍色端點觀察數值與圖形的互動關係。
+              </p>
+            </header>
+
+            <div className="flex flex-wrap gap-2 justify-center bg-white p-2 rounded-xl shadow-sm border border-slate-200">
+               <button 
+                 onClick={() => setMode('pythagorean')}
+                 className={`px-3 py-2 md:px-4 rounded-lg font-bold transition-all text-xs md:text-base ${mode === 'pythagorean' ? 'bg-amber-100 text-amber-700 shadow-inner' : 'hover:bg-slate-100 text-slate-600'}`}
+               >
+                 1. 平方關係
+               </button>
+               <button 
+                 onClick={() => setMode('quotient')}
+                 className={`px-3 py-2 md:px-4 rounded-lg font-bold transition-all text-xs md:text-base ${mode === 'quotient' ? 'bg-blue-100 text-blue-700 shadow-inner' : 'hover:bg-slate-100 text-slate-600'}`}
+               >
+                 2. 商數關係
+               </button>
+               <button 
+                 onClick={() => setMode('cofunction')}
+                 className={`px-3 py-2 md:px-4 rounded-lg font-bold transition-all text-xs md:text-base ${mode === 'cofunction' ? 'bg-purple-100 text-purple-700 shadow-inner' : 'hover:bg-slate-100 text-slate-600'}`}
+               >
+                 3. 餘角關係
+               </button>
+            </div>
+
+            {/* 【優化】版面配比改為 5 等份，畫布佔 3 等份，公式區佔 2 等份，賦予公式區更多空間 */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 md:gap-6">
+              
+              <div className="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div className="relative flex-1 flex items-center justify-center p-2 md:p-4 bg-slate-100/50 shadow-inner min-h-[300px] max-h-[45vh] lg:max-h-none">
+                  <svg 
+                    ref={svgRef}
+                    viewBox={`0 0 ${width} ${height}`}
+                    preserveAspectRatio="xMidYMid meet"
+                    className="w-full h-full object-contain bg-white rounded-xl shadow-sm border border-slate-200/60"
+                  >
+                    <defs>
+                      <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f8fafc" strokeWidth="1" />
+                      </pattern>
+                      <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse" x={origin.x} y={origin.y}>
+                        <rect width="100" height="100" fill="url(#smallGrid)" />
+                        <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" strokeWidth="2" />
+                      </pattern>
+                      <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+                         <feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity="0.2" />
+                      </filter>
+                    </defs>
+
+                    <rect width="100%" height="100%" fill="url(#grid)" rx="12" />
+
+                    <line x1={20} y1={origin.y} x2={width - 20} y2={origin.y} stroke="#94a3b8" strokeWidth="2" />
+                    <line x1={origin.x} y1={20} x2={origin.x} y2={height - 20} stroke="#94a3b8" strokeWidth="2" />
+                    
+                    <path d={`M ${origin.x + R} ${origin.y} A ${R} ${R} 0 0 0 ${origin.x} ${origin.y - R}`} fill="none" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="5 5" />
+                    <text x={origin.x - 18} y={origin.y + 18} fill="#64748b" fontSize="16" fontWeight="bold">O</text>
+                    <text x={origin.x + R - 5} y={origin.y + 18} fill="#64748b" fontSize="16" fontWeight="bold">1</text>
+                    <text x={origin.x - 18} y={origin.y - R + 10} fill="#64748b" fontSize="16" fontWeight="bold">1</text>
+
+                    {/* 模式 1: 平方關係 */}
+                    {mode === 'pythagorean' && (
+                      <g>
+                        <rect x={origin.x} y={origin.y} width={R * cosVal} height={R * cosVal} fill="#22c55e" fillOpacity="0.1" stroke="#16a34a" strokeWidth="1" strokeDasharray="4 2"/>
+                        <text x={origin.x + (R*cosVal)/2} y={origin.y + (R*cosVal)/2} fill="#15803d" fontSize="16" textAnchor="middle" opacity="0.8">cos²θ</text>
+                        
+                        <rect x={ptCos.x} y={ptP.y} width={R * sinVal} height={R * sinVal} fill="#ef4444" fillOpacity="0.1" stroke="#dc2626" strokeWidth="1" strokeDasharray="4 2"/>
+                        <text x={ptCos.x + (R*sinVal)/2} y={ptP.y + (R*sinVal)/2} fill="#b91c1c" fontSize="16" textAnchor="middle" opacity="0.8">sin²θ</text>
+                        
+                        <g transform={`translate(${origin.x}, ${origin.y}) rotate(${-angle})`}>
+                           <rect x="0" y={-R} width={R} height={R} fill="#64748b" fillOpacity="0.05" stroke="#475569" strokeWidth="1" strokeDasharray="4 2"/>
+                           <text x={R/2} y={-R/2} fill="#475569" fontSize="16" textAnchor="middle" opacity="0.6">1² = 1</text>
+                        </g>
+                      </g>
+                    )}
+
+                    {/* 模式 2: 商數關係 */}
+                    {mode === 'quotient' && (
+                      <g>
+                        <line x1={origin.x + R} y1={50} x2={origin.x + R} y2={height - 20} stroke="#94a3b8" strokeWidth="1" strokeDasharray="5 5" />
+                        <polygon points={`${origin.x},${origin.y} ${origin.x + R},${origin.y} ${ptTan.x},${ptTan.y}`} fill="#3b82f6" fillOpacity="0.05" />
+                        <polygon points={`${origin.x},${origin.y} ${ptCos.x},${origin.y} ${ptP.x},${ptP.y}`} fill="#22c55e" fillOpacity="0.1" />
+                        
+                        <line x1={origin.x + R} y1={origin.y} x2={ptTan.x} y2={ptTan.y} stroke="#3b82f6" strokeWidth="5" strokeLinecap="round" />
+                        <text x={origin.x + R + 10} y={origin.y - (R*tanVal)/2} fill="#2563eb" fontSize="18" fontWeight="bold" dominantBaseline="middle">tanθ</text>
+                        
+                        <line x1={ptP.x} y1={ptP.y} x2={ptTan.x} y2={ptTan.y} stroke="#cbd5e1" strokeWidth="2" strokeDasharray="4 4"/>
+                      </g>
+                    )}
+
+                    {/* 模式 3: 餘角關係 */}
+                    {mode === 'cofunction' && (
+                      <g>
+                        <path d={drawArc(ptP.x, ptP.y, 45, 180 + angle, 270, false)} fill="#f3e8ff" stroke="#a855f7" strokeWidth="2" />
+                        <text 
+                          x={ptP.x + 65 * Math.cos(((180 + angle + 270) / 2) * Math.PI / 180)} 
+                          y={ptP.y - 65 * Math.sin(((180 + angle + 270) / 2) * Math.PI / 180)} 
+                          fill="#7e22ce" fontSize="16" fontWeight="bold" textAnchor="middle" dominantBaseline="middle"
+                        >
+                          90°-θ = {coAngle}°
+                        </text>
+                      </g>
+                    )}
+
+                    {/* 底部角度扇形 */}
+                    <path d={drawArc(origin.x, origin.y, 45, 0, angle, false)} fill="#fef3c7" stroke="#f59e0b" strokeWidth="2" />
+                    <text x={origin.x + 65 * Math.cos(rad/2)} y={origin.y - 65 * Math.sin(rad/2)} fill="#d97706" fontSize="18" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">
+                      θ = {angle}°
+                    </text>
+                    
+                    {/* 直角標記 */}
+                    <polygon points={`${ptCos.x},${origin.y} ${ptCos.x - 14},${origin.y} ${ptCos.x - 14},${origin.y - 14} ${ptCos.x},${origin.y - 14}`} fill="none" stroke="#94a3b8" strokeWidth="2" />
+
+                    {/* 水平邊 (綠色) */}
+                    <line x1={origin.x} y1={origin.y} x2={ptCos.x} y2={origin.y} stroke="#22c55e" strokeWidth="6" strokeLinecap="round" />
+                    <text x={origin.x + (ptCos.x - origin.x)/2} y={origin.y + 28} fill="#15803d" fontSize="18" fontWeight="bold" textAnchor="middle">
+                      {mode === 'cofunction' ? 'cosθ = sin(90°-θ)' : 'cosθ'}
+                    </text>
+
+                    {/* 垂直邊 (紅色) */}
+                    <line x1={ptCos.x} y1={origin.y} x2={ptP.x} y2={ptP.y} stroke="#ef4444" strokeWidth="6" strokeLinecap="round" />
+                    
+                    <text 
+                      x={mode === 'cofunction' ? ptCos.x + 15 : ptCos.x - 15} 
+                      y={origin.y - (origin.y - ptP.y)/2} 
+                      fill="#b91c1c" fontSize="18" fontWeight="bold" 
+                      textAnchor={mode === 'cofunction' ? "start" : "end"} 
+                      dominantBaseline="middle"
+                    >
+                      {mode === 'cofunction' ? 'sinθ = cos(90°-θ)' : 'sinθ'}
+                    </text>
+
+                    {/* 半徑斜邊 (r=1) */}
+                    <line x1={origin.x} y1={origin.y} x2={ptP.x} y2={ptP.y} stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+                    <g transform={`translate(${origin.x + (ptP.x - origin.x)/2 - 14 * Math.sin(rad)}, ${origin.y - (origin.y - ptP.y)/2 - 14 * Math.cos(rad)}) rotate(${-angle})`}>
+                      <text x="0" y="0" fill="#334155" fontSize="16" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">1</text>
+                    </g>
+
+                    {/* 拖曳把手 P */}
+                    <g transform={`translate(${ptP.x}, ${ptP.y})`}>
+                      {isDragging && <circle cx="0" cy="0" r="28" fill="#60a5fa" opacity="0.3" className="animate-pulse" />}
+                      <circle cx="0" cy="0" r={isDragging ? 14 : 10} fill="#3b82f6" stroke="#ffffff" strokeWidth="2" filter="url(#shadow)" className="pointer-events-none transition-all duration-75" />
+                    </g>
+
+                    {/* 隱形感應區 */}
+                    <circle 
+                      cx={ptP.x} cy={ptP.y} r="80" fill="transparent" style={{ touchAction: 'none' }}
+                      className={`cursor-pointer ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                      onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              {/* 【優化】右側控制區改為 lg:col-span-2，獲得更充裕的排版空間 */}
+              <div className="lg:col-span-2 bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-6">
+                
+                <div className="space-y-3">
+                  <label className="flex justify-between text-sm md:text-base font-semibold text-slate-700">
+                    <span className="flex items-center gap-1.5"><MousePointer2Icon className="w-4 h-4 text-blue-500" />設定角度 (θ)</span>
+                    <span className="text-amber-600 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded">{angle}°</span>
+                  </label>
+                  <input 
+                    type="range" min={minAngle} max={maxAngle} step="1" 
+                    value={angle} onChange={(e) => setAngle(Number(e.target.value))}
+                    className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                  />
+                </div>
+
+                {renderFormula()}
+
+                <div className="mt-auto bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs md:text-sm text-slate-600 leading-relaxed">
+                  {mode === 'pythagorean' && (
+                    <p className="flex items-start gap-2"><InfoIcon className="w-4 h-4 text-amber-500 shrink-0 mt-0.5"/> <span><strong>觀察重點：</strong> 不論角度如何改變，紅色正方形加上綠色正方形的面積，永遠等於 1。這就是畢氏定理在單位圓上的展現。</span></p>
+                  )}
+                  {mode === 'quotient' && (
+                    <p className="flex items-start gap-2"><InfoIcon className="w-4 h-4 text-blue-500 shrink-0 mt-0.5"/> <span><strong>觀察重點：</strong> 綠色和紅色的邊界構成小直角三角形；底邊延伸到 1 時，高度放大為藍色線段。根據相似形原理：高度/底邊 的比例不變，即 tanθ/1 = sinθ/cosθ。</span></p>
+                  )}
+                  {mode === 'cofunction' && (
+                    <p className="flex items-start gap-2"><InfoIcon className="w-4 h-4 text-purple-500 shrink-0 mt-0.5"/> <span><strong>觀察重點：</strong> 直角三角形有兩個銳角。對底部角(θ)來說是「對邊」的紅線，如果換成從頂部角(90°-θ)來看，就變成了它的「鄰邊」。視角轉換造就了餘角關係。</span></p>
+                  )}
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

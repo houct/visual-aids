@@ -1,0 +1,2005 @@
+import type { AidItem } from '../types/aid';
+
+export const AIDS: AidItem[] = [
+  {
+    "slug": "irrational-microscope",
+    "title": "無理數顯微鏡",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "數與數線",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數與式」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/irrational-microscope/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/無理數顯微鏡",
+    "thumbnailPath": "thumbnails/irrational-microscope.jpg"
+  },
+  {
+    "slug": "rational-compass-straightedge",
+    "title": "有理數尺規作圖",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "數與數線",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "construction",
+      "demo",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "結合「可控步驟等角作圖演示」與「Euclidea 風格尺規作圖挑戰」，從 1/2 到 -2/3 親手運用直尺、圓規與交點磁吸精準作出有理數。",
+    "teacherGuide": "先在「教學演示」模式開啟全螢幕，關閉右上角 POE 眼睛標記，停在步驟 4～5 提問「為什麼這兩條線會平行？」；講解完再讓全班掃 QR Code 切換至「Euclidea 挑戰」闖關。",
+    "studentGuide": "從 Lv.1（1/2）開始挑戰！不限定唯一解法，只要在數線上精準作出目標點即過關；通過 Lv.1 與 Lv.3 會分別解鎖「中垂線」與「平行線」進階工具。",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/rational-compass-straightedge/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/有理數尺規作圖",
+    "thumbnailPath": "thumbnails/rational-compass-straightedge.jpg"
+  },
+  {
+    "slug": "irrational-compass-straightedge",
+    "title": "無理數尺規作圖",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "數與數線",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "construction",
+      "demo",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "「半圓子母相似法 √ab」與「畢氏螺旋法 √n」雙演示，搭配 Euclidea 尺規挑戰（從 √2、√5、√6 到黃金比例 φ），自由解法即時判定。",
+    "teacherGuide": "演示模式可切換「半圓子母相似法」與「畢氏螺旋法」，先關閉 POE 標記問學生為何 OP = √n，再請學生進入挑戰模式實作 √3、√6 與黃金比例。",
+    "studentGuide": "挑戰用最少步數在數線上作出 √2、√5、√3、√6、1+√2 與黃金比例 φ！過關會依序解鎖「垂線」與「中垂線」工具。",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/irrational-compass-straightedge/index.html",
+    "thumbnailPath": "thumbnails/irrational-compass-straightedge.jpg"
+  },
+  {
+    "slug": "number-line-distance-sum",
+    "title": "數線上動點到兩定點的距離和",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "絕對值與分點公式",
+    "curriculumCode": "N-10-2",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "探討數線上動點到兩定點的距離和 |x-a| + |x-b|，建立絕對值幾何意義的基礎直覺。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或動點，觀察動點在兩定點之間與之外時總距離的變化規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/number-line-distance-sum/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/數線上動點到兩定點的距離和",
+    "thumbnailPath": "thumbnails/number-line-distance-sum.jpg"
+  },
+  {
+    "slug": "abs-sum-median-store",
+    "title": "超商選址最佳化（絕對值和與中位數）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "絕對值與分點公式",
+    "curriculumCode": "N-10-2",
+    "types": [
+      "experiment",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "用「街道拔河淨力」與即時折線圖直觀呈現為何 Σ|x-aᵢ| 的極小值永遠落在中位數，一鍵對比平均數迷思並內建 5 關選址挑戰。",
+    "teacherGuide": "推薦點選「偏態迷思」並打開「平均數 x̄」，問學生「一位同學住超遠 11 號，超商該往他那邊搬嗎？」，再用拔河人數與下方折線圖一秒破除迷思。",
+    "studentGuide": "觀察超商上方左右拔河人數箭頭：當左右拉力平衡時就是總步行距離最小值！切到「選址挑戰」在隱藏折線圖下親手挑戰 5 關。",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/abs-sum-median-store/index.html",
+    "thumbnailPath": "thumbnails/abs-sum-median-store.jpg"
+  },
+  {
+    "slug": "section-formula-lever",
+    "title": "分點公式槓桿實驗室",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "絕對值與分點公式",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "experiment",
+      "demo",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "以真實力矩傾角物理天平視覺化數線分點公式，讓學生一眼看懂為何短力臂要掛大砝碼、公式 P = (nA + mB)/(m+n) 必須交叉相乘。",
+    "teacherGuide": "先關閉頂部「公式」眼睛開關，將比例切到 3:1 並按自動找平衡點，請學生觀察「支點靠 B 很近，哪一端砝碼比較重？」，再揭曉交叉相乘公式。",
+    "studentGuide": "拖動支點 P 讓天平水平平衡，觀察左右力矩相等的條件；熟練後切到「平衡調校挑戰」累積連勝！",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/section-formula-lever/index.html",
+    "thumbnailPath": "thumbnails/section-formula-lever.jpg"
+  },
+  {
+    "slug": "cubic-identity-3d",
+    "title": "高次乘法公式 3D 拆解機",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "式的運算與根式",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "demo",
+      "proof",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "可 360° 旋轉與平滑爆炸拆解的 3D 積木引擎，視覺化 (a+b)³ = a³+3a²b+3ab²+b³ 與立方差 a³-b³ 三塊等厚 (a-b) 切分，並附積木快找挑戰。",
+    "teacherGuide": "先關閉 POE 眼睛隱藏展開式，拉開拆解滑桿讓學生 360° 轉動數數看各種積木有幾塊；切到 a³-b³ 展示抽掉角落 b³ 後剩下的三塊厚度皆為 (a-b)。",
+    "studentGuide": "點擊公式中的任一項可高亮對應 3D 積木，也可以直接點積木看它的長寬高！試著進入「積木快找挑戰」考驗空間感。",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/cubic-identity-3d/index.html",
+    "thumbnailPath": "thumbnails/cubic-identity-3d.jpg"
+  },
+  {
+    "slug": "nested-radical-matcher",
+    "title": "雙重根號拆解配對機",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "式的運算與根式",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "demo",
+      "experiment",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "用正方形面積拼圖一眼看穿雙重根號中「2」的由來，並透過三階機關闖關（標準型、係數塞進／抽出變形型、奇數補分母型）徹底攻克化簡痛點。",
+    "teacherGuide": "先在「面積直覺探索」拉動面積 a、b 與切換加減號（展示為何相減必須 √大 − √小），再讓學生掃 QR Code 挑戰 Lv.2 係數變形與 Lv.3 補分母關卡。",
+    "studentGuide": "闖關時先操作「機關①」把內根號前係數調成 2（亮綠燈解鎖），再調整 a、b 讓和與積同時亮綠燈完成拆解！",
+    "techs": [
+      "SVG",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/nested-radical-matcher/index.html",
+    "thumbnailPath": "thumbnails/nested-radical-matcher.jpg"
+  },
+  {
+    "slug": "am-gm-inequality",
+    "title": "算幾不等式",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "數與式",
+    "subUnit": "算幾不等式",
+    "curriculumCode": "N-10-1",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數與式」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/am-gm-inequality/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/算幾不等式",
+    "thumbnailPath": "thumbnails/am-gm-inequality.jpg"
+  },
+  {
+    "slug": "slope-master",
+    "title": "斜率大師",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "直線與圓",
+    "subUnit": "直線方程式與斜率",
+    "curriculumCode": "G-10-2",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「直線與圓」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/slope-master/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/直線與圓/斜率大師",
+    "thumbnailPath": "thumbnails/slope-master.jpg"
+  },
+  {
+    "slug": "point-symmetry-challenge",
+    "title": "點的對稱大挑戰",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "直線與圓",
+    "subUnit": "直線方程式與斜率",
+    "curriculumCode": "G-10-2",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「直線與圓」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/point-symmetry-challenge/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/直線與圓/點的對稱大挑戰",
+    "thumbnailPath": "thumbnails/point-symmetry-challenge.jpg"
+  },
+  {
+    "slug": "long-to-synthetic-division",
+    "title": "長除法如何演變成綜合除法",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "多項式的運算與除法",
+    "curriculumCode": "A-10-2",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/long-to-synthetic-division/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/長除法如何演變成綜合除法",
+    "thumbnailPath": "thumbnails/long-to-synthetic-division.jpg"
+  },
+  {
+    "slug": "synthetic-division-demo",
+    "title": "綜合除法動態演示機",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "多項式的運算與除法",
+    "curriculumCode": "A-10-2",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/synthetic-division-demo/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/綜合除法動態演示機",
+    "thumbnailPath": "thumbnails/synthetic-division-demo.jpg"
+  },
+  {
+    "slug": "synthetic-division-demo-v2",
+    "title": "綜合除法動態演示機（二代）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "多項式的運算與除法",
+    "curriculumCode": "A-10-2",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/synthetic-division-demo-v2/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/綜合除法動態演示機_二代",
+    "thumbnailPath": "thumbnails/synthetic-division-demo-v2.jpg"
+  },
+  {
+    "slug": "repeated-synthetic-division",
+    "title": "連續綜合除法動態演示機",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "多項式的運算與除法",
+    "curriculumCode": "A-10-2",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/repeated-synthetic-division/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/連續綜合除法動態演示機",
+    "thumbnailPath": "thumbnails/repeated-synthetic-division.jpg"
+  },
+  {
+    "slug": "remainder-theorem-demo",
+    "title": "餘式定理動態說明",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "多項式的運算與除法",
+    "curriculumCode": "A-10-2",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/remainder-theorem-demo/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/餘式定理動態說明",
+    "thumbnailPath": "thumbnails/remainder-theorem-demo.jpg"
+  },
+  {
+    "slug": "linear-function-features",
+    "title": "一次函數的圖形特徵",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "一次與二次函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/linear-function-features/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/一次函數的圖形特徵",
+    "thumbnailPath": "thumbnails/linear-function-features.jpg"
+  },
+  {
+    "slug": "completing-the-square-visual",
+    "title": "配方法幾何視覺化",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "一次與二次函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/completing-the-square-visual/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/配方法幾何視覺化",
+    "thumbnailPath": "thumbnails/completing-the-square-visual.jpg"
+  },
+  {
+    "slug": "quadratic-translation-dance",
+    "title": "二次函數的平移舞步",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "一次與二次函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/quadratic-translation-dance/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/二次函數的平移舞步",
+    "thumbnailPath": "thumbnails/quadratic-translation-dance.jpg"
+  },
+  {
+    "slug": "quadratic-discriminant-roots",
+    "title": "二次函數的判別式與根",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "一次與二次函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/quadratic-discriminant-roots/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/二次函數的判別式與根",
+    "thumbnailPath": "thumbnails/quadratic-discriminant-roots.jpg"
+  },
+  {
+    "slug": "farmer-fence-optimization",
+    "title": "農夫圍籬笆最佳化問題",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "一次與二次函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/farmer-fence-optimization/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/農夫圍籬笆最佳化問題",
+    "thumbnailPath": "thumbnails/farmer-fence-optimization.jpg"
+  },
+  {
+    "slug": "cubic-global-local-features",
+    "title": "f(x) = ax³ + px 的圖形特徵（廣域／局部）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "三次多項式函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/cubic-global-local-features/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/fx-ax-px-的圖形特徵廣域局部",
+    "thumbnailPath": "thumbnails/cubic-global-local-features.jpg"
+  },
+  {
+    "slug": "cubic-depressing-shift",
+    "title": "三次多項式配立方（消去二次項）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "三次多項式函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "MathJax",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/cubic-depressing-shift/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/三次多項式配立方-消去二次項",
+    "thumbnailPath": "thumbnails/cubic-depressing-shift.jpg"
+  },
+  {
+    "slug": "cubic-graph-transformations",
+    "title": "三次多項式圖形變換",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "多項式",
+    "subUnit": "三次多項式函數圖形",
+    "curriculumCode": "F-10-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「多項式」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/cubic-graph-transformations/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/多項式/三次多項式圖形變換",
+    "thumbnailPath": "thumbnails/cubic-graph-transformations.jpg"
+  },
+  {
+    "slug": "hanoi-recursion",
+    "title": "河內塔遞迴關係",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數列與級數",
+    "subUnit": "遞迴關係與數學歸納法",
+    "curriculumCode": "N-10-6",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數列與級數」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/hanoi-recursion/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數列與級數/遞迴關係-河內塔",
+    "thumbnailPath": "thumbnails/hanoi-recursion.jpg"
+  },
+  {
+    "slug": "hanoi-3d-recursion",
+    "title": "河內塔 3D 遞迴解說版",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數列與級數",
+    "subUnit": "遞迴關係與數學歸納法",
+    "curriculumCode": "N-10-6",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數列與級數」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "Three.js",
+      "KaTeX",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/hanoi-3d-recursion/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數列與級數/遞迴關係-河內塔3d遞迴解說版",
+    "thumbnailPath": "thumbnails/hanoi-3d-recursion.jpg"
+  },
+  {
+    "slug": "mathematical-induction-dominoes",
+    "title": "骨牌效應實驗室",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數列與級數",
+    "subUnit": "遞迴關係與數學歸納法",
+    "curriculumCode": "N-10-6",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數列與級數」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "KaTeX",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/mathematical-induction-dominoes/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數列與級數/數學歸納法-骨牌效應實驗室",
+    "thumbnailPath": "thumbnails/mathematical-induction-dominoes.jpg"
+  },
+  {
+    "slug": "sum-natural-numbers",
+    "title": "自然數的和",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數列與級數",
+    "subUnit": "常用級數求和公式",
+    "curriculumCode": "N-10-6",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數列與級數」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "KaTeX",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/sum-natural-numbers/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數列與級數/常用級數求和公式-自然數的和",
+    "thumbnailPath": "thumbnails/sum-natural-numbers.jpg"
+  },
+  {
+    "slug": "sum-of-squares",
+    "title": "自然數的平方和",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數列與級數",
+    "subUnit": "常用級數求和公式",
+    "curriculumCode": "N-10-6",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數列與級數」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "KaTeX"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/sum-of-squares/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數列與級數/常用級數求和公式-自然數的平方和",
+    "thumbnailPath": "thumbnails/sum-of-squares.jpg"
+  },
+  {
+    "slug": "sum-of-cubes",
+    "title": "自然數的立方和",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數列與級數",
+    "subUnit": "常用級數求和公式",
+    "curriculumCode": "N-10-6",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數列與級數」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "KaTeX",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/sum-of-cubes/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數列與級數/常用級數求和公式-自然數的立方和",
+    "thumbnailPath": "thumbnails/sum-of-cubes.jpg"
+  },
+  {
+    "slug": "stats-1d-linear-transform",
+    "title": "線性調整與平均值、標準差的關係",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數據分析",
+    "subUnit": "一維數據分析",
+    "curriculumCode": "D-10-2",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數據分析」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/stats-1d-linear-transform/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數據分析/一維數據分析-線性調整與平均值及標準差的關係",
+    "thumbnailPath": "thumbnails/stats-1d-linear-transform.jpg"
+  },
+  {
+    "slug": "correlation-guess-challenge",
+    "title": "相關係數估算大挑戰",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數據分析",
+    "subUnit": "二維數據分析",
+    "curriculumCode": "D-10-3",
+    "types": [
+      "game",
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數據分析」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "Chart.js",
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/correlation-guess-challenge/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數據分析/二維數據分析-相關係數估算大挑戰",
+    "thumbnailPath": "thumbnails/correlation-guess-challenge.jpg"
+  },
+  {
+    "slug": "correlation-guess-leaderboard",
+    "title": "相關係數估算大挑戰（含雲端排行榜）",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數據分析",
+    "subUnit": "二維數據分析",
+    "curriculumCode": "D-10-3",
+    "types": [
+      "game",
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數據分析」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "Chart.js",
+      "Canvas",
+      "GoogleAppsScript"
+    ],
+    "hasLeaderboard": true,
+    "entryPath": "aids/correlation-guess-leaderboard/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數據分析/二維數據分析-相關係數估算大挑戰含雲端排行榜",
+    "thumbnailPath": "thumbnails/correlation-guess-leaderboard.jpg"
+  },
+  {
+    "slug": "least-squares-regression-line",
+    "title": "最小平方法的最適直線",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數據分析",
+    "subUnit": "二維數據分析",
+    "curriculumCode": "D-10-4",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數據分析」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/least-squares-regression-line/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數據分析/二維數據分析-最小平方法的最適直線",
+    "thumbnailPath": "thumbnails/least-squares-regression-line.jpg"
+  },
+  {
+    "slug": "least-squares-leaderboard",
+    "title": "最小平方法的最適直線（含雲端排行榜）",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數據分析",
+    "subUnit": "二維數據分析",
+    "curriculumCode": "D-10-4",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數據分析」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "SVG",
+      "GoogleAppsScript"
+    ],
+    "hasLeaderboard": true,
+    "entryPath": "aids/least-squares-leaderboard/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數據分析/二維數據分析-最小平方法的最適直線含雲端排行榜",
+    "thumbnailPath": "thumbnails/least-squares-leaderboard.jpg"
+  },
+  {
+    "slug": "regression-passes-mean-point",
+    "title": "最適直線必過平均點",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "數據分析",
+    "subUnit": "二維數據分析",
+    "curriculumCode": "D-10-4",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「數據分析」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/regression-passes-mean-point/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數據分析/二維數據分析-最適直線必過平均點",
+    "thumbnailPath": "thumbnails/regression-passes-mean-point.jpg"
+  },
+  {
+    "slug": "venn-diagram-set-operations",
+    "title": "文氏圖與集合運算",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "排列組合與機率",
+    "subUnit": "集合與基本計數原理",
+    "curriculumCode": "D-10-1",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「排列組合」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/venn-diagram-set-operations/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/排列組合/基本計數原理-文氏圖與集合運算",
+    "thumbnailPath": "thumbnails/venn-diagram-set-operations.jpg"
+  },
+  {
+    "slug": "acute-trig-invariance",
+    "title": "三角比的不變性",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "銳角三角比",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角比」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/acute-trig-invariance/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/三角比/銳角三角比-三角比的不變性",
+    "thumbnailPath": "thumbnails/acute-trig-invariance.jpg"
+  },
+  {
+    "slug": "acute-trig-identities",
+    "title": "三大基本關係式",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "銳角三角比",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角比」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/acute-trig-identities/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/三角比/銳角三角比-三大基本關係式",
+    "thumbnailPath": "thumbnails/acute-trig-identities.jpg"
+  },
+  {
+    "slug": "acute-trig-unit-circle",
+    "title": "單位圓與三角比",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "銳角三角比",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角比」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/acute-trig-unit-circle/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/三角比/銳角三角比-單位圓與三角比",
+    "thumbnailPath": "thumbnails/acute-trig-unit-circle.jpg"
+  },
+  {
+    "slug": "general-angles-coterminal",
+    "title": "廣義角、同界角與象限",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "廣義角與三角比",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角比」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/general-angles-coterminal/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/三角比/廣義三角比-廣義角同界角與象限",
+    "thumbnailPath": "thumbnails/general-angles-coterminal.jpg"
+  },
+  {
+    "slug": "general-trig-coordinate-def",
+    "title": "坐標化定義",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "廣義角與三角比",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角比」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/general-trig-coordinate-def/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/三角比/廣義三角比-坐標化定義",
+    "thumbnailPath": "thumbnails/general-trig-coordinate-def.jpg"
+  },
+  {
+    "slug": "special-trig-lights-challenge",
+    "title": "特殊三角比點燈大挑戰",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "廣義角與三角比",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角比」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/special-trig-lights-challenge/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/三角比/廣義三角比-特殊三角比點燈大挑戰",
+    "thumbnailPath": "thumbnails/special-trig-lights-challenge.jpg"
+  },
+  {
+    "slug": "radian-unroller",
+    "title": "弧度量動態展開器",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "三角函數",
+    "subUnit": "弧度量",
+    "curriculumCode": "F-11A-1",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角函數」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "KaTeX",
+      "MathJax",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/radian-unroller/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/三角函數/弧度量動態展開器",
+    "thumbnailPath": "thumbnails/radian-unroller.jpg"
+  },
+  {
+    "slug": "unit-circle-sine-cosine-wave",
+    "title": "單位圓與正弦／餘弦波同步繪圖機",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "三角函數",
+    "subUnit": "三角函數的圖形",
+    "curriculumCode": "F-11A-1",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角函數」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/unit-circle-sine-cosine-wave/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/三角函數/單位圓與正弦餘弦波同步繪圖機",
+    "thumbnailPath": "thumbnails/unit-circle-sine-cosine-wave.jpg"
+  },
+  {
+    "slug": "tangent-asymptote-scanner",
+    "title": "正切函數與漸近線掃描器",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "三角函數",
+    "subUnit": "三角函數的圖形",
+    "curriculumCode": "F-11A-1",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角函數」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/tangent-asymptote-scanner/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/三角函數/正切函數與漸近線掃描器",
+    "thumbnailPath": "thumbnails/tangent-asymptote-scanner.jpg"
+  },
+  {
+    "slug": "trig-sum-formula-proof",
+    "title": "和角公式幾何證明 sin(α+β) 與 cos(α+β)",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "三角函數",
+    "subUnit": "和角與倍角公式",
+    "curriculumCode": "F-11A-2",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角函數」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/trig-sum-formula-proof/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/三角函數/和角公式幾何證明-sinα-β-與-cosα-β",
+    "thumbnailPath": "thumbnails/trig-sum-formula-proof.jpg"
+  },
+  {
+    "slug": "trig-double-angle-proof",
+    "title": "兩倍角公式幾何證明",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "三角函數",
+    "subUnit": "和角與倍角公式",
+    "curriculumCode": "F-11A-2",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「三角函數」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/trig-double-angle-proof/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/三角函數/兩倍角公式幾何證明",
+    "thumbnailPath": "thumbnails/trig-double-angle-proof.jpg"
+  },
+  {
+    "slug": "vector-addition-geometry",
+    "title": "向量加法幾何意義",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "平面向量",
+    "subUnit": "向量的運算與線性組合",
+    "curriculumCode": "G-11A-5",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「平面向量」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/vector-addition-geometry/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/平面向量/向量加法幾何意義",
+    "thumbnailPath": "thumbnails/vector-addition-geometry.jpg"
+  },
+  {
+    "slug": "linear-combination-oblique-grid",
+    "title": "線性組合與斜坐標網格",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "平面向量",
+    "subUnit": "向量的運算與線性組合",
+    "curriculumCode": "G-11A-5",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「平面向量」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/linear-combination-oblique-grid/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/平面向量/線性組合與斜坐標網格",
+    "thumbnailPath": "thumbnails/linear-combination-oblique-grid.jpg"
+  },
+  {
+    "slug": "cauchy-schwarz-geometric-proof",
+    "title": "柯西不等式圖形證明",
+    "volume": "vol-3a",
+    "grade": "11A",
+    "unit": "平面向量",
+    "subUnit": "向量的內積與不等式",
+    "curriculumCode": "G-11A-6",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「平面向量」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/cauchy-schwarz-geometric-proof/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11a/平面向量/柯西不等式圖形證明",
+    "thumbnailPath": "thumbnails/cauchy-schwarz-geometric-proof.jpg"
+  },
+  {
+    "slug": "spherical-coordinates-lat-lon",
+    "title": "球面坐標與經緯度",
+    "volume": "vol-4b",
+    "grade": "11B",
+    "unit": "空間概念與球面坐標",
+    "subUnit": "經緯度與球面坐標",
+    "curriculumCode": "G-11B-6",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "對應「空間概念與球面坐標」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Three.js",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/spherical-coordinates-lat-lon/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具11b/球面坐標與經緯度",
+    "thumbnailPath": "thumbnails/spherical-coordinates-lat-lon.jpg"
+  },
+  {
+    "slug": "riemann-sum-upper-lower",
+    "title": "黎曼和動態展示（上下和）",
+    "volume": "elec-a",
+    "grade": "12甲",
+    "unit": "積分與積分的應用",
+    "subUnit": "黎曼和與定積分",
+    "curriculumCode": "F-12甲-6",
+    "types": [
+      "demo"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「積分與積分的應用」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/riemann-sum-upper-lower/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具12甲/積分與積分的應用/黎曼和動態展示_上下和",
+    "thumbnailPath": "thumbnails/riemann-sum-upper-lower.jpg"
+  },
+  {
+    "slug": "integral-limit-process",
+    "title": "積分的極限過程",
+    "volume": "elec-a",
+    "grade": "12甲",
+    "unit": "積分與積分的應用",
+    "subUnit": "黎曼和與定積分",
+    "curriculumCode": "F-12甲-6",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「積分與積分的應用」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/integral-limit-process/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具12甲/積分與積分的應用/積分的極限過程",
+    "thumbnailPath": "thumbnails/integral-limit-process.jpg"
+  },
+  {
+    "slug": "definite-integral-signed-area",
+    "title": "定積分的有向面積實驗",
+    "volume": "elec-a",
+    "grade": "12甲",
+    "unit": "積分與積分的應用",
+    "subUnit": "黎曼和與定積分",
+    "curriculumCode": "F-12甲-6",
+    "types": [
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「積分與積分的應用」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "Canvas",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/definite-integral-signed-area/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具12甲/積分與積分的應用/定積分的有向面積實驗",
+    "thumbnailPath": "thumbnails/definite-integral-signed-area.jpg"
+  },
+  {
+    "slug": "fundamental-theorem-calculus-proof",
+    "title": "微積分基本定理幾何證明",
+    "volume": "elec-a",
+    "grade": "12甲",
+    "unit": "積分與積分的應用",
+    "subUnit": "微積分基本定理",
+    "curriculumCode": "F-12甲-6",
+    "types": [
+      "proof"
+    ],
+    "audience": [
+      "teacher"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「積分與積分的應用」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
+    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/fundamental-theorem-calculus-proof/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具12甲/積分與積分的應用/微積分基本定理幾何證明",
+    "thumbnailPath": "thumbnails/fundamental-theorem-calculus-proof.jpg"
+  },
+  {
+    "slug": "river-crossing-1",
+    "title": "渡河遊戲之一",
+    "volume": "games",
+    "grade": "跨年級",
+    "unit": "益智解謎",
+    "subUnit": "邏輯推理與策略",
+    "curriculumCode": "跨年級探索",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「益智遊戲」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/river-crossing-1/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-數學遊戲/渡河遊戲之一",
+    "thumbnailPath": "thumbnails/river-crossing-1.jpg"
+  },
+  {
+    "slug": "river-crossing-2",
+    "title": "渡河遊戲之二",
+    "volume": "games",
+    "grade": "跨年級",
+    "unit": "益智解謎",
+    "subUnit": "邏輯推理與策略",
+    "curriculumCode": "跨年級探索",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「益智遊戲」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/river-crossing-2/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-數學遊戲/渡河遊戲之二",
+    "thumbnailPath": "thumbnails/river-crossing-2.jpg"
+  },
+  {
+    "slug": "river-crossing-3",
+    "title": "渡河遊戲之三",
+    "volume": "games",
+    "grade": "跨年級",
+    "unit": "益智解謎",
+    "subUnit": "邏輯推理與策略",
+    "curriculumCode": "跨年級探索",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「益智遊戲」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/river-crossing-3/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-數學遊戲/渡河遊戲之三",
+    "thumbnailPath": "thumbnails/river-crossing-3.jpg"
+  },
+  {
+    "slug": "pi-15-puzzle",
+    "title": "圓周率 Pi 15-puzzle",
+    "volume": "games",
+    "grade": "跨年級",
+    "unit": "益智解謎",
+    "subUnit": "邏輯推理與策略",
+    "curriculumCode": "跨年級探索",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「益智遊戲」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/pi-15-puzzle/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-數學遊戲/圓周率-pi-15-puzzle",
+    "thumbnailPath": "thumbnails/pi-15-puzzle.jpg"
+  },
+  {
+    "slug": "lost-clock-puzzle",
+    "title": "失落的時鐘解謎（國中基測題）",
+    "volume": "games",
+    "grade": "跨年級",
+    "unit": "益智解謎",
+    "subUnit": "邏輯推理與策略",
+    "curriculumCode": "跨年級探索",
+    "types": [
+      "game"
+    ],
+    "audience": [
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "對應「益智遊戲」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
+    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
+    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "techs": [
+      "TailwindCDN",
+      "SVG"
+    ],
+    "hasLeaderboard": false,
+    "entryPath": "aids/lost-clock-puzzle/index.html",
+    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-數學遊戲/失落的時鐘解謎-國中基測題",
+    "thumbnailPath": "thumbnails/lost-clock-puzzle.jpg"
+  }
+];

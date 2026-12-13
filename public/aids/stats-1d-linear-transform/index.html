@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>線性調整（調分）大師：y = ax + b</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #f8fafc, #eef2ff);
+            /* 允許自然捲動，適應手機與 Sites 嵌入 */
+            min-height: 100vh; /* 增加 iframe 嵌入時的 Fallback 相容性 */
+            min-height: 100dvh;
+        }
+
+        /* 確保 SVG 觸控不觸發網頁捲動 */
+        #svg-canvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* SVG 元素平滑動畫過渡 */
+        .svg-anim {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px; 
+            width: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            margin-top: -8px;
+            border: 3px solid currentColor;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; 
+            height: 8px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        /* A 滑桿軌道 */
+        #slider-a::-webkit-slider-runnable-track { background: #cbd5e1; }
+        #slider-a::-webkit-slider-thumb { border-color: #e11d48; color: #e11d48; }
+        
+        /* B 滑桿軌道 */
+        #slider-b::-webkit-slider-runnable-track { background: #cbd5e1; }
+        #slider-b::-webkit-slider-thumb { border-color: #2563eb; color: #2563eb; }
+    </style>
+</head>
+<!-- 大幅增加 pb-32 (128px) 以確保手機底部工具列安全留白 -->
+<body class="text-slate-800 p-2 pb-32 md:p-6 font-sans flex flex-col items-center justify-start">
+
+    <div class="max-w-6xl w-full flex flex-col gap-4 md:gap-6">
+        
+        <!-- ================= 標題列 ================= -->
+        <div class="bg-white/90 backdrop-blur-md p-4 md:p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shrink-0">
+            <div>
+                <h1 class="text-xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-rose-500 flex items-center">
+                    <i data-lucide="sliders-horizontal" class="w-6 h-6 md:w-8 md:h-8 text-blue-500 mr-2 md:mr-3 shrink-0"></i>
+                    線性調整（調分）大師
+                </h1>
+                <p class="text-slate-500 mt-1.5 text-xs md:text-sm font-medium">調整倍數 a 與加分 b，或直接拖曳原始分數點，觀察數據的變化！</p>
+            </div>
+            
+            <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                <button onclick="setPreset(1, 20)" class="flex-1 md:flex-none justify-center px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs md:text-sm font-bold rounded-lg border border-slate-200 transition active:scale-95">
+                    加 20 分
+                </button>
+                <button onclick="setPreset(1.5, 0)" class="flex-1 md:flex-none justify-center px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs md:text-sm font-bold rounded-lg border border-slate-200 transition active:scale-95">
+                    乘 1.5 倍
+                </button>
+                <button onclick="setPreset(-1, 100)" class="flex-1 md:flex-none justify-center px-3 py-2 bg-slate-50 hover:bg-slate-100 text-rose-600 text-xs md:text-sm font-bold rounded-lg border border-rose-100 transition active:scale-95">
+                    負數翻轉 (a=-1)
+                </button>
+                <button onclick="setPreset(1, 0)" class="flex-1 md:flex-none justify-center px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs md:text-sm font-bold rounded-lg transition shadow-md active:scale-95">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 inline-block -mt-0.5 mr-1"></i> 復原
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 視覺化互動區 ================= -->
+        <div class="bg-white/90 backdrop-blur-md p-2 md:p-6 rounded-2xl shadow-md border border-slate-100 flex flex-col w-full">
+            
+            <!-- SVG 動態圖表 (🌟 修正：調整為 2:1 的黃金比例，並加上 max-height 限制，避免排擠下方操作區) -->
+            <div class="w-full bg-slate-50/50 rounded-xl border border-slate-200 overflow-hidden relative flex justify-center items-center" style="aspect-ratio: 2/1; min-height: 220px; max-height: 45vh;">
+                <svg id="svg-canvas" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" class="w-full h-full drop-shadow-sm touch-none">
+                    <!-- 內容由 JS 動態生成 -->
+                </svg>
+            </div>
+
+            <!-- 控制面板與公式儀表板 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-8 mt-4 md:mt-6">
+                
+                <!-- 左側：滑桿控制區 -->
+                <div class="bg-white p-4 md:p-6 rounded-xl border border-slate-100 shadow-sm space-y-5 md:space-y-8">
+                    <div class="flex items-center gap-2 mb-2 border-b border-slate-100 pb-2">
+                        <i data-lucide="settings-2" class="w-5 h-5 text-slate-500"></i>
+                        <h3 class="font-bold text-slate-700">設定線性函數方程式 <span class="font-mono text-lg text-slate-800 ml-2">y = <span class="text-rose-500">a</span>x + <span class="text-blue-500">b</span></span></h3>
+                    </div>
+                    
+                    <!-- a 滑桿 -->
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <label class="font-bold text-rose-600 text-sm md:text-base bg-rose-50 px-2 py-1 rounded">倍數拉伸 (a)</label>
+                            <span id="val-a" class="font-mono font-black text-rose-500 text-xl md:text-2xl">1.0</span>
+                        </div>
+                        <input type="range" id="slider-a" min="-2" max="2" step="0.1" value="1">
+                        <div class="flex justify-between text-[10px] md:text-xs text-slate-400 font-medium px-1">
+                            <span>-2.0 (翻轉放大)</span>
+                            <span>0 (全滅)</span>
+                            <span>2.0 (放大)</span>
+                        </div>
+                    </div>
+
+                    <!-- b 滑桿 -->
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <label class="font-bold text-blue-600 text-sm md:text-base bg-blue-50 px-2 py-1 rounded">平移加分 (b)</label>
+                            <span id="val-b" class="font-mono font-black text-blue-500 text-xl md:text-2xl">+ 0</span>
+                        </div>
+                        <input type="range" id="slider-b" min="-50" max="50" step="1" value="0">
+                        <div class="flex justify-between text-[10px] md:text-xs text-slate-400 font-medium px-1">
+                            <span>-50 (左移)</span>
+                            <span>0</span>
+                            <span>+50 (右移)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：數學公式推導區 -->
+                <div class="bg-slate-800 text-white p-4 md:p-6 rounded-xl shadow-inner flex flex-col justify-center space-y-4 md:space-y-6">
+                    
+                    <!-- 平均數公式 -->
+                    <div class="bg-slate-900/80 p-3 md:p-4 rounded-xl border border-slate-700 relative overflow-hidden group">
+                        <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500"></div>
+                        <p class="text-[10px] md:text-xs text-emerald-400 font-bold uppercase tracking-widest mb-1.5 ml-2">平均數變化定理 (受平移與拉伸影響)</p>
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between ml-2 gap-2">
+                            <div class="font-mono font-bold text-lg md:text-xl text-slate-200">
+                                μ' = <span class="text-rose-400">a</span>μ + <span class="text-blue-400">b</span>
+                            </div>
+                            <div class="font-mono font-black text-lg md:text-2xl text-emerald-400 bg-black/30 px-3 py-1 rounded-lg border border-slate-700 w-full sm:w-auto text-center sm:text-left">
+                                <span id="eq-mean-a" class="text-rose-400">1.0</span> × <span class="text-slate-300" id="orig-mean">50.0</span> <span id="eq-mean-b" class="text-blue-400">+ 0</span> = <span id="new-mean" class="text-emerald-300">50.0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 標準差公式 -->
+                    <div class="bg-slate-900/80 p-3 md:p-4 rounded-xl border border-slate-700 relative overflow-hidden group">
+                        <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500"></div>
+                        <p class="text-[10px] md:text-xs text-amber-400 font-bold uppercase tracking-widest mb-1.5 ml-2">標準差變化定理 (僅受拉伸絕對值影響)</p>
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between ml-2 gap-2">
+                            <div class="font-mono font-bold text-lg md:text-xl text-slate-200">
+                                σ' = |<span class="text-rose-400">a</span>|σ
+                            </div>
+                            <div class="font-mono font-black text-lg md:text-2xl text-amber-400 bg-black/30 px-3 py-1 rounded-lg border border-slate-700 w-full sm:w-auto text-center sm:text-left">
+                                |<span id="eq-std-a" class="text-rose-400">1.0</span>| × <span class="text-slate-300" id="orig-std">10.0</span> = <span id="new-std" class="text-amber-300">10.0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-[10px] md:text-xs text-slate-400 flex flex-col gap-1.5 bg-slate-800/50 p-3 rounded-lg">
+                        <div class="flex items-start gap-1.5">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-yellow-500 shrink-0 mt-0.5"></i>
+                            <span><strong>觀察重點 1：</strong> 直接拖曳上方原始分數點，觀察極端值對整體的影響。</span>
+                        </div>
+                        <div class="flex items-start gap-1.5">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-yellow-500 shrink-0 mt-0.5"></i>
+                            <span><strong>觀察重點 2：</strong> 平移 (加 b 分) 會改變全班平均，但「不會」改變標準差；只有乘倍數 (a) 才會讓分數拉開或壓縮。</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- 明確的底部安全留白佔位區塊，雙重保障 Sites 顯示不被截斷 -->
+        <div class="h-8 md:h-12 w-full shrink-0"></div>
+    </div>
+
+    <!-- 腳本邏輯 -->
+    <script>
+        // 初始化 Lucide Icons
+        lucide.createIcons();
+
+        // ==========================================
+        // 全域變數與數學計算
+        // ==========================================
+        let originalScores = [];
+        let origMean = 0;
+        let origStdDev = 0;
+        
+        let paramA = 1;
+        let paramB = 0;
+
+        let draggingPointIndex = null;
+        let hoveredPointIndex = null; // 追蹤目前游標懸停 (Focus) 的點
+
+        // 🌟 修正：微調為 1.25 倍適中尺寸，加寬畫布並提供充足的上下緩衝
+        const SVG_WIDTH = 1000;
+        const SVG_HEIGHT = 500;
+        const PADDING_X = 80; 
+        const MIN_VAL = -30;
+        const MAX_VAL = 130;
+        const VAL_SPAN = MAX_VAL - MIN_VAL;
+
+        const Y_OLD = 130; // 原始分數軸的 Y 座標 (上)
+        const Y_NEW = 370; // 調整後分數軸的 Y 座標 (下)
+
+        const mapX = (val) => PADDING_X + ((val - MIN_VAL) / VAL_SPAN) * (SVG_WIDTH - PADDING_X * 2);
+        const unmapX = (svgX) => MIN_VAL + ((svgX - PADDING_X) / (SVG_WIDTH - PADDING_X * 2)) * VAL_SPAN;
+
+        // DOM 元素
+        const svgCanvas = document.getElementById('svg-canvas');
+        const sliderA = document.getElementById('slider-a');
+        const sliderB = document.getElementById('slider-b');
+        
+        const valA = document.getElementById('val-a');
+        const valB = document.getElementById('val-b');
+        
+        const eqMeanA = document.getElementById('eq-mean-a');
+        const eqMeanB = document.getElementById('eq-mean-b');
+        const newMean = document.getElementById('new-mean');
+        
+        const eqStdA = document.getElementById('eq-std-a');
+        const newStd = document.getElementById('new-std');
+
+        // --- 音效合成器 (Web Audio API) ---
+        const playBlip = () => {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.1);
+        };
+
+        // ==========================================
+        // 資料初始化與計算
+        // ==========================================
+        const calculateStats = () => {
+            const n = originalScores.length;
+            origMean = originalScores.reduce((a, b) => a + b, 0) / n;
+            const variance = originalScores.reduce((a, b) => a + Math.pow(b - origMean, 2), 0) / n;
+            origStdDev = Math.sqrt(variance);
+
+            document.getElementById('orig-mean').innerText = origMean.toFixed(1);
+            document.getElementById('orig-std').innerText = origStdDev.toFixed(1);
+        };
+
+        const initData = () => {
+            const baseScores = [20, 30, 40, 45, 50, 55, 60, 70, 80];
+            originalScores = baseScores.sort((a, b) => a - b);
+            
+            calculateStats();
+            updateVisualization();
+        };
+
+        // ==========================================
+        // 核心繪圖與更新邏輯
+        // ==========================================
+        const updateVisualization = () => {
+            const newMeanVal = paramA * origMean + paramB;
+            const newStdVal = Math.abs(paramA) * origStdDev;
+
+            let svgContent = `
+                <defs>
+                    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981" />
+                    </marker>
+                    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b" />
+                    </marker>
+                </defs>
+            `;
+
+            // 1. 繪製上下兩條數線 (Axis) - 🌟 修正：縮小次要標籤尺寸 (16與12)
+            const drawAxis = (y, label, color) => {
+                let axisHtml = `
+                    <text x="${PADDING_X}" y="${y - 40}" fill="${color}" font-size="16" font-weight="bold" text-anchor="start">${label}</text>
+                    <line x1="${PADDING_X - 20}" y1="${y}" x2="${SVG_WIDTH - PADDING_X + 20}" y2="${y}" stroke="${color}" stroke-width="3" stroke-linecap="round" />
+                `;
+                for (let v = MIN_VAL; v <= MAX_VAL; v += 20) {
+                    axisHtml += `
+                        <line x1="${mapX(v)}" y1="${y - 6}" x2="${mapX(v)}" y2="${y + 6}" stroke="${color}" stroke-width="2" />
+                        <text x="${mapX(v)}" y="${y + 24}" fill="${color}" font-size="12" font-weight="bold" text-anchor="middle" font-family="monospace">${v}</text>
+                    `;
+                }
+                return axisHtml;
+            };
+
+            svgContent += drawAxis(Y_OLD, "原始分數 (x)", "#94a3b8");
+            svgContent += drawAxis(Y_NEW, "調整後分數 (y')", "#334155");
+
+            // 2. 繪製動態連接線 (對應映射)
+            originalScores.forEach((x, i) => {
+                const yPrime = paramA * x + paramB;
+                const isDragging = draggingPointIndex === i;
+                const animClass = isDragging ? "" : "svg-anim";
+                
+                svgContent += `
+                    <line class="${animClass}" x1="${mapX(x)}" y1="${Y_OLD}" x2="${mapX(yPrime)}" y2="${Y_NEW}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.6" />
+                `;
+            });
+
+            // 3. 繪製統計量標示 (平均數與標準差區間) - 🌟 修正：適配 1.25 倍空間
+            const drawStats = (mean, stdDev, yAxis, mainColor, stdColor, labelPrefix) => {
+                const xMu = mapX(mean);
+                const xLeft = mapX(mean - stdDev);
+                const xRight = mapX(mean + stdDev);
+                
+                const lineDir = yAxis === Y_OLD ? -1 : 1;
+                const bracketY = yAxis + lineDir * 55;
+                const labelText = `${labelPrefix} = ${mean.toFixed(1)}`;
+
+                return `
+                    <line class="svg-anim" x1="${xMu}" y1="${yAxis - 18}" x2="${xMu}" y2="${yAxis + 18}" stroke="${mainColor}" stroke-width="3" stroke-dasharray="6 4" />
+                    <rect class="svg-anim" x="${xMu - 45}" y="${yAxis + lineDir * 30 - 12}" width="90" height="24" rx="4" fill="${mainColor}" />
+                    <text class="svg-anim" x="${xMu}" y="${yAxis + lineDir * 30 + 5}" fill="white" font-size="14" font-weight="bold" text-anchor="middle" font-family="serif">${labelText}</text>
+                    
+                    <line class="svg-anim" x1="${xLeft}" y1="${bracketY}" x2="${xRight}" y2="${bracketY}" stroke="${stdColor}" stroke-width="3" opacity="0.8" marker-start="url(#arrow-${yAxis === Y_OLD ? 'green' : 'amber'})" marker-end="url(#arrow-${yAxis === Y_OLD ? 'green' : 'amber'})" />
+                    <line class="svg-anim" x1="${xLeft}" y1="${bracketY - lineDir * 6}" x2="${xLeft}" y2="${bracketY + lineDir * 6}" stroke="${stdColor}" stroke-width="3" />
+                    <line class="svg-anim" x1="${xRight}" y1="${bracketY - lineDir * 6}" x2="${xRight}" y2="${bracketY + lineDir * 6}" stroke="${stdColor}" stroke-width="3" />
+                    <text class="svg-anim" x="${xMu}" y="${bracketY + (yAxis === Y_OLD ? -10 : 18)}" fill="${stdColor}" font-size="14" font-weight="bold" text-anchor="middle">±1σ</text>
+                `;
+            };
+
+            svgContent += drawStats(origMean, origStdDev, Y_OLD, "#10b981", "#059669", "μ");
+            svgContent += drawStats(newMeanVal, newStdVal, Y_NEW, "#f43f5e", "#d97706", "μ'");
+
+            let overlayHtml = ''; 
+
+            // 4. 繪製數據點 - 🌟 修正：圓點半徑與焦點標籤微調為 1.25 倍
+            originalScores.forEach((x, i) => {
+                const yPrime = paramA * x + paramB;
+                const isDragging = draggingPointIndex === i;
+                const rOld = isDragging ? 13 : 9;
+                const fillOld = isDragging ? "#1d4ed8" : "#475569";
+                const animClass = isDragging ? "" : "svg-anim";
+                
+                // 原始點
+                svgContent += `
+                    <g transform="translate(${mapX(x)}, ${Y_OLD})" style="cursor: grab;" onpointerdown="startDrag(${i}, event)" onpointerenter="setHoveredPoint(${i})" onpointerleave="clearHoveredPoint()">
+                        <circle cx="0" cy="0" r="30" fill="transparent" />
+                        <circle class="${animClass}" cx="0" cy="0" r="${rOld}" fill="${fillOld}" stroke="#ffffff" stroke-width="2.5" />
+                    </g>
+                `;
+                // 新分數點
+                svgContent += `
+                    <circle class="${animClass}" cx="${mapX(yPrime)}" cy="${Y_NEW}" r="10" fill="#3b82f6" stroke="#ffffff" stroke-width="2.5" />
+                `;
+
+                const isFocused = draggingPointIndex === i || hoveredPointIndex === i;
+                if (isFocused) {
+                    overlayHtml += `
+                        <g transform="translate(${mapX(x)}, ${Y_OLD})" class="pointer-events-none z-10">
+                            <rect x="-27" y="-48" width="54" height="26" rx="5" fill="#1e293b" opacity="0.95" />
+                            <polygon points="-7,-22 7,-22 0,-14" fill="#1e293b" opacity="0.95" />
+                            <text x="0" y="-30" text-anchor="middle" fill="white" font-size="14" font-weight="bold">${x.toFixed(1)}</text>
+                        </g>
+                        <g transform="translate(${mapX(yPrime)}, ${Y_NEW})" class="pointer-events-none z-10">
+                            <rect x="-27" y="22" width="54" height="26" rx="5" fill="#3b82f6" opacity="0.95" />
+                            <polygon points="-7,22 7,22 0,14" fill="#3b82f6" opacity="0.95" />
+                            <text x="0" y="40" text-anchor="middle" fill="white" font-size="14" font-weight="bold">${yPrime.toFixed(1)}</text>
+                        </g>
+                    `;
+                }
+            });
+
+            svgContent += overlayHtml; 
+            svgCanvas.innerHTML = svgContent;
+
+            // --- 更新 UI 文字 ---
+            valA.innerText = paramA.toFixed(1);
+            valB.innerText = paramB >= 0 ? `+ ${paramB}` : `- ${Math.abs(paramB)}`;
+
+            eqMeanA.innerText = paramA.toFixed(1);
+            eqMeanB.innerText = paramB >= 0 ? `+ ${paramB}` : `- ${Math.abs(paramB)}`;
+            newMean.innerText = newMeanVal.toFixed(1);
+            
+            eqStdA.innerText = paramA.toFixed(1);
+            newStd.innerText = newStdVal.toFixed(1);
+        };
+
+        // ==========================================
+        // 事件監聽與控制器
+        // ==========================================
+        sliderA.addEventListener('input', (e) => {
+            paramA = parseFloat(e.target.value);
+            updateVisualization();
+        });
+
+        sliderB.addEventListener('input', (e) => {
+            paramB = parseInt(e.target.value);
+            updateVisualization();
+        });
+
+        window.startDrag = (index, e) => {
+            if (e) {
+                e.stopPropagation();
+                try { svgCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+            }
+            draggingPointIndex = index;
+            hoveredPointIndex = index; 
+            updateVisualization(); 
+        };
+
+        svgCanvas.addEventListener('pointermove', (e) => {
+            if (draggingPointIndex === null) return;
+            
+            const svgRect = svgCanvas.getBoundingClientRect();
+            const scaleX = SVG_WIDTH / svgRect.width;
+            const clientX = e.clientX - svgRect.left;
+            const svgX = clientX * scaleX;
+            
+            let valX = unmapX(svgX);
+            valX = Math.max(MIN_VAL, Math.min(MAX_VAL, valX));
+
+            originalScores[draggingPointIndex] = valX;
+            
+            calculateStats();
+            updateVisualization();
+        });
+
+        const stopDrag = (e) => {
+            if (draggingPointIndex !== null) {
+                if (e && e.pointerId) {
+                    try { svgCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
+                }
+                draggingPointIndex = null;
+                hoveredPointIndex = null; 
+                updateVisualization();
+            }
+        };
+
+        svgCanvas.addEventListener('pointerup', stopDrag);
+        svgCanvas.addEventListener('pointerleave', stopDrag);
+        svgCanvas.addEventListener('pointercancel', stopDrag);
+
+        window.setHoveredPoint = (index) => {
+            if (draggingPointIndex === null) {
+                hoveredPointIndex = index;
+                updateVisualization();
+            }
+        };
+
+        window.clearHoveredPoint = () => {
+            if (hoveredPointIndex !== null) {
+                hoveredPointIndex = null;
+                updateVisualization();
+            }
+        };
+
+        window.setPreset = (a, b) => {
+            paramA = a;
+            paramB = b;
+            sliderA.value = a;
+            sliderB.value = b;
+            updateVisualization();
+            playBlip();
+        };
+
+        // 啟動初始化
+        initData();
+
+    </script>
+</body>
+</html>

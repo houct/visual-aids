@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>綜合除法動態演示機 Gen 2 (ax-b)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .serif { font-family: 'Noto Serif TC', serif; }
+        /* 數學公式專用字體 */
+        .math-font { font-family: 'Times New Roman', 'Noto Serif TC', serif; }
+        
+        canvas { touch-action: none; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-[100dvh] flex flex-col items-center p-2">
+
+    <header class="w-full max-w-4xl mb-4 text-center pt-4 shrink-0">
+        <div class="inline-block bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full mb-1 tracking-wider">GEN 2</div>
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-1">綜合除法演示機 <span class="text-indigo-600 font-serif italic">ax-b</span></h1>
+        <p class="text-slate-600 text-sm">特別針對除數首項係數 a ≠ 1 的進階演示</p>
+    </header>
+
+    <!-- Controls -->
+    <div class="w-full max-w-4xl bg-white p-5 rounded-xl shadow-lg mb-4 border border-slate-200">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-4">
+            <!-- Dividend -->
+            <div class="md:col-span-7">
+                <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wide">被除式 f(x) 係數</label>
+                <div class="relative">
+                    <input type="text" id="dividendInput" value="2, -7, 4, 8" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-lg text-lg font-mono text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all shadow-sm" placeholder="例如: 2, -7, 4, 8">
+                </div>
+                <!-- 統一顯示格式：被除式 -->
+                <div class="mt-3 flex items-center flex-wrap gap-2">
+                    <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-sm font-bold">被除式</span>
+                    <span id="polyDisplay" class="math-font text-xl text-slate-800 font-bold">2x³ - 7x² + 4x + 8</span>
+                </div>
+            </div>
+
+            <!-- Divisor (ax - b) -->
+            <div class="md:col-span-5 flex flex-col">
+                <div class="flex gap-2">
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wide">除式 a</label>
+                        <input type="number" id="inputA" value="2" class="w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-lg font-mono text-center text-slate-800 focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+                    </div>
+                    <div class="flex items-center pt-6"><span class="text-slate-400 font-bold math-font text-xl">x -</span></div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wide">除式 b</label>
+                        <input type="number" id="inputB" value="3" class="w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-lg font-mono text-center text-slate-800 focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+                    </div>
+                </div>
+                <!-- 統一顯示格式：除式 -->
+                <div class="mt-3 flex items-center flex-wrap gap-2">
+                    <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-sm font-bold">除式</span>
+                    <span id="divisorDisplay" class="math-font text-xl text-slate-800 font-bold">2x - 3</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div class="text-sm text-slate-600 font-medium px-2">
+                運算關鍵： <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded border border-yellow-200 mx-1">k = <span id="kDisplay" class="font-mono font-bold">1.5</span></span>
+            </div>
+            <div class="flex gap-2">
+                <button id="resetBtn" class="px-5 py-2 bg-white border border-slate-300 text-slate-600 rounded-lg hover:bg-slate-50 text-sm font-bold transition-colors shadow-sm">
+                    重置
+                </button>
+                <button id="stepBtn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-bold transition-all shadow-md active:scale-95 flex items-center">
+                    下一步
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1.5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+                <button id="autoBtn" class="px-5 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-bold transition-all shadow-md active:scale-95">
+                    自動播放
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas Area Container -->
+    <div class="w-full max-w-4xl flex-1 min-h-[400px] relative bg-white rounded-xl shadow-lg overflow-hidden border border-slate-200 flex flex-col">
+        <!-- Info Overlay -->
+        <div id="explanation" class="absolute top-0 left-0 w-full p-3 bg-yellow-50/95 backdrop-blur-sm border-b border-yellow-200 flex items-start z-10 transition-all duration-300 opacity-0 translate-y-[-100%]">
+            <div class="bg-yellow-100 p-1.5 rounded-full mr-3 text-yellow-700 shrink-0 mt-0.5">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <p class="text-yellow-900 font-medium text-sm md:text-base" id="explanationText">準備開始...</p>
+        </div>
+
+        <!-- Canvas Wrapper -->
+        <div class="flex-1 w-full overflow-auto custom-scroll relative bg-slate-50/30" id="canvasWrapper">
+            <canvas id="mathCanvas" class="block cursor-crosshair mx-auto"></canvas>
+        </div>
+
+        <!-- Result Footer -->
+        <div id="resultArea" class="w-full bg-blue-50/90 backdrop-blur border-t border-blue-100 p-6 transition-all duration-500 hidden flex-col items-center justify-center z-20 shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+            <div id="resultText" class="w-full flex justify-center">
+                <!-- Results populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-slate-400 text-xs py-4 shrink-0">
+        <p>Synthetic Division Gen 2 &copy; 2025</p>
+    </footer>
+
+    <script>
+        // --- Global State ---
+        const canvas = document.getElementById('mathCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvasWrapper');
+
+        let dividend = [];
+        let valA = 1;
+        let valB = 0;
+        let valK = 0; // k = b/a
+
+        let steps = [];
+        let currentStepIndex = -1;
+        let animationProgress = 0;
+        let isAnimating = false;
+        let autoPlayTimer;
+        let bottomRow = []; // Store for result calculation
+        let quotientTrue = []; // Store for true quotient
+        
+        // Drawing Metrics
+        let config = {
+            scale: 1,
+            colW: 70,
+            rowH: 60,
+            startX: 50,
+            startY: 100, // Reset to normal padding since header removed
+            fontSize: 24,
+            padding: 40
+        };
+
+        // --- Logic ---
+
+        function toSuperscript(num) {
+            const map = {0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+            return num.toString().split('').map(d => map[d]||d).join('');
+        }
+
+        function formatPoly(coeffs) {
+            const n = coeffs.length - 1;
+            if (n < 0) return "0";
+            let str = "";
+            coeffs.forEach((c, i) => {
+                if (c === 0) return;
+                let sign = c > 0 ? " + " : " - ";
+                if (i === 0 && c > 0) sign = "";
+                if (i === 0 && c < 0) sign = "-";
+                const absC = Math.abs(c);
+                let coeffStr = absC === 1 && (n-i) > 0 ? "" : absC;
+                let pow = n - i;
+                let term = pow > 0 ? (pow === 1 ? "x" : `x${toSuperscript(pow)}`) : "";
+                str += `${sign}${coeffStr}${term}`;
+            });
+            return str || "0";
+        }
+        
+        function formatAxPlusB(a, b) {
+            const aStr = a === 1 ? "" : (a === -1 ? "-" : a);
+            const bSign = b >= 0 ? "-" : "+";
+            const bVal = Math.abs(b);
+            return `${aStr}x ${bSign} ${bVal}`;
+        }
+
+        function parseInput() {
+            const divStr = document.getElementById('dividendInput').value;
+            const aStr = document.getElementById('inputA').value;
+            const bStr = document.getElementById('inputB').value;
+
+            try {
+                dividend = divStr.split(',').map(x => {
+                    const n = parseFloat(x.trim());
+                    if (isNaN(n)) throw new Error();
+                    return n;
+                });
+                valA = parseFloat(aStr);
+                valB = parseFloat(bStr);
+                
+                if (isNaN(valA) || isNaN(valB) || valA === 0) throw new Error();
+                
+                valK = valB / valA;
+
+                const fPolyStr = formatPoly(dividend);
+                document.getElementById('polyDisplay').innerHTML = fPolyStr;
+                
+                let bSign = valB >= 0 ? "-" : "+";
+                let bVal = Math.abs(valB);
+                let aVal = valA === 1 ? "" : (valA === -1 ? "-" : valA);
+                document.getElementById('divisorDisplay').innerText = `${aVal}x ${bSign} ${bVal}`;
+
+                let kText = Number.isInteger(valK) ? valK : valK.toFixed(2);
+                if (!Number.isInteger(valK)) {
+                    kText = `${valB}/${valA} (${valK.toFixed(2)})`;
+                }
+                document.getElementById('kDisplay').innerText = kText;
+
+                calculateSteps();
+                resetVisuals();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function calculateSteps() {
+            steps = [];
+            let middleRow = new Array(dividend.length).fill(null);
+            bottomRow = new Array(dividend.length).fill(null); 
+            let currentVal = dividend[0];
+            
+            let kStr = Number.isInteger(valK) ? valK : `${valB}/${valA}`;
+
+            steps.push({ type: 'setup', text: `步驟 1: 寫下分離係數，除數 k = ${kStr}` });
+
+            for(let i=0; i<dividend.length; i++) {
+                if (i === 0) {
+                    bottomRow[i] = currentVal;
+                    steps.push({ 
+                        type: 'drop', col: i, val: currentVal, 
+                        text: `首項係數 ${currentVal} 直接落下` 
+                    });
+                } else {
+                    const top = dividend[i];
+                    const mid = middleRow[i];
+                    currentVal = top + mid;
+                    currentVal = Math.round(currentVal * 1000) / 1000;
+                    bottomRow[i] = currentVal;
+                    
+                    steps.push({ 
+                        type: 'add', col: i, top, mid, res: currentVal,
+                        text: `相加: ${top} + ${mid} = ${currentVal}`
+                    });
+                }
+
+                if (i < dividend.length - 1) {
+                    const nextVal = currentVal * valK;
+                    const roundedNext = Math.round(nextVal * 1000) / 1000;
+                    middleRow[i+1] = roundedNext;
+                    
+                    steps.push({ 
+                        type: 'multiply', col: i, targetCol: i+1, 
+                        sourceVal: currentVal, factor: valK, res: roundedNext,
+                        text: `乘法: ${currentVal} × ${kStr} = ${roundedNext}` 
+                    });
+                }
+            }
+
+            quotientTrue = bottomRow.slice(0, bottomRow.length - 1);
+            if (valA !== 1) {
+                const quotientRaw = bottomRow.slice(0, bottomRow.length - 1);
+                quotientTrue = quotientRaw.map(v => {
+                    const r = v / valA;
+                    return Math.round(r * 1000) / 1000;
+                });
+
+                steps.push({
+                    type: 'normalize_start',
+                    text: `注意！除數 x 係數 a=${valA}，商式需要除以 ${valA}，但餘式不變。`
+                });
+
+                steps.push({
+                    type: 'normalize_all',
+                    rawQuotient: quotientRaw,
+                    trueQuotient: quotientTrue,
+                    divisor: valA,
+                    text: `修正商式: 將假商全部除以 ${valA}`
+                });
+            }
+
+            steps.push({ type: 'finish', text: '計算完成！' });
+        }
+
+        function resetVisuals() {
+            currentStepIndex = -1;
+            animationProgress = 0;
+            isAnimating = false;
+            cancelAnimationFrame(autoPlayTimer); 
+            
+            const expEl = document.getElementById('explanation');
+            expEl.classList.remove('opacity-100', 'translate-y-0');
+            expEl.classList.add('opacity-0', 'translate-y-[-100%]');
+
+            const resArea = document.getElementById('resultArea');
+            resArea.classList.remove('flex', 'opacity-100', 'translate-y-0');
+            resArea.classList.add('hidden', 'opacity-0', 'translate-y-4');
+            
+            draw();
+            handleResize();
+        }
+
+        function nextStep() {
+            if (isAnimating) return;
+            if (currentStepIndex >= steps.length - 1) return;
+
+            currentStepIndex++;
+            animationProgress = 0;
+            isAnimating = true;
+            
+            const s = steps[currentStepIndex];
+            const expEl = document.getElementById('explanation');
+            const expText = document.getElementById('explanationText');
+            expText.textContent = s.text;
+            expEl.classList.remove('opacity-0', 'translate-y-[-100%]');
+            expEl.classList.add('opacity-100', 'translate-y-0');
+
+            requestAnimationFrame(loop);
+        }
+
+        function loop() {
+            if (!isAnimating) return;
+            
+            let speed = 0.025;
+            const s = steps[currentStepIndex];
+            if (s.type === 'normalize_all') speed = 0.015; 
+
+            animationProgress += speed;
+            if (animationProgress >= 1) {
+                animationProgress = 1;
+                isAnimating = false;
+                
+                if (currentStepIndex === steps.length - 1) {
+                     showResult();
+                } else if (window.isAutoPlaying) {
+                    setTimeout(nextStep, 800);
+                }
+            }
+            
+            draw();
+            if (isAnimating) requestAnimationFrame(loop);
+        }
+
+        function showResult() {
+            const remainder = bottomRow[bottomRow.length - 1];
+            const qStr = formatPoly(quotientTrue);
+            
+            // 修正 2: 統一使用 math-font 與加大字號 (text-xl)，移除除法原理式
+            let html = `
+            <div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-2">
+                <div class="flex items-center bg-blue-50 border border-blue-100 px-4 py-2 rounded-lg shadow-sm">
+                    <span class="text-slate-500 font-bold text-sm mr-3 uppercase tracking-wide">商式</span>
+                    <span class="text-blue-700 font-bold math-font text-2xl">${qStr}</span>
+                </div>
+                <div class="flex items-center bg-red-50 border border-red-100 px-4 py-2 rounded-lg shadow-sm">
+                    <span class="text-slate-500 font-bold text-sm mr-3 uppercase tracking-wide">餘式</span>
+                    <span class="text-red-600 font-bold math-font text-2xl">${remainder}</span>
+                </div>
+            </div>
+            `;
+            
+            const resArea = document.getElementById('resultArea');
+            document.getElementById('resultText').innerHTML = html;
+            
+            resArea.classList.remove('hidden', 'opacity-0', 'translate-y-4');
+            resArea.classList.add('flex', 'opacity-100', 'translate-y-0');
+            
+            handleResize();
+
+            setTimeout(() => {
+                 resArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        // --- Drawing ---
+        
+        function draw() {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const totalCols = dividend.length;
+            const contentW = totalCols * config.colW + 100; 
+            
+            // Center Logic
+            const dpr = window.devicePixelRatio || 1;
+            const logicalW = w / dpr;
+            
+            let startX;
+            if (logicalW > contentW + config.padding * 2) {
+                startX = (logicalW - contentW) / 2 + 20;
+            } else {
+                startX = config.padding;
+            }
+            
+            const startY = config.startY; 
+            const stepX = config.colW;
+            const stepY = config.rowH;
+
+            const lineX = startX + totalCols * stepX + 10;
+            const divisorX = lineX + 40;
+            const divisorY = startY + stepY * 0.5;
+
+            const s = steps[currentStepIndex];
+            const t = isAnimating ? animationProgress : 1;
+
+            const showCoeffs = currentStepIndex >= 0;
+            const showSetupLine = currentStepIndex >= 1;
+
+            let coeffAlpha = 1;
+            let lineProgress = 1;
+            let kAlpha = 1;
+
+            if (s && s.type === 'setup_coeffs' && isAnimating) coeffAlpha = t;
+            if (s && s.type === 'setup_k_line' && isAnimating) {
+                lineProgress = t;
+                kAlpha = t;
+            }
+
+            // 1. Draw Setup Line & K
+            if (showSetupLine) {
+                const targetLength = stepY * 1.5 + 10; 
+                let currentLineLength = targetLength;
+                if (s.type === 'setup_k_line' && isAnimating) currentLineLength *= lineProgress;
+
+                ctx.beginPath();
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2;
+                ctx.moveTo(lineX, startY - 10);
+                ctx.lineTo(lineX, startY - 10 + currentLineLength);
+                ctx.stroke();
+
+                let hLineStart = startX;
+                let hLineEnd = lineX; 
+                let hLineWidth = hLineEnd - hLineStart;
+                if (s.type === 'setup_k_line' && isAnimating) hLineWidth *= lineProgress;
+
+                ctx.beginPath();
+                ctx.moveTo(hLineStart, startY + stepY * 1.5);
+                ctx.lineTo(hLineStart + hLineWidth, startY + stepY * 1.5);
+                ctx.stroke();
+
+                ctx.save();
+                ctx.globalAlpha = kAlpha;
+                ctx.font = `bold ${config.fontSize}px 'Noto Sans TC', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#4f46e5';
+                let kStr = Number.isInteger(valK) ? valK : valK.toFixed(2);
+                if (!Number.isInteger(valK)) {
+                     kStr = `${valB}/${valA}`;
+                }
+                ctx.fillText(kStr, divisorX, divisorY);
+                ctx.font = `italic 14px serif`;
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText("k=b/a", divisorX, divisorY - 30);
+                ctx.restore();
+            }
+
+            if (isAnimating && s && s.type === 'multiply') {
+                drawAnimMultiply(s, t, startX, startY, stepX, stepY, divisorX, divisorY);
+            }
+
+            if (showCoeffs) {
+                ctx.save();
+                ctx.globalAlpha = coeffAlpha;
+                ctx.font = `bold ${config.fontSize}px 'Noto Sans TC', sans-serif`;
+                ctx.fillStyle = '#1E293B';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                dividend.forEach((val, i) => {
+                    const x = startX + i * stepX + stepX/2;
+                    const y = startY;
+                    ctx.fillText(val, x, y);
+                });
+                ctx.restore();
+            }
+
+            if (currentStepIndex >= 0) {
+                if(!s) return;
+
+                if (s.type === 'setup_coeffs' || s.type === 'setup_k_line') return;
+
+                drawHistory(startX, startY, stepX, stepY, lineX);
+                
+                if (isAnimating) {
+                    if (s.type === 'drop') drawAnimDrop(s, t, startX, startY, stepX, stepY);
+                    if (s.type === 'add') drawAnimAdd(s, t, startX, startY, stepX, stepY);
+                    if (s.type === 'multiply') drawAnimMultiply(s, t, startX, startY, stepX, stepY, divisorX, divisorY);
+                    if (s.type === 'normalize_all') {
+                         s.rawQuotient.forEach((val, i) => {
+                            drawAnimNormalizeSingle(i, val, s.trueQuotient[i], s.divisor, t, startX, startY, stepX, stepY);
+                        });
+                    }
+                }
+            }
+        }
+
+        function drawHistory(startX, startY, stepX, stepY, lineX) {
+            const limit = isAnimating ? currentStepIndex - 1 : currentStepIndex;
+            
+            for (let k = 0; k <= limit; k++) {
+                const s = steps[k];
+                if (!s) continue;
+                
+                if (s.type === 'drop' || s.type === 'add') {
+                    const x = startX + s.col * stepX + stepX/2;
+                    const y = startY + stepY * 2;
+                    const isRem = s.col === dividend.length - 1;
+                    ctx.fillStyle = isRem ? '#ef4444' : '#1e293b';
+                    ctx.font = `bold ${config.fontSize}px 'Noto Sans TC'`;
+                    ctx.fillText(s.val ?? s.res, x, y);
+                }
+                if (s.type === 'multiply') {
+                    const x = startX + s.targetCol * stepX + stepX/2;
+                    const y = startY + stepY;
+                    ctx.fillStyle = '#64748B';
+                    ctx.fillText(s.res, x, y);
+                }
+                
+                if (s.type === 'normalize_start') {
+                    const qLen = dividend.length - 1;
+                    const lineY = startY + stepY * 2.6;
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#a5b4fc'; 
+                    ctx.setLineDash([4, 4]);
+                    ctx.moveTo(startX, lineY);
+                    ctx.lineTo(startX + qLen * stepX, lineY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    
+                    ctx.font = '14px sans-serif';
+                    ctx.fillStyle = '#4f46e5';
+                    ctx.textAlign = 'right'; 
+                    ctx.fillText(`÷${valA}`, startX - 10, lineY + 5);
+                }
+
+                if (s.type === 'normalize_all') {
+                    s.trueQuotient.forEach((val, i) => {
+                        const x = startX + i * stepX + stepX/2;
+                        const y = startY + stepY * 3.2;
+                        ctx.fillStyle = '#4f46e5'; 
+                        ctx.font = `bold ${config.fontSize}px 'Noto Sans TC'`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(val, x, y);
+                    });
+                }
+            }
+
+            const mainLoopEnd = steps.findIndex(s => s.type === 'normalize_start' || s.type === 'finish');
+            if (limit >= (mainLoopEnd === -1 ? 999 : mainLoopEnd - 1) || (valA === 1 && limit >= steps.length - 2)) {
+                const remIdx = dividend.length - 1;
+                const rx = startX + remIdx * stepX + stepX/2;
+                const ry = startY + stepY * 2;
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(rx - 20, ry - 20, 40, 40);
+                
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 14px serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('R', rx, ry + 35);
+            }
+
+            if (limit === steps.length - 1) {
+                const qLen = dividend.length - 1;
+                const qWidth = qLen * stepX;
+                const qCenterX = startX + qWidth / 2;
+                const finalY = (valA !== 1) ? (startY + stepY * 3.2) : (startY + stepY * 2);
+                
+                ctx.save();
+                ctx.strokeStyle = '#4f46e5'; 
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.roundRect(startX + 5, finalY - 25, qWidth - 10, 50, 8);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = '#4f46e5';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('商式係數', qCenterX, finalY + 40);
+            }
+        }
+
+        function drawAnimDrop(s, t, startX, startY, stepX, stepY) {
+            const x = startX + s.col * stepX + stepX/2;
+            const y1 = startY;
+            const y2 = startY + stepY * 2;
+            const curY = y1 + (y2 - y1) * t;
+            ctx.globalAlpha = 0.5;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.setLineDash([4,4]);
+            ctx.beginPath(); ctx.moveTo(x, y1+15); ctx.lineTo(x, y2-15); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 1;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `bold ${config.fontSize}px 'Noto Sans TC', sans-serif`;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillText(s.val, x, curY);
+        }
+
+        function drawAnimAdd(s, t, startX, startY, stepX, stepY) {
+            const x = startX + s.col * stepX + stepX/2;
+            const yBot = startY + stepY * 2;
+            
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `bold ${config.fontSize}px 'Noto Sans TC', sans-serif`;
+            ctx.fillStyle = '#1e293b';
+            ctx.globalAlpha = t;
+            ctx.fillText(s.res, x, yBot);
+            ctx.globalAlpha = 1;
+
+            const boxTop = startY - 20;
+            const boxH = stepY * 1.5 + 10; 
+            ctx.strokeStyle = `rgba(99, 102, 241, ${1-t})`;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - 25, boxTop, 50, boxH);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '20px sans-serif';
+            ctx.fillText('+', x - 40, startY + stepY/2);
+        }
+
+        function drawAnimMultiply(s, t, startX, startY, stepX, stepY, divX, divY) {
+            const x1 = startX + s.col * stepX + stepX/2; 
+            const y1 = startY + stepY * 2;
+            const x2 = startX + s.targetCol * stepX + stepX/2; 
+            const y2 = startY + stepY;
+
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(79, 70, 229, 0.3)';
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(divX, divY);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            let bx, by;
+            if (t < 0.5) {
+                const p = t * 2;
+                bx = x1 + (divX - x1) * p;
+                by = y1 + (divY - y1) * p;
+            } else {
+                const p = (t - 0.5) * 2;
+                bx = divX + (x2 - divX) * p;
+                by = divY + (y2 - divY) * p;
+            }
+            
+            ctx.fillStyle = '#4f46e5';
+            ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI*2); ctx.fill();
+
+            if (t > 0.5) {
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = `bold ${config.fontSize}px 'Noto Sans TC', sans-serif`;
+                ctx.fillStyle = '#1e3a8a';
+                ctx.fillText(s.res, bx, by - 15);
+            }
+        }
+
+        function drawAnimNormalizeSingle(col, rawVal, trueVal, divisor, t, startX, startY, stepX, stepY) {
+            const x = startX + col * stepX + stepX/2;
+            const ySrc = startY + stepY * 2;
+            const yDest = startY + stepY * 3.2;
+            const curY = ySrc + (yDest - ySrc) * t;
+            
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(165, 180, 252, ${t})`; 
+            ctx.moveTo(x, ySrc + 15);
+            ctx.lineTo(x, yDest - 15);
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#4f46e5';
+            ctx.globalAlpha = t;
+            ctx.font = `bold ${config.fontSize}px 'Noto Sans TC'`;
+            ctx.fillText(trueVal, x, curY);
+            ctx.globalAlpha = 1;
+
+            if (col === 0 && t > 0.2 && t < 0.8) {
+                ctx.font = '12px sans-serif';
+                ctx.fillStyle = '#64748b';
+                ctx.textAlign = 'right';
+                ctx.fillText(`÷${divisor}`, x - 25, (ySrc+yDest)/2);
+            }
+        }
+
+        // Handlers
+        function handleResize() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = wrapper.getBoundingClientRect();
+            
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            
+            if (rect.width < 600) {
+                config.colW = 50;
+                config.startX = 20;
+                config.fontSize = 18;
+            } else {
+                config.colW = 70;
+                config.startX = 50;
+                config.fontSize = 24;
+            }
+            
+            const contentW = (dividend.length + 3) * config.colW + 100;
+            if (contentW > rect.width) {
+                canvas.width = contentW * dpr;
+                canvas.style.width = `${contentW}px`;
+            } else {
+                canvas.style.width = '100%';
+            }
+            
+            const rows = valA !== 1 ? 5 : 4; 
+            const contentH = config.startY + rows * config.rowH + 50;
+            if (contentH > rect.height) {
+                canvas.height = contentH * dpr;
+                canvas.style.height = `${contentH}px`;
+            } else {
+                canvas.style.height = '100%';
+            }
+
+            ctx.scale(dpr, dpr);
+            draw();
+        }
+
+        document.getElementById('resetBtn').onclick = () => {
+            window.isAutoPlaying = false;
+            resetVisuals();
+        };
+        document.getElementById('stepBtn').onclick = () => {
+            window.isAutoPlaying = false;
+            nextStep();
+        };
+        document.getElementById('autoBtn').onclick = () => {
+            if (currentStepIndex >= steps.length - 1) resetVisuals();
+            window.isAutoPlaying = true;
+            nextStep();
+        };
+        
+        const inputElements = ['dividendInput', 'inputA', 'inputB'];
+        inputElements.forEach(id => {
+            document.getElementById(id).addEventListener('input', parseInput);
+        });
+
+        window.addEventListener('resize', handleResize);
+
+        // Start
+        setTimeout(() => {
+            parseInput();
+            handleResize();
+        }, 100);
+
+    </script>
+</body>
+</html>

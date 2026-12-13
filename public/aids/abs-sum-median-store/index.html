@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>超商選址最佳化：絕對值和與中位數｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+    .preset-btn.solved::after { content: " ★"; color: var(--amber); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .formula-bar {
+      position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border);
+      border-radius: 16px; padding: 7px 16px; box-shadow: var(--shadow-sm);
+      font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; font-weight: 800;
+      color: var(--ink); text-align: center; max-width: calc(100vw - 24px);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .bottom-dock {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 8px 14px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 24px);
+    }
+
+    .stat-chip {
+      font-size: 13px; font-weight: 800; font-family: ui-monospace, Menlo, monospace;
+      padding: 5px 12px; border-radius: 10px; background: #f1f5f9; color: var(--ink);
+    }
+    .stat-chip.opt { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: all 0.15s;
+    }
+    .cta-btn:hover { background: #4338ca; }
+    .cta-btn.success { background: var(--emerald); }
+    .cta-btn.success:hover { background: #059669; }
+
+    .mini-btn {
+      border: 1px solid var(--border); background: #fff; color: #334155;
+      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px; cursor: pointer;
+    }
+    .mini-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="btn-explore" class="mode-btn active" type="button">街道拔河探索</button>
+        <button id="btn-challenge" class="mode-btn" type="button">選址挑戰</button>
+      </div>
+
+      <div id="explore-presets" class="pill-group">
+        <button class="preset-btn" data-p="p2" type="button">2點 (平底)</button>
+        <button class="preset-btn active" data-p="p3" type="button">3點 (尖底)</button>
+        <button class="preset-btn" data-p="p4" type="button">4點 (偶數)</button>
+        <button class="preset-btn" data-p="skew" type="button">偏態迷思</button>
+        <button class="preset-btn" data-p="weighted" type="button">加權大樓</button>
+      </div>
+
+      <div id="challenge-levels" class="pill-group hidden">
+        <button class="preset-btn active" data-lvl="0" type="button">Lv.1</button>
+        <button class="preset-btn" data-lvl="1" type="button">Lv.2</button>
+        <button class="preset-btn" data-lvl="2" type="button">Lv.3 偏態</button>
+        <button class="preset-btn" data-lvl="3" type="button">Lv.4 偶數</button>
+        <button class="preset-btn" data-lvl="4" type="button">Lv.5 加權</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-mean" class="icon-btn" type="button" title="對比平均數 x̄（破除平均數迷思！）">
+          平均數 x̄
+        </button>
+        <button id="btn-graph" class="icon-btn active" type="button" title="POE：顯示／隱藏下方折線圖">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          折線圖
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）" style="width:32px;padding:0;justify-content:center;">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Algebraic Expression -->
+    <div id="formula-bar" class="formula-bar"></div>
+
+    <!-- Bottom Action Bar -->
+    <div class="bottom-dock">
+      <div id="stat-x" class="stat-chip">超商 x = 4.0</div>
+      <div id="stat-sum" class="stat-chip">總距離 f(x) = 8.0</div>
+      <div id="explore-actions" style="display:flex;gap:6px;">
+        <button id="btn-add-house" class="mini-btn" type="button">＋ 新增房子</button>
+        <button id="btn-del-house" class="mini-btn" type="button">－ 移除最後一棟</button>
+      </div>
+      <div id="challenge-actions" class="hidden" style="display:flex;gap:8px;align-items:center;">
+        <button id="btn-confirm" class="cta-btn" type="button">確認在此開店！</button>
+        <button id="btn-next-lvl" class="cta-btn success hidden" type="button">下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Subtle Web Audio Synth
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.06, type = 'sine', gain = 0.07, delay = 0) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        opt: () => tone(880, 0.06, 'triangle', 0.06),
+        wrong: () => tone(210, 0.14, 'sawtooth', 0.05),
+        win: () => {
+          tone(523.25, 0.12, 'triangle', 0.08, 0);
+          tone(659.25, 0.12, 'triangle', 0.08, 0.09);
+          tone(783.99, 0.18, 'triangle', 0.09, 0.18);
+          tone(1046.5, 0.25, 'triangle', 0.1, 0.27);
+        },
+      };
+
+      const PRESETS = {
+        p2: [{ x: 2, w: 1 }, { x: 8, w: 1 }],
+        p3: [{ x: 1, w: 1 }, { x: 4, w: 1 }, { x: 9, w: 1 }],
+        p4: [{ x: 1, w: 1 }, { x: 3, w: 1 }, { x: 7, w: 1 }, { x: 10, w: 1 }],
+        skew: [{ x: 1, w: 1 }, { x: 2, w: 1 }, { x: 3, w: 1 }, { x: 4, w: 1 }, { x: 11, w: 1 }],
+        weighted: [{ x: 2, w: 3 }, { x: 6, w: 1 }, { x: 9, w: 1 }],
+      };
+
+      const CHALLENGES = [
+        { houses: [{ x: 2, w: 1 }, { x: 5, w: 1 }, { x: 10, w: 1 }], startX: 9, desc: '3 位同學住 2、5、10 號，拖動超商到總走路距離最短處！' },
+        { houses: [{ x: 1, w: 1 }, { x: 2, w: 1 }, { x: 6, w: 1 }, { x: 7, w: 1 }, { x: 9, w: 1 }], startX: 2, desc: '5 棟房子分佈如下，找出最佳開店位置！' },
+        { houses: [{ x: 1, w: 1 }, { x: 2, w: 1 }, { x: 3, w: 1 }, { x: 11, w: 1 }, { x: 11, w: 0 }], startX: 8, desc: '一位同學住超遠 (11 號)！別被平均數騙了，最佳點在哪？' },
+        { houses: [{ x: 1, w: 1 }, { x: 4, w: 1 }, { x: 7, w: 1 }, { x: 10, w: 1 }], startX: 1, desc: '偶數棟房子！試著找到讓總距離最小的「黃金區間」任一點。' },
+        { houses: [{ x: 2, w: 3 }, { x: 7, w: 1 }, { x: 10, w: 1 }], startX: 8, desc: '注意！2 號大樓住了 3 位同學（相當於 3|x-2|），最佳位置在哪？' },
+      ];
+      // Fix Lv.3 cleanly (5 houses strongly skewed)
+      CHALLENGES[2].houses = [{ x: 1, w: 1 }, { x: 2, w: 1 }, { x: 3, w: 1 }, { x: 4, w: 1 }, { x: 11, w: 1 }];
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      const XMIN = 0, XMAX = 12;
+      const state = {
+        mode: 'explore', // explore | challenge
+        houses: PRESETS.p3.map((h) => ({ ...h })),
+        storeX: 6.5,
+        showMean: false,
+        showGraph: true,
+        dragging: null, // { type: 'store' } | { type: 'house', idx }
+        wasOptimal: false,
+        // Challenge
+        lvlIdx: 0,
+        solvedLvls: new Set(),
+        revealed: false,
+        feedbackMsg: '',
+      };
+
+      function calcSum(x) {
+        let s = 0;
+        for (const h of state.houses) s += h.w * Math.abs(x - h.x);
+        return s;
+      }
+
+      function calcMedianRange() {
+        const expanded = [];
+        for (const h of state.houses) {
+          for (let i = 0; i < h.w; i++) expanded.push(h.x);
+        }
+        expanded.sort((a, b) => a - b);
+        const n = expanded.length;
+        if (n === 0) return [6, 6];
+        if (n % 2 === 1) return [expanded[(n - 1) / 2], expanded[(n - 1) / 2]];
+        return [expanded[n / 2 - 1], expanded[n / 2]];
+      }
+
+      function calcMean() {
+        let num = 0, den = 0;
+        for (const h of state.houses) { num += h.w * h.x; den += h.w; }
+        return den ? num / den : 6;
+      }
+
+      function calcForces(x) {
+        let leftW = 0, rightW = 0, hereW = 0;
+        for (const h of state.houses) {
+          if (h.x < x - 1e-3) leftW += h.w;
+          else if (h.x > x + 1e-3) rightW += h.w;
+          else hereW += h.w;
+        }
+        return { leftW, rightW, hereW };
+      }
+
+      function isOptimal(x) {
+        const [lo, hi] = calcMedianRange();
+        return x >= lo - 0.08 && x <= hi + 0.08;
+      }
+
+      // Layout mapping
+      function getMetrics() {
+        const padX = Math.max(40, W * 0.08);
+        const usableW = W - padX * 2;
+        const streetY = H * 0.36;
+        const graphTop = H * 0.50;
+        const graphBottom = H - 82;
+        const xToPx = (x) => padX + ((x - XMIN) / (XMAX - XMIN)) * usableW;
+        const pxToX = (px) => XMIN + ((px - padX) / usableW) * (XMAX - XMIN);
+        return { padX, usableW, streetY, graphTop, graphBottom, xToPx, pxToX };
+      }
+
+      function drawHouse(x, y, weight, isDragging) {
+        ctx.save();
+        ctx.translate(x, y);
+        const scale = weight > 1 ? 1.15 : 1;
+        ctx.scale(scale, scale);
+
+        // House body
+        ctx.fillStyle = isDragging ? '#eef2ff' : '#ffffff';
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.rect(-13, -18, 26, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        // Roof
+        ctx.fillStyle = '#4f46e5';
+        ctx.beginPath();
+        ctx.moveTo(-17, -17);
+        ctx.lineTo(0, -32);
+        ctx.lineTo(17, -17);
+        ctx.closePath();
+        ctx.fill();
+
+        // Door
+        ctx.fillStyle = '#c7d2fe';
+        ctx.fillRect(-4, -10, 8, 10);
+
+        // Weight badge if > 1
+        if (weight > 1) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(13, -27, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '800 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`×${weight}`, 13, -27);
+        }
+        ctx.restore();
+      }
+
+      function drawStore(x, y, opt) {
+        ctx.save();
+        ctx.translate(x, y);
+        const accent = opt ? '#10b981' : '#f59e0b';
+        const soft = opt ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.18)';
+
+        // Halo
+        ctx.beginPath();
+        ctx.arc(0, -14, 28, 0, Math.PI * 2);
+        ctx.fillStyle = soft;
+        ctx.fill();
+
+        // Store building
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.roundRect(-18, -28, 36, 28, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Awning
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.roundRect(-21, -34, 42, 11, 5);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('超商', 0, -10);
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        const m = getMetrics();
+        const opt = isOptimal(state.storeX);
+        const curSum = calcSum(state.storeX);
+        const [medLo, medHi] = calcMedianRange();
+        const minSum = calcSum(medLo);
+        const meanX = calcMean();
+        const { leftW, rightW, hereW } = calcForces(state.storeX);
+
+        // 1. Optimal interval highlight on street (in explore or revealed challenge)
+        if (state.mode === 'explore' || state.revealed) {
+          const lx = m.xToPx(medLo), rx = m.xToPx(medHi);
+          ctx.save();
+          if (medHi - medLo > 0.01) {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+            ctx.fillRect(lx, m.streetY - 8, rx - lx, 16);
+          }
+          ctx.restore();
+        }
+
+        // 2. Street / Number Line
+        ctx.save();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(m.padX - 16, m.streetY);
+        ctx.lineTo(W - m.padX + 16, m.streetY);
+        ctx.stroke();
+
+        for (let i = XMIN; i <= XMAX; i++) {
+          const px = m.xToPx(i);
+          ctx.beginPath();
+          ctx.moveTo(px, m.streetY - 6);
+          ctx.lineTo(px, m.streetY + 6);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(i), px, m.streetY + 22);
+        }
+        ctx.restore();
+
+        // 3. Elastic Distance Strings from each House to Store
+        const sx = m.xToPx(state.storeX);
+        state.houses.forEach((h, idx) => {
+          const hx = m.xToPx(h.x);
+          const archY = m.streetY + 34 + (idx % 3) * 8;
+          ctx.save();
+          ctx.strokeStyle = h.x < state.storeX ? 'rgba(79, 70, 229, 0.45)' : 'rgba(14, 165, 233, 0.45)';
+          ctx.lineWidth = Math.min(4.5, 1.5 + h.w * 0.9);
+          ctx.beginPath();
+          ctx.moveTo(hx, m.streetY + 2);
+          ctx.quadraticCurveTo((hx + sx) / 2, archY, sx, m.streetY + 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 4. Mean Pin (if toggled)
+        if (state.showMean && (state.mode === 'explore' || state.revealed)) {
+          const mx = m.xToPx(meanX);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(mx, m.streetY - 58);
+          ctx.lineTo(mx, state.showGraph ? m.graphBottom : m.streetY + 28);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#f43f5e';
+          ctx.font = '800 11.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`平均 x̄=${meanX.toFixed(1)}`, mx, m.streetY - 64);
+          ctx.restore();
+        }
+
+        // 5. Houses
+        state.houses.forEach((h, idx) => {
+          const hx = m.xToPx(h.x);
+          drawHouse(hx, m.streetY - 2, h.w, state.dragging && state.dragging.idx === idx);
+        });
+
+        // 6. Store & Diegetic Tug-of-War Net Force Arrow!
+        drawStore(sx, m.streetY - 2, opt);
+
+        const net = rightW - leftW; // positive = pulled right, negative = pulled left
+        const balanced = Math.abs(net) <= hereW;
+        ctx.save();
+        if (balanced) {
+          ctx.fillStyle = '#047857';
+          ctx.font = '800 12px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚖ 拔河平衡（極小值！）', sx, m.streetY - 52);
+        } else {
+          const dir = net > 0 ? 1 : -1;
+          const mag = Math.min(72, 22 + Math.abs(net) * 14);
+          const ay = m.streetY - 52;
+          ctx.strokeStyle = '#f59e0b';
+          ctx.fillStyle = '#f59e0b';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(sx, ay);
+          ctx.lineTo(sx + dir * mag, ay);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(sx + dir * (mag + 8), ay);
+          ctx.lineTo(sx + dir * (mag - 3), ay - 6);
+          ctx.lineTo(sx + dir * (mag - 3), ay + 6);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#b45309';
+          ctx.font = '700 11.5px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            dir > 0 ? `右拉較強 (${rightW} > ${leftW})` : `左拉較強 (${leftW} > ${rightW})`,
+            sx,
+            ay - 11
+          );
+        }
+        ctx.restore();
+
+        // 7. Bottom Piecewise-Linear Distance Graph f(x) = Σ w_i |x - a_i|
+        const canShowGraph = state.mode === 'explore' ? state.showGraph : state.revealed;
+        if (canShowGraph && m.graphBottom - m.graphTop > 70) {
+          const maxF = Math.max(calcSum(XMIN), calcSum(XMAX), 10) * 1.08;
+          const yToPx = (y) => m.graphBottom - (y / maxF) * (m.graphBottom - m.graphTop);
+
+          // Graph panel box
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(m.padX - 18, m.graphTop - 16, m.usableW + 36, m.graphBottom - m.graphTop + 28, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          // Horizontal guide at minSum
+          const minY = yToPx(minSum);
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(m.padX, minY);
+          ctx.lineTo(W - m.padX, minY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#047857';
+          ctx.font = '700 11px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`min = ${minSum.toFixed(1)}`, m.padX + 4, minY - 5);
+
+          // Sample breakpoints sorted for crisp exact polyline!
+          const xs = [XMIN, XMAX, ...state.houses.map((h) => h.x)].sort((a, b) => a - b);
+          ctx.beginPath();
+          xs.forEach((xv, i) => {
+            const px = m.xToPx(xv), py = yToPx(calcSum(xv));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 3;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          // Highlight optimal flat bottom if even
+          if (medHi - medLo > 0.01) {
+            ctx.beginPath();
+            ctx.moveTo(m.xToPx(medLo), minY);
+            ctx.lineTo(m.xToPx(medHi), minY);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+          }
+
+          // Vertical connector from store to curve point
+          const curPy = yToPx(curSum);
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = opt ? '#10b981' : '#f59e0b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(sx, m.streetY + 26);
+          ctx.lineTo(sx, curPy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Point on curve
+          ctx.beginPath();
+          ctx.arc(sx, curPy, 7, 0, Math.PI * 2);
+          ctx.fillStyle = opt ? '#10b981' : '#f59e0b';
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          // Slope badge beside point
+          const slope = leftW - rightW;
+          ctx.fillStyle = '#334155';
+          ctx.font = '700 11.5px ui-monospace, monospace';
+          ctx.textAlign = sx > W * 0.72 ? 'right' : 'left';
+          ctx.fillText(`斜率 = ${slope > 0 ? '+' : ''}${slope}`, sx + (sx > W * 0.72 ? -12 : 12), curPy - 8);
+          ctx.restore();
+        } else if (state.mode === 'challenge' && !state.revealed) {
+          // Mystery box inviting POE prediction
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(m.padX - 10, m.graphTop, m.usableW + 20, Math.max(70, m.graphBottom - m.graphTop), 16);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 14px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            state.feedbackMsg || CHALLENGES[state.lvlIdx].desc,
+            W / 2,
+            (m.graphTop + m.graphBottom) / 2 + 5
+          );
+          ctx.restore();
+        }
+
+        // Update HUD text
+        const terms = state.houses
+          .slice()
+          .sort((a, b) => a.x - b.x)
+          .map((h) => `${h.w > 1 ? h.w : ''}|x - ${Number.isInteger(h.x) ? h.x : h.x.toFixed(1)}|`);
+        document.getElementById('formula-bar').textContent = `f(x) = ${terms.join(' + ')}`;
+
+        document.getElementById('stat-x').textContent = `超商 x = ${state.storeX.toFixed(1)}`;
+        const sumEl = document.getElementById('stat-sum');
+        sumEl.textContent = `總距離 f(x) = ${curSum.toFixed(1)}`;
+        sumEl.className = 'stat-chip' + (opt && (state.mode === 'explore' || state.revealed) ? ' opt' : '');
+      }
+
+      // =========================================================
+      // Pointer Dragging (Store + Houses)
+      // =========================================================
+      function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const p = getSP(e);
+        const m = getMetrics();
+        const sx = m.xToPx(state.storeX);
+        if (Math.hypot(p.x - sx, p.y - (m.streetY - 14)) < 36) {
+          state.dragging = { type: 'store' };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+        if (state.mode === 'explore') {
+          for (let i = state.houses.length - 1; i >= 0; i--) {
+            const hx = m.xToPx(state.houses[i].x);
+            if (Math.hypot(p.x - hx, p.y - (m.streetY - 14)) < 28) {
+              state.dragging = { type: 'house', idx: i };
+              canvas.setPointerCapture(e.pointerId);
+              return;
+            }
+          }
+        }
+        // Allow clicking directly on the street to move the store there
+        if (Math.abs(p.y - m.streetY) < 42) {
+          state.storeX = Math.max(XMIN, Math.min(XMAX, Math.round(m.pxToX(p.x) * 2) / 2));
+          state.dragging = { type: 'store' };
+          canvas.setPointerCapture(e.pointerId);
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = getSP(e);
+        const m = getMetrics();
+        if (!state.dragging) {
+          const sx = m.xToPx(state.storeX);
+          let hover = Math.hypot(p.x - sx, p.y - (m.streetY - 14)) < 36;
+          if (!hover && state.mode === 'explore') {
+            hover = state.houses.some((h) => Math.hypot(p.x - m.xToPx(h.x), p.y - (m.streetY - 14)) < 28);
+          }
+          canvas.style.cursor = hover ? 'ew-resize' : 'default';
+          return;
+        }
+
+        const rawX = Math.max(XMIN, Math.min(XMAX, m.pxToX(p.x)));
+        if (state.dragging.type === 'store') {
+          // Snap gently to 0.5 / integers
+          const snapped = Math.round(rawX * 4) / 4;
+          state.storeX = snapped;
+          const nowOpt = isOptimal(state.storeX);
+          if (nowOpt && !state.wasOptimal && state.mode === 'explore') SFX.opt();
+          state.wasOptimal = nowOpt;
+        } else if (state.dragging.type === 'house') {
+          state.houses[state.dragging.idx].x = Math.round(rawX * 2) / 2;
+        }
+        render();
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        state.dragging = null;
+      });
+
+      // =========================================================
+      // Mode, Presets & Challenge Controls
+      // =========================================================
+      function loadChallenge(idx) {
+        state.lvlIdx = idx;
+        const lv = CHALLENGES[idx];
+        state.houses = lv.houses.map((h) => ({ ...h }));
+        state.storeX = lv.startX;
+        state.revealed = false;
+        state.feedbackMsg = '';
+        document.getElementById('btn-next-lvl').classList.add('hidden');
+        document.getElementById('btn-confirm').classList.remove('hidden');
+        document.querySelectorAll('#challenge-levels .preset-btn').forEach((b) => {
+          const i = Number(b.dataset.lvl);
+          b.classList.toggle('active', i === idx);
+          b.classList.toggle('solved', state.solvedLvls.has(i));
+        });
+        render();
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('btn-explore').classList.toggle('active', m === 'explore');
+        document.getElementById('btn-challenge').classList.toggle('active', m === 'challenge');
+        document.getElementById('explore-presets').classList.toggle('hidden', m !== 'explore');
+        document.getElementById('explore-actions').classList.toggle('hidden', m !== 'explore');
+        document.getElementById('challenge-levels').classList.toggle('hidden', m !== 'challenge');
+        document.getElementById('challenge-actions').classList.toggle('hidden', m !== 'challenge');
+        document.getElementById('btn-graph').classList.toggle('hidden', m !== 'explore');
+        if (m === 'challenge') loadChallenge(state.lvlIdx);
+        else { state.revealed = false; render(); }
+      }
+
+      document.getElementById('btn-explore').addEventListener('click', () => setMode('explore'));
+      document.getElementById('btn-challenge').addEventListener('click', () => setMode('challenge'));
+
+      document.querySelectorAll('#explore-presets .preset-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#explore-presets .preset-btn').forEach((x) => x.classList.toggle('active', x === b));
+          state.houses = PRESETS[b.dataset.p].map((h) => ({ ...h }));
+          state.storeX = 6;
+          if (b.dataset.p === 'skew') {
+            state.showMean = true;
+            document.getElementById('btn-mean').classList.add('active');
+          }
+          render();
+        });
+      });
+
+      document.querySelectorAll('#challenge-levels .preset-btn').forEach((b) => {
+        b.addEventListener('click', () => loadChallenge(Number(b.dataset.lvl)));
+      });
+
+      document.getElementById('btn-confirm').addEventListener('click', () => {
+        if (isOptimal(state.storeX)) {
+          state.revealed = true;
+          state.solvedLvls.add(state.lvlIdx);
+          SFX.win();
+          document.getElementById('btn-confirm').classList.add('hidden');
+          document.getElementById('btn-next-lvl').classList.toggle('hidden', state.lvlIdx >= CHALLENGES.length - 1);
+          document.querySelectorAll('#challenge-levels .preset-btn').forEach((b) => {
+            b.classList.toggle('solved', state.solvedLvls.has(Number(b.dataset.lvl)));
+          });
+        } else {
+          SFX.wrong();
+          const { leftW, rightW } = calcForces(state.storeX);
+          state.feedbackMsg = leftW > rightW
+            ? `還沒到最低點！左邊有 ${leftW} 位同學拉著你，試著往左移看看！`
+            : `還沒到最低點！右邊有 ${rightW} 位同學拉著你，試著往右移看看！`;
+        }
+        render();
+      });
+
+      document.getElementById('btn-next-lvl').addEventListener('click', () => {
+        if (state.lvlIdx < CHALLENGES.length - 1) loadChallenge(state.lvlIdx + 1);
+      });
+
+      document.getElementById('btn-add-house').addEventListener('click', () => {
+        if (state.houses.length >= 8) return;
+        const nx = Math.round((1 + Math.random() * 10) * 2) / 2;
+        state.houses.push({ x: nx, w: 1 });
+        render();
+      });
+
+      document.getElementById('btn-del-house').addEventListener('click', () => {
+        if (state.houses.length <= 2) return;
+        state.houses.pop();
+        render();
+      });
+
+      document.getElementById('btn-mean').addEventListener('click', () => {
+        state.showMean = !state.showMean;
+        document.getElementById('btn-mean').classList.toggle('active', state.showMean);
+        render();
+      });
+
+      document.getElementById('btn-graph').addEventListener('click', () => {
+        state.showGraph = !state.showGraph;
+        document.getElementById('btn-graph').classList.toggle('active', state.showGraph);
+        render();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.opt();
+      });
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = r.width; H = r.height;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        render();
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>
