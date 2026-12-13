@@ -2,39 +2,6 @@ import type { AidItem } from '../types/aid';
 
 export const AIDS: AidItem[] = [
   {
-    "slug": "irrational-microscope",
-    "title": "無理數顯微鏡",
-    "volume": "vol-1",
-    "grade": "10",
-    "unit": "數與式",
-    "subUnit": "數與數線",
-    "curriculumCode": "N-10-1",
-    "types": [
-      "experiment"
-    ],
-    "audience": [
-      "teacher",
-      "student"
-    ],
-    "devices": [
-      "desktop",
-      "tablet",
-      "mobile-portrait",
-      "mobile-landscape"
-    ],
-    "summary": "對應「數與式」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
-    "techs": [
-      "TailwindCDN",
-      "Canvas"
-    ],
-    "hasLeaderboard": false,
-    "entryPath": "aids/irrational-microscope/index.html",
-    "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/無理數顯微鏡",
-    "thumbnailPath": "thumbnails/irrational-microscope.jpg"
-  },
-  {
     "slug": "rational-compass-straightedge",
     "title": "有理數尺規作圖",
     "volume": "vol-1",
