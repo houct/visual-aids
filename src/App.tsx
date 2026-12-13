@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
 import type { GradeId } from './types/aid';
+import { useStars } from './utils/stars';
 import { HomePage } from './components/HomePage';
 import { ExplorePage } from './components/ExplorePage';
 import { GuidePage } from './components/GuidePage';
@@ -47,6 +48,7 @@ function parseHash(): RouteState {
 
 export function App() {
   const [route, setRoute] = useState<RouteState>(() => parseHash());
+  const starMap = useStars();
 
   useEffect(() => {
     const onHashChange = () => {
@@ -72,6 +74,7 @@ export function App() {
         <AidViewer
           aid={aid}
           allAids={AIDS}
+          earnedStars={starMap[aid.slug] ?? 0}
           onBack={() =>
             navigate(
               `#/grade/${encodeURIComponent(aid.grade)}?unit=${encodeURIComponent(aid.unit)}`
@@ -88,6 +91,7 @@ export function App() {
       <ExplorePage
         mode="grade"
         aids={AIDS}
+        starMap={starMap}
         grade={route.grade}
         initialUnit={route.unit}
         onNavigate={navigate}
@@ -101,6 +105,7 @@ export function App() {
       <ExplorePage
         mode="search"
         aids={AIDS}
+        starMap={starMap}
         searchQuery={route.q}
         onNavigate={navigate}
         onOpenAid={openAid}
@@ -112,7 +117,7 @@ export function App() {
     return <GuidePage totalAids={AIDS.length} onNavigate={navigate} />;
   }
 
-  return <HomePage aids={AIDS} onNavigate={navigate} onOpenAid={openAid} />;
+  return <HomePage aids={AIDS} starMap={starMap} onNavigate={navigate} onOpenAid={openAid} />;
 }
 
 export default App;

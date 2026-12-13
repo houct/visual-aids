@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>指數爆炸：摺紙到月球 × 分數指數平滑橋｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--muted);
+      width: 32px; height: 32px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .readout-bar {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      background: rgba(255, 255, 255, 0.95); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 8px 18px; box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+      font-size: 14px; font-weight: 800; max-width: calc(100vw - 24px);
+    }
+    .mono { font-family: ui-monospace, Menlo, monospace; }
+
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 10px 16px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 24px);
+    }
+
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 16px; border-radius: 12px; cursor: pointer; transition: all 0.14s; white-space: nowrap;
+    }
+    .cta-btn:hover:not(:disabled) { background: #4338ca; }
+    .cta-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .cta-btn.emerald { background: var(--emerald); }
+    .cta-btn.emerald:hover:not(:disabled) { background: #059669; }
+    .cta-btn.ghost { background: #f1f5f9; color: #334155; }
+    .cta-btn.ghost:hover { background: #e2e8f0; }
+
+    .bottom-dock input[type="range"] { width: 150px; accent-color: var(--primary); cursor: pointer; }
+
+    /* Challenge Panel */
+    .challenge-panel {
+      position: absolute; inset: 66px 16px 20px; z-index: 18;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .quiz-card {
+      pointer-events: auto; width: 100%; max-width: 560px;
+      background: rgba(255, 255, 255, 0.97); border: 1.5px solid var(--border);
+      border-radius: 24px; padding: 24px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 15px;
+    }
+    .star-bar { display: flex; align-items: center; justify-content: space-between; }
+    .star-dots { display: inline-flex; gap: 4px; font-size: 20px; }
+    .star-dot { color: #cbd5e1; }
+    .star-dot.lit { color: var(--amber); }
+    .q-badge { font-size: 12px; font-weight: 800; color: var(--primary); background: var(--primary-soft); padding: 4px 10px; border-radius: 999px; }
+    .q-title { font-size: 16px; font-weight: 800; color: var(--ink); line-height: 1.5; }
+    .q-expr {
+      text-align: center; padding: 14px; border-radius: 16px; background: #f8fafc;
+      border: 1.5px solid var(--border); font-family: ui-monospace, Menlo, monospace;
+      font-size: 22px; font-weight: 900;
+    }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      padding: 12px; border-radius: 14px; font-size: 15px; font-weight: 800;
+      font-family: ui-monospace, Menlo, monospace; cursor: pointer;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .choice-btn.ok { border-color: var(--emerald); background: #ecfdf5; color: #047857; }
+    .choice-btn.bad { border-color: var(--rose); background: #fff1f2; color: #be123c; }
+    .q-feedback { font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; }
+    .q-feedback.show { display: flex; }
+    .q-feedback.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .q-feedback.bad { background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="tab-fold" class="mode-btn active" type="button">摺紙到月球</button>
+        <button id="tab-bridge" class="mode-btn" type="button">分數指數平滑橋</button>
+        <button id="tab-quiz" class="mode-btn" type="button">第二階段：5★ 挑戰</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：顯示／隱藏地標或曲線對照">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）">
+          <svg id="snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="readout-bar" class="readout-bar"></div>
+
+    <!-- Bottom Dock: Fold -->
+    <div id="dock-fold" class="bottom-dock">
+      <button id="btn-fold-once" class="cta-btn" type="button">📄 對摺一次（×2）</button>
+      <input id="sl-folds" type="range" min="0" max="42" value="23" />
+      <button id="btn-fold-reset" class="cta-btn ghost" type="button">歸零</button>
+    </div>
+
+    <!-- Bottom Dock: Bridge -->
+    <div id="dock-bridge" class="bottom-dock hidden">
+      <button id="btn-subdivide" class="cta-btn emerald" type="button">✨ 幾何中項細分（插入分數指數）</button>
+      <span id="bridge-info" class="mono" style="font-size:13px;font-weight:800;color:#4f46e5;">步長 Δx = 1</span>
+      <button id="btn-bridge-reset" class="cta-btn ghost" type="button">回到整數點</button>
+    </div>
+
+    <!-- Stage 2: 5-Star Challenge -->
+    <div id="challenge-panel" class="challenge-panel hidden">
+      <div class="quiz-card">
+        <div class="star-bar">
+          <span id="q-badge" class="q-badge"></span>
+          <div id="star-dots" class="star-dots">
+            <span class="star-dot">★</span><span class="star-dot">★</span><span class="star-dot">★</span><span class="star-dot">★</span><span class="star-dot">★</span>
+          </div>
+        </div>
+        <div id="q-title" class="q-title"></div>
+        <div id="q-expr" class="q-expr"></div>
+        <div id="q-choices" class="choices"></div>
+        <div id="q-feedback" class="q-feedback">
+          <span id="q-fb-text"></span>
+          <button id="q-next" class="cta-btn emerald hidden" type="button">下一關 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SLUG = 'exponential-growth-bridge';
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.06, type = 'sine', gain = 0.075, delay = 0) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        fold: (n) => tone(360 + n * 14, 0.055, 'triangle', 0.06),
+        wrong: () => tone(210, 0.14, 'sawtooth', 0.05),
+        win: () => {
+          tone(523.25, 0.11, 'triangle', 0.08, 0);
+          tone(659.25, 0.11, 'triangle', 0.08, 0.08);
+          tone(783.99, 0.16, 'triangle', 0.09, 0.16);
+          tone(1046.5, 0.22, 'triangle', 0.1, 0.25);
+        },
+      };
+
+      const LANDMARKS = [
+        { name: '一張 A4 紙', m: 0.0001, folds: 0 },
+        { name: '課桌高度', m: 0.8, folds: 13 },
+        { name: '台北 101 (508m)', m: 508, folds: 23 },
+        { name: '聖母峰 (8.8km)', m: 8848, folds: 27 },
+        { name: '國際太空站 (400km)', m: 400000, folds: 32 },
+        { name: '月球距離 (38.4萬km)', m: 384400000, folds: 42 },
+      ];
+
+      const QUESTIONS = [
+        {
+          badge: '第 1 關 / 5（指數成長直覺）',
+          title: '一張 0.1 mm 的紙每次對摺厚度變 2 倍。若對摺 42 次可抵達月球，那對摺幾次剛好到達「半途」？',
+          expr: '2ⁿ = ½ × 2⁴²  ⇒  n = ?',
+          choices: ['21 次', '40 次', '41 次', '36 次'],
+          ans: 2,
+          explain: '指數爆炸的經典迷思！退回 1 摺厚度變一半，所以第 41 摺就剛好走到一半了！',
+        },
+        {
+          badge: '第 2 關 / 5（零指數與負指數）',
+          title: '由規律 2³=8、2²=4、2¹=2 每次往左 ÷2，則 2⁰ + 2⁻² 等於多少？',
+          expr: '2⁰ + 2⁻² = ?',
+          choices: ['1/4', '5/4', '3/2', '-4'],
+          ans: 1,
+          explain: '2⁰ = 1，2⁻² = 1/2² = 1/4，相加得 5/4！',
+        },
+        {
+          badge: '第 3 關 / 5（指數律化簡）',
+          title: '運用指數律計算下式之值：',
+          expr: '(2³)⁴ ÷ 2⁹ = ?',
+          choices: ['2³ = 8', '2⁻² = 1/4', '2² = 4', '2⁷ = 128'],
+          ans: 0,
+          explain: '(2³)⁴ = 2¹²，再除以 2⁹ 得 2¹²⁻⁹ = 2³ = 8！',
+        },
+        {
+          badge: '第 4 關 / 5（正分數指數）',
+          title: '分數指數 a^(m/n) = (ⁿ√a)ᵐ。試求 8^(2/3) 之值：',
+          expr: '8^(2/3) = ?',
+          choices: ['2', '4', '16/3', '64'],
+          ans: 1,
+          explain: '先開立方根 ³√8 = 2，再平方得 2² = 4！',
+        },
+        {
+          badge: '第 5 關 / 5（負分數指數大師題）',
+          title: '結合負指數與分數指數，計算 16^(-3/4) 之值：',
+          expr: '16^(-3/4) = ?',
+          choices: ['1/8', '1/12', '-8', '8'],
+          ans: 0,
+          explain: '⁴√16 = 2，2³ = 8，加上負號取倒數得 1/8！',
+        },
+      ];
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      const state = {
+        mode: 'fold', // fold | bridge | quiz
+        folds: 23,
+        subdiv: 0, // 0..4 => step 1, 1/2, 1/4, 1/8, 1/16
+        poeVisible: true,
+        qIdx: 0,
+        earnedStars: 0,
+        answered: false,
+      };
+
+      function fmtDist(m) {
+        if (m < 0.01) return `${(m * 1000).toFixed(2)} mm`;
+        if (m < 1) return `${(m * 100).toFixed(1)} cm`;
+        if (m < 1000) return `${m.toFixed(1)} m`;
+        if (m < 1e6) return `${(m / 1000).toFixed(1)} km`;
+        return `${(m / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} km`;
+      }
+
+      function renderFold() {
+        const n = state.folds;
+        const thickM = 0.0001 * Math.pow(2, n);
+        const topY = 128, botY = H - 96;
+        const barH = Math.max(120, botY - topY);
+
+        // Log-altitude scale from 10^-4 m (0.1mm) to 10^9 m (beyond Moon)
+        const minL = -4, maxL = 9;
+        const valToY = (m) => {
+          const l = Math.log10(Math.max(1e-4, m));
+          return botY - ((l - minL) / (maxL - minL)) * barH;
+        };
+
+        const colX = W * 0.28;
+        const barW = Math.min(86, W * 0.14);
+
+        // Left: Altitude Column Track
+        ctx.save();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.roundRect(colX - barW / 2, topY, barW, barH, 14);
+        ctx.fill();
+
+        const curY = Math.max(topY, valToY(thickM));
+        const grad = ctx.createLinearGradient(0, botY, 0, curY);
+        grad.addColorStop(0, '#4f46e5');
+        grad.addColorStop(0.6, '#0ea5e9');
+        grad.addColorStop(1, '#10b981');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(colX - barW / 2, curY, barW, botY - curY, 14);
+        ctx.fill();
+
+        // Top glowing cap
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 13px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(fmtDist(thickM), colX, curY - 10);
+
+        // Landmarks along the altitude column
+        if (state.poeVisible) {
+          for (const lm of LANDMARKS) {
+            const ly = valToY(lm.m);
+            const reached = thickM >= lm.m * 0.99;
+            ctx.strokeStyle = reached ? '#10b981' : '#cbd5e1';
+            ctx.lineWidth = reached ? 2 : 1.4;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(colX + barW / 2 + 6, ly);
+            ctx.lineTo(colX + barW / 2 + 46, ly);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = reached ? '#047857' : '#64748b';
+            ctx.font = reached ? '800 12.5px "Noto Sans TC", sans-serif' : '600 12px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${reached ? '✓ ' : ''}${lm.name} (${lm.folds}摺)`, colX + barW / 2 + 52, ly + 4);
+          }
+        }
+        ctx.restore();
+
+        // Right: Mini Exponential vs Linear Graph (only on wider screens)
+        if (W > 680) {
+          const gx = W * 0.62, gy = topY + 26, gw = W * 0.30, gh = barH - 40;
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(gx - 16, gy - 26, gw + 32, gh + 52, 18);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#334155';
+          ctx.font = '800 13px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('線性成長 vs 指數爆炸 (2ⁿ)', gx, gy - 6);
+
+          // Axes
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + 10); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh);
+          ctx.stroke();
+
+          const maxN = Math.max(8, n);
+          const maxY = Math.pow(2, maxN);
+          // Linear reference (slope matching 2*n)
+          ctx.strokeStyle = '#94a3b8';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + gh);
+          ctx.lineTo(gx + gw, gy + gh - (Math.min(maxY, maxN * 2) / maxY) * (gh - 18));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Exponential curve
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const xv = (i / 60) * maxN;
+            const yv = Math.pow(2, xv);
+            const px = gx + (xv / maxN) * gw;
+            const py = gy + gh - (yv / maxY) * (gh - 18);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Current dot
+          const cpx = gx + (n / maxN) * gw;
+          const cpy = gy + gh - (Math.pow(2, n) / maxY) * (gh - 18);
+          ctx.beginPath(); ctx.arc(cpx, cpy, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#10b981'; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.restore();
+        }
+
+        document.getElementById('readout-bar').innerHTML =
+          `<span>對摺 <strong class="mono" style="color:#4f46e5;font-size:17px;">${n}</strong> 次</span>` +
+          `<span class="mono" style="color:#64748b;">層數 = 2<sup>${n}</sup> = ${Math.pow(2, n).toLocaleString()}</span>` +
+          `<span style="color:#047857;">厚度 ≈ <strong class="mono">${fmtDist(thickM)}</strong></span>`;
+      }
+
+      function renderBridge() {
+        const padL = Math.max(60, W * 0.14), padR = Math.max(40, W * 0.12);
+        const topY = 134, botY = H - 102;
+        const gw = W - padL - padR, gh = Math.max(120, botY - topY);
+
+        const xMin = -1, xMax = 3.2, yMin = 0, yMax = 9.2;
+        const x2p = (x) => padL + ((x - xMin) / (xMax - xMin)) * gw;
+        const y2p = (y) => botY - ((y - yMin) / (yMax - yMin)) * gh;
+
+        // Grid & Axes
+        ctx.save();
+        for (let gx = -1; gx <= 3; gx++) {
+          const px = x2p(gx);
+          ctx.strokeStyle = gx === 0 ? '#1e293b' : '#e2e8f0';
+          ctx.lineWidth = gx === 0 ? 2 : 1;
+          ctx.beginPath(); ctx.moveTo(px, topY); ctx.lineTo(px, botY); ctx.stroke();
+          ctx.fillStyle = '#64748b'; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(String(gx), px, botY + 20);
+        }
+        for (let gy = 0; gy <= 8; gy += 2) {
+          const py = y2p(gy);
+          ctx.strokeStyle = gy === 0 ? '#1e293b' : '#e2e8f0';
+          ctx.lineWidth = gy === 0 ? 2 : 1;
+          ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gw, py); ctx.stroke();
+          if (gy > 0) {
+            ctx.fillStyle = '#64748b'; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'right';
+            ctx.fillText(String(gy), padL - 10, py + 4);
+          }
+        }
+
+        // Smooth real curve ghost (POE toggleable)
+        if (state.poeVisible) {
+          ctx.strokeStyle = 'rgba(79, 70, 229, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          for (let i = 0; i <= 120; i++) {
+            const xv = xMin + (i / 120) * (xMax - xMin);
+            const yv = Math.pow(2, xv);
+            if (yv > yMax) break;
+            const px = x2p(xv), py = y2p(yv);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Subdivided rational points!
+        const denom = Math.pow(2, state.subdiv);
+        const step = 1 / denom;
+        for (let k = -denom; k <= 3 * denom; k++) {
+          const xv = k * step;
+          const yv = Math.pow(2, xv);
+          const px = x2p(xv), py = y2p(yv);
+          const isInt = k % denom === 0;
+          const isNew = state.subdiv > 0 && k % 2 !== 0;
+
+          // Subtle drop line for integer & newly inserted points
+          if (isInt || (state.subdiv <= 2 && isNew)) {
+            ctx.strokeStyle = isNew ? 'rgba(16, 185, 129, 0.3)' : 'rgba(79, 70, 229, 0.2)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(px, botY); ctx.lineTo(px, py); ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(px, py, isInt ? 6.5 : isNew ? 5.2 : 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = isInt ? '#4f46e5' : isNew ? '#10b981' : '#0ea5e9';
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Key callout labels
+          if (isInt) {
+            ctx.fillStyle = '#312e81';
+            ctx.font = '800 12px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`2^${xv}=${yv < 1 ? '1/2' : yv}`, px, py - 12);
+          } else if (state.subdiv === 1 && xv === 0.5) {
+            ctx.fillStyle = '#047857';
+            ctx.font = '800 12.5px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('2^(1/2) = √2 ≈ 1.41', px, py - 14);
+          } else if (state.subdiv === 1 && xv === 1.5) {
+            ctx.fillStyle = '#047857';
+            ctx.font = '800 12px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('2^(3/2) = 2√2', px, py - 14);
+          }
+        }
+        ctx.restore();
+
+        document.getElementById('bridge-info').textContent = denom === 1 ? '整數點 (Δx = 1)' : `分數指數 Δx = 1/${denom}`;
+        document.getElementById('btn-subdivide').disabled = state.subdiv >= 4;
+        document.getElementById('readout-bar').innerHTML =
+          `<span>函數 <strong class="mono" style="color:#4f46e5;">y = 2ˣ</strong></span>` +
+          `<span style="color:#047857;">每切一半：y 值取相鄰兩點的<strong>幾何平均 √(y₁·y₂)</strong>，離散點自然接成平滑曲線！</span>`;
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        if (state.mode === 'fold') renderFold();
+        else if (state.mode === 'bridge') renderBridge();
+      }
+
+      function renderQuestion() {
+        const q = QUESTIONS[state.qIdx];
+        state.answered = false;
+        document.getElementById('q-badge').textContent = q.badge;
+        document.getElementById('q-title').textContent = q.title;
+        document.getElementById('q-expr').textContent = q.expr;
+        const wrap = document.getElementById('q-choices');
+        wrap.innerHTML = '';
+        const fb = document.getElementById('q-feedback');
+        fb.className = 'q-feedback';
+        document.getElementById('q-next').classList.add('hidden');
+
+        q.choices.forEach((c, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'choice-btn';
+          b.textContent = c;
+          b.addEventListener('click', () => {
+            if (state.answered) return;
+            if (idx === q.ans) {
+              state.answered = true;
+              b.classList.add('ok');
+              state.earnedStars = Math.max(state.earnedStars, state.qIdx + 1);
+              document.querySelectorAll('#star-dots .star-dot').forEach((el, i) => el.classList.toggle('lit', i < state.earnedStars));
+              SFX.win();
+              try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: state.earnedStars }, '*'); } catch {}
+              fb.className = 'q-feedback show ok';
+              document.getElementById('q-fb-text').textContent = '✓ ' + q.explain;
+              const nb = document.getElementById('q-next');
+              nb.textContent = state.qIdx < QUESTIONS.length - 1 ? '下一關 →' : '🎉 滿分 5★！重頭練習';
+              nb.classList.remove('hidden');
+            } else {
+              b.classList.add('bad'); b.disabled = true; SFX.wrong();
+              fb.className = 'q-feedback show bad';
+              document.getElementById('q-fb-text').textContent = '再檢查一次指數律運算規則！';
+            }
+          });
+          wrap.appendChild(b);
+        });
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('tab-fold').classList.toggle('active', m === 'fold');
+        document.getElementById('tab-bridge').classList.toggle('active', m === 'bridge');
+        document.getElementById('tab-quiz').classList.toggle('active', m === 'quiz');
+        document.getElementById('readout-bar').classList.toggle('hidden', m === 'quiz');
+        document.getElementById('dock-fold').classList.toggle('hidden', m !== 'fold');
+        document.getElementById('dock-bridge').classList.toggle('hidden', m !== 'bridge');
+        document.getElementById('btn-poe').classList.toggle('hidden', m === 'quiz');
+        document.getElementById('challenge-panel').classList.toggle('hidden', m !== 'quiz');
+        if (m === 'quiz') renderQuestion();
+        render();
+      }
+
+      document.getElementById('tab-fold').addEventListener('click', () => setMode('fold'));
+      document.getElementById('tab-bridge').addEventListener('click', () => setMode('bridge'));
+      document.getElementById('tab-quiz').addEventListener('click', () => setMode('quiz'));
+
+      const slF = document.getElementById('sl-folds');
+      slF.addEventListener('input', (e) => { state.folds = Number(e.target.value); render(); });
+      document.getElementById('btn-fold-once').addEventListener('click', () => {
+        if (state.folds < 42) { state.folds += 1; slF.value = state.folds; SFX.fold(state.folds); render(); }
+      });
+      document.getElementById('btn-fold-reset').addEventListener('click', () => { state.folds = 0; slF.value = 0; render(); });
+
+      document.getElementById('btn-subdivide').addEventListener('click', () => {
+        if (state.subdiv < 4) { state.subdiv += 1; SFX.fold(state.subdiv * 8); render(); }
+      });
+      document.getElementById('btn-bridge-reset').addEventListener('click', () => { state.subdiv = 0; render(); });
+
+      document.getElementById('q-next').addEventListener('click', () => {
+        state.qIdx = (state.qIdx + 1) % QUESTIONS.length;
+        renderQuestion();
+      });
+
+      document.getElementById('btn-poe').addEventListener('click', () => {
+        state.poeVisible = !state.poeVisible;
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        render();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.fold(10);
+      });
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = r.width; H = r.height;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        render();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

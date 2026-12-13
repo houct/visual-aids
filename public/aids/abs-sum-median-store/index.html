@@ -740,6 +740,9 @@
           state.revealed = true;
           state.solvedLvls.add(state.lvlIdx);
           SFX.win();
+          try {
+            window.parent.postMessage({ type: 'AID_STARS', slug: 'abs-sum-median-store', stars: Math.min(5, state.solvedLvls.size) }, '*');
+          } catch {}
           document.getElementById('btn-confirm').classList.add('hidden');
           document.getElementById('btn-next-lvl').classList.toggle('hidden', state.lvlIdx >= CHALLENGES.length - 1);
           document.querySelectorAll('#challenge-levels .preset-btn').forEach((b) => {

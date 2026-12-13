@@ -703,6 +703,9 @@
           document.getElementById('btn-ch-check').classList.add('hidden');
           document.getElementById('btn-ch-next').classList.remove('hidden');
           SFX.win();
+          try {
+            window.parent.postMessage({ type: 'AID_STARS', slug: 'section-formula-lever', stars: Math.min(5, state.streak) }, '*');
+          } catch {}
           updateFormulaCard();
         } else {
           state.streak = 0;

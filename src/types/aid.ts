@@ -43,6 +43,8 @@ export interface AidItem {
   studentGuide: string;
   techs: string[];
   hasLeaderboard?: boolean;
+  /** 是否具備第二階段 5 星互動挑戰機制 */
+  hasStars?: boolean;
   /** 相對於 public/ 的教具入口路徑 */
   entryPath: string;
   /** 預覽縮圖路徑（若尚未產生則為 undefined，使用質感幾何預覽卡片） */

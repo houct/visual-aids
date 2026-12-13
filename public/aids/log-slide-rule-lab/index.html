@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>對數計算尺實驗室：乘法變加法的魔法｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background-color: #fafcff;
+      background-image: radial-gradient(#dbe3ee 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+    }
+
+    .pill-group {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+    .mode-btn:not(.active):hover { background: #f1f5f9; color: var(--ink); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s; font-family: ui-monospace, Menlo, monospace;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--ink); color: #fff; }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--muted);
+      height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .eq-banner {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      background: rgba(255, 255, 255, 0.96); border: 1.5px solid var(--border);
+      border-radius: 18px; padding: 10px 20px; box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center;
+      max-width: calc(100vw - 24px); font-family: ui-monospace, Menlo, monospace;
+    }
+
+    .bottom-dock {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 10px 18px;
+      box-shadow: var(--shadow-md); max-width: calc(100vw - 24px);
+    }
+
+    .sl-grp {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 800; color: #334155;
+    }
+    .sl-grp input[type="range"] { width: 120px; accent-color: var(--primary); cursor: pointer; }
+
+    /* Digit Estimator & Challenge Overlay */
+    .overlay-panel {
+      position: absolute; inset: 66px 16px 20px; z-index: 18;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .card {
+      pointer-events: auto; width: 100%; max-width: 580px;
+      background: rgba(255, 255, 255, 0.97); border: 1.5px solid var(--border);
+      border-radius: 24px; padding: 24px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .star-bar { display: flex; align-items: center; justify-content: space-between; }
+    .star-dots { display: inline-flex; gap: 4px; font-size: 20px; }
+    .star-dot { color: #cbd5e1; }
+    .star-dot.lit { color: var(--amber); }
+    .q-badge { font-size: 12px; font-weight: 800; color: var(--primary); background: var(--primary-soft); padding: 4px 10px; border-radius: 999px; }
+    .q-title { font-size: 16px; font-weight: 800; color: var(--ink); line-height: 1.5; }
+    .q-expr {
+      text-align: center; padding: 14px; border-radius: 16px; background: #f8fafc;
+      border: 1.5px solid var(--border); font-family: ui-monospace, Menlo, monospace;
+      font-size: 21px; font-weight: 900;
+    }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      padding: 12px; border-radius: 14px; font-size: 15px; font-weight: 800;
+      font-family: ui-monospace, Menlo, monospace; cursor: pointer;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .choice-btn.ok { border-color: var(--emerald); background: #ecfdf5; color: #047857; }
+    .choice-btn.bad { border-color: var(--rose); background: #fff1f2; color: #be123c; }
+    .q-feedback { font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; }
+    .q-feedback.show { display: flex; }
+    .q-feedback.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .q-feedback.bad { background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
+    .cta-btn {
+      border: 0; background: var(--emerald); color: #fff; font-size: 13px; font-weight: 800;
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="top-hud">
+      <div class="pill-group">
+        <button id="tab-rule" class="mode-btn active" type="button">雙對數計算尺</button>
+        <button id="tab-digits" class="mode-btn" type="button">首尾數位數估算</button>
+        <button id="tab-quiz" class="mode-btn" type="button">第二階段：5★ 挑戰</button>
+      </div>
+
+      <div id="rule-presets" class="pill-group">
+        <button class="preset-btn active" data-ab="2,3" type="button">2 × 3</button>
+        <button class="preset-btn" data-ab="2.5,4" type="button">2.5 × 4</button>
+        <button class="preset-btn" data-ab="3,5" type="button">3 × 5</button>
+        <button class="preset-btn" data-ab="4,6" type="button">4 × 6</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：顯示／隱藏線性 log 長度條">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          log 長度
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" title="音效開關（預設靜音）" style="width:32px;padding:0;justify-content:center;">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Equation Readout (Rule mode) -->
+    <div id="eq-banner" class="eq-banner"></div>
+
+    <!-- Bottom Dock (Rule Mode) -->
+    <div id="rule-dock" class="bottom-dock">
+      <label class="sl-grp">
+        <span style="color:#4f46e5;">滑動下尺 a</span>
+        <input id="sl-a" type="range" min="1" max="10" step="0.1" value="2" />
+      </label>
+      <label class="sl-grp">
+        <span style="color:#10b981;">紅游標 b</span>
+        <input id="sl-b" type="range" min="1" max="10" step="0.1" value="3" />
+      </label>
+      <span style="font-size:12px;color:#64748b;font-weight:600;">也可直接在畫面上左右拖曳下尺與紅線！</span>
+    </div>
+
+    <!-- Digits Estimator Panel -->
+    <div id="digits-panel" class="overlay-panel hidden">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:17px;">首數決定位數 · 尾數決定首位數字</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="preset-btn active" data-base="2" type="button">2ⁿ</button>
+            <button class="preset-btn" data-base="3" type="button">3ⁿ</button>
+            <button class="preset-btn" data-base="6" type="button">6ⁿ</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:13px;font-weight:800;color:#4f46e5;min-width:64px;">指數 n</span>
+          <input id="sl-pow" type="range" min="2" max="100" value="30" style="flex:1;accent-color:#4f46e5;" />
+          <span id="val-pow" style="font-family:ui-monospace,monospace;font-size:18px;font-weight:900;min-width:34px;text-align:right;">30</span>
+        </div>
+
+        <div id="digits-calc" style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;padding:16px;font-family:ui-monospace,Menlo,monospace;line-height:1.8;font-size:14px;"></div>
+      </div>
+    </div>
+
+    <!-- Stage 2: 5-Star Challenge -->
+    <div id="quiz-panel" class="overlay-panel hidden">
+      <div class="card">
+        <div class="star-bar">
+          <span id="q-badge" class="q-badge"></span>
+          <div id="star-dots" class="star-dots">
+            <span class="star-dot">★</span><span class="star-dot">★</span><span class="star-dot">★</span><span class="star-dot">★</span><span class="star-dot">★</span>
+          </div>
+        </div>
+        <div id="q-title" class="q-title"></div>
+        <div id="q-expr" class="q-expr"></div>
+        <div id="q-choices" class="choices"></div>
+        <div id="q-feedback" class="q-feedback">
+          <span id="q-fb-text"></span>
+          <button id="q-next" class="cta-btn hidden" type="button">下一關 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SLUG = 'log-slide-rule-lab';
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.06, type = 'sine', gain = 0.075, delay = 0) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      const SFX = {
+        tick: () => tone(840, 0.04, 'triangle', 0.05),
+        wrong: () => tone(210, 0.14, 'sawtooth', 0.05),
+        win: () => {
+          tone(523.25, 0.11, 'triangle', 0.08, 0);
+          tone(659.25, 0.11, 'triangle', 0.08, 0.08);
+          tone(783.99, 0.16, 'triangle', 0.09, 0.16);
+          tone(1046.5, 0.22, 'triangle', 0.1, 0.25);
+        },
+      };
+
+      const QUESTIONS = [
+        {
+          badge: '第 1 關 / 5（對數定義）',
+          title: '常用對數 log x 代表「10 的幾次方等於 x」。請問 log 1000 + log 0.01 等於多少？',
+          expr: 'log 1000 + log 0.01 = ?',
+          choices: ['1', '5', '10', '-6'],
+          ans: 0,
+          explain: 'log 1000 = 3，log 0.01 = log 10⁻² = -2，相加 3 + (-2) = 1！',
+        },
+        {
+          badge: '第 2 關 / 5（乘法變加法）',
+          title: '已知 log 2 ≈ 0.3010、log 3 ≈ 0.4771，在對數尺上把 log 2 與 log 3 兩段長度接起來，對應到 log 6 約是多少？',
+          expr: 'log 6 = log(2 × 3) ≈ ?',
+          choices: ['0.1436', '0.7781', '0.6020', '0.9542'],
+          ans: 1,
+          explain: '對數尺核心魔法：log(2×3) = log 2 + log 3 ≈ 0.3010 + 0.4771 = 0.7781！',
+        },
+        {
+          badge: '第 3 關 / 5（log 5 經典技巧）',
+          title: '不用查表！已知 log 2 ≈ 0.3010，利用 5 = 10 ÷ 2 推算 log 5 約為多少？',
+          expr: 'log 5 = log(10 / 2) ≈ ?',
+          choices: ['0.6990', '0.7525', '0.5000', '0.6020'],
+          ans: 0,
+          explain: 'log 5 = log 10 - log 2 = 1 - 0.3010 = 0.6990，高一必考神招！',
+        },
+        {
+          badge: '第 4 關 / 5（首數決定位數）',
+          title: '已知 log 2 ≈ 0.3010，計算 log(2²⁰) ≈ 6.020，由此可知 2²⁰ 是幾位數？',
+          expr: '2²⁰ = 10^(6.020)  ⇒  幾位數？',
+          choices: ['6 位數', '7 位數', '20 位數', '8 位數'],
+          ans: 1,
+          explain: '10⁶ 是 7 位數 (1,000,000)，10⁶.⁰²⁰ 介於 10⁶ 與 10⁷ 之間，故為 6 + 1 = 7 位數！',
+        },
+        {
+          badge: '第 5 關 / 5（尾數決定首位數字）',
+          title: '已知 log(6¹⁰) = 10 × 0.7781 = 7.781（尾數 0.781 介於 log 6 ≈ 0.7781 與 log 7 ≈ 0.8451 之間），則 6¹⁰ 的最左邊首位數字為？',
+          expr: '10^(0.781) ≈ 6.04  ⇒  首位數字 = ?',
+          choices: ['5', '6', '7', '8'],
+          ans: 1,
+          explain: '尾數 0.781 略大於 log 6 (0.7781) 且小於 log 7 (0.8451)，因此首位數字一定是 6！',
+        },
+      ];
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      const state = {
+        mode: 'rule', // rule | digits | quiz
+        a: 2,
+        b: 3,
+        poeVisible: true,
+        dragging: null, // 'lower' | 'cursor'
+        dragOffsetX: 0,
+        // Digits tab
+        digBase: 2,
+        digPow: 30,
+        // Quiz
+        qIdx: 0,
+        earnedStars: 0,
+        answered: false,
+      };
+
+      function getLayout() {
+        const padX = Math.max(36, W * 0.06);
+        const usableW = W - padX * 2;
+        const maxLog = 2.02; // 1 to ~105 on upper fixed scale (2 decades!)
+        const logToPx = (lv) => padX + (lv / maxLog) * usableW;
+        const pxToLog = (px) => ((px - padX) / usableW) * maxLog;
+        const upperY = H * 0.34;
+        const ruleH = 62;
+        const lowerY = upperY + ruleH + 4;
+        return { padX, usableW, maxLog, logToPx, pxToLog, upperY, lowerY, ruleH };
+      }
+
+      function drawScaleTicks(x0, y, h, decadeWidth, maxVal, isUpper) {
+        // Draw decade 1..10 (and 10..100 for upper)
+        const maxDecade = maxVal > 10 ? 2 : 1;
+        for (let dec = 0; dec < maxDecade; dec++) {
+          const mult = Math.pow(10, dec);
+          for (let v = 1; v <= 10; v++) {
+            if (dec > 0 && v === 1) continue;
+            const realVal = v * mult;
+            const px = x0 + Math.log10(realVal) * decadeWidth;
+            const tickH = isUpper ? 20 : 20;
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            if (isUpper) {
+              ctx.moveTo(px, y + h); ctx.lineTo(px, y + h - tickH);
+            } else {
+              ctx.moveTo(px, y); ctx.lineTo(px, y + tickH);
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 12.5px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(realVal), px, isUpper ? y + h - 26 : y + 36);
+
+            // Half-step subdivisions between 1..5
+            if (v < 5) {
+              const subPx = x0 + Math.log10((v + 0.5) * mult) * decadeWidth;
+              ctx.strokeStyle = '#94a3b8';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              if (isUpper) {
+                ctx.moveTo(subPx, y + h); ctx.lineTo(subPx, y + h - 11);
+              } else {
+                ctx.moveTo(subPx, y); ctx.lineTo(subPx, y + 11);
+              }
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function renderRule() {
+        const L = getLayout();
+        const decadeW = L.usableW / L.maxLog;
+        const x1 = L.padX; // position of 1 on upper scale
+        const logA = Math.log10(state.a);
+        const logB = Math.log10(state.b);
+        const prod = state.a * state.b;
+        const lowerStartX = x1 + logA * decadeW;
+        const cursorX = lowerStartX + logB * decadeW;
+
+        // 1. Upper Fixed Ruler (1 .. 100)
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(L.padX - 16, L.upperY, L.usableW + 32, L.ruleH, [14, 14, 4, 4]);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('固定上尺（對數刻度 1 ~ 100）', L.padX, L.upperY + 15);
+        drawScaleTicks(x1, L.upperY, L.ruleH, decadeW, 100, true);
+        ctx.restore();
+
+        // 2. Lower Sliding Ruler (1 .. 10)
+        const lowerW = decadeW * 1.04;
+        ctx.save();
+        ctx.fillStyle = '#fefce8';
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(lowerStartX - 12, L.lowerY, lowerW + 24, L.ruleH, [4, 4, 14, 14]);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#a16207';
+        ctx.font = '700 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('⇄ 拖曳滑動下尺（1 對準 a）', lowerStartX, L.lowerY + L.ruleH - 8);
+        drawScaleTicks(lowerStartX, L.lowerY, L.ruleH, decadeW, 10, false);
+
+        // Highlight marker at lower 1 -> upper a
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(lowerStartX, L.upperY + L.ruleH - 22);
+        ctx.lineTo(lowerStartX, L.lowerY + 22);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Red Hairline Cursor at lower b -> upper a*b
+        ctx.save();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(cursorX, L.upperY - 14);
+        ctx.lineTo(cursorX, L.lowerY + L.ruleH + 14);
+        ctx.stroke();
+
+        // Glass cursor frame
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(cursorX - 18, L.upperY - 8, 36, L.ruleH * 2 + 20, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Answer badge above cursor
+        const prodStr = prod.toFixed(2).replace(/\.?0+$/, '');
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.roundRect(cursorX - 30, L.upperY - 38, 60, 24, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '800 13px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(prodStr, cursorX, L.upperY - 22);
+        ctx.restore();
+
+        // 4. POE Linear Log Length Bars (proving log a + log b = log(ab)!)
+        if (state.poeVisible) {
+          const barY = L.lowerY + L.ruleH + 34;
+          ctx.save();
+          // Bar 1: log a
+          ctx.fillStyle = '#e0e7ff';
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x1, barY, Math.max(2, lowerStartX - x1), 28, 8);
+          ctx.fill();
+          ctx.stroke();
+          if (lowerStartX - x1 > 44) {
+            ctx.fillStyle = '#3730a3';
+            ctx.font = '800 12px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`log(${state.a.toFixed(1).replace(/\.0$/, '')}) = ${logA.toFixed(3)}`, (x1 + lowerStartX) / 2, barY + 18);
+          }
+
+          // Bar 2: log b
+          ctx.fillStyle = '#d1fae5';
+          ctx.strokeStyle = '#10b981';
+          ctx.beginPath();
+          ctx.roundRect(lowerStartX, barY, Math.max(2, cursorX - lowerStartX), 28, 8);
+          ctx.fill();
+          ctx.stroke();
+          if (cursorX - lowerStartX > 44) {
+            ctx.fillStyle = '#065f46';
+            ctx.font = '800 12px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`+ log(${state.b.toFixed(1).replace(/\.0$/, '')}) = ${logB.toFixed(3)}`, (lowerStartX + cursorX) / 2, barY + 18);
+          }
+
+          // Total bracket
+          const totY = barY + 38;
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x1, totY - 5); ctx.lineTo(x1, totY); ctx.lineTo(cursorX, totY); ctx.lineTo(cursorX, totY - 5);
+          ctx.stroke();
+          ctx.fillStyle = '#be123c';
+          ctx.font = '800 12.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`總長度 = log(${prodStr}) = ${(logA + logB).toFixed(3)}`, (x1 + cursorX) / 2, totY + 17);
+          ctx.restore();
+        }
+
+        const aStr = state.a.toFixed(1).replace(/\.0$/, '');
+        const bStr = state.b.toFixed(1).replace(/\.0$/, '');
+        document.getElementById('eq-banner').innerHTML =
+          `<span style="font-size:18px;font-weight:900;"><span style="color:#4f46e5">${aStr}</span> × <span style="color:#10b981">${bStr}</span> = <span style="color:#f43f5e">${prodStr}</span></span>` +
+          `<span style="font-size:13px;color:#64748b;">⇔ log(${aStr}) + log(${bStr}) = log(${prodStr})</span>`;
+      }
+
+      function renderDigits() {
+        const base = state.digBase, n = state.digPow;
+        const logBase = Math.log10(base);
+        const totalLog = n * logBase;
+        const charac = Math.floor(totalLog);
+        const mantissa = totalLog - charac;
+        const leadFloat = Math.pow(10, mantissa);
+        const leadDigit = Math.floor(leadFloat + 1e-9);
+        const digits = charac + 1;
+
+        document.getElementById('val-pow').textContent = n;
+        document.getElementById('digits-calc').innerHTML = `
+          <div>log(${base}<sup>${n}</sup>) = ${n} × log(${base}) ≈ ${n} × ${logBase.toFixed(4)} = <strong style="color:#4f46e5;font-size:18px;">${totalLog.toFixed(4)}</strong></div>
+          <div style="margin-top:6px;">
+            ＝ 首數 <strong style="color:#4f46e5;background:#eef2ff;padding:2px 8px;border-radius:6px;">${charac}</strong>
+            ＋ 尾數 <strong style="color:#10b981;background:#ecfdf5;padding:2px 8px;border-radius:6px;">${mantissa.toFixed(4)}</strong>
+          </div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-family:'Noto Sans TC',sans-serif;font-weight:700;">
+            ⇒ ${base}<sup>${n}</sup> ≈ <span style="font-family:ui-monospace,monospace;color:#10b981;">${leadFloat.toFixed(2)}</span> × 10<sup style="color:#4f46e5;">${charac}</sup><br/>
+            ⇒ 共有 <strong style="color:#4f46e5;font-size:16px;">${digits} 位數</strong>，最左邊首位數字是 <strong style="color:#10b981;font-size:16px;">${leadDigit}</strong>！
+          </div>`;
+      }
+
+      function renderQuestion() {
+        const q = QUESTIONS[state.qIdx];
+        state.answered = false;
+        document.getElementById('q-badge').textContent = q.badge;
+        document.getElementById('q-title').textContent = q.title;
+        document.getElementById('q-expr').textContent = q.expr;
+        const wrap = document.getElementById('q-choices');
+        wrap.innerHTML = '';
+        const fb = document.getElementById('q-feedback');
+        fb.className = 'q-feedback';
+        document.getElementById('q-next').classList.add('hidden');
+
+        q.choices.forEach((c, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'choice-btn';
+          b.textContent = c;
+          b.addEventListener('click', () => {
+            if (state.answered) return;
+            if (idx === q.ans) {
+              state.answered = true;
+              b.classList.add('ok');
+              state.earnedStars = Math.max(state.earnedStars, state.qIdx + 1);
+              document.querySelectorAll('#star-dots .star-dot').forEach((el, i) => el.classList.toggle('lit', i < state.earnedStars));
+              SFX.win();
+              try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: state.earnedStars }, '*'); } catch {}
+              fb.className = 'q-feedback show ok';
+              document.getElementById('q-fb-text').textContent = '✓ ' + q.explain;
+              const nb = document.getElementById('q-next');
+              nb.textContent = state.qIdx < QUESTIONS.length - 1 ? '下一關 →' : '🎉 滿分 5★！再練習';
+              nb.classList.remove('hidden');
+            } else {
+              b.classList.add('bad'); b.disabled = true; SFX.wrong();
+              fb.className = 'q-feedback show bad';
+              document.getElementById('q-fb-text').textContent = '再算一次看看！善用 log(ab)=log a + log b。';
+            }
+          });
+          wrap.appendChild(b);
+        });
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        if (state.mode === 'rule') renderRule();
+      }
+
+      // Direct Canvas Dragging for Slide Rule & Hairline Cursor!
+      function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'rule') return;
+        const p = getSP(e), L = getLayout();
+        const decadeW = L.usableW / L.maxLog;
+        const lowerStartX = L.padX + Math.log10(state.a) * decadeW;
+        const cursorX = lowerStartX + Math.log10(state.b) * decadeW;
+
+        if (Math.abs(p.x - cursorX) < 26 && p.y > L.upperY - 40 && p.y < L.lowerY + L.ruleH + 20) {
+          state.dragging = 'cursor';
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+        if (p.y >= L.lowerY && p.y <= L.lowerY + L.ruleH) {
+          state.dragging = 'lower';
+          state.dragOffsetX = p.x - lowerStartX;
+          canvas.setPointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (state.mode !== 'rule') return;
+        const p = getSP(e), L = getLayout();
+        const decadeW = L.usableW / L.maxLog;
+        if (!state.dragging) {
+          const lowerStartX = L.padX + Math.log10(state.a) * decadeW;
+          const cursorX = lowerStartX + Math.log10(state.b) * decadeW;
+          const overCursor = Math.abs(p.x - cursorX) < 24 && p.y > L.upperY - 36 && p.y < L.lowerY + L.ruleH + 20;
+          const overLower = p.y >= L.lowerY && p.y <= L.lowerY + L.ruleH;
+          canvas.style.cursor = overCursor || overLower ? 'ew-resize' : 'default';
+          return;
+        }
+
+        if (state.dragging === 'lower') {
+          const newStartX = p.x - state.dragOffsetX;
+          const logA = Math.max(0, Math.min(1, (newStartX - L.padX) / decadeW));
+          let nextA = Math.pow(10, logA);
+          if (Math.abs(nextA - Math.round(nextA)) < 0.08) nextA = Math.round(nextA);
+          state.a = Math.max(1, Math.min(10, Math.round(nextA * 10) / 10));
+          document.getElementById('sl-a').value = state.a;
+          render();
+        } else if (state.dragging === 'cursor') {
+          const lowerStartX = L.padX + Math.log10(state.a) * decadeW;
+          const logB = Math.max(0, Math.min(1, (p.x - lowerStartX) / decadeW));
+          let nextB = Math.pow(10, logB);
+          if (Math.abs(nextB - Math.round(nextB)) < 0.08) nextB = Math.round(nextB);
+          state.b = Math.max(1, Math.min(10, Math.round(nextB * 10) / 10));
+          document.getElementById('sl-b').value = state.b;
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => { state.dragging = null; });
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('tab-rule').classList.toggle('active', m === 'rule');
+        document.getElementById('tab-digits').classList.toggle('active', m === 'digits');
+        document.getElementById('tab-quiz').classList.toggle('active', m === 'quiz');
+        document.getElementById('rule-presets').classList.toggle('hidden', m !== 'rule');
+        document.getElementById('eq-banner').classList.toggle('hidden', m !== 'rule');
+        document.getElementById('rule-dock').classList.toggle('hidden', m !== 'rule');
+        document.getElementById('btn-poe').classList.toggle('hidden', m !== 'rule');
+        document.getElementById('digits-panel').classList.toggle('hidden', m !== 'digits');
+        document.getElementById('quiz-panel').classList.toggle('hidden', m !== 'quiz');
+        if (m === 'digits') renderDigits();
+        if (m === 'quiz') renderQuestion();
+        render();
+      }
+
+      document.getElementById('tab-rule').addEventListener('click', () => setMode('rule'));
+      document.getElementById('tab-digits').addEventListener('click', () => setMode('digits'));
+      document.getElementById('tab-quiz').addEventListener('click', () => setMode('quiz'));
+
+      document.getElementById('sl-a').addEventListener('input', (e) => { state.a = Number(e.target.value); render(); });
+      document.getElementById('sl-b').addEventListener('input', (e) => { state.b = Number(e.target.value); render(); });
+
+      document.querySelectorAll('#rule-presets .preset-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#rule-presets .preset-btn').forEach((x) => x.classList.toggle('active', x === b));
+          const [av, bv] = b.dataset.ab.split(',').map(Number);
+          state.a = av; state.b = bv;
+          document.getElementById('sl-a').value = av;
+          document.getElementById('sl-b').value = bv;
+          SFX.tick();
+          render();
+        });
+      });
+
+      document.querySelectorAll('#digits-panel .preset-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('#digits-panel .preset-btn').forEach((x) => x.classList.toggle('active', x === b));
+          state.digBase = Number(b.dataset.base);
+          SFX.tick();
+          renderDigits();
+        });
+      });
+      document.getElementById('sl-pow').addEventListener('input', (e) => { state.digPow = Number(e.target.value); renderDigits(); });
+      document.getElementById('q-next').addEventListener('click', () => { state.qIdx = (state.qIdx + 1) % QUESTIONS.length; renderQuestion(); });
+
+      document.getElementById('btn-poe').addEventListener('click', () => {
+        state.poeVisible = !state.poeVisible;
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        render();
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.tick();
+      });
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = r.width; H = r.height;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        render();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

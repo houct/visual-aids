@@ -827,6 +827,10 @@
       } catch {}
       function saveSolved() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...solvedSet])); } catch {}
+        try {
+          const stars = Math.min(5, solvedSet.size);
+          window.parent.postMessage({ type: 'AID_STARS', slug: 'irrational-compass-straightedge', stars }, '*');
+        } catch {}
       }
 
       const eu = {

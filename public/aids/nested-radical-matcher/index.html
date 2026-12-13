@@ -691,6 +691,11 @@
           state.streak += 1;
           document.getElementById('streak-pill').textContent = `連勝 ${state.streak}`;
           SFX.win();
+          try {
+            const tierFloor = state.tier === 3 ? 5 : state.tier === 2 ? 3 : 1;
+            const stars = Math.min(5, Math.max(state.streak, tierFloor));
+            window.parent.postMessage({ type: 'AID_STARS', slug: 'nested-radical-matcher', stars }, '*');
+          } catch {}
         }
         winRow.classList.toggle('hidden', !q.solved);
         if (q.solved) {

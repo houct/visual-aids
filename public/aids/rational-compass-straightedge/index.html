@@ -1130,6 +1130,10 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify([...solvedSet]));
         } catch {}
+        try {
+          const stars = Math.min(5, solvedSet.size);
+          window.parent.postMessage({ type: 'AID_STARS', slug: 'rational-compass-straightedge', stars }, '*');
+        } catch {}
       }
 
       const eu = {

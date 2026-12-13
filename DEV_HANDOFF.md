@@ -1,22 +1,18 @@
 # 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
 
-## 1. 專案現況（Prototype v0.5 — 「數與式」旗艦示範區完成）
+## 1. 專案現況（Release v1.0 — 5 星系統 × 視覺升級 × 高一前兩單元全旗艦化）
 
 - **專案路徑**：`d:\GitHub\visual-aids`
 - **GitHub 儲存庫**：https://github.com/houct/visual-aids
 - **線上正式網址（GitHub Pages 自動部署）**：https://houct.github.io/visual-aids/
 - **技術棧**：Vite 6 + React 18 + TypeScript + Tailwind CSS 3 + `lucide-react` + `qrcode`
-- **收錄規模**：共 **61 款**獨立互動教具（原 56 款遷移 ＋ 5 款新建旗艦，另有 1 款「有理數尺規作圖」已完成旗艦重構）。
-- **「數與式」6 支旗艦級高規格教具（零外部 CDN、雙模式、POE、Web Audio）**：
-  1. `public/aids/rational-compass-straightedge/index.html`（有理數尺規作圖：7 步可控等角演示 ＋ Euclidea 6 關自由解法挑戰）
-  2. `public/aids/irrational-compass-straightedge/index.html`（無理數尺規作圖：半圓子母相似 √ab / 畢氏螺旋 √n ＋ Euclidea 挑戰含黃金比例 φ）
-  3. `public/aids/cubic-identity-3d/index.html`（高次乘法公式 3D 拆解機：360° 旋轉爆炸拆解 `(a+b)³`、`a³-b³`、`(a+b)²` ＋ 積木快找挑戰）
-  4. `public/aids/nested-radical-matcher/index.html`（雙重根號拆解配對機：面積拼圖 ＋ 三階機關闖關含係數搬移與補分母）
-  5. `public/aids/abs-sum-median-store/index.html`（超商選址最佳化：街道拔河淨力、即時折線圖、平均數迷思破除 ＋ 5 關選址挑戰）
-  6. `public/aids/section-formula-lever/index.html`（分點公式槓桿實驗室：真實力矩傾角物理天平 ＋ 平衡調校挑戰）
-- **年級分館導覽架構**：
-  1. 頂部主導覽：`首頁` ｜ `高一` ｜ `高二A` ｜ `高二B` ｜ `高三甲` ｜ `高三乙` ｜ `趣味遊戲` ｜ `指南` ＋ 跨年級搜尋。
-  2. `#/grade/<grade>` 年級分館頁：左側只顯示該年級單元，預設聚焦單一單元，右側依 108 課綱子單元分組。
+- **收錄規模**：共 **65 款**獨立互動教具（皆含 960×540 實機封面圖），其中 **10 款旗艦教具**支援雙階段 5 星挑戰進度（高一「數與式」6 支 ＋ 高一「指數與常用對數」4 支）。
+- **5 星進度系統（Phase 1 本機暫存）**：
+  - `src/utils/stars.ts` 透過 `localStorage`（`houct_visual_aids_stars_v1`）與 `window.parent.postMessage({ type: 'AID_STARS', slug, stars }, '*')` 接收各教具回報，未來接入 Google 登入與雲端資料庫時 65 支教具免修改。
+- **完整 108 課綱目錄**：`src/data/curriculum.ts` 涵蓋高一～高三乙與趣味遊戲所有標準單元與子單元（尚無教具者標示「籌備中」）。
+- **高一前兩單元 10 支旗艦級教具（零 CDN、雙階段、5 星回報、POE、Web Audio）**：
+  - **數與式（6 支）**：`rational-compass-straightedge`、`irrational-compass-straightedge`、`cubic-identity-3d`、`nested-radical-matcher`、`abs-sum-median-store`、`section-formula-lever`
+  - **指數與常用對數（4 支）**：`cosmic-scale-scientific-notation`、`exponential-growth-bridge`、`log-slide-rule-lab`、`real-world-log-scales`
 - **標題與子單元規範**：56 支教具皆已對齊台灣 108 課綱建立 `subUnit` 與 `curriculumCode`，並移除標題中重複的子單元前綴。
 - **靜態部署相容性**：`vite.config.ts` 已設定 `base: './'`，路由採 Hash Routing（`#/` 與 `#/aid/<slug>`），可直接部署於 GitHub Pages / Cloudflare Pages，不需伺服器重寫規則。
 - **已遷移教具**：已從原 Google Sites（`sites.google.com/view/houct`）完整抽離 **56 個不重複單檔互動教具**，存放於 `public/aids/<slug>/index.html`，原始備份保留於 `legacy-aids/`（已列於 `.gitignore`）。

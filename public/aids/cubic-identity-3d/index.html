@@ -803,6 +803,9 @@
                 document.getElementById('quiz-streak').textContent = `連勝 ${state.quizStreak}`;
                 document.getElementById('quiz-next').classList.remove('hidden');
                 SFX.win();
+                try {
+                  window.parent.postMessage({ type: 'AID_STARS', slug: 'cubic-identity-3d', stars: Math.min(5, state.quizStreak) }, '*');
+                } catch {}
               } else {
                 SFX.pick();
               }

@@ -66,7 +66,8 @@ export const AIDS: AidItem[] = [
     "hasLeaderboard": false,
     "entryPath": "aids/rational-compass-straightedge/index.html",
     "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/有理數尺規作圖",
-    "thumbnailPath": "thumbnails/rational-compass-straightedge.jpg"
+    "thumbnailPath": "thumbnails/rational-compass-straightedge.jpg",
+    "hasStars": true
   },
   {
     "slug": "irrational-compass-straightedge",
@@ -99,7 +100,8 @@ export const AIDS: AidItem[] = [
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/irrational-compass-straightedge/index.html",
-    "thumbnailPath": "thumbnails/irrational-compass-straightedge.jpg"
+    "thumbnailPath": "thumbnails/irrational-compass-straightedge.jpg",
+    "hasStars": true
   },
   {
     "slug": "number-line-distance-sum",
@@ -164,7 +166,8 @@ export const AIDS: AidItem[] = [
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/abs-sum-median-store/index.html",
-    "thumbnailPath": "thumbnails/abs-sum-median-store.jpg"
+    "thumbnailPath": "thumbnails/abs-sum-median-store.jpg",
+    "hasStars": true
   },
   {
     "slug": "section-formula-lever",
@@ -197,7 +200,8 @@ export const AIDS: AidItem[] = [
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/section-formula-lever/index.html",
-    "thumbnailPath": "thumbnails/section-formula-lever.jpg"
+    "thumbnailPath": "thumbnails/section-formula-lever.jpg",
+    "hasStars": true
   },
   {
     "slug": "cubic-identity-3d",
@@ -231,7 +235,8 @@ export const AIDS: AidItem[] = [
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/cubic-identity-3d/index.html",
-    "thumbnailPath": "thumbnails/cubic-identity-3d.jpg"
+    "thumbnailPath": "thumbnails/cubic-identity-3d.jpg",
+    "hasStars": true
   },
   {
     "slug": "nested-radical-matcher",
@@ -265,7 +270,8 @@ export const AIDS: AidItem[] = [
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/nested-radical-matcher/index.html",
-    "thumbnailPath": "thumbnails/nested-radical-matcher.jpg"
+    "thumbnailPath": "thumbnails/nested-radical-matcher.jpg",
+    "hasStars": true
   },
   {
     "slug": "am-gm-inequality",
@@ -298,6 +304,143 @@ export const AIDS: AidItem[] = [
     "entryPath": "aids/am-gm-inequality/index.html",
     "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/數與式/算幾不等式",
     "thumbnailPath": "thumbnails/am-gm-inequality.jpg"
+  },
+  {
+    "slug": "cosmic-scale-scientific-notation",
+    "title": "宇宙尺度縮放儀（科學記號飛梭）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "指數與常用對數",
+    "subUnit": "指數與科學記號",
+    "curriculumCode": "N-10-3",
+    "types": [
+      "demo",
+      "experiment",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "從質子 10⁻¹⁵ m 一路無縫縮放至可觀測宇宙 10²⁶ m，直覺建立科學記號、零指數與負指數觀念，內建 5 星闖關挑戰。",
+    "teacherGuide": "可先點選「人類 → 地球 → 銀河」讓學生感受每次 ×10 的尺度變化，再透過 ÷10 倒退到 10⁰ 與負指數，最後切至第二階段 5★ 挑戰。",
+    "studentGuide": "拖曳底部滑桿或按 ×10／÷10 穿梭微觀與巨觀世界，熟練後挑戰第二階段 5 道科學記號關卡集滿 5 顆星！",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": true,
+    "entryPath": "aids/cosmic-scale-scientific-notation/index.html",
+    "thumbnailPath": "thumbnails/cosmic-scale-scientific-notation.jpg"
+  },
+  {
+    "slug": "exponential-growth-bridge",
+    "title": "指數爆炸：摺紙到月球 × 分數指數平滑橋",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "指數與常用對數",
+    "subUnit": "指數與科學記號",
+    "curriculumCode": "N-10-3",
+    "types": [
+      "demo",
+      "experiment",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "一邊體驗對摺 42 次紙張直達月球的指數爆炸，一邊用幾何中項逐步細分見證分數指數如何將離散點接成平滑曲線。",
+    "teacherGuide": "先在「摺紙到月球」問學生「對摺 42 次到月球，幾次到一半？」製造認知衝突；再切到「分數指數平滑橋」逐步按細分展示 2^(1/2)=√2。",
+    "studentGuide": "輪流操作兩個實驗分頁後，進入第二階段 5★ 挑戰考驗你對負指數與分數指數的掌握度！",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": true,
+    "entryPath": "aids/exponential-growth-bridge/index.html",
+    "thumbnailPath": "thumbnails/exponential-growth-bridge.jpg"
+  },
+  {
+    "slug": "log-slide-rule-lab",
+    "title": "對數計算尺實驗室（乘法變加法的魔法）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "指數與常用對數",
+    "subUnit": "常用對數與生活應用",
+    "curriculumCode": "N-10-4",
+    "types": [
+      "demo",
+      "experiment",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-landscape"
+    ],
+    "summary": "親手拖曳真實雙對數計算尺與紅游標，視覺化 log a + log b = log(ab) 的幾何長度疊加，並附首尾數位數估算機與 5★ 挑戰。",
+    "teacherGuide": "先關閉「log 長度」開關讓學生拉下尺發現 2×3=6，再打開 POE 長度條揭示底層線性相加原理；第二頁籤可即時演示 2³⁰ 幾位數與首位數字。",
+    "studentGuide": "直接在畫面上左右拖曳黃色下尺與紅色游標感受乘法變加法，再到第二階段挑戰 5 題常用對數核心關卡！",
+    "techs": [
+      "Canvas",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": true,
+    "entryPath": "aids/log-slide-rule-lab/index.html",
+    "thumbnailPath": "thumbnails/log-slide-rule-lab.jpg"
+  },
+  {
+    "slug": "real-world-log-scales",
+    "title": "生活對數儀表板（地震 × 分貝 × pH 值）",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "指數與常用對數",
+    "subUnit": "常用對數與生活應用",
+    "curriculumCode": "N-10-4",
+    "types": [
+      "experiment",
+      "demo",
+      "game"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "互動體驗台灣學測最愛考的三大生活對數尺度：芮氏地震能量倍數、兩台吹風機 73dB 分貝迷思、酸鹼 pH 濃度差與 5★ 素養題。",
+    "teacherGuide": "推薦用「聲音分貝」先問學生「兩台 70 分貝吹風機一起開是幾分貝？」再拖動台數破除 140 dB 迷思；接著進 5★ 素養挑戰即時檢核。",
+    "studentGuide": "三個生活主題各有互動滑桿與對比動畫，玩懂後挑戰 5 道學測級對數素養題拿滿 5 顆星！",
+    "techs": [
+      "SVG",
+      "WebAudio"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": true,
+    "entryPath": "aids/real-world-log-scales/index.html",
+    "thumbnailPath": "thumbnails/real-world-log-scales.jpg"
   },
   {
     "slug": "slope-master",

@@ -11,6 +11,7 @@ import {
   QrCode,
   RotateCw,
   Smartphone,
+  Star,
   Tablet,
   User,
   X,
@@ -22,11 +23,12 @@ import { QrModal } from './QrModal';
 interface AidViewerProps {
   aid: AidItem;
   allAids: AidItem[];
+  earnedStars?: number;
   onBack: () => void;
   onSelectAid: (slug: string) => void;
 }
 
-export function AidViewer({ aid, allAids, onBack, onSelectAid }: AidViewerProps) {
+export function AidViewer({ aid, allAids, earnedStars = 0, onBack, onSelectAid }: AidViewerProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -94,6 +96,22 @@ export function AidViewer({ aid, allAids, onBack, onSelectAid }: AidViewerProps)
 
         {/* Action Toolbar */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {aid.hasStars && (
+            <div
+              className="hidden sm:inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-slate-900 text-white mr-1"
+              title={`本教具集星進度：${earnedStars} / 5 顆星（暫存於本機瀏覽器）`}
+            >
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Star
+                  key={i}
+                  className={`w-3.5 h-3.5 ${
+                    i <= earnedStars ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
