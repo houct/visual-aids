@@ -491,6 +491,7 @@ export const AIDS: AidItem[] = [
     "subUnit": "直線方程式與斜率",
     "curriculumCode": "G-10-2",
     "types": [
+      "worksheet",
       "demo",
       "proof",
       "experiment"
@@ -504,14 +505,15 @@ export const AIDS: AidItem[] = [
       "tablet",
       "mobile-landscape"
     ],
-    "summary": "6 步絲滑逐步示範＋自由探索：從階梯高寬比、90° 旋轉無字證明 m₁m₂ = −1，到點斜式、斜截式、截距式與一般式四表徵即時連動。",
-    "teacherGuide": "推薦在步驟 3 拖動 0°～90° 旋轉滑桿，讓學生親眼看寬 +3 高 +2 轉成高 +3 寬 −2；進入「自由探索」開啟 ⊥ 顯示垂線，拖動 A、B 即時驗證四式與垂直斜率。",
-    "studentGuide": "照著步驟 1～6 逐步看懂斜率、垂直證明與四種直線方程式的轉換，再到自由探索拖動端點驗證鉛直線與截距式限制！",
+    "summary": "全站首支 Mathigon 主動式閱讀捲軸旗艦！透過畫布拖曳實驗、90° 旋轉無字證明與公式內嵌填空，循序點亮 ★1～★5 並附老師一鍵全展開與自由沙盒。",
+    "teacherGuide": "課堂投影可點右上角「老師全展開」自由跳轉 5 大章節，或切到「自由探索沙盒」開啟 ⊥ 顯示垂線；讓學生掃 QR Code 自學即可依序體驗 Mathigon 漸進展開與 5★ 集星！",
+    "studentGuide": "邊在左圖動手拖點與旋轉，邊完成右側漸進展開的互動學習單：滑鼠移到內文色字會讓左圖同步發光，完成 5 大章節即可集滿 5 顆星！",
     "techs": [
       "Canvas",
       "WebAudio"
     ],
     "hasLeaderboard": false,
+    "hasStars": true,
     "entryPath": "aids/slope-master/index.html",
     "legacySourceUrl": "https://sites.google.com/view/houct/gemini-高中數學教具10/直線與圓/斜率大師",
     "thumbnailPath": "thumbnails/slope-master.jpg"

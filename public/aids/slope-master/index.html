@@ -21,7 +21,7 @@
       --rose-soft: #fff1f2;
       --sky: #0284c7;
       --sky-soft: #f0f9ff;
-      --card: rgba(255, 255, 255, 0.96);
+      --card: rgba(255, 255, 255, 0.97);
       --border: #e2e8f0;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
       --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
@@ -43,7 +43,7 @@
 
     /* Top HUD */
     .top-bar {
-      flex-shrink: 0; padding: 10px 14px;
+      flex-shrink: 0; padding: 9px 14px;
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap; z-index: 20;
     }
@@ -64,15 +64,27 @@
     .mode-btn:hover { color: var(--ink); background: #f1f5f9; }
     .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
 
-    .step-dot-btn {
-      border: 0; background: transparent; color: var(--ink-muted);
-      width: 28px; height: 28px; border-radius: 999px;
-      font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.16s;
-      display: inline-flex; align-items: center; justify-content: center;
+    /* 5-Star Chapter Milestone Track */
+    .star-track {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px;
     }
-    .step-dot-btn:hover { background: #f1f5f9; color: var(--ink); }
-    .step-dot-btn.done { background: var(--emerald-soft); color: var(--emerald); }
-    .step-dot-btn.active { background: var(--primary); color: #fff; transform: scale(1.06); box-shadow: 0 2px 6px rgba(79,70,229,0.3); }
+    .star-node {
+      border: 1.5px solid transparent; background: transparent; color: #94a3b8;
+      height: 28px; padding: 0 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.18s;
+      display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+    }
+    .star-node:hover:not(:disabled) { background: #f1f5f9; color: var(--ink); }
+    .star-node:disabled { opacity: 0.4; cursor: not-allowed; }
+    .star-node.active {
+      background: var(--primary-soft); border-color: #c7d2fe; color: var(--primary);
+    }
+    .star-node.earned {
+      background: var(--amber-soft); border-color: #fcd34d; color: #b45309;
+    }
+    .star-node.earned.active {
+      background: #fef3c7; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.22);
+    }
 
     .preset-btn {
       border: 0; background: transparent; color: var(--ink-sub);
@@ -91,6 +103,7 @@
     }
     .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
     .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .icon-btn.amber-on { background: var(--amber-soft); color: #b45309; }
     .icon-btn.sq { width: 30px; padding: 0; justify-content: center; }
 
     /* Split Workspace */
@@ -99,10 +112,11 @@
       gap: 14px; padding: 0 14px 14px;
     }
 
+    /* Left: Interactive Geometry Stage */
     .canvas-zone {
-      flex: 1 1 60%; min-width: 0; min-height: 0; position: relative;
-      border-radius: 22px; background: rgba(255, 255, 255, 0.62);
-      border: 1.5px solid rgba(226, 232, 240, 0.9);
+      flex: 1 1 58%; min-width: 0; min-height: 0; position: relative;
+      border-radius: 22px; background: rgba(255, 255, 255, 0.68);
+      border: 1.5px solid rgba(226, 232, 240, 0.92);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
       overflow: hidden;
     }
@@ -111,113 +125,211 @@
 
     .canvas-chip {
       position: absolute; top: 12px; left: 12px;
-      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
       border: 1px solid var(--border); border-radius: 12px;
-      padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--ink-sub);
+      padding: 6px 12px; font-size: 12.2px; font-weight: 700; color: var(--ink-sub);
       box-shadow: var(--shadow-sm); pointer-events: none;
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 7px; max-width: calc(100% - 24px);
     }
-    .canvas-chip .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); }
+    .canvas-chip .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); flex-shrink: 0; }
+    .canvas-chip.ok { border-color: #6ee7b7; background: #ecfdf5; color: #047857; }
+    .canvas-chip.ok .dot { background: var(--emerald); }
 
     .canvas-float-ctrl {
       position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 999px;
-      padding: 6px 14px; box-shadow: var(--shadow-md);
+      background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(10px);
+      border: 1.5px solid #c7d2fe; border-radius: 999px;
+      padding: 7px 16px; box-shadow: var(--shadow-md);
       display: inline-flex; align-items: center; gap: 10px;
-      font-size: 12.5px; font-weight: 700; color: var(--ink-sub);
+      font-size: 12.5px; font-weight: 800; color: var(--ink);
       max-width: calc(100% - 24px); white-space: nowrap;
     }
-    .canvas-float-ctrl input[type="range"] { width: 150px; accent-color: var(--primary); cursor: pointer; }
-    .float-val {
-      width: 48px; text-align: right; font-weight: 800; color: var(--primary);
-      font-variant-numeric: tabular-nums;
-    }
+    .canvas-float-ctrl input[type="range"] { width: 155px; accent-color: var(--primary); cursor: pointer; }
+    .float-val { width: 46px; text-align: right; font-weight: 900; color: var(--primary); font-variant-numeric: tabular-nums; }
 
-    /* Right Pedagogical Side Panel */
-    .side-panel {
-      flex: 0 0 396px; max-width: 420px; min-height: 0;
+    /* Right: Mathigon Active Reading Scroll */
+    .scroll-panel {
+      flex: 0 0 426px; max-width: 460px; min-height: 0;
       background: var(--card); backdrop-filter: blur(12px);
       border: 1.5px solid var(--border); border-radius: 22px;
       box-shadow: var(--shadow-md);
       display: flex; flex-direction: column; overflow: hidden;
     }
 
-    .panel-scroll {
-      flex: 1; min-height: 0; overflow-y: auto;
-      padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px;
+    .scroll-header {
+      flex-shrink: 0; padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(248, 250, 252, 0.92);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .scroll-header-title { font-size: 13.5px; font-weight: 900; color: var(--ink); display: flex; align-items: center; gap: 7px; }
+    .progress-bar-wrap {
+      flex: 1; max-width: 150px; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #4f46e5, #10b981);
+      border-radius: 999px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .step-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .step-tag {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11.5px; font-weight: 800; color: var(--primary);
-      background: var(--primary-soft); border: 1px solid #c7d2fe;
-      padding: 3px 10px; border-radius: 999px;
+    .scroll-body {
+      flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth;
+      padding: 14px 16px 32px; display: flex; flex-direction: column; gap: 14px;
     }
-    .step-tag.emerald { color: var(--emerald); background: var(--emerald-soft); border-color: #a7f3d0; }
-    .step-tag.amber { color: var(--amber); background: var(--amber-soft); border-color: #fde68a; }
 
-    .step-title { margin: 0; font-size: 16.5px; font-weight: 900; line-height: 1.32; color: var(--ink); }
-    .narration { margin: 0; font-size: 13.5px; line-height: 1.6; color: #334155; font-weight: 500; }
+    /* Chapter Section Card inside Mathigon Scroll */
+    .chapter-card {
+      border: 1.5px solid var(--border); border-radius: 18px;
+      background: #ffffff; padding: 14px 15px; scroll-margin-top: 12px;
+      display: flex; flex-direction: column; gap: 11px;
+      transition: border-color 0.25s, box-shadow 0.25s, opacity 0.3s;
+      animation: revealUp 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .chapter-card.focused {
+      border-color: #a5b4fc;
+      box-shadow: 0 6px 22px rgba(79, 70, 229, 0.09);
+    }
+    .chapter-card.completed {
+      border-color: #a7f3d0;
+      background: linear-gradient(180deg, #ffffff 0%, #f7fefb 100%);
+    }
 
-    .hl-dx { color: var(--amber); font-weight: 800; }
-    .hl-dy { color: var(--emerald); font-weight: 800; }
-    .hl-m1 { color: var(--primary); font-weight: 800; }
-    .hl-m2 { color: var(--rose); font-weight: 800; }
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    /* POE Box */
-    .poe-box {
+    .chap-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer;
+    }
+    .chap-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 900; padding: 3px 10px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .chapter-card.completed .chap-badge { background: var(--emerald-soft); color: var(--emerald); }
+    .chap-star-pill {
+      font-size: 12px; font-weight: 800; color: #94a3b8;
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+    .chapter-card.completed .chap-star-pill { color: #d97706; }
+
+    .chap-title { margin: 0; font-size: 16px; font-weight: 900; color: var(--ink); line-height: 1.32; }
+    .prose { margin: 0; font-size: 13.5px; line-height: 1.68; color: #334155; font-weight: 500; user-select: text; }
+
+    /* Cross-Highlight Interactive Words (Mathigon Signature!) */
+    .xref {
+      display: inline-block; padding: 0 5px; border-radius: 6px; font-weight: 800;
+      cursor: pointer; border-bottom: 2px dashed currentColor; transition: all 0.14s;
+    }
+    .xref.amber { color: #b45309; background: #fffbeb; }
+    .xref.emerald { color: #047857; background: #ecfdf5; }
+    .xref.indigo { color: #4338ca; background: #eef2ff; }
+    .xref.rose { color: #be123c; background: #fff1f2; }
+    .xref:hover { transform: translateY(-1px); filter: brightness(0.96); }
+
+    /* Micro-Step Block inside a Chapter */
+    .micro-step {
+      border-radius: 13px; padding: 11px 12px;
+      background: #f8fafc; border: 1.5px solid #e2e8f0;
+      display: flex; flex-direction: column; gap: 8px;
+      animation: revealUp 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .micro-step.done {
+      background: #f0fdf8; border-color: #a7f3d0;
+    }
+    .micro-step.action-needed {
+      background: #f5f7ff; border-color: #c7d2fe;
+    }
+
+    .micro-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 12px; font-weight: 800; color: var(--primary);
+    }
+    .micro-step.done .micro-head { color: var(--emerald); }
+
+    /* Inline Math Fill-in-the-Blank (Mathigon Signature!) */
+    .blank-eq {
+      font-size: 15.5px; font-weight: 700; color: var(--ink);
+      text-align: center; line-height: 1.9;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 11px;
+      padding: 8px 10px;
+    }
+    .m-blank {
+      display: inline-block; width: 52px; height: 29px;
+      text-align: center; vertical-align: middle; margin: 0 3px;
+      border: 2px solid #818cf8; border-radius: 8px; background: #fff;
+      font-family: 'Cambria Math', 'Times New Roman', serif;
+      font-size: 15px; font-weight: 800; color: var(--primary);
+      outline: none; transition: all 0.16s;
+    }
+    .m-blank:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.16); }
+    .m-blank.shake { border-color: var(--rose); background: var(--rose-soft); animation: shake 0.32s; }
+    .m-blank-solved {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 7px; border-radius: 7px;
+      background: #d1fae5; color: #047857; font-weight: 900;
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0.4; }
+      70% { transform: scale(1.12); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Multi-select Checklist (Grounded in Experiment!) */
+    .check-list { display: flex; flex-direction: column; gap: 6px; }
+    .check-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      background: #fff; border: 1.5px solid var(--border);
+      font-size: 13px; font-weight: 700; color: var(--ink);
+      cursor: pointer; transition: all 0.15s; text-align: left;
+    }
+    .check-item:hover:not(:disabled) { border-color: #a5b4fc; background: #fafbff; }
+    .check-item.picked { border-color: var(--primary); background: var(--primary-soft); color: #312e81; }
+    .check-item.correct-locked { border-color: #6ee7b7; background: #ecfdf5; color: #065f46; }
+    .check-box {
+      width: 18px; height: 18px; border-radius: 5px; border: 2px solid #cbd5e1;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; flex-shrink: 0; background: #fff;
+    }
+    .check-item.picked .check-box { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .check-item.correct-locked .check-box { border-color: var(--emerald); background: var(--emerald); color: #fff; }
+
+    .gentle-hint {
+      font-size: 12.2px; font-weight: 700; color: #92400e;
+      background: #fffbeb; border-left: 3px solid #f59e0b;
+      padding: 6px 9px; border-radius: 7px; line-height: 1.5;
+    }
+
+    /* Star Earned Celebration Strip inside Chapter */
+    .star-cheers {
       border-radius: 13px; padding: 10px 12px;
-      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-      border: 1.5px solid #fcd34d; display: flex; flex-direction: column; gap: 6px;
+      background: linear-gradient(135deg, #ecfdf5 0%, #fefce8 100%);
+      border: 1.5px solid #6ee7b7;
+      display: flex; flex-direction: column; gap: 8px;
+      animation: revealUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .poe-q { font-size: 13px; font-weight: 800; color: #92400e; line-height: 1.48; }
-    .poe-ans {
-      font-size: 12.8px; line-height: 1.55; color: #065f46; font-weight: 700;
-      background: rgba(255, 255, 255, 0.9); border-radius: 9px;
-      padding: 6px 10px; border-left: 3.5px solid var(--emerald);
-    }
-    .poe-reveal-btn {
-      align-self: flex-start; border: 0; background: #d97706; color: #fff;
-      font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 9px; cursor: pointer;
-    }
-    .poe-reveal-btn:hover { background: #b45309; }
+    .star-cheers-msg { font-size: 13px; font-weight: 800; color: #065f46; line-height: 1.5; }
 
-    /* Textbook Math Card */
-    .math-card {
-      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+    .cta-btn {
+      border: 0; background: var(--primary); color: #fff;
+      font-size: 13px; font-weight: 800; padding: 8px 15px;
+      border-radius: 11px; cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      align-self: flex-start;
     }
-    .math-card.highlight { border-color: #c7d2fe; background: #f5f7ff; }
-    .math-card-label { font-size: 11px; font-weight: 800; color: var(--ink-muted); letter-spacing: 0.04em; }
-    .math-eq-main { font-size: 16px; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.7; }
-    .math-eq-sub {
-      font-size: 13.5px; color: var(--ink-sub); text-align: center;
-      line-height: 1.65; border-top: 1px dashed #cbd5e1; padding-top: 6px;
-    }
-
-    /* Four-Form Grid */
-    .forms-stack { display: flex; flex-direction: column; gap: 7px; }
-    .form-row {
-      background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
-      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      transition: all 0.16s;
-    }
-    .form-row.active { border-color: var(--primary); background: var(--primary-soft); }
-    .form-row .fname { font-size: 11.5px; font-weight: 800; color: var(--ink-muted); white-space: nowrap; }
-    .form-row.active .fname { color: var(--primary); }
-    .form-row .feq { font-size: 14.5px; font-weight: 700; color: var(--ink); text-align: right; }
-
-    /* Sub-pills */
-    .sub-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .sub-pill {
-      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
-      font-size: 12px; font-weight: 800; padding: 5px 11px;
-      border-radius: 10px; cursor: pointer; transition: all 0.15s;
-    }
-    .sub-pill:hover { border-color: var(--primary); color: var(--primary); }
-    .sub-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .cta-btn:hover { background: #4338ca; transform: translateY(-1px); }
+    .cta-btn.emerald { background: var(--emerald); }
+    .cta-btn.emerald:hover { background: #047857; }
+    .cta-btn.sm { padding: 6px 12px; font-size: 12.2px; }
 
     /* Textbook Math Typography (Zero-CDN!) */
     .m-expr {
@@ -230,41 +342,34 @@
       display: inline-flex; flex-direction: column; align-items: center;
       vertical-align: middle; margin: 0 3px; line-height: 1.1; font-size: 0.92em;
     }
-    .m-frac > .m-num {
-      padding: 0 4px 2px; border-bottom: 1.6px solid currentColor; text-align: center;
-    }
+    .m-frac > .m-num { padding: 0 4px 2px; border-bottom: 1.6px solid currentColor; text-align: center; }
     .m-frac > .m-den { padding: 2px 4px 0; text-align: center; }
     .m-sub { font-size: 0.7em; position: relative; top: 0.34em; font-style: normal; }
     .m-sup { font-size: 0.7em; position: relative; top: -0.38em; font-style: normal; }
 
-    /* Footer */
-    .panel-footer {
-      flex-shrink: 0; padding: 11px 14px; border-top: 1px solid var(--border);
-      background: rgba(248, 250, 252, 0.94);
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    /* Sandbox Four-Form Table */
+    .forms-stack { display: flex; flex-direction: column; gap: 7px; }
+    .form-row {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .panel-footer > :first-child { grid-column: 1; justify-self: start; }
-    .panel-footer > :nth-child(2) { grid-column: 2; justify-self: center; }
-    .panel-footer > :last-child { grid-column: 3; justify-self: end; }
+    .form-row .fname { font-size: 11.5px; font-weight: 800; color: var(--ink-muted); white-space: nowrap; }
+    .form-row .feq { font-size: 14.5px; font-weight: 700; color: var(--ink); text-align: right; }
 
-    .nav-btn {
-      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
-      font-size: 13px; font-weight: 800; padding: 8px 14px; min-width: 84px;
-      border-radius: 12px; cursor: pointer; transition: all 0.15s;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    .math-card {
+      background: #f5f7ff; border: 1.5px solid #c7d2fe; border-radius: 14px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
     }
-    .nav-btn:hover:not(:disabled) { border-color: #94a3b8; color: var(--ink); background: #f8fafc; }
-    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .nav-btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
-    .nav-btn.primary:hover:not(:disabled) { background: #4338ca; }
-    .nav-btn.sm { min-width: 64px; padding: 8px 11px; font-size: 12px; }
+    .math-card-label { font-size: 11px; font-weight: 800; color: var(--ink-muted); }
+    .math-eq-main { font-size: 16px; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.7; }
+    .math-eq-sub { font-size: 13px; color: var(--ink-sub); text-align: center; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
 
     .hidden { display: none !important; }
 
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .workspace { flex-direction: column; }
-      .canvas-zone { flex: 1 1 54%; }
-      .side-panel { flex: 0 0 46%; max-width: none; }
+      .canvas-zone { flex: 1 1 50%; }
+      .scroll-panel { flex: 0 0 50%; max-width: none; }
     }
   </style>
 </head>
@@ -273,29 +378,32 @@
     <!-- Top HUD -->
     <div class="top-bar">
       <div class="pill-group">
-        <button id="btn-walk" class="mode-btn active" type="button">逐步示範</button>
-        <button id="btn-explore" class="mode-btn" type="button">自由探索</button>
+        <button id="btn-worksheet" class="mode-btn active" type="button">互動學習單</button>
+        <button id="btn-sandbox" class="mode-btn" type="button">自由探索沙盒</button>
       </div>
 
-      <div id="walk-dots" class="pill-group">
-        <button class="step-dot-btn active" data-step="0" type="button">1</button>
-        <button class="step-dot-btn" data-step="1" type="button">2</button>
-        <button class="step-dot-btn" data-step="2" type="button">3</button>
-        <button class="step-dot-btn" data-step="3" type="button">4</button>
-        <button class="step-dot-btn" data-step="4" type="button">5</button>
-        <button class="step-dot-btn" data-step="5" type="button">6</button>
+      <!-- 5-Star Milestone Progress Track -->
+      <div id="star-track" class="pill-group star-track">
+        <button class="star-node active" data-ch="0" type="button">☆ 1</button>
+        <button class="star-node" data-ch="1" type="button" disabled>☆ 2</button>
+        <button class="star-node" data-ch="2" type="button" disabled>☆ 3</button>
+        <button class="star-node" data-ch="3" type="button" disabled>☆ 4</button>
+        <button class="star-node" data-ch="4" type="button" disabled>☆ 5</button>
       </div>
 
-      <div id="explore-presets" class="pill-group hidden">
+      <!-- Sandbox Presets -->
+      <div id="sandbox-presets" class="pill-group hidden">
         <button class="preset-btn active" data-p="std" type="button">經典正斜</button>
         <button class="preset-btn" data-p="perp" type="button">垂直驗證</button>
         <button class="preset-btn" data-p="int" type="button">截距 (4, 3)</button>
-        <button class="preset-btn" data-p="vert" type="button">鉛直線陷阱</button>
+        <button class="preset-btn" data-p="vert" type="button">鉛直線</button>
       </div>
 
+      <!-- Right Controls -->
       <div class="pill-group">
+        <button id="btn-teacher" class="icon-btn" type="button" title="老師投影模式：一鍵展開全部 5 章，不受填空鎖定">老師全展開</button>
         <button id="btn-perp-toggle" class="icon-btn hidden" type="button" title="顯示垂直線 L₂">⊥ 顯示垂線</button>
-        <button id="btn-grid-snap" class="icon-btn active hidden" type="button" title="整數格點吸附">格點吸附</button>
+        <button id="btn-reset-ws" class="icon-btn" type="button" title="重置學習單進度">重置</button>
         <button id="btn-sound" class="icon-btn sq" type="button" title="音效開關（預設靜音）">
           <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
           <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -303,28 +411,34 @@
       </div>
     </div>
 
-    <!-- Main Split Workspace -->
+    <!-- Split Workspace -->
     <div class="workspace">
+      <!-- Left: Interactive Geometry Stage -->
       <div class="canvas-zone">
         <canvas id="stage"></canvas>
         <div id="canvas-chip" class="canvas-chip">
           <span class="dot"></span>
-          <span id="chip-text">拖曳點 A、B 或按「下一步」觀看推導</span>
+          <span id="chip-text">在畫布拖動藍點 B，造出水平 +3、鉛直 +2 的階梯！</span>
         </div>
         <div id="float-ctrl" class="canvas-float-ctrl hidden">
-          <span id="float-lbl">旋轉角度</span>
-          <input id="float-slider" type="range" min="0" max="90" step="1" value="90" />
-          <span id="float-val" class="float-val">90°</span>
+          <span>逆時針旋轉</span>
+          <input id="float-slider" type="range" min="0" max="90" step="1" value="0" />
+          <span id="float-val" class="float-val">0°</span>
         </div>
       </div>
 
-      <aside class="side-panel">
-        <div id="panel-scroll" class="panel-scroll"></div>
-        <div id="panel-footer" class="panel-footer">
-          <button id="btn-prev" class="nav-btn" type="button">← 上一步</button>
-          <button id="btn-replay" class="nav-btn sm" type="button">重播</button>
-          <button id="btn-next" class="nav-btn primary" type="button">下一步 →</button>
+      <!-- Right: Mathigon Active-Reading Scroll / Sandbox Readout -->
+      <aside class="scroll-panel">
+        <div id="scroll-header" class="scroll-header">
+          <div class="scroll-header-title">
+            <span id="star-count-lbl">★ 0 / 5</span>
+            <span style="color:#94a3b8;font-weight:600;font-size:12px;">直線方程式與斜率</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div id="progress-fill" class="progress-bar-fill"></div>
+          </div>
         </div>
+        <div id="scroll-body" class="scroll-body"></div>
       </aside>
     </div>
   </div>
@@ -332,12 +446,15 @@
 <script>
 (() => {
   'use strict';
+  const SLUG = 'slope-master';
+  const STORAGE_KEY = 'houct_mathigon_slope_v1';
+
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d');
 
-  // --- Audio (muted by default) ---
+  // --- Audio (Muted by default, joyful pentatonic micro-feedback!) ---
   let soundOn = false, audioCtx = null;
-  function tone(freq, dur = 0.075, type = 'triangle', vol = 0.07, delay = 0) {
+  function tone(freq, dur = 0.08, type = 'triangle', vol = 0.075, delay = 0) {
     if (!soundOn) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -352,11 +469,26 @@
       o.start(t0); o.stop(t0 + dur + 0.02);
     } catch {}
   }
-  const sfxStep = () => tone(587.3, 0.07, 'triangle', 0.06);
-  const sfxSnap = () => tone(860, 0.04, 'sine', 0.045);
-  const sfxReveal = () => { tone(523.25, 0.08, 'triangle', 0.07, 0); tone(783.99, 0.12, 'triangle', 0.07, 0.06); };
+  const sfxSnap = () => tone(840, 0.04, 'sine', 0.045);
+  const sfxMicroOk = () => { tone(587.33, 0.08, 'triangle', 0.075, 0); tone(880, 0.12, 'triangle', 0.075, 0.055); };
+  const sfxStar = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.068));
+  const sfxGentleNo = () => tone(260, 0.11, 'sine', 0.055);
 
-  // --- Math Formatting Helpers (Zero-CDN Textbook Style!) ---
+  // --- Celebration Sparkles on Canvas ---
+  const sparkles = [];
+  function burstSparkles(sx, sy, count = 20) {
+    const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#0ea5e9'];
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = 1.6 + Math.random() * 3.4;
+      sparkles.push({
+        x: sx, y: sy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2,
+        life: 1, r: 2.8 + Math.random() * 2.5, color: colors[i % colors.length]
+      });
+    }
+  }
+
+  // --- Math Typography Helpers (Zero-CDN!) ---
   function gcd(a, b) { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) { const t = a % b; a = b; b = t; } return a || 1; }
   function fmtN(v) {
     if (Math.abs(v) < 1e-6) return '0';
@@ -364,7 +496,6 @@
     return v.toFixed(2).replace(/\.?0+$/, '');
   }
   function toFrac(num, den) {
-    // Convert potentially 0.5-step values to exact integer reduced fraction
     const s = 2;
     let n = Math.round(num * s), d = Math.round(den * s);
     if (d === 0) return { undef: true };
@@ -372,51 +503,88 @@
     const g = gcd(n, d);
     return { undef: false, n: n / g, d: d / g };
   }
-  function htmlFrac(n, d, color = '') {
-    const style = color ? ` style="color:${color}"` : '';
-    const sign = n < 0 ? '−' : '';
-    const absN = Math.abs(n);
-    if (d === 1) return `<span class="m-expr"${style}>${sign}${absN}</span>`;
-    return `<span class="m-expr"${style}>${sign}<span class="m-frac"><span class="m-num">${absN}</span><span class="m-den">${d}</span></span></span>`;
+  function vH(v, sub = '') { return `<span class="m-var">${v}</span>${sub ? `<span class="m-sub">${sub}</span>` : ''}`; }
+  function fracH(n, d, color = '') {
+    const st = color ? ` style="color:${color}"` : '';
+    const sign = (typeof n === 'number' && n < 0) ? '−' : '';
+    const nStr = typeof n === 'number' ? String(Math.abs(n)) : n;
+    if (d === 1) return `<span class="m-expr"${st}>${sign}${nStr}</span>`;
+    return `<span class="m-expr"${st}>${sign}<span class="m-frac"><span class="m-num">${nStr}</span><span class="m-den">${d}</span></span></span>`;
   }
-  function htmlVar(v, sub = '') {
-    return `<span class="m-var">${v}</span>${sub ? `<span class="m-sub">${sub}</span>` : ''}`;
-  }
-  function htmlLinearTerm(c, v, first = false) {
+  function linTerm(c, v, first = false) {
     if (Math.abs(c) < 1e-6) return '';
-    const neg = c < 0;
-    const absC = Math.abs(c);
+    const neg = c < 0, a = Math.abs(c);
     const sign = first ? (neg ? '−' : '') : (neg ? ' − ' : ' + ');
-    const coef = Math.abs(absC - 1) < 1e-4 ? '' : fmtN(absC);
-    return `${sign}${coef}${htmlVar(v)}`;
+    return `${sign}${Math.abs(a - 1) < 1e-4 ? '' : fmtN(a)}${vH(v)}`;
   }
 
-  // --- State & Smooth Animation Engine ---
-  let mode = 'walk'; // 'walk' | 'explore'
-  let stepIdx = 0; // 0..5
-  const visitedSteps = new Set([0]);
-  const poeRevealed = new Set();
+  // --- Worksheet State (5 Stars × 2-3 Micro-Steps Each!) ---
+  const defaultProgress = () => ({
+    // Highest unlocked chapter index (0..4)
+    unlockedCh: 0,
+    // Micro-step completion flags
+    s1_drag: false,       // ★1-1: Drag B so Δx=3, Δy=2
+    s1_blank: false,      // ★1-2: Fill Δy when Δx=6 -> 4
+    s2_horiz: false,      // ★2-1: Drag B to horizontal (m = 0)
+    s2_vert: false,       // ★2-2: Drag B to vertical (Δx = 0)
+    s2_multi: false,      // ★2-3: Multi-select truths about vertical line
+    s3_rot: false,        // ★3-1: Rotate triangle to 90°
+    s3_blank: false,      // ★3-2: Fill m2 = -3/2 and product = -1
+    s4_slide: false,      // ★4-1: Slide P(x,y) along line & observe constant slope
+    s4_blank: false,      // ★4-2: Fill slope-intercept y = 2x + 1 (from point (1,3), m=2)
+    s5_area: false,       // ★5-1: Drag intercepts in Q1 to form triangle area = 6
+    s5_multi: false,      // ★5-2: Multi-select lines that CANNOT use intercept form
+    // Earned star set (0..4)
+    stars: []
+  });
 
-  // Animated world points (current vs target for silky interpolation!)
-  const cur = { ax: -1, ay: 0, bx: 2, by: 2, rotDeg: 0, ptSlide: 0.72, stepAlpha: 1 };
-  const tgt = { ax: -1, ay: 0, bx: 2, by: 2, rotDeg: 0, ptSlide: 0.72 };
+  let prog = defaultProgress();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') prog = { ...defaultProgress(), ...saved };
+  } catch {}
 
-  // Step 2 sub-case (pos / neg / zero / vert)
-  let s2Case = 'pos';
-  // Step 3 rotation animation timer (anticipation beat!)
-  let rotAnimStart = 0;
-  let rotAutoPlaying = false;
-  let stepEnterTime = performance.now();
+  let mode = 'worksheet'; // 'worksheet' | 'sandbox'
+  let teacherOpen = false;
+  let activeCh = Math.min(4, prog.unlockedCh); // Currently focused chapter on Canvas (0..4)
+  let xrefHighlight = null; // Cross-highlighting from hovering prose words!
 
-  // Explore flags
-  let showPerp = false;
-  let snapGrid = true;
+  // Multi-select temporary picks & gentle feedback messages
+  let s2Picked = new Set();
+  let s5Picked = new Set();
+  const hints = {}; // key -> gentle feedback text
+
+  // Animated Canvas Geometry State (Zero Camera Jump + Smooth Lerp!)
+  const cur = { ax: -1, ay: 0, bx: 1, by: 3, rotDeg: 0, ptSlide: 0.6 };
+  const tgt = { ax: -1, ay: 0, bx: 1, by: 3, rotDeg: 0, ptSlide: 0.6 };
+  let showPerpSandbox = false;
   let dragging = null; // 'A' | 'B' | 'P'
   let hoverId = null;
+  let s4SlideTravel = 0;
 
   let W = 600, H = 480, dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  // Camera locked consistently across all steps (Zero Camera Jump!)
+  function saveProg() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prog)); } catch {}
+    try {
+      window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: Math.min(5, prog.stars.length) }, '*');
+    } catch {}
+  }
+
+  function earnStar(chIdx) {
+    if (!prog.stars.includes(chIdx)) {
+      prog.stars.push(chIdx);
+      sfxStar();
+      burstSparkles(W * 0.5, H * 0.42, 28);
+    } else {
+      sfxMicroOk();
+    }
+    if (chIdx + 1 > prog.unlockedCh && chIdx < 4) {
+      prog.unlockedCh = chIdx + 1;
+    }
+    saveProg();
+  }
+
   function getCam() {
     const scale = Math.min(W / 12.2, H / 9.8);
     return { ox: W * 0.48, oy: H * 0.56, scale };
@@ -435,8 +603,59 @@
   }
   window.addEventListener('resize', resize);
 
-  // --- Canvas Textbook Math Drawing Helpers (NO slash fractions!) ---
-  function drawCanvasPillFrac(prefix, num, den, x, y, bg, fg, border = null) {
+  // --- Configure Canvas Targets per Active Chapter ---
+  function focusChapter(chIdx, scrollIntoView = false) {
+    activeCh = chIdx;
+    if (chIdx === 0) {
+      tgt.ax = -1; tgt.ay = 0;
+      if (prog.s1_drag) { tgt.bx = 2; tgt.by = 2; } else { tgt.bx = 1; tgt.by = 3; }
+      tgt.rotDeg = 0;
+    } else if (chIdx === 1) {
+      tgt.ax = 0; tgt.ay = 0;
+      if (prog.s2_vert) { tgt.bx = 0; tgt.by = 3; }
+      else if (prog.s2_horiz) { tgt.bx = 3; tgt.by = 0; }
+      else { tgt.bx = 2; tgt.by = 2; }
+      tgt.rotDeg = 0;
+    } else if (chIdx === 2) {
+      tgt.ax = 0; tgt.ay = 0; tgt.bx = 3; tgt.by = 2;
+      tgt.rotDeg = prog.s3_rot ? 90 : 0;
+      const sl = document.getElementById('float-slider');
+      sl.value = tgt.rotDeg;
+      document.getElementById('float-val').textContent = `${tgt.rotDeg}°`;
+    } else if (chIdx === 3) {
+      // Point A(1, 3) with slope m = 2 => B(2, 5) or A(1, 3), B(0, 1) -> y = 2x + 1!
+      tgt.ax = 1; tgt.ay = 3; tgt.bx = -1; tgt.by = -1;
+      tgt.ptSlide = 0.55; tgt.rotDeg = 0;
+    } else if (chIdx === 4) {
+      // Intercepts on x-axis A(a, 0) and y-axis B(0, b)
+      if (prog.s5_area) { tgt.ax = 4; tgt.ay = 0; tgt.bx = 0; tgt.by = 3; }
+      else { tgt.ax = 2; tgt.ay = 0; tgt.bx = 0; tgt.by = 2; }
+      tgt.rotDeg = 0;
+    }
+    updateTopUI();
+    renderScrollPanel(scrollIntoView ? `chap-${chIdx}` : null);
+  }
+
+  // --- Canvas Drawing Primitives (Textbook Fractions + Cross-Highlight Glow!) ---
+  function drawPill(text, x, y, bg, fg, border = null, glow = false) {
+    ctx.save();
+    ctx.font = '800 12.2px "Noto Sans TC", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const w = tw + 16, h = 24;
+    if (glow) {
+      ctx.shadowColor = border || fg;
+      ctx.shadowBlur = 12;
+    }
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 8); ctx.fill();
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = glow ? 2.2 : 1.3; ctx.stroke(); }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawCanvasFracPill(prefix, num, den, x, y, bg, fg, border = null) {
     ctx.save();
     ctx.font = '700 13px "Cambria Math", "Times New Roman", serif';
     const hasDen = den !== 1 && den !== null;
@@ -450,35 +669,20 @@
     const totalH = hasDen ? 36 : 26;
 
     ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.roundRect(x - totalW / 2, y - totalH / 2, totalW, totalH, 9);
-    ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x - totalW / 2, y - totalH / 2, totalW, totalH, 9); ctx.fill();
     if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.4; ctx.stroke(); }
 
-    ctx.fillStyle = fg;
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = fg; ctx.textBaseline = 'middle';
     let cx = x - totalW / 2 + 9;
-    if (prefix) {
-      ctx.textAlign = 'left';
-      ctx.fillText(prefix, cx, y);
-      cx += preW;
-    }
-    if (sign) {
-      ctx.textAlign = 'left';
-      ctx.fillText(sign, cx, y);
-      cx += signW;
-    }
+    if (prefix) { ctx.textAlign = 'left'; ctx.fillText(prefix, cx, y); cx += preW; }
+    if (sign) { ctx.textAlign = 'left'; ctx.fillText(sign, cx, y); cx += signW; }
     const fCenter = cx + fracW / 2;
     ctx.textAlign = 'center';
     if (hasDen) {
       ctx.font = '700 12px "Cambria Math", "Times New Roman", serif';
       ctx.fillText(nStr, fCenter, y - 8);
-      ctx.strokeStyle = fg;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(fCenter - fracW / 2 + 2, y);
-      ctx.lineTo(fCenter + fracW / 2 - 2, y);
-      ctx.stroke();
+      ctx.strokeStyle = fg; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(fCenter - fracW / 2 + 2, y); ctx.lineTo(fCenter + fracW / 2 - 2, y); ctx.stroke();
       ctx.fillText(dStr, fCenter, y + 9);
     } else {
       ctx.fillText(nStr, fCenter, y);
@@ -486,21 +690,8 @@
     ctx.restore();
   }
 
-  function drawPill(text, x, y, bg, fg, border = null) {
-    ctx.save();
-    ctx.font = '800 12.5px "Noto Sans TC", sans-serif';
-    const tw = ctx.measureText(text).width;
-    const w = tw + 16, h = 24;
-    ctx.fillStyle = bg;
-    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 8); ctx.fill();
-    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.3; ctx.stroke(); }
-    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, y + 0.5);
-    ctx.restore();
-  }
-
   function drawRightAngle(vx, vy, u1x, u1y, u2x, u2y, sz, color) {
-    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.7;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(vx + u1x * sz, vy + u1y * sz);
     ctx.lineTo(vx + (u1x + u2x) * sz, vy + (u1y + u2y) * sz);
@@ -508,15 +699,15 @@
     ctx.stroke(); ctx.restore();
   }
 
-  function drawHandle(x, y, color, label, isDraggable, isHot) {
+  function drawHandle(x, y, color, label, isDraggable, isHot, pulse = false) {
     ctx.save();
-    if (isHot) {
-      ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2);
-      ctx.fillStyle = color + '26'; ctx.fill();
+    if (isHot || pulse) {
+      ctx.beginPath(); ctx.arc(x, y, pulse ? 21 : 18, 0, Math.PI * 2);
+      ctx.fillStyle = color + '28'; ctx.fill();
     }
-    ctx.beginPath(); ctx.arc(x, y, isDraggable ? (isHot ? 9.5 : 8.2) : 6.5, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y, isDraggable ? (isHot ? 10 : 8.5) : 6.2, 0, Math.PI * 2);
     ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+    ctx.lineWidth = 3.2; ctx.strokeStyle = color; ctx.stroke();
     ctx.fillStyle = color;
     ctx.font = '800 13px "Cambria Math", "Noto Sans TC", serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -524,7 +715,6 @@
     ctx.restore();
   }
 
-  // --- Coordinate Plane Renderer ---
   function drawCoordGrid() {
     const cam = getCam();
     ctx.save();
@@ -533,47 +723,25 @@
     const minY = Math.floor(-(H - cam.oy) / cam.scale) - 1;
     const maxY = Math.ceil(cam.oy / cam.scale) + 1;
 
-    ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
-    ctx.lineWidth = 1;
-    for (let x = minX; x <= maxX; x++) {
-      const sx = cam.ox + x * cam.scale;
-      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
-    }
-    for (let y = minY; y <= maxY; y++) {
-      const sy = cam.oy - y * cam.scale;
-      ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
-    }
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)'; ctx.lineWidth = 1;
+    for (let x = minX; x <= maxX; x++) { const sx = cam.ox + x * cam.scale; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke(); }
+    for (let y = minY; y <= maxY; y++) { const sy = cam.oy - y * cam.scale; ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke(); }
 
-    // Axes
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1.9;
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.9;
     ctx.beginPath(); ctx.moveTo(10, cam.oy); ctx.lineTo(W - 10, cam.oy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cam.ox, H - 10); ctx.lineTo(cam.ox, 10); ctx.stroke();
 
-    // Axis arrows
     ctx.fillStyle = '#64748b';
     ctx.beginPath(); ctx.moveTo(W - 6, cam.oy); ctx.lineTo(W - 15, cam.oy - 4.5); ctx.lineTo(W - 15, cam.oy + 4.5); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(cam.ox, 6); ctx.lineTo(cam.ox - 4.5, 15); ctx.lineTo(cam.ox + 4.5, 15); ctx.closePath(); ctx.fill();
-
     ctx.font = 'italic 700 14px "Cambria Math", "Times New Roman", serif';
-    ctx.fillText('x', W - 18, cam.oy + 18);
-    ctx.fillText('y', cam.ox + 14, 18);
+    ctx.fillText('x', W - 18, cam.oy + 18); ctx.fillText('y', cam.ox + 14, 18);
 
-    // Tick numbers
-    ctx.font = '700 11px ui-monospace, Menlo, monospace';
-    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 11px ui-monospace, Menlo, monospace'; ctx.fillStyle = '#94a3b8';
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    for (let x = minX; x <= maxX; x++) {
-      if (x === 0) continue;
-      const sx = cam.ox + x * cam.scale;
-      if (sx > 24 && sx < W - 24) ctx.fillText(String(x), sx, cam.oy + 6);
-    }
+    for (let x = minX; x <= maxX; x++) { if (x === 0) continue; const sx = cam.ox + x * cam.scale; if (sx > 24 && sx < W - 24) ctx.fillText(String(x), sx, cam.oy + 6); }
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    for (let y = minY; y <= maxY; y++) {
-      if (y === 0) continue;
-      const sy = cam.oy - y * cam.scale;
-      if (sy > 24 && sy < H - 24) ctx.fillText(String(y), cam.ox - 7, sy);
-    }
+    for (let y = minY; y <= maxY; y++) { if (y === 0) continue; const sy = cam.oy - y * cam.scale; if (sy > 24 && sy < H - 24) ctx.fillText(String(y), cam.ox - 7, sy); }
     ctx.fillText('O', cam.ox - 6, cam.oy + 11);
     ctx.restore();
   }
@@ -583,17 +751,13 @@
     const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
     if (len < 1e-4) return;
     const ux = dx / len, uy = dy / len, ext = Math.max(W, H) * 2;
-    ctx.save();
-    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw;
     if (dashed) ctx.setLineDash([7, 5]);
-    ctx.beginPath();
-    ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext);
-    ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext); ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext); ctx.stroke();
     ctx.restore();
   }
 
-  // --- Main Canvas Scene ---
+  // --- Main Canvas Render ---
   function renderCanvas(now) {
     ctx.clearRect(0, 0, W, H);
     drawCoordGrid();
@@ -602,517 +766,776 @@
     const dx = bx - ax, dy = by - ay;
     const sA = w2s(ax, ay), sB = w2s(bx, by);
     const isVert = Math.abs(dx) < 1e-3;
-    const frac = toFrac(dy, dx);
+    const fM = toFrac(dy, dx);
+    const pulse = (Math.sin(now / 260) + 1) * 0.5;
 
-    // Main Line L1
+    // Main line L1
     drawInfLine(ax, ay, bx, by, isVert ? '#e11d48' : '#4f46e5', 3);
 
-    // Step 1 (index 0): Rise/Run triangle + Unit Step + Similar triangle if POE revealed
-    if (mode === 'walk' && stepIdx === 0) {
-      const sC = w2s(bx, ay);
-      ctx.save();
-      ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
-      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
-
-      // Run (Δx) & Rise (Δy)
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
-      ctx.strokeStyle = '#059669';
-      ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
-      ctx.setLineDash([]);
-
-      drawRightAngle(sC.x, sC.y, dx >= 0 ? -1 : 1, 0, 0, dy >= 0 ? -1 : 1, 10, '#64748b');
-
-      // Unit step highlight (1 right, m up!)
-      if (!isVert) {
-        const m = dy / dx;
-        const u0 = w2s(ax, ay), u1 = w2s(ax + 1, ay), u2 = w2s(ax + 1, ay + m);
-        ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
-        ctx.beginPath(); ctx.moveTo(u0.x, u0.y); ctx.lineTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(u0.x, u0.y); ctx.lineTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.stroke();
-      }
-
-      // Second similar triangle when POE revealed
-      if (poeRevealed.has(0)) {
-        const p1 = w2s(-2.5, -1), p2 = w2s(3.5, 3), pc = w2s(3.5, -1);
-        ctx.strokeStyle = 'rgba(2, 132, 199, 0.65)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(pc.x, pc.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-        ctx.setLineDash([]);
-        drawPill('相似階梯：4 ÷ 6 = 2 ÷ 3', (p1.x + pc.x) / 2, pc.y + 18, '#f0f9ff', '#0369a1', '#bae6fd');
-      }
-
-      drawPill(`Δx = +${fmtN(dx)}`, (sA.x + sC.x) / 2, sC.y + 18, '#fffbeb', '#b45309', '#fde68a');
-      drawPill(`Δy = +${fmtN(dy)}`, sC.x + 42, (sC.y + sB.y) / 2, '#ecfdf5', '#047857', '#a7f3d0');
-      ctx.restore();
-    }
-
-    // Step 2 (index 1): 4 slope types
-    if (mode === 'walk' && stepIdx === 1) {
-      const sC = w2s(bx, ay);
-      if (!isVert) {
+    if (mode === 'worksheet') {
+      // Chapter 0 (★1): Drag B to Δx=3, Δy=2 + Cross-highlight run/rise/unit
+      if (activeCh === 0) {
+        const sC = w2s(bx, ay);
         ctx.save();
-        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.6; ctx.setLineDash([5, 4]);
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.09)';
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
+
+        const hlRun = xrefHighlight === 'run';
+        const hlRise = xrefHighlight === 'rise';
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = hlRun ? 5.2 : 3; ctx.setLineDash([5, 4]);
         ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
-        ctx.strokeStyle = '#059669';
+        ctx.strokeStyle = '#059669'; ctx.lineWidth = hlRise ? 5.2 : 3;
         ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
         ctx.setLineDash([]);
+        drawRightAngle(sC.x, sC.y, dx >= 0 ? -1 : 1, 0, 0, dy >= 0 ? -1 : 1, 10, '#64748b');
+
+        // Unit step (width 1, height m)
+        if (!isVert) {
+          const m = dy / dx;
+          const u0 = w2s(ax, ay), u1 = w2s(ax + 1, ay), u2 = w2s(ax + 1, ay + m);
+          ctx.fillStyle = xrefHighlight === 'unit' ? 'rgba(79,70,229,0.28)' : 'rgba(217,119,6,0.16)';
+          ctx.beginPath(); ctx.moveTo(u0.x, u0.y); ctx.lineTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = xrefHighlight === 'unit' ? 3 : 1.8;
+          ctx.beginPath(); ctx.moveTo(u0.x, u0.y); ctx.lineTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.stroke();
+        }
+
+        // Target ghost marker (2, 2) if not yet dragged
+        if (!prog.s1_drag) {
+          const sT = w2s(2, 2);
+          ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.2; ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.arc(sT.x, sT.y, 11 + pulse * 3, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          drawPill('拖到這裡 (2, 2)', sT.x, sT.y - 24, '#ecfdf5', '#047857', '#6ee7b7');
+        }
+
+        drawPill(`Δx = ${dx >= 0 ? '+' : ''}${fmtN(dx)}`, (sA.x + sC.x) / 2, sC.y + 18, '#fffbeb', '#b45309', '#fde68a', hlRun);
+        drawPill(`Δy = ${dy >= 0 ? '+' : ''}${fmtN(dy)}`, sC.x + 42, (sC.y + sB.y) / 2, '#ecfdf5', '#047857', '#a7f3d0', hlRise);
+        if (!fM.undef) drawCanvasFracPill('m =', fM.n, fM.d, (sA.x + sB.x) / 2 - 48, (sA.y + sB.y) / 2 - 22, '#eef2ff', '#3730a3', '#c7d2fe');
         ctx.restore();
-        drawCanvasPillFrac('m =', frac.n, frac.d, (sA.x + sB.x) / 2 - 48, (sA.y + sB.y) / 2 - 28, '#eef2ff', '#3730a3', '#c7d2fe');
-      } else {
-        drawPill('Δx = 0 → 分母為 0，斜率無意義！', sA.x + 124, (sA.y + sB.y) / 2, '#fff1f2', '#be123c', '#fecdd3');
-      }
-    }
-
-    // Step 3 (index 2): 90-Degree Rotation Proof of m1 * m2 = -1!
-    if (mode === 'walk' && stepIdx === 2) {
-      const angRad = (cur.rotDeg * Math.PI) / 180;
-      const rotPt = (px, py) => {
-        const vx = px - ax, vy = py - ay;
-        return {
-          x: ax + vx * Math.cos(angRad) - vy * Math.sin(angRad),
-          y: ay + vx * Math.sin(angRad) + vy * Math.cos(angRad)
-        };
-      };
-
-      // Original Triangle 1 (fixed)
-      const sC1 = w2s(bx, ay);
-      ctx.save();
-      ctx.fillStyle = 'rgba(79, 70, 229, 0.14)';
-      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC1.x, sC1.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 2.2; ctx.stroke();
-      drawPill('+3', (sA.x + sC1.x) / 2, sC1.y + 15, '#eef2ff', '#3730a3');
-      drawPill('+2', sC1.x + 22, (sC1.y + sB.y) / 2, '#eef2ff', '#3730a3');
-
-      // Rotated Triangle 2 (animating 0° -> 90°!)
-      const rC = rotPt(bx, ay), rB = rotPt(bx, by);
-      const sRC = w2s(rC.x, rC.y), sRB = w2s(rB.x, rB.y);
-
-      if (cur.rotDeg > 4) {
-        drawInfLine(ax, ay, rB.x, rB.y, cur.rotDeg > 88 ? '#e11d48' : 'rgba(225, 29, 72, 0.55)', 2.8, cur.rotDeg < 88);
-      }
-      ctx.fillStyle = 'rgba(225, 29, 72, 0.15)';
-      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sRC.x, sRC.y); ctx.lineTo(sRB.x, sRB.y); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2.4; ctx.stroke();
-
-      // Rotation arc
-      if (cur.rotDeg > 1) {
-        const arcR = getCam().scale * 1.15;
-        const a0 = Math.atan2(sB.y - sA.y, sB.x - sA.x);
-        const a1 = Math.atan2(sRB.y - sA.y, sRB.x - sA.x);
-        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sA.x, sA.y, arcR, a0, a1, true); ctx.stroke();
       }
 
-      if (cur.rotDeg > 86) {
-        // Right angle box between L1 and L2!
-        const len1 = Math.hypot(sB.x - sA.x, sB.y - sA.y);
-        const len2 = Math.hypot(sRB.x - sA.x, sRB.y - sA.y);
-        drawRightAngle(sA.x, sA.y, (sB.x - sA.x) / len1, (sB.y - sA.y) / len1, (sRB.x - sA.x) / len2, (sRB.y - sA.y) / len2, 13, '#d97706');
-        drawPill('+3 (高)', sRC.x + 34, (sA.y + sRC.y) / 2, '#fff1f2', '#be123c');
-        drawPill('−2 (寬)', (sRC.x + sRB.x) / 2, sRC.y - 16, '#fff1f2', '#be123c');
-        drawCanvasPillFrac('m₂ =', -3, 2, sRB.x - 42, sRB.y + 18, '#fff1f2', '#be123c', '#fecdd3');
+      // Chapter 1 (★2): Horizontal & Vertical special slopes
+      if (activeCh === 1) {
+        const sC = w2s(bx, ay);
+        if (!isVert) {
+          ctx.save();
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.6; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
+          ctx.strokeStyle = '#059669';
+          ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+          ctx.setLineDash([]); ctx.restore();
+          drawCanvasFracPill('m =', fM.n, fM.d, (sA.x + sB.x) / 2, (sA.y + sB.y) / 2 - 34, Math.abs(dy) < 1e-3 ? '#ecfdf5' : '#eef2ff', Math.abs(dy) < 1e-3 ? '#047857' : '#3730a3', Math.abs(dy) < 1e-3 ? '#6ee7b7' : '#c7d2fe');
+        } else {
+          drawPill('Δx = 0 → 分母為 0，斜率無意義！', sA.x + 126, (sA.y + sB.y) / 2, '#fff1f2', '#be123c', '#fecdd3', true);
+        }
       }
-      drawCanvasPillFrac('m₁ =', 2, 3, sB.x + 64, sB.y + 8, '#eef2ff', '#3730a3', '#c7d2fe');
-      ctx.restore();
-    }
 
-    // Step 4 (index 3): Point-Slope & Slope-Intercept with sliding point P(x,y)
-    if (mode === 'walk' && stepIdx === 3) {
-      const px = ax + dx * cur.ptSlide, py = ay + dy * cur.ptSlide;
-      const sP = w2s(px, py), sCorner = w2s(px, ay);
-      ctx.save();
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sCorner.x, sCorner.y); ctx.stroke();
-      ctx.strokeStyle = '#059669';
-      ctx.beginPath(); ctx.moveTo(sCorner.x, sCorner.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
-      ctx.setLineDash([]);
-      drawPill(`x − (${fmtN(ax)})`, (sA.x + sCorner.x) / 2, sCorner.y + 16, '#fffbeb', '#b45309');
-      drawPill(`y − ${fmtN(ay)}`, sCorner.x + 44, (sCorner.y + sP.y) / 2, '#ecfdf5', '#047857');
-      drawHandle(sP.x, sP.y, '#059669', `P(x, y)`, true, dragging === 'P' || hoverId === 'P');
-      ctx.restore();
-    }
+      // Chapter 2 (★3): 90° Rotation Proof of m1 * m2 = -1
+      if (activeCh === 2) {
+        const angRad = (cur.rotDeg * Math.PI) / 180;
+        const rotPt = (px, py) => ({
+          x: ax + (px - ax) * Math.cos(angRad) - (py - ay) * Math.sin(angRad),
+          y: ay + (px - ax) * Math.sin(angRad) + (py - ay) * Math.cos(angRad)
+        });
+        const sC1 = w2s(bx, ay);
+        const hlOrig = xrefHighlight === 'orig', hlRot = xrefHighlight === 'rot';
 
-    // Step 5 (index 4): Intercept form x/a + y/b = 1
-    if (mode === 'walk' && stepIdx === 4) {
-      const sO = w2s(0, 0), sX = w2s(4, 0), sY = w2s(0, 3);
-      ctx.save();
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
-      ctx.beginPath(); ctx.moveTo(sO.x, sO.y); ctx.lineTo(sX.x, sX.y); ctx.lineTo(sY.x, sY.y); ctx.closePath(); ctx.fill();
-      drawPill('x 截距 a = 4', sX.x, sX.y + 24, '#eef2ff', '#3730a3', '#c7d2fe');
-      drawPill('y 截距 b = 3', sY.x - 54, sY.y, '#ecfdf5', '#047857', '#a7f3d0');
-      drawPill('面積 = 6', (sO.x + sX.x + sY.x) / 3, (sO.y + sX.y + sY.y) / 3, '#ffffff', '#047857', '#6ee7b7');
-      ctx.restore();
-    }
+        ctx.save();
+        ctx.fillStyle = hlOrig ? 'rgba(79,70,229,0.28)' : 'rgba(79,70,229,0.14)';
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC1.x, sC1.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = hlOrig ? 3.5 : 2.2; ctx.stroke();
+        drawPill('+3', (sA.x + sC1.x) / 2, sC1.y + 15, '#eef2ff', '#3730a3');
+        drawPill('+2', sC1.x + 22, (sC1.y + sB.y) / 2, '#eef2ff', '#3730a3');
 
-    // Step 6 (index 5): General form + Normal vector n = (a, b)
-    if (mode === 'walk' && stepIdx === 5) {
-      // Line 3x + 4y - 12 = 0 -> normal (3, 4), draw unit-scaled normal arrow from midpoint (2, 1.5)
-      const mx = (ax + bx) / 2, my = (ay + by) / 2;
-      const nLen = Math.hypot(-dy, dx) || 1;
-      const nx = -dy / nLen, ny = dx / nLen;
-      const sM = w2s(mx, my), sN = w2s(mx + nx * 1.8, my + ny * 1.8);
-      ctx.save();
-      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(sM.x, sM.y); ctx.lineTo(sN.x, sN.y); ctx.stroke();
-      const ang = Math.atan2(sN.y - sM.y, sN.x - sM.x);
-      ctx.fillStyle = '#e11d48';
-      ctx.beginPath();
-      ctx.moveTo(sN.x, sN.y);
-      ctx.lineTo(sN.x - 10 * Math.cos(ang - 0.4), sN.y - 10 * Math.sin(ang - 0.4));
-      ctx.lineTo(sN.x - 10 * Math.cos(ang + 0.4), sN.y - 10 * Math.sin(ang + 0.4));
-      ctx.closePath(); ctx.fill();
-      drawPill('法向量 n = (a, b) ⊥ L', sN.x + 48, sN.y - 14, '#fff1f2', '#be123c', '#fecdd3');
-      ctx.restore();
-    }
+        const rC = rotPt(bx, ay), rB = rotPt(bx, by);
+        const sRC = w2s(rC.x, rC.y), sRB = w2s(rB.x, rB.y);
+        if (cur.rotDeg > 3) drawInfLine(ax, ay, rB.x, rB.y, cur.rotDeg >= 88 ? '#e11d48' : 'rgba(225,29,72,0.55)', 2.8, cur.rotDeg < 88);
 
-    // Explore mode extras
-    if (mode === 'explore') {
+        ctx.fillStyle = hlRot ? 'rgba(225,29,72,0.3)' : 'rgba(225,29,72,0.15)';
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sRC.x, sRC.y); ctx.lineTo(sRB.x, sRB.y); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#e11d48'; ctx.lineWidth = hlRot ? 3.6 : 2.4; ctx.stroke();
+
+        if (cur.rotDeg > 2) {
+          const arcR = getCam().scale * 1.1;
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sA.x, sA.y, arcR, Math.atan2(sB.y - sA.y, sB.x - sA.x), Math.atan2(sRB.y - sA.y, sRB.x - sA.x), true); ctx.stroke();
+        }
+        if (cur.rotDeg >= 88) {
+          const l1 = Math.hypot(sB.x - sA.x, sB.y - sA.y), l2 = Math.hypot(sRB.x - sA.x, sRB.y - sA.y);
+          drawRightAngle(sA.x, sA.y, (sB.x - sA.x) / l1, (sB.y - sA.y) / l1, (sRB.x - sA.x) / l2, (sRB.y - sA.y) / l2, 13, '#d97706');
+          drawPill('+3 (高)', sRC.x + 34, (sA.y + sRC.y) / 2, '#fff1f2', '#be123c');
+          drawPill('−2 (寬)', (sRC.x + sRB.x) / 2, sRC.y - 16, '#fff1f2', '#be123c');
+          drawCanvasFracPill('m₂ =', -3, 2, sRB.x - 42, sRB.y + 18, '#fff1f2', '#be123c', '#fecdd3');
+        }
+        drawCanvasFracPill('m₁ =', 2, 3, sB.x + 62, sB.y + 6, '#eef2ff', '#3730a3', '#c7d2fe');
+        ctx.restore();
+      }
+
+      // Chapter 3 (★4): Point-Slope & Slope-Intercept with sliding P(x, y)
+      if (activeCh === 3) {
+        const px = ax + dx * cur.ptSlide, py = ay + dy * cur.ptSlide;
+        const sP = w2s(px, py), sCorner = w2s(px, ay), sYint = w2s(0, 1);
+        ctx.save();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sCorner.x, sCorner.y); ctx.stroke();
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath(); ctx.moveTo(sCorner.x, sCorner.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
+        ctx.setLineDash([]);
+        drawPill(`x − 1 = ${fmtN(px - 1)}`, (sA.x + sCorner.x) / 2, sCorner.y + 17, '#fffbeb', '#b45309');
+        drawPill(`y − 3 = ${fmtN(py - 3)}`, sCorner.x + 48, (sCorner.y + sP.y) / 2, '#ecfdf5', '#047857');
+        // Mark y-intercept (0, 1)
+        ctx.beginPath(); ctx.arc(sYint.x, sYint.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#e11d48'; ctx.fill();
+        drawPill('y 截距 (0, 1)', sYint.x - 58, sYint.y, '#fff1f2', '#be123c', '#fecdd3', xrefHighlight === 'yint');
+        drawHandle(sP.x, sP.y, '#059669', `P(${fmtN(px)}, ${fmtN(py)})`, true, dragging === 'P' || hoverId === 'P', !prog.s4_slide);
+        ctx.restore();
+      }
+
+      // Chapter 4 (★5): Intercepts Area = 6 + Normal Vector when completed
+      if (activeCh === 4) {
+        const sO = w2s(0, 0);
+        const area = Math.abs(ax * by) / 2;
+        const isSix = ax > 0 && by > 0 && Math.abs(area - 6) < 0.05;
+        ctx.save();
+        ctx.fillStyle = isSix ? 'rgba(16,185,129,0.18)' : 'rgba(79,70,229,0.10)';
+        ctx.beginPath(); ctx.moveTo(sO.x, sO.y); ctx.lineTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
+        drawPill(`面積 = ${fmtN(area)}${isSix ? ' ✓' : ' (目標 6)'}`, (sO.x + sA.x + sB.x) / 3, (sO.y + sA.y + sB.y) / 3, isSix ? '#ecfdf5' : '#ffffff', isSix ? '#047857' : '#334155', isSix ? '#6ee7b7' : '#cbd5e1');
+        drawPill(`a = ${fmtN(ax)}`, sA.x, sA.y + 22, '#eef2ff', '#3730a3', '#c7d2fe', xrefHighlight === 'xint');
+        drawPill(`b = ${fmtN(by)}`, sB.x - 42, sB.y, '#ecfdf5', '#047857', '#a7f3d0', xrefHighlight === 'yint');
+
+        // Normal vector preview when ★5 area done
+        if (prog.s5_area) {
+          const mx = (ax + bx) / 2, my = (ay + by) / 2;
+          const nLen = Math.hypot(by, ax) || 1;
+          const sM = w2s(mx, my), sN = w2s(mx + (by / nLen) * 1.6, my + (ax / nLen) * 1.6);
+          ctx.strokeStyle = '#e11d48'; ctx.lineWidth = xrefHighlight === 'normal' ? 4.4 : 2.8;
+          ctx.beginPath(); ctx.moveTo(sM.x, sM.y); ctx.lineTo(sN.x, sN.y); ctx.stroke();
+          drawPill('法向量 n ⊥ L', sN.x + 42, sN.y - 12, '#fff1f2', '#be123c', '#fecdd3', xrefHighlight === 'normal');
+        }
+        ctx.restore();
+      }
+    } else {
+      // Sandbox mode visuals
       const sC = w2s(bx, ay);
       if (!isVert) {
         ctx.save();
-        ctx.fillStyle = 'rgba(79, 70, 229, 0.07)';
+        ctx.fillStyle = 'rgba(79,70,229,0.07)';
         ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
         ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
         ctx.strokeStyle = '#059669';
         ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
+        ctx.setLineDash([]); ctx.restore();
       }
-      if (showPerp) {
-        // Draw perpendicular line L2 through A
+      if (showPerpSandbox) {
         const p2x = ax - dy, p2y = ay + dx;
         drawInfLine(ax, ay, p2x, p2y, '#e11d48', 2.6, true);
         const sP2 = w2s(p2x, p2y);
-        const l1 = Math.hypot(sB.x - sA.x, sB.y - sA.y) || 1;
-        const l2 = Math.hypot(sP2.x - sA.x, sP2.y - sA.y) || 1;
+        const l1 = Math.hypot(sB.x - sA.x, sB.y - sA.y) || 1, l2 = Math.hypot(sP2.x - sA.x, sP2.y - sA.y) || 1;
         drawRightAngle(sA.x, sA.y, (sB.x - sA.x) / l1, (sB.y - sA.y) / l1, (sP2.x - sA.x) / l2, (sP2.y - sA.y) / l2, 12, '#e11d48');
-        const pf = toFrac(-dx, dy);
-        if (!pf.undef) {
-          drawCanvasPillFrac('m₂ =', pf.n, pf.d, sP2.x, sP2.y - 20, '#fff1f2', '#be123c', '#fecdd3');
-        } else {
-          drawPill('L₂ 為鉛直線', sP2.x + 48, sP2.y, '#fff1f2', '#be123c', '#fecdd3');
-        }
       }
     }
 
-    // Draw primary points A & B
-    const canDragAB = mode === 'explore';
-    drawHandle(sA.x, sA.y, '#4f46e5', `A(${fmtN(ax)}, ${fmtN(ay)})`, canDragAB, dragging === 'A' || hoverId === 'A');
-    if (mode !== 'walk' || stepIdx !== 3) {
-      drawHandle(sB.x, sB.y, '#0284c7', `B(${fmtN(bx)}, ${fmtN(by)})`, canDragAB, dragging === 'B' || hoverId === 'B');
+    // Draw Handles A & B
+    const canDragA = mode === 'sandbox' || (mode === 'worksheet' && activeCh === 4);
+    const canDragB = mode === 'sandbox' || (mode === 'worksheet' && (activeCh === 0 || activeCh === 1 || activeCh === 4));
+    const pulseB = mode === 'worksheet' && ((activeCh === 0 && !prog.s1_drag) || (activeCh === 1 && (!prog.s2_horiz || !prog.s2_vert)) || (activeCh === 4 && !prog.s5_area));
+    drawHandle(sA.x, sA.y, '#4f46e5', `A(${fmtN(ax)}, ${fmtN(ay)})`, canDragA, dragging === 'A' || hoverId === 'A', mode === 'worksheet' && activeCh === 4 && !prog.s5_area);
+    if (mode !== 'worksheet' || activeCh !== 3) {
+      drawHandle(sB.x, sB.y, '#0284c7', `B(${fmtN(bx)}, ${fmtN(by)})`, canDragB, dragging === 'B' || hoverId === 'B', pulseB);
+    }
+
+    // Render celebration sparkles
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.1; sp.life -= 0.025;
+      if (sp.life <= 0) { sparkles.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = sp.life; ctx.fillStyle = sp.color;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
   }
 
-  // --- Compute Four Line Equations HTML (Pure Textbook Math!) ---
-  function buildFourFormsHTML(ax, ay, bx, by, highlightForm = -1) {
-    const dx = bx - ax, dy = by - ay;
-    const isVert = Math.abs(dx) < 1e-4;
-    const isHoriz = Math.abs(dy) < 1e-4;
+  // --- Inline Blank Helper ---
+  function blankHTML(id, isSolved, ansHTML, width = 52) {
+    if (isSolved) return `<span class="m-blank-solved">${ansHTML}</span>`;
+    return `<input class="m-blank" id="${id}" type="text" inputmode="decimal" autocomplete="off" style="width:${width}px" placeholder="?" />`;
+  }
+
+  // --- Build Four Forms HTML for Sandbox ---
+  function buildFourFormsHTML(ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, isVert = Math.abs(dx) < 1e-4, isHoriz = Math.abs(dy) < 1e-4;
     const fM = toFrac(dy, dx);
-
-    // General form: A*x + B*y + C = 0 with clean integer coefficients
     const s = 2;
-    let A = Math.round(dy * s), B = Math.round(-dx * s);
-    let C = Math.round((dx * ay - dy * ax) * s);
+    let A = Math.round(dy * s), B = Math.round(-dx * s), C = Math.round((dx * ay - dy * ax) * s);
     if (A < 0 || (A === 0 && B < 0)) { A = -A; B = -B; C = -C; }
-    const g = gcd(gcd(A, B), C);
-    A /= g; B /= g; C /= g;
+    const g = gcd(gcd(A, B), C); A /= g; B /= g; C /= g;
 
-    // 1. Point-Slope
-    let psHtml;
-    if (isVert) {
-      psHtml = `<span style="color:#be123c;font-size:12.5px">斜率無意義（無法寫成點斜式）</span>`;
-    } else {
-      const yPart = ay === 0 ? htmlVar('y') : (ay > 0 ? `${htmlVar('y')} − ${fmtN(ay)}` : `${htmlVar('y')} + ${fmtN(-ay)}`);
-      const xPart = ax === 0 ? htmlVar('x') : (ax > 0 ? `(${htmlVar('x')} − ${fmtN(ax)})` : `(${htmlVar('x')} + ${fmtN(-ax)})`);
-      psHtml = `<span class="m-expr">${yPart} = ${htmlFrac(fM.n, fM.d, '#4f46e5')}${fM.n === 0 ? '' : xPart}</span>`;
-    }
+    const psHtml = isVert ? `<span style="color:#be123c;font-size:12px">斜率無意義</span>`
+      : `<span class="m-expr">${ay === 0 ? vH('y') : (ay > 0 ? `${vH('y')} − ${fmtN(ay)}` : `${vH('y')} + ${fmtN(-ay)}`)} = ${fracH(fM.n, fM.d, '#4f46e5')}${fM.n === 0 ? '' : (ax === 0 ? vH('x') : `(${vH('x')} ${ax > 0 ? '− ' + fmtN(ax) : '+ ' + fmtN(-ax)})`)}</span>`;
 
-    // 2. Slope-Intercept
     let siHtml;
-    if (isVert) {
-      siHtml = `<span style="color:#be123c;font-size:12.5px">鉛直線 ${htmlVar('x')} = ${fmtN(ax)}</span>`;
-    } else {
-      const bFrac = toFrac(ay * dx - dy * ax, dx);
-      const bStr = bFrac.n === 0 ? '' : (bFrac.n > 0 ? ` + ${htmlFrac(bFrac.n, bFrac.d)}` : ` − ${htmlFrac(-bFrac.n, bFrac.d)}`);
-      const mxStr = fM.n === 0 ? '' : `${htmlFrac(fM.n, fM.d, '#4f46e5')}${htmlVar('x')}`;
-      siHtml = `<span class="m-expr">${htmlVar('y')} = ${mxStr || htmlFrac(bFrac.n, bFrac.d)}${mxStr ? bStr : ''}</span>`;
+    if (isVert) siHtml = `<span style="color:#be123c;font-size:12px">鉛直線 ${vH('x')} = ${fmtN(ax)}</span>`;
+    else {
+      const bF = toFrac(ay * dx - dy * ax, dx);
+      const bS = bF.n === 0 ? '' : (bF.n > 0 ? ` + ${fracH(bF.n, bF.d)}` : ` − ${fracH(-bF.n, bF.d)}`);
+      const mxS = fM.n === 0 ? '' : `${fracH(fM.n, fM.d, '#4f46e5')}${vH('x')}`;
+      siHtml = `<span class="m-expr">${vH('y')} = ${mxS || fracH(bF.n, bF.d)}${mxS ? bS : ''}</span>`;
     }
 
-    // 3. Intercept form x/a + y/b = 1
-    let intHtml;
-    if (isVert || isHoriz || Math.abs(C) < 1e-6) {
-      intHtml = `<span style="color:#64748b;font-size:12px">${Math.abs(C) < 1e-6 ? '過原點（無截距式）' : '平行坐標軸（無雙截距）'}</span>`;
-    } else {
-      const xInt = -C / A, yInt = -C / B;
-      intHtml = `<span class="m-expr"><span class="m-frac"><span class="m-num">${htmlVar('x')}</span><span class="m-den">${fmtN(xInt)}</span></span> + <span class="m-frac"><span class="m-num">${htmlVar('y')}</span><span class="m-den">${fmtN(yInt)}</span></span> = 1</span>`;
-    }
+    const intHtml = (isVert || isHoriz || Math.abs(C) < 1e-6)
+      ? `<span style="color:#64748b;font-size:12px">${Math.abs(C) < 1e-6 ? '過原點（無截距式）' : '平行坐標軸（無截距式）'}</span>`
+      : `<span class="m-expr"><span class="m-frac"><span class="m-num">${vH('x')}</span><span class="m-den">${fmtN(-C / A)}</span></span> + <span class="m-frac"><span class="m-num">${vH('y')}</span><span class="m-den">${fmtN(-C / B)}</span></span> = 1</span>`;
 
-    // 4. General form
-    const cStr = C === 0 ? '' : (C > 0 ? ` + ${C}` : ` − ${-C}`);
-    const genHtml = `<span class="m-expr">${htmlLinearTerm(A, 'x', true)}${htmlLinearTerm(B, 'y', A === 0)}${cStr} = 0</span>`;
+    const cS = C === 0 ? '' : (C > 0 ? ` + ${C}` : ` − ${-C}`);
+    const genHtml = `<span class="m-expr">${linTerm(A, 'x', true)}${linTerm(B, 'y', A === 0)}${cS} = 0</span>`;
 
-    const rows = [
-      { name: '點斜式', eq: psHtml },
-      { name: '斜截式', eq: siHtml },
-      { name: '截距式', eq: intHtml },
-      { name: '一般式', eq: genHtml },
-    ];
-    return `<div class="forms-stack">${rows.map((r, i) => `
-      <div class="form-row ${highlightForm === i ? 'active' : ''}">
-        <span class="fname">${r.name}</span>
-        <span class="feq">${r.eq}</span>
-      </div>
-    `).join('')}</div>`;
+    return `<div class="forms-stack">${[
+      ['點斜式', psHtml], ['斜截式', siHtml], ['截距式', intHtml], ['一般式', genHtml]
+    ].map(([n, e]) => `<div class="form-row"><span class="fname">${n}</span><span class="feq">${e}</span></div>`).join('')}</div>`;
   }
 
-  // --- Side Panel Content Builder ---
-  function renderSidePanel() {
-    const scroll = document.getElementById('panel-scroll');
+  // --- Update Top HUD & Canvas Chip ---
+  function updateTopUI() {
+    document.getElementById('btn-worksheet').classList.toggle('active', mode === 'worksheet');
+    document.getElementById('btn-sandbox').classList.toggle('active', mode === 'sandbox');
+    document.getElementById('star-track').classList.toggle('hidden', mode !== 'worksheet');
+    document.getElementById('sandbox-presets').classList.toggle('hidden', mode !== 'sandbox');
+    document.getElementById('btn-teacher').classList.toggle('hidden', mode !== 'worksheet');
+    document.getElementById('btn-teacher').classList.toggle('amber-on', teacherOpen);
+    document.getElementById('btn-reset-ws').classList.toggle('hidden', mode !== 'worksheet');
+    document.getElementById('btn-perp-toggle').classList.toggle('hidden', mode !== 'sandbox');
+    document.getElementById('btn-perp-toggle').classList.toggle('active', showPerpSandbox);
+
+    const maxVis = teacherOpen ? 4 : prog.unlockedCh;
+    document.querySelectorAll('#star-track .star-node').forEach(b => {
+      const i = Number(b.dataset.ch);
+      const earned = prog.stars.includes(i);
+      b.disabled = i > maxVis;
+      b.classList.toggle('active', i === activeCh);
+      b.classList.toggle('earned', earned);
+      b.textContent = `${earned ? '★' : '☆'} ${i + 1}`;
+    });
+
+    document.getElementById('star-count-lbl').textContent = `★ ${prog.stars.length} / 5`;
+    document.getElementById('progress-fill').style.width = `${(prog.stars.length / 5) * 100}%`;
+
+    // Float rotation slider only visible in Chapter 2 (★3)
     const floatCtrl = document.getElementById('float-ctrl');
-    const chip = document.getElementById('chip-text');
+    floatCtrl.classList.toggle('hidden', !(mode === 'worksheet' && activeCh === 2));
 
-    if (mode === 'explore') {
-      floatCtrl.classList.add('hidden');
-      chip.textContent = '拖曳畫布上的點 A、B，右側四種直線方程式即時同步！';
+    // Contextual Canvas Chip
+    const chip = document.getElementById('canvas-chip');
+    const chipTxt = document.getElementById('chip-text');
+    let ok = false, msg = '';
+    if (mode === 'sandbox') {
+      msg = '自由拖動 A、B 或開啟「⊥ 顯示垂線」，右側四式即時同步！';
+    } else if (activeCh === 0) {
+      ok = prog.s1_drag;
+      msg = ok ? '✓ 已造出 (Δx=+3, Δy=+2) 階梯！請完成右側填空點亮 ★1' : '任務：拖動畫布藍點 B 到 (2, 2)，造出水平 +3、鉛直 +2 的階梯！';
+    } else if (activeCh === 1) {
+      ok = prog.s2_horiz && prog.s2_vert;
+      msg = !prog.s2_horiz ? '任務①：把藍點 B 拖到 x 軸上（與 A 同高）造出水平線！'
+        : !prog.s2_vert ? '任務②：再把藍點 B 拖到 y 軸上（與 A 同 x）造出鉛直線！'
+        : '✓ 水平線與鉛直線實驗完成！請勾選右側歸納點亮 ★2';
+    } else if (activeCh === 2) {
+      ok = prog.s3_rot;
+      msg = ok ? '✓ 90° 旋轉完成！觀察紅三角形的「高」與「寬」填入右側算式' : '任務：將下方旋轉滑桿拉到 90°，親眼見證垂直三角形生成！';
+    } else if (activeCh === 3) {
+      ok = prog.s4_slide;
+      msg = ok ? '✓ 已驗證動點 P(x, y) 斜率恆定！請補齊右側斜截式點亮 ★4' : '任務：沿直線左右滑動綠點 P(x, y)，感受斜率比值恆不變！';
+    } else if (activeCh === 4) {
+      ok = prog.s5_area;
+      msg = ok ? '✓ 已圍出面積 6 的第一象限直角三角形！完成右側歸納拿滿 ★5' : '任務：拖動兩軸上的 A、B，在第一象限圍出面積恰為 6 的三角形！';
+    }
+    chip.classList.toggle('ok', ok);
+    chipTxt.textContent = msg;
+  }
 
-      const dx = tgt.bx - tgt.ax, dy = tgt.by - tgt.ay;
-      const fM = toFrac(dy, dx);
+  // --- Render Mathigon Active-Reading Scroll Panel ---
+  function renderScrollPanel(scrollToId = null) {
+    const body = document.getElementById('scroll-body');
+    const header = document.getElementById('scroll-header');
+
+    if (mode === 'sandbox') {
+      header.classList.add('hidden');
+      const dx = tgt.bx - tgt.ax, dy = tgt.by - tgt.ay, fM = toFrac(dy, dx);
       const slopeMain = fM.undef
-        ? `<span style="color:#be123c">分母 Δ${htmlVar('x')} = 0，斜率無意義</span>`
-        : `<span class="m-expr">${htmlVar('m')} = <span class="m-frac"><span class="m-num" style="color:#059669">${fmtN(dy)}</span><span class="m-den" style="color:#d97706">${fmtN(dx)}</span></span> = ${htmlFrac(fM.n, fM.d, '#4f46e5')}</span>`;
-
-      let perpInfo = '';
-      if (showPerp) {
+        ? `<span style="color:#be123c">分母 Δ${vH('x')} = 0，斜率無意義</span>`
+        : `<span class="m-expr">${vH('m')} = <span class="m-frac"><span class="m-num" style="color:#059669">${fmtN(dy)}</span><span class="m-den" style="color:#d97706">${fmtN(dx)}</span></span> = ${fracH(fM.n, fM.d, '#4f46e5')}</span>`;
+      let perpSub = '';
+      if (showPerpSandbox) {
         const pf = toFrac(-dx, dy);
-        perpInfo = `<div class="math-eq-sub">垂線斜率 ${htmlVar('m', '2')} = ${pf.undef ? '無意義（鉛直線）' : htmlFrac(pf.n, pf.d, '#e11d48')}${!fM.undef && !pf.undef ? `　⇒　${htmlVar('m', '1')}·${htmlVar('m', '2')} = −1` : ''}</div>`;
+        perpSub = `<div class="math-eq-sub">垂線斜率 ${vH('m', '2')} = ${pf.undef ? '無意義（鉛直線）' : fracH(pf.n, pf.d, '#e11d48')}${!fM.undef && !pf.undef ? `　⇒　${vH('m', '1')}·${vH('m', '2')} = −1` : ''}</div>`;
       }
-
-      scroll.innerHTML = `
-        <div class="step-header">
-          <span class="step-tag emerald">自由探索沙盒</span>
+      body.innerHTML = `
+        <div class="chapter-card focused">
+          <div class="chap-badge" style="background:#ecfdf5;color:#059669;align-self:flex-start;">自由探索沙盒</div>
+          <h3 class="chap-title">拖動 A、B 即時聯動四種直線方程式</h3>
+          <div class="math-card">
+            <div class="math-card-label">即時斜率</div>
+            <div class="math-eq-main">${slopeMain}</div>
+            ${perpSub}
+          </div>
+          ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by)}
         </div>
-        <h2 class="step-title">任意拖動 A、B 觀察數形連動</h2>
-        <p class="narration">拉動兩點體驗斜率正負變化，點擊上方 <b>⊥ 顯示垂線</b> 可即時驗證垂直斜率乘積恆為 −1。</p>
-        <div class="math-card highlight">
-          <div class="math-card-label">即時斜率計算</div>
-          <div class="math-eq-main">${slopeMain}</div>
-          ${perpInfo}
-        </div>
-        ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by)}
       `;
       return;
     }
 
-    // --- Walkthrough Mode (6 Guided Steps) ---
-    const poeOpen = poeRevealed.has(stepIdx);
-    const makePOE = (q, ans) => `
-      <div class="poe-box">
-        <div class="poe-q">💡 POE 提問：${q}</div>
-        ${poeOpen
-          ? `<div class="poe-ans">${ans}</div>`
-          : `<button class="poe-reveal-btn" id="btn-poe-rev" type="button">點我看幾何揭曉</button>`}
-      </div>
-    `;
+    header.classList.remove('hidden');
+    const maxCh = teacherOpen ? 4 : prog.unlockedCh;
+    let html = '';
 
-    floatCtrl.classList.add('hidden');
+    // ===== ★1: Slope as Rise/Run Ratio =====
+    if (0 <= maxCh) {
+      const done = prog.stars.includes(0);
+      html += `
+        <section id="chap-0" class="chapter-card ${activeCh === 0 ? 'focused' : ''} ${done ? 'completed' : ''}" data-focus-ch="0">
+          <div class="chap-head">
+            <span class="chap-badge">★1 斜率的幾何本質</span>
+            <span class="chap-star-pill">${done ? '★ 已點亮' : '進行中'}</span>
+          </div>
+          <h3 class="chap-title">斜率就是「每往右走 1 格的爬升量」</h3>
+          <p class="prose">
+            直線的傾斜程度，取決於
+            <span class="xref amber" data-hl="run">水平位移 Δx</span> 與
+            <span class="xref emerald" data-hl="rise">鉛直位移 Δy</span> 的比值（滑鼠移到色字上，左圖會同步發光！）。
+          </p>
 
-    if (stepIdx === 0) {
-      chip.textContent = '步驟 1 / 6：斜率即「每向右走 1 格的爬升量」';
-      scroll.innerHTML = `
-        <div class="step-header"><span class="step-tag">步驟 1 / 6 · 斜率本質</span></div>
-        <h2 class="step-title">斜率就是「階梯的高寬比」</h2>
-        <p class="narration">從 A(−1, 0) 走到 B(2, 2)，<span class="hl-dx">水平前進 3 格</span>、<span class="hl-dy">鉛直爬升 2 格</span>。這代表每往右走 1 格，高度固定上升 <span class="hl-m1">${htmlFrac(2, 3)}</span> 格。</p>
-        <div class="math-card highlight">
-          <div class="math-card-label">斜率定義（標準分式）</div>
-          <div class="math-eq-main">
-            <span class="m-expr">${htmlVar('m')} = <span class="m-frac"><span class="m-num" style="color:#059669">${htmlVar('y', '2')} − ${htmlVar('y', '1')}</span><span class="m-den" style="color:#d97706">${htmlVar('x', '2')} − ${htmlVar('x', '1')}</span></span> = <span class="m-frac"><span class="m-num" style="color:#059669">2 − 0</span><span class="m-den" style="color:#d97706">2 − (−1)</span></span> = ${htmlFrac(2, 3, '#4f46e5')}</span>
+          <div class="micro-step ${prog.s1_drag ? 'done' : 'action-needed'}">
+            <div class="micro-head">
+              <span>${prog.s1_drag ? '✓ 小步 1 完成' : '● 小步 1 · 畫布動手做'}</span>
+              <span>拖曳藍點 B</span>
+            </div>
+            <p class="prose" style="font-size:12.8px;">
+              在左圖把 <b>B 點</b>拖到 <b>(2, 2)</b>，讓 A(−1, 0) 到 B 的階梯剛好「右移 +3、上升 +2」。
+            </p>
           </div>
-        </div>
-        ${makePOE('如果改挑這條直線上更遠的兩點來算斜率，比值會變大嗎？', '不會！所有階梯都是相似直角三角形（畫布上已疊出藍虛線大階梯），高寬比永遠鎖定在 2 : 3！')}
-      `;
-    } else if (stepIdx === 1) {
-      chip.textContent = '步驟 2 / 6：切換四種傾斜狀態，觀察分母為 0 的瞬間';
-      scroll.innerHTML = `
-        <div class="step-header"><span class="step-tag amber">步驟 2 / 6 · 四態光譜</span></div>
-        <h2 class="step-title">正、負、零與「鉛直線無斜率」</h2>
-        <p class="narration">點擊下方四種狀態，觀察直線繞點 A 旋轉時斜率的變化；特別留意<b>水平線（m = 0）</b>與<b>鉛直線（斜率無意義）</b>的關鍵差別！</p>
-        <div class="sub-pills">
-          <button class="sub-pill ${s2Case === 'pos' ? 'active' : ''}" data-s2="pos" type="button">↗ 正斜率</button>
-          <button class="sub-pill ${s2Case === 'neg' ? 'active' : ''}" data-s2="neg" type="button">↘ 負斜率</button>
-          <button class="sub-pill ${s2Case === 'zero' ? 'active' : ''}" data-s2="zero" type="button">→ 水平線 (m=0)</button>
-          <button class="sub-pill ${s2Case === 'vert' ? 'active' : ''}" data-s2="vert" type="button">↑ 鉛直線 (無意義)</button>
-        </div>
-        <div class="math-card">
-          <div class="math-card-label">當前狀態解析</div>
-          <div class="math-eq-main">
-            ${s2Case === 'pos' ? `${htmlVar('m')} = ${htmlFrac(2, 3, '#4f46e5')} &gt; 0（由左往右上坡）`
-              : s2Case === 'neg' ? `${htmlVar('m')} = ${htmlFrac(-3, 2, '#e11d48')} &lt; 0（由左往右下坡）`
-              : s2Case === 'zero' ? `${htmlVar('m')} = <span class="m-frac"><span class="m-num">0</span><span class="m-den">3</span></span> = 0（水平線，沒有爬升）`
-              : `<span style="color:#be123c">${htmlVar('m')} = <span class="m-frac"><span class="m-num">3</span><span class="m-den">0</span></span> 無意義！（鉛直線）</span>`}
-          </div>
-        </div>
-      `;
-      scroll.querySelectorAll('[data-s2]').forEach(b => {
-        b.onclick = () => {
-          s2Case = b.dataset.s2;
-          applyStepTargets(1);
-          sfxSnap();
-          renderSidePanel();
-        };
-      });
-    } else if (stepIdx === 2) {
-      chip.textContent = '步驟 3 / 6：拖動下方角度滑桿，見證直角三角形 90° 旋轉！';
-      floatCtrl.classList.remove('hidden');
-      document.getElementById('float-lbl').textContent = '逆時針旋轉';
-      const sl = document.getElementById('float-slider');
-      sl.min = 0; sl.max = 90; sl.step = 1; sl.value = Math.round(tgt.rotDeg);
-      document.getElementById('float-val').textContent = `${Math.round(tgt.rotDeg)}°`;
 
-      scroll.innerHTML = `
-        <div class="step-header"><span class="step-tag">步驟 3 / 6 · 無字證明</span></div>
-        <h2 class="step-title">為什麼兩線垂直必有 ${htmlVar('m', '1')}·${htmlVar('m', '2')} = −1？</h2>
-        <p class="narration">把原本<span class="hl-m1">寬 +3、高 +2</span> 的直角三角形逆時針旋轉 90°：原本往右的「寬 +3」豎起來變成<span class="hl-m2">往上 +3</span>，原本往上的「高 +2」倒向左邊變成<span class="hl-m2">往左 −2</span>！</p>
-        <div class="math-card highlight">
-          <div class="math-card-label">旋轉後的高寬比瞬間倒數變號</div>
-          <div class="math-eq-main">
-            <span class="m-expr">${htmlVar('m', '1')} · ${htmlVar('m', '2')} = ${htmlFrac(2, 3, '#4f46e5')} × (${htmlFrac(-3, 2, '#e11d48')}) = −1</span>
-          </div>
-        </div>
-        ${makePOE('若把寬 a、高 b 的任意直角三角形逆時針轉 90°，新斜率必為多少？', '水平變成 −b、鉛直變成 +a，所以新斜率 m₂ = −a/b，與原斜率 m₁ = b/a 相乘永遠等於 −1！')}
-      `;
-    } else if (stepIdx === 3) {
-      chip.textContent = '步驟 4 / 6：拖動綠色動點 P(x, y) 觀察點斜式恆成立';
-      scroll.innerHTML = `
-        <div class="step-header"><span class="step-tag emerald">步驟 4 / 6 · 點斜與斜截</span></div>
-        <h2 class="step-title">把斜率定義移項，就生出「點斜式」</h2>
-        <p class="narration">直線上任意動點 P(x, y) 與定點 A(x₀, y₀) 算出的斜率永遠等於 m。兩邊同乘 (x − x₀)，立刻得到最萬用的<b>點斜式</b>；若定點恰好在 y 軸 (0, b)，就化簡為<b>斜截式</b>！</p>
-        <div class="math-card highlight">
-          <div class="math-card-label">點斜式 → 斜截式推導</div>
-          <div class="math-eq-main">
-            <span class="m-expr"><span class="m-frac"><span class="m-num">${htmlVar('y')} − ${htmlVar('y', '0')}</span><span class="m-den">${htmlVar('x')} − ${htmlVar('x', '0')}</span></span> = ${htmlVar('m')}　⇒　${htmlVar('y')} − ${htmlVar('y', '0')} = ${htmlVar('m')}(${htmlVar('x')} − ${htmlVar('x', '0')})</span>
-          </div>
-          <div class="math-eq-sub">特例 A(0, b) 代入：${htmlVar('y')} = ${htmlVar('m')}${htmlVar('x')} + ${htmlVar('b')}</div>
-        </div>
-        ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by, 0)}
-      `;
-    } else if (stepIdx === 4) {
-      chip.textContent = '步驟 5 / 6：x 截距 (4, 0) 與 y 截距 (0, 3) 的對稱美';
-      scroll.innerHTML = `
-        <div class="step-header"><span class="step-tag">步驟 5 / 6 · 截距式</span></div>
-        <h2 class="step-title">截距式：一眼讀出兩軸交點與面積</h2>
-        <p class="narration">若直線交 x 軸於 (a, 0)、交 y 軸於 (0, b)（a, b ≠ 0），把兩點代入方程式，立刻發現分母正好就是兩個截距！與坐標軸圍出的三角形面積為 ½|ab|。</p>
-        <div class="math-card highlight">
-          <div class="math-card-label">截距式標準型</div>
-          <div class="math-eq-main">
-            <span class="m-expr"><span class="m-frac"><span class="m-num">${htmlVar('x')}</span><span class="m-den" style="color:#4f46e5">4</span></span> + <span class="m-frac"><span class="m-num">${htmlVar('y')}</span><span class="m-den" style="color:#059669">3</span></span> = 1</span>
-          </div>
-          <div class="math-eq-sub">檢驗：代 (4, 0) 得 1 + 0 = 1；代 (0, 3) 得 0 + 1 = 1！</div>
-        </div>
-        ${makePOE('哪兩種直線「不能」寫成截距式？', '① 過原點 (0, 0) 的直線（a = b = 0 不能放分母）；② 水平線與鉛直線（缺少其中一個截距）！')}
-      `;
-    } else if (stepIdx === 5) {
-      chip.textContent = '步驟 6 / 6：一般式統一所有直線，並揭露法向量 (a, b)';
-      scroll.innerHTML = `
-        <div class="step-header"><span class="step-tag emerald">步驟 6 / 6 · 四式大一統</span></div>
-        <h2 class="step-title">一般式 ${htmlVar('a')}${htmlVar('x')} + ${htmlVar('b')}${htmlVar('y')} + ${htmlVar('c')} = 0 的終極威力</h2>
-        <p class="narration">一般式能涵蓋<b>包含鉛直線在內的所有直線</b>！而且係數 (a, b) 正好構成垂直於直線的<span class="hl-m2">法向量 n = (a, b)</span>——這正是下一單元「點到直線距離」與「半平面」的秘密武器！</p>
-        ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by, 3)}
+          ${(prog.s1_drag || teacherOpen) ? `
+            <div class="micro-step ${prog.s1_blank ? 'done' : 'action-needed'}">
+              <div class="micro-head">
+                <span>${prog.s1_blank ? '✓ 小步 2 完成' : '● 小步 2 · 公式內嵌推理'}</span>
+                <span>相似階梯</span>
+              </div>
+              <p class="prose" style="font-size:12.8px;">
+                這條直線的<span class="xref indigo" data-hl="unit">單位階梯</span>每走 1 格上升 ${fracH(2, 3, '#4f46e5')} 格。若從 A 沿同一直線<b>向右走 6 格</b>，高度會上升幾格？
+              </p>
+              <div class="blank-eq">
+                <span class="m-expr">${fracH(2, 3, '#4f46e5')} = <span class="m-frac"><span class="m-num">${blankHTML('inp-s1', prog.s1_blank, '4')}</span><span class="m-den">6</span></span></span>
+              </div>
+              ${hints.s1 ? `<div class="gentle-hint">${hints.s1}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${done ? `
+            <div class="star-cheers">
+              <div class="star-cheers-msg">✨ 太棒了！你掌握了斜率本質：所有同直線上的階梯都相似，比值永遠鎖定為 ${fracH(2, 3, '#047857')}！</div>
+              ${activeCh === 0 ? `<button class="cta-btn emerald sm" data-goto="1" type="button">繼續探索 ★2 特殊斜率 →</button>` : ''}
+            </div>
+          ` : ''}
+        </section>
       `;
     }
 
-    const revBtn = document.getElementById('btn-poe-rev');
-    if (revBtn) revBtn.onclick = () => { poeRevealed.add(stepIdx); sfxReveal(); renderSidePanel(); };
-  }
+    // ===== ★2: Zero vs Undefined Slope =====
+    if (1 <= maxCh) {
+      const done = prog.stars.includes(1);
+      html += `
+        <section id="chap-1" class="chapter-card ${activeCh === 1 ? 'focused' : ''} ${done ? 'completed' : ''}" data-focus-ch="1">
+          <div class="chap-head">
+            <span class="chap-badge">★2 水平線 vs. 鉛直線</span>
+            <span class="chap-star-pill">${done ? '★ 已點亮' : '進行中'}</span>
+          </div>
+          <h3 class="chap-title">「斜率為 0」和「斜率不存在」差在哪？</h3>
+          <p class="prose">這兩者是高一段考最常搞混的陷阱！親自把直線轉平再轉直，看分母發生什麼事：</p>
 
-  function applyStepTargets(idx) {
-    stepIdx = idx;
-    visitedSteps.add(idx);
-    stepEnterTime = performance.now();
-    rotAutoPlaying = false;
+          <div class="micro-step ${prog.s2_horiz ? 'done' : 'action-needed'}">
+            <div class="micro-head"><span>${prog.s2_horiz ? '✓ 小步 1 完成（水平線 m = 0）' : '● 小步 1 · 製造水平線'}</span></div>
+            <p class="prose" style="font-size:12.8px;">拖動 <b>B 點</b>落到 <b>x 軸上</b>（例如 (3, 0)），使 Δy = 0。</p>
+          </div>
 
-    if (idx === 0) { tgt.ax = -1; tgt.ay = 0; tgt.bx = 2; tgt.by = 2; tgt.rotDeg = 0; }
-    else if (idx === 1) {
-      tgt.ax = 0; tgt.ay = 0; tgt.rotDeg = 0;
-      if (s2Case === 'pos') { tgt.bx = 3; tgt.by = 2; }
-      else if (s2Case === 'neg') { tgt.bx = 2; tgt.by = -3; }
-      else if (s2Case === 'zero') { tgt.bx = 3; tgt.by = 0; }
-      else { tgt.bx = 0; tgt.by = 3; }
-    } else if (idx === 2) {
-      tgt.ax = 0; tgt.ay = 0; tgt.bx = 3; tgt.by = 2;
-      cur.rotDeg = 0; tgt.rotDeg = 0;
-      // Anticipation beat (350ms) before smooth 0 -> 90 rotation!
-      rotAnimStart = performance.now() + 350;
-      rotAutoPlaying = true;
-    } else if (idx === 3) {
-      tgt.ax = -1; tgt.ay = 1; tgt.bx = 2; tgt.by = 3; tgt.ptSlide = 0.85; tgt.rotDeg = 0;
-    } else if (idx === 4 || idx === 5) {
-      tgt.ax = 4; tgt.ay = 0; tgt.bx = 0; tgt.by = 3; tgt.rotDeg = 0;
+          ${(prog.s2_horiz || teacherOpen) ? `
+            <div class="micro-step ${prog.s2_vert ? 'done' : 'action-needed'}">
+              <div class="micro-head"><span>${prog.s2_vert ? '✓ 小步 2 完成（鉛直線 Δx = 0）' : '● 小步 2 · 觸發分母為 0 警報'}</span></div>
+              <p class="prose" style="font-size:12.8px;">再把 <b>B 點</b>拖到 <b>y 軸上</b>（例如 (0, 3)），觀察水平位移 Δx 歸零！</p>
+            </div>
+          ` : ''}
+
+          ${(prog.s2_vert || teacherOpen) ? `
+            <div class="micro-step ${prog.s2_multi ? 'done' : 'action-needed'}">
+              <div class="micro-head"><span>${prog.s2_multi ? '✓ 小步 3 完成' : '● 小步 3 · 實驗歸納（複選）'}</span></div>
+              <p class="prose" style="font-size:12.8px;">結合剛才的實驗，請勾選關於<b>鉛直線</b>的所有正確敘述（不只一項）：</p>
+              <div class="check-list">
+                ${[
+                  ['a', '水平位移 Δx = 0，導致分母為 0，斜率無意義'],
+                  ['b', '鉛直線的斜率等於 0'],
+                  ['c', '方程式可寫成 x = c 的形式（本例為 x = 0）']
+                ].map(([k, txt]) => {
+                  const locked = prog.s2_multi && (k === 'a' || k === 'c');
+                  return `<button class="check-item ${locked ? 'correct-locked' : (s2Picked.has(k) ? 'picked' : '')}" data-m2="${k}" ${prog.s2_multi ? 'disabled' : ''} type="button"><span class="check-box">${locked || s2Picked.has(k) ? '✓' : ''}</span><span>${txt}</span></button>`;
+                }).join('')}
+              </div>
+              ${!prog.s2_multi ? `<button id="btn-s2-check" class="cta-btn sm" type="button">確認歸納</button>` : ''}
+              ${hints.s2 ? `<div class="gentle-hint">${hints.s2}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${done ? `
+            <div class="star-cheers">
+              <div class="star-cheers-msg">✨ 完美破雷！水平線是「分子為 0 → m = 0」，鉛直線是「分母為 0 → 無斜率」！</div>
+              ${activeCh === 1 ? `<button class="cta-btn emerald sm" data-goto="2" type="button">前往 ★3 垂直無字證明 →</button>` : ''}
+            </div>
+          ` : ''}
+        </section>
+      `;
     }
 
-    updateNavUI();
-    renderSidePanel();
-  }
+    // ===== ★3: 90° Rotation Proof of m1 * m2 = -1 =====
+    if (2 <= maxCh) {
+      const done = prog.stars.includes(2);
+      html += `
+        <section id="chap-2" class="chapter-card ${activeCh === 2 ? 'focused' : ''} ${done ? 'completed' : ''}" data-focus-ch="2">
+          <div class="chap-head">
+            <span class="chap-badge">★3 垂直定律無字證明</span>
+            <span class="chap-star-pill">${done ? '★ 已點亮' : '進行中'}</span>
+          </div>
+          <h3 class="chap-title">為什麼兩線垂直必有 ${vH('m', '1')}·${vH('m', '2')} = −1？</h3>
+          <p class="prose">
+            別再用背的！左圖有一個<span class="xref indigo" data-hl="orig">藍色階梯（寬 +3、高 +2）</span>。我們把它逆時針轉 90°，看看會發生什麼魔術！
+          </p>
 
-  function updateNavUI() {
-    document.querySelectorAll('#walk-dots .step-dot-btn').forEach(b => {
-      const i = Number(b.dataset.step);
-      b.classList.toggle('active', i === stepIdx);
-      b.classList.toggle('done', visitedSteps.has(i) && i !== stepIdx);
+          <div class="micro-step ${prog.s3_rot ? 'done' : 'action-needed'}">
+            <div class="micro-head"><span>${prog.s3_rot ? '✓ 小步 1 完成（已轉至 90°）' : '● 小步 1 · 旋轉幾何機關'}</span></div>
+            <p class="prose" style="font-size:12.8px;">把左圖底部的「逆時針旋轉」滑桿一路拉到 <b>90°</b>，觀察寬與高如何互換！</p>
+          </div>
+
+          ${(prog.s3_rot || teacherOpen) ? `
+            <div class="micro-step ${prog.s3_blank ? 'done' : 'action-needed'}">
+              <div class="micro-head"><span>${prog.s3_blank ? '✓ 小步 2 完成' : '● 小步 2 · 填出垂直斜率乘積'}</span></div>
+              <p class="prose" style="font-size:12.8px;">
+                看<span class="xref rose" data-hl="rot">紅色旋轉三角形</span>：原本的「寬 +3」豎成「高 +3」，原本的「高 +2」倒向左成「寬 −2」！請填補分子與乘積：
+              </p>
+              <div class="blank-eq">
+                <span class="m-expr">${vH('m', '1')}·${vH('m', '2')} = ${fracH(2, 3, '#4f46e5')} × <span class="m-frac"><span class="m-num">${blankHTML('inp-s3-n', prog.s3_blank, '3', 42)}</span><span class="m-den">−2</span></span> = ${blankHTML('inp-s3-p', prog.s3_blank, '−1', 46)}</span>
+              </div>
+              ${hints.s3 ? `<div class="gentle-hint">${hints.s3}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${done ? `
+            <div class="star-cheers">
+              <div class="star-cheers-msg">✨ 幾何頓悟！旋轉 90° 讓 Δx 與 Δy 互換並變號，因此兩條非軸線垂直必滿足 m₁·m₂ = −1！</div>
+              ${activeCh === 2 ? `<button class="cta-btn emerald sm" data-goto="3" type="button">前往 ★4 點斜與斜截式 →</button>` : ''}
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    // ===== ★4: Point-Slope & Slope-Intercept =====
+    if (3 <= maxCh) {
+      const done = prog.stars.includes(3);
+      html += `
+        <section id="chap-3" class="chapter-card ${activeCh === 3 ? 'focused' : ''} ${done ? 'completed' : ''}" data-focus-ch="3">
+          <div class="chap-head">
+            <span class="chap-badge">★4 點斜式 → 斜截式</span>
+            <span class="chap-star-pill">${done ? '★ 已點亮' : '進行中'}</span>
+          </div>
+          <h3 class="chap-title">直線方程式其實就是「斜率公式移項」</h3>
+          <p class="prose">過定點 A(1, 3) 且斜率 m = 2 的直線上，任意點 P(x, y) 與 A 的高寬比恆為 2。</p>
+
+          <div class="micro-step ${prog.s4_slide ? 'done' : 'action-needed'}">
+            <div class="micro-head"><span>${prog.s4_slide ? '✓ 小步 1 完成' : '● 小步 1 · 滑動檢驗'}</span></div>
+            <p class="prose" style="font-size:12.8px;">在左圖沿著直線來回拖動綠點 <b>P(x, y)</b>，觀察 (y − 3) 永遠是 (x − 1) 的 2 倍！</p>
+          </div>
+
+          ${(prog.s4_slide || teacherOpen) ? `
+            <div class="micro-step ${prog.s4_blank ? 'done' : 'action-needed'}">
+              <div class="micro-head"><span>${prog.s4_blank ? '✓ 小步 2 完成' : '● 小步 2 · 展開為斜截式'}</span></div>
+              <p class="prose" style="font-size:12.8px;">
+                點斜式 y − 3 = 2(x − 1) 移項化簡為斜截式，並對照左圖的<span class="xref rose" data-hl="yint">y 截距</span>填出係數：
+              </p>
+              <div class="blank-eq">
+                <span class="m-expr">${vH('y')} = ${blankHTML('inp-s4-m', prog.s4_blank, '2', 42)}${vH('x')} + ${blankHTML('inp-s4-b', prog.s4_blank, '1', 42)}</span>
+              </div>
+              ${hints.s4 ? `<div class="gentle-hint">${hints.s4}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${done ? `
+            <div class="star-cheers">
+              <div class="star-cheers-msg">✨ 完美轉換！斜截式 y = mx + b 直接揭露斜率 m = 2 與 y 軸交點 (0, 1)！</div>
+              ${activeCh === 3 ? `<button class="cta-btn emerald sm" data-goto="4" type="button">邁向最終 ★5 截距與一般式 →</button>` : ''}
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    // ===== ★5: Intercept Form & General Form =====
+    if (4 <= maxCh) {
+      const done = prog.stars.includes(4);
+      html += `
+        <section id="chap-4" class="chapter-card ${activeCh === 4 ? 'focused' : ''} ${done ? 'completed' : ''}" data-focus-ch="4">
+          <div class="chap-head">
+            <span class="chap-badge">★5 截距式與一般式大一統</span>
+            <span class="chap-star-pill">${done ? '★ 已點亮' : '進行中'}</span>
+          </div>
+          <h3 class="chap-title">雙軸截距面積與一般式的終極威力</h3>
+          <p class="prose">
+            若直線交兩軸於<span class="xref indigo" data-hl="xint">x 截距 (a, 0)</span> 與<span class="xref emerald" data-hl="yint">y 截距 (0, b)</span>，方程式可優美寫成 ${fracH(vH('x'), vH('a'))} + ${fracH(vH('y'), vH('b'))} = 1，與兩軸圍出面積 ½|ab|。
+          </p>
+
+          <div class="micro-step ${prog.s5_area ? 'done' : 'action-needed'}">
+            <div class="micro-head"><span>${prog.s5_area ? '✓ 小步 1 完成（面積 = 6！）' : '● 小步 1 · 畫布圍出目標面積'}</span></div>
+            <p class="prose" style="font-size:12.8px;">拖動座標軸上的 <b>A(a, 0)</b> 與 <b>B(0, b)</b>，在第一象限圍出面積恰為 <b>6</b> 的直角三角形（多重正解，如 4×3÷2 或 3×4÷2）！</p>
+          </div>
+
+          ${(prog.s5_area || teacherOpen) ? `
+            <div class="micro-step ${prog.s5_multi ? 'done' : 'action-needed'}">
+              <div class="micro-head"><span>${prog.s5_multi ? '✓ 小步 2 完成' : '● 小步 2 · 截距式盲點排雷（複選）'}</span></div>
+              <p class="prose" style="font-size:12.8px;">截距式分母不能為 0。下列哪些直線<b>無法</b>寫成截距式？（因此最後需要能通吃全部、又帶<span class="xref rose" data-hl="normal">法向量 n</span> 的一般式 ax+by+c=0！）</p>
+              <div class="check-list">
+                ${[
+                  ['a', '通過原點 (0, 0) 的直線（例如 y = 2x）'],
+                  ['b', '通過 (4, 0) 與 (0, 3) 的斜直線'],
+                  ['c', '水平線或鉛直線（平行座標軸）']
+                ].map(([k, txt]) => {
+                  const locked = prog.s5_multi && (k === 'a' || k === 'c');
+                  return `<button class="check-item ${locked ? 'correct-locked' : (s5Picked.has(k) ? 'picked' : '')}" data-m5="${k}" ${prog.s5_multi ? 'disabled' : ''} type="button"><span class="check-box">${locked || s5Picked.has(k) ? '✓' : ''}</span><span>${txt}</span></button>`;
+                }).join('')}
+              </div>
+              ${!prog.s5_multi ? `<button id="btn-s5-check" class="cta-btn sm" type="button">點亮第 5 顆星！</button>` : ''}
+              ${hints.s5 ? `<div class="gentle-hint">${hints.s5}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${done ? `
+            <div class="star-cheers">
+              <div class="star-cheers-msg">🎉 恭喜集滿 5 顆星！你已徹底貫通斜率本質、垂直旋轉證明與直線四式！</div>
+              <button id="btn-go-sandbox" class="cta-btn sm" type="button">前往自由探索沙盒 →</button>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    body.innerHTML = html;
+
+    // Bind Chapter Focus clicks
+    body.querySelectorAll('.chap-head').forEach(hd => {
+      hd.onclick = () => {
+        const sec = hd.closest('.chapter-card');
+        const ch = Number(sec.dataset.focusCh);
+        if (ch !== activeCh) { sfxSnap(); focusChapter(ch, false); }
+      };
     });
-    const footer = document.getElementById('panel-footer');
-    footer.classList.toggle('hidden', mode !== 'walk');
-    document.getElementById('btn-prev').disabled = stepIdx === 0;
-    const nextBtn = document.getElementById('btn-next');
-    nextBtn.textContent = stepIdx === 5 ? '進入探索 →' : '下一步 →';
+
+    // Bind Cross-Highlighting Hover!
+    body.querySelectorAll('.xref').forEach(el => {
+      el.onmouseenter = () => { xrefHighlight = el.dataset.hl; };
+      el.onmouseleave = () => { xrefHighlight = null; };
+    });
+
+    // Bind Continue buttons
+    body.querySelectorAll('[data-goto]').forEach(b => {
+      b.onclick = () => { sfxSnap(); focusChapter(Number(b.dataset.goto), true); };
+    });
+    const goSb = document.getElementById('btn-go-sandbox');
+    if (goSb) goSb.onclick = () => setMode('sandbox');
+
+    // Bind Inline Blanks (Instant merge when correct, gentle hint on Enter/wrong!)
+    const inpS1 = document.getElementById('inp-s1');
+    if (inpS1) {
+      const checkS1 = (explicit) => {
+        const v = inpS1.value.trim();
+        if (v === '4' || v === '+4') {
+          prog.s1_blank = true; delete hints.s1;
+          earnStar(0); updateTopUI(); renderScrollPanel('chap-0');
+        } else if (explicit && v !== '') {
+          inpS1.classList.add('shake'); sfxGentleNo();
+          hints.s1 = '分母從 3 放大為 6（×2 倍），分子的 2 也要同乘 2 喔！';
+          setTimeout(() => renderScrollPanel(), 280);
+        }
+      };
+      inpS1.oninput = () => checkS1(false);
+      inpS1.onkeydown = (e) => { if (e.key === 'Enter') checkS1(true); };
+    }
+
+    // ★2 Multi-select
+    body.querySelectorAll('[data-m2]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.m2;
+        if (s2Picked.has(k)) s2Picked.delete(k); else s2Picked.add(k);
+        sfxSnap(); renderScrollPanel();
+      };
+    });
+    const btnS2 = document.getElementById('btn-s2-check');
+    if (btnS2) btnS2.onclick = () => {
+      if (s2Picked.has('a') && s2Picked.has('c') && !s2Picked.has('b')) {
+        prog.s2_multi = true; delete hints.s2;
+        earnStar(1); updateTopUI(); renderScrollPanel('chap-1');
+      } else {
+        sfxGentleNo();
+        hints.s2 = '小心陷阱！斜率為 0 是「水平線」，鉛直線是「分母為 0、斜率無意義」且方程式為 x = c。';
+        renderScrollPanel();
+      }
+    };
+
+    // ★3 Inline blanks (num = 3, prod = -1)
+    const i3n = document.getElementById('inp-s3-n'), i3p = document.getElementById('inp-s3-p');
+    if (i3n && i3p) {
+      const checkS3 = (explicit) => {
+        const vn = i3n.value.trim().replace('+', ''), vp = i3p.value.trim().replace('−', '-');
+        if (vn === '3' && vp === '-1') {
+          prog.s3_blank = true; delete hints.s3;
+          earnStar(2); updateTopUI(); renderScrollPanel('chap-2');
+        } else if (explicit && vn && vp) {
+          sfxGentleNo();
+          hints.s3 = '看左圖紅色三角形：高度是 +3、寬度是 −2，所以 (2/3) × (3/−2) 約分後等於 −1！';
+          renderScrollPanel();
+        }
+      };
+      i3n.oninput = () => checkS3(false); i3p.oninput = () => checkS3(false);
+      i3n.onkeydown = (e) => { if (e.key === 'Enter') checkS3(true); };
+      i3p.onkeydown = (e) => { if (e.key === 'Enter') checkS3(true); };
+    }
+
+    // ★4 Inline blanks (m = 2, b = 1)
+    const i4m = document.getElementById('inp-s4-m'), i4b = document.getElementById('inp-s4-b');
+    if (i4m && i4b) {
+      const checkS4 = (explicit) => {
+        const vm = i4m.value.trim(), vb = i4b.value.trim();
+        if (vm === '2' && vb === '1') {
+          prog.s4_blank = true; delete hints.s4;
+          earnStar(3); updateTopUI(); renderScrollPanel('chap-3');
+        } else if (explicit && vm && vb) {
+          sfxGentleNo();
+          hints.s4 = '展開 y − 3 = 2x − 2，把 −3 移到右邊變成 +3，得 y = 2x + 1！';
+          renderScrollPanel();
+        }
+      };
+      i4m.oninput = () => checkS4(false); i4b.oninput = () => checkS4(false);
+      i4m.onkeydown = (e) => { if (e.key === 'Enter') checkS4(true); };
+      i4b.onkeydown = (e) => { if (e.key === 'Enter') checkS4(true); };
+    }
+
+    // ★5 Multi-select
+    body.querySelectorAll('[data-m5]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.m5;
+        if (s5Picked.has(k)) s5Picked.delete(k); else s5Picked.add(k);
+        sfxSnap(); renderScrollPanel();
+      };
+    });
+    const btnS5 = document.getElementById('btn-s5-check');
+    if (btnS5) btnS5.onclick = () => {
+      if (s5Picked.has('a') && s5Picked.has('c') && !s5Picked.has('b')) {
+        prog.s5_multi = true; delete hints.s5;
+        earnStar(4); updateTopUI(); renderScrollPanel('chap-4');
+      } else {
+        sfxGentleNo();
+        hints.s5 = '只要「截距為 0（過原點）」或「缺少其中一個截距（水平／鉛直線）」就無法寫成截距式喔！';
+        renderScrollPanel();
+      }
+    };
+
+    if (scrollToId) {
+      const el = document.getElementById(scrollToId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
-  // --- Pointer Interaction ---
+  // --- Pointer Interaction & Live Experiment Verification ---
   function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   canvas.addEventListener('pointerdown', (e) => {
     const p = getSP(e);
-    if (mode === 'explore') {
-      const sA = w2s(cur.ax, cur.ay), sB = w2s(cur.bx, cur.by);
-      if (Math.hypot(p.x - sA.x, p.y - sA.y) < 26) { dragging = 'A'; canvas.setPointerCapture(e.pointerId); return; }
-      if (Math.hypot(p.x - sB.x, p.y - sB.y) < 26) { dragging = 'B'; canvas.setPointerCapture(e.pointerId); return; }
-    } else if (mode === 'walk' && stepIdx === 3) {
-      const px = cur.ax + (cur.bx - cur.ax) * cur.ptSlide, py = cur.ay + (cur.by - cur.ay) * cur.ptSlide;
-      const sP = w2s(px, py);
-      if (Math.hypot(p.x - sP.x, p.y - sP.y) < 28) { dragging = 'P'; canvas.setPointerCapture(e.pointerId); }
+    if (mode === 'worksheet' && activeCh === 3) {
+      const sP = w2s(cur.ax + (cur.bx - cur.ax) * cur.ptSlide, cur.ay + (cur.by - cur.ay) * cur.ptSlide);
+      if (Math.hypot(p.x - sP.x, p.y - sP.y) < 28) { dragging = 'P'; canvas.setPointerCapture(e.pointerId); return; }
     }
+    const canA = mode === 'sandbox' || (mode === 'worksheet' && activeCh === 4);
+    const canB = mode === 'sandbox' || (mode === 'worksheet' && (activeCh === 0 || activeCh === 1 || activeCh === 4));
+    if (canB && Math.hypot(p.x - w2s(cur.bx, cur.by).x, p.y - w2s(cur.bx, cur.by).y) < 28) { dragging = 'B'; canvas.setPointerCapture(e.pointerId); return; }
+    if (canA && Math.hypot(p.x - w2s(cur.ax, cur.ay).x, p.y - w2s(cur.ax, cur.ay).y) < 28) { dragging = 'A'; canvas.setPointerCapture(e.pointerId); return; }
   });
 
   canvas.addEventListener('pointermove', (e) => {
     const p = getSP(e);
     if (!dragging) {
       let h = null;
-      if (mode === 'explore') {
-        if (Math.hypot(p.x - w2s(cur.ax, cur.ay).x, p.y - w2s(cur.ax, cur.ay).y) < 26) h = 'A';
-        else if (Math.hypot(p.x - w2s(cur.bx, cur.by).x, p.y - w2s(cur.bx, cur.by).y) < 26) h = 'B';
-      } else if (mode === 'walk' && stepIdx === 3) {
+      if (mode === 'worksheet' && activeCh === 3) {
         const sP = w2s(cur.ax + (cur.bx - cur.ax) * cur.ptSlide, cur.ay + (cur.by - cur.ay) * cur.ptSlide);
         if (Math.hypot(p.x - sP.x, p.y - sP.y) < 28) h = 'P';
+      } else {
+        const canA = mode === 'sandbox' || (mode === 'worksheet' && activeCh === 4);
+        const canB = mode === 'sandbox' || (mode === 'worksheet' && (activeCh === 0 || activeCh === 1 || activeCh === 4));
+        if (canB && Math.hypot(p.x - w2s(cur.bx, cur.by).x, p.y - w2s(cur.bx, cur.by).y) < 28) h = 'B';
+        else if (canA && Math.hypot(p.x - w2s(cur.ax, cur.ay).x, p.y - w2s(cur.ax, cur.ay).y) < 28) h = 'A';
       }
       hoverId = h;
       canvas.style.cursor = h ? 'grab' : 'default';
       return;
     }
+
     canvas.style.cursor = 'grabbing';
     const w = s2w(p.x, p.y);
-    const sn = (v) => snapGrid ? Math.round(v) : Math.round(v * 2) / 2;
-    if (dragging === 'A') {
-      const nx = Math.max(-5, Math.min(5, sn(w.x))), ny = Math.max(-4, Math.min(4, sn(w.y)));
-      if (nx !== tgt.bx || ny !== tgt.by) { tgt.ax = cur.ax = nx; tgt.ay = cur.ay = ny; renderSidePanel(); }
-    } else if (dragging === 'B') {
-      const nx = Math.max(-5, Math.min(5, sn(w.x))), ny = Math.max(-4, Math.min(4, sn(w.y)));
-      if (nx !== tgt.ax || ny !== tgt.ay) { tgt.bx = cur.bx = nx; tgt.by = cur.by = ny; renderSidePanel(); }
-    } else if (dragging === 'P') {
+    const sn = (v) => Math.round(v);
+
+    if (dragging === 'P') {
       const dx = cur.bx - cur.ax, dy = cur.by - cur.ay;
-      const t = ((w.x - cur.ax) * dx + (w.y - cur.ay) * dy) / (dx * dx + dy * dy);
-      tgt.ptSlide = cur.ptSlide = Math.max(-0.9, Math.min(1.6, t));
+      const t = Math.max(-0.6, Math.min(1.8, ((w.x - cur.ax) * dx + (w.y - cur.ay) * dy) / (dx * dx + dy * dy)));
+      s4SlideTravel += Math.abs(t - cur.ptSlide);
+      tgt.ptSlide = cur.ptSlide = t;
+      if (!prog.s4_slide && s4SlideTravel > 0.65) {
+        prog.s4_slide = true; sfxMicroOk();
+        const sp = w2s(cur.ax + dx * t, cur.ay + dy * t);
+        burstSparkles(sp.x, sp.y, 16);
+        saveProg(); updateTopUI(); renderScrollPanel('chap-3');
+      }
+      return;
+    }
+
+    if (mode === 'worksheet' && activeCh === 4) {
+      // Constrain A on +x axis, B on +y axis!
+      if (dragging === 'A') tgt.ax = cur.ax = Math.max(1, Math.min(6, sn(w.x)));
+      if (dragging === 'B') tgt.by = cur.by = Math.max(1, Math.min(5, sn(w.y)));
+      if (!prog.s5_area && Math.abs((tgt.ax * tgt.by) / 2 - 6) < 0.05) {
+        prog.s5_area = true; sfxMicroOk();
+        burstSparkles(w2s(tgt.ax / 2, tgt.by / 2).x, w2s(tgt.ax / 2, tgt.by / 2).y, 18);
+        saveProg(); updateTopUI(); renderScrollPanel('chap-4');
+      }
+      return;
+    }
+
+    const nx = Math.max(-5, Math.min(5, sn(w.x))), ny = Math.max(-4, Math.min(4, sn(w.y)));
+    if (dragging === 'A' && (nx !== tgt.bx || ny !== tgt.by)) {
+      tgt.ax = cur.ax = nx; tgt.ay = cur.ay = ny;
+      if (mode === 'sandbox') renderScrollPanel();
+    } else if (dragging === 'B' && (nx !== tgt.ax || ny !== tgt.ay)) {
+      tgt.bx = cur.bx = nx; tgt.by = cur.by = ny;
+      if (mode === 'sandbox') renderScrollPanel();
+
+      // Check Worksheet ★1 & ★2 drag experiments!
+      if (mode === 'worksheet' && activeCh === 0 && !prog.s1_drag) {
+        if (nx - tgt.ax === 3 && ny - tgt.ay === 2) {
+          prog.s1_drag = true; sfxMicroOk();
+          burstSparkles(w2s(nx, ny).x, w2s(nx, ny).y, 18);
+          saveProg(); updateTopUI(); renderScrollPanel('chap-0');
+        }
+      } else if (mode === 'worksheet' && activeCh === 1) {
+        if (!prog.s2_horiz && ny === tgt.ay && nx !== tgt.ax) {
+          prog.s2_horiz = true; sfxMicroOk();
+          burstSparkles(w2s(nx, ny).x, w2s(nx, ny).y, 16);
+          saveProg(); updateTopUI(); renderScrollPanel('chap-1');
+        } else if (prog.s2_horiz && !prog.s2_vert && nx === tgt.ax && ny !== tgt.ay) {
+          prog.s2_vert = true; sfxMicroOk();
+          burstSparkles(w2s(nx, ny).x, w2s(nx, ny).y, 16);
+          saveProg(); updateTopUI(); renderScrollPanel('chap-1');
+        }
+      }
     }
   });
 
@@ -1120,65 +1543,69 @@
     if (dragging) { dragging = null; canvas.style.cursor = hoverId ? 'grab' : 'default'; }
   });
 
-  // --- Wiring Controls ---
+  // Rotation slider (★3-1)
+  document.getElementById('float-slider').oninput = (e) => {
+    const deg = Number(e.target.value);
+    tgt.rotDeg = cur.rotDeg = deg;
+    document.getElementById('float-val').textContent = `${deg}°`;
+    if (mode === 'worksheet' && activeCh === 2 && !prog.s3_rot && deg >= 89) {
+      tgt.rotDeg = cur.rotDeg = 90;
+      e.target.value = 90; document.getElementById('float-val').textContent = '90°';
+      prog.s3_rot = true; sfxMicroOk();
+      burstSparkles(w2s(-2, 3).x, w2s(-2, 3).y, 20);
+      saveProg(); updateTopUI(); renderScrollPanel('chap-2');
+    }
+  };
+
+  // --- Wiring Top Controls ---
   function setMode(m) {
     mode = m;
-    document.getElementById('btn-walk').classList.toggle('active', m === 'walk');
-    document.getElementById('btn-explore').classList.toggle('active', m === 'explore');
-    document.getElementById('walk-dots').classList.toggle('hidden', m !== 'walk');
-    document.getElementById('explore-presets').classList.toggle('hidden', m !== 'explore');
-    document.getElementById('btn-perp-toggle').classList.toggle('hidden', m !== 'explore');
-    document.getElementById('btn-grid-snap').classList.toggle('hidden', m !== 'explore');
-    if (m === 'walk') applyStepTargets(stepIdx);
-    else { updateNavUI(); renderSidePanel(); }
+    if (m === 'worksheet') focusChapter(activeCh, false);
+    else { updateTopUI(); renderScrollPanel(); }
   }
+  document.getElementById('btn-worksheet').onclick = () => { sfxSnap(); setMode('worksheet'); };
+  document.getElementById('btn-sandbox').onclick = () => { sfxSnap(); setMode('sandbox'); };
 
-  document.getElementById('btn-walk').onclick = () => { sfxStep(); setMode('walk'); };
-  document.getElementById('btn-explore').onclick = () => { sfxStep(); setMode('explore'); };
-
-  document.querySelectorAll('#walk-dots .step-dot-btn').forEach(b => {
-    b.onclick = () => { sfxStep(); applyStepTargets(Number(b.dataset.step)); };
-  });
-
-  document.getElementById('btn-prev').onclick = () => { if (stepIdx > 0) { sfxStep(); applyStepTargets(stepIdx - 1); } };
-  document.getElementById('btn-next').onclick = () => {
-    sfxStep();
-    if (stepIdx < 5) applyStepTargets(stepIdx + 1);
-    else setMode('explore');
-  };
-  document.getElementById('btn-replay').onclick = () => { sfxStep(); applyStepTargets(stepIdx); };
-
-  document.getElementById('float-slider').oninput = (e) => {
-    rotAutoPlaying = false;
-    tgt.rotDeg = cur.rotDeg = Number(e.target.value);
-    document.getElementById('float-val').textContent = `${Math.round(cur.rotDeg)}°`;
-  };
-
-  document.querySelectorAll('#explore-presets .preset-btn').forEach(b => {
+  document.querySelectorAll('#star-track .star-node').forEach(b => {
     b.onclick = () => {
-      document.querySelectorAll('#explore-presets .preset-btn').forEach(x => x.classList.toggle('active', x === b));
-      const p = b.dataset.p;
-      if (p === 'std') { tgt.ax = -1; tgt.ay = 0; tgt.bx = 2; tgt.by = 2; showPerp = false; }
-      else if (p === 'perp') { tgt.ax = 0; tgt.ay = 0; tgt.bx = 3; tgt.by = 2; showPerp = true; }
-      else if (p === 'int') { tgt.ax = 4; tgt.ay = 0; tgt.bx = 0; tgt.by = 3; showPerp = false; }
-      else if (p === 'vert') { tgt.ax = 2; tgt.ay = -2; tgt.bx = 2; tgt.by = 3; showPerp = false; }
-      document.getElementById('btn-perp-toggle').classList.toggle('active', showPerp);
-      sfxSnap();
-      renderSidePanel();
+      const i = Number(b.dataset.ch);
+      if (!b.disabled) { sfxSnap(); focusChapter(i, true); }
     };
   });
 
-  document.getElementById('btn-perp-toggle').onclick = (e) => {
-    showPerp = !showPerp;
-    e.currentTarget.classList.toggle('active', showPerp);
+  document.getElementById('btn-teacher').onclick = () => {
+    teacherOpen = !teacherOpen;
     sfxSnap();
-    renderSidePanel();
+    updateTopUI();
+    renderScrollPanel();
   };
-  document.getElementById('btn-grid-snap').onclick = (e) => {
-    snapGrid = !snapGrid;
-    e.currentTarget.classList.toggle('active', snapGrid);
+
+  document.getElementById('btn-reset-ws').onclick = () => {
+    prog = defaultProgress();
+    s2Picked.clear(); s5Picked.clear();
+    Object.keys(hints).forEach(k => delete hints[k]);
+    s4SlideTravel = 0;
+    saveProg();
+    focusChapter(0, true);
     sfxSnap();
   };
+
+  document.querySelectorAll('#sandbox-presets .preset-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#sandbox-presets .preset-btn').forEach(x => x.classList.toggle('active', x === b));
+      const p = b.dataset.p;
+      if (p === 'std') { tgt.ax = -1; tgt.ay = 0; tgt.bx = 2; tgt.by = 2; showPerpSandbox = false; }
+      else if (p === 'perp') { tgt.ax = 0; tgt.ay = 0; tgt.bx = 3; tgt.by = 2; showPerpSandbox = true; }
+      else if (p === 'int') { tgt.ax = 4; tgt.ay = 0; tgt.bx = 0; tgt.by = 3; showPerpSandbox = false; }
+      else if (p === 'vert') { tgt.ax = 2; tgt.ay = -2; tgt.bx = 2; tgt.by = 3; showPerpSandbox = false; }
+      updateTopUI(); renderScrollPanel(); sfxSnap();
+    };
+  });
+
+  document.getElementById('btn-perp-toggle').onclick = () => {
+    showPerpSandbox = !showPerpSandbox; sfxSnap(); updateTopUI(); renderScrollPanel();
+  };
+
   document.getElementById('btn-sound').onclick = () => {
     soundOn = !soundOn;
     document.getElementById('snd-off').classList.toggle('hidden', soundOn);
@@ -1186,35 +1613,22 @@
     if (soundOn) sfxSnap();
   };
 
-  // --- Smooth 60fps Interpolation Loop ---
+  // --- Smooth 60fps Loop (with clean convergence snap!) ---
+  function lerpSnap(c, t, k = 0.16) { return Math.abs(t - c) < 0.015 ? t : c + (t - c) * k; }
   function tick(now) {
-    const k = 0.14;
-    cur.ax += (tgt.ax - cur.ax) * k;
-    cur.ay += (tgt.ay - cur.ay) * k;
-    cur.bx += (tgt.bx - cur.bx) * k;
-    cur.by += (tgt.by - cur.by) * k;
-    cur.ptSlide += (tgt.ptSlide - cur.ptSlide) * k;
-
-    if (rotAutoPlaying) {
-      const elapsed = now - rotAnimStart;
-      if (elapsed >= 0) {
-        const p = Math.min(1, elapsed / 1100);
-        const eased = 1 - Math.pow(1 - p, 3);
-        cur.rotDeg = tgt.rotDeg = eased * 90;
-        const sl = document.getElementById('float-slider');
-        if (sl) { sl.value = Math.round(cur.rotDeg); document.getElementById('float-val').textContent = `${Math.round(cur.rotDeg)}°`; }
-        if (p >= 1) { rotAutoPlaying = false; sfxReveal(); }
-      }
-    } else {
-      cur.rotDeg += (tgt.rotDeg - cur.rotDeg) * k;
-    }
-
+    cur.ax = lerpSnap(cur.ax, tgt.ax);
+    cur.ay = lerpSnap(cur.ay, tgt.ay);
+    cur.bx = lerpSnap(cur.bx, tgt.bx);
+    cur.by = lerpSnap(cur.by, tgt.by);
+    cur.rotDeg = lerpSnap(cur.rotDeg, tgt.rotDeg);
+    cur.ptSlide = lerpSnap(cur.ptSlide, tgt.ptSlide);
     renderCanvas(now);
     requestAnimationFrame(tick);
   }
 
   resize();
-  applyStepTargets(0);
+  saveProg();
+  focusChapter(activeCh, false);
   requestAnimationFrame(tick);
 })();
 </script>
