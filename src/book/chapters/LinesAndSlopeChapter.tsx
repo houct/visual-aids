@@ -21,7 +21,7 @@ import {
   useOnDemandHelp,
 } from '../components/Interactions';
 import { InlineMathPad } from '../components/InlineMathPad';
-import { FoxTutor, type ActiveStepHelp, type TutorToast } from '../components/FoxTutor';
+import { BearTutor, type ActiveStepHelp, type TutorToast } from '../components/BearTutor';
 import { Term } from '../components/Term';
 import {
   DistAndReflectFigure,
@@ -1158,8 +1158,8 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
         )}
       </StepReveal>
 
-      {/* Authentic Mathigon Floating Bottom-Right Fox Tutor */}
-      <FoxTutor toast={toast} activeHelp={activeHelp} />
+      {/* Formosan Black Bear (台灣黑熊) Companion Tutor */}
+      <BearTutor toast={toast} activeHelp={activeHelp} />
     </TextbookLayout>
   );
 }

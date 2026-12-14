@@ -14,7 +14,7 @@ interface TermProps {
  */
 function OrigamiTermDiagram({ id }: { id: string }) {
   const wrap = (body: React.ReactNode) => (
-    <svg viewBox="0 0 210 86" className="w-full h-[84px] mt-3 block" aria-hidden="true">
+    <svg viewBox="0 0 210 74" className="w-full h-[70px] mt-2 block" aria-hidden="true">
       {body}
     </svg>
   );
@@ -190,10 +190,11 @@ export function Term({ id, children }: TermProps) {
   const computePos = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const cardW = Math.min(286, window.innerWidth - 24);
+    const cardW = Math.min(280, window.innerWidth - 24);
     const left = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left));
     const spaceBelow = window.innerHeight - rect.bottom;
-    const placeAbove = spaceBelow < 245 && rect.top > 250;
+    // Prefer growing downward (natural reading eye-flow); flip up ONLY when truly clipped at bottom
+    const placeAbove = spaceBelow < 200 && rect.top > 215;
     setCoords({
       left,
       top: placeAbove ? rect.top - 1 : rect.bottom - 1,
@@ -298,29 +299,25 @@ export function Term({ id, children }: TermProps) {
               left: `${coords.left}px`,
               top: coords.placeAbove ? undefined : `${coords.top}px`,
               bottom: coords.placeAbove ? `${window.innerHeight - coords.top}px` : undefined,
-              width: `${Math.min(286, window.innerWidth - 24)}px`,
+              width: `${Math.min(280, window.innerWidth - 24)}px`,
             }}
-            className={`z-[999] bg-[#e07b00] text-white shadow-2xl shadow-amber-950/30 px-4 py-3.5 text-left ${
+            className={`z-[999] bg-[#e07b00] text-white shadow-2xl shadow-amber-950/30 px-4 py-3 text-left ${
               coords.placeAbove
                 ? 'rounded-xl rounded-bl-none origami-card-up'
                 : 'rounded-xl rounded-tl-none origami-card'
             } ${open ? 'origami-open' : 'origami-closed'}`}
           >
-            <div className="flex items-baseline justify-between gap-2 mb-1">
-              <span className="text-[14.5px] font-extrabold tracking-wide text-white">
-                {entry.term}
+            {/* Word tab itself serves as title; compact prose + subtle italic English */}
+            <div className="text-[13px] leading-[1.64] text-white/95 font-normal">
+              <span className="font-extrabold text-white">{entry.term}</span>
+              <span className="text-[11.5px] font-serif italic text-white/75 mx-1.5">
+                ({entry.en})
               </span>
-              <span className="text-[11.5px] font-serif italic text-white/80">
-                {entry.en}
-              </span>
-            </div>
-
-            <div className="text-[13px] leading-[1.66] text-white/95 font-normal">
               {entry.definition}
             </div>
 
             {entry.formula && (
-              <div className="mt-2 pt-2 border-t border-white/25 text-center text-[13px] font-bold text-white">
+              <div className="mt-1.5 pt-1.5 border-t border-white/25 text-center text-[12.5px] font-bold text-white">
                 <MathText text={entry.formula} />
               </div>
             )}
