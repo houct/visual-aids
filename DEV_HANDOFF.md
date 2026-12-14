@@ -1,13 +1,13 @@
 # 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
 
-## 1. 專案現況（Release v2.0 — 雙軌架構啟動：React Mathigon 互動活課本引擎 × 68 支虛擬教具箱）
+## 1. 專案現況（Release v2.1 — 台灣高中版 Mathigon 精裝互動活課本引擎 × 68 支虛擬教具箱）
 
 - **專案路徑**：`d:\GitHub\visual-aids`
 - **GitHub 儲存庫**：https://github.com/houct/visual-aids
 - **線上正式網址（GitHub Pages 自動部署）**：https://houct.github.io/visual-aids/
 - **技術棧**：Vite 6 + React 18 + TypeScript + Tailwind CSS 3 + `lucide-react` + `qrcode`
 - **雙軌核心架構**：
-  1. **互動活課本（Courses，`#/book`）**：已建成可複用 **React Mathigon 課本引擎**（`src/book/components/`：`TextbookLayout`、`StepReveal`、`ContinueButton`、`InlineFigure`、`InlineBlank`、`Term`、`MathFormula` ＋ 全站名詞小辭典 `src/data/glossary.ts` ＋ 目錄 `src/data/books.ts`）。首章示範 **`3-1 直線方程式與斜率`**（`src/book/chapters/LinesAndSlopeChapter.tsx` ＋ 6 張獨立內嵌動態插圖 `src/book/figures/LinesFigures.tsx`）已完整上線，採清爽單欄閱讀流、漸進展開、懸停名詞解釋與全章展開（老師模式）。
+  1. **互動活課本（Courses，`#/book`）**：已建成 **React Mathigon v2.1 精裝活課本引擎**（`src/book/components/`：`TextbookLayout`、`EditorialRow`、`FramelessFigure`、`SectionMark`、`CrossPill`、`Term` 附迷你 SVG 圖解、`Interactions` 含 `InlinePicker`／`PredictCard`／`DragMatch`／`HintTutor` 三階防卡關導師、`InlineBlank` 免 Enter 自動偵錯、`MathFormula` ＋ 全站名詞小辭典 `src/data/glossary.ts` ＋ 目錄 `src/data/books.ts`）。示範章節 **`3-1 直線方程式與斜率`**（`src/book/chapters/LinesAndSlopeChapter.tsx` ＋ 7 張無框融頁動態插圖 `src/book/figures/LinesFigures.tsx`，含全新 `InterceptTapFigure` 圖上直接點選直線）已完成 v2.1 書本美學重塑，純打字填空壓低至全章 2 處、每一關皆內建三階導師提示與動畫自動示範逃生門。
   2. **獨立教具箱（Interactive Aids，`#/grade/...`）**：共 **68 款**獨立互動教具（皆含 960×540 實機封面圖），其中 **18 款為旗艦級作品**（15 款支援 5★ 集星進度）。
 - **零 CDN 教科書級數學排版**：全站外殼（`src/components/MathText.tsx`）、課本引擎（`MathFormula.tsx`）與旗艦教具皆採標準分式、頂線根號與上下標，嚴禁 `^`、`/`、裸 `√`。
 - **5 星進度系統（Phase 1 本機暫存）**：
@@ -37,6 +37,12 @@ d:\GitHub\visual-aids\
 │   ├── types/aid.ts                  # 年級、單元、子單元、類型、適用對象、裝置型別
 │   ├── data/curriculum.ts            # 台灣 108 課綱完整年級→單元→子單元樹
 │   ├── data/aids.ts                  # 66 個教具的結構化中繼資料與 5 星旗標
+│   ├── data/books.ts                 # 互動活課本章節目錄（3-1 上線、3-2～3-4 規劃）
+│   ├── data/glossary.ts              # 全站共用高中數學名詞小辭典
+│   ├── book/
+│   │   ├── components/               # Mathigon v2.1 課本引擎（TextbookLayout / CrossPill / Interactions / Term / InlineBlank / MathFormula）
+│   │   ├── figures/                  # 各章無框融頁互動插圖（LinesFigures.tsx）
+│   │   └── chapters/                 # 互動活課本章節（LinesAndSlopeChapter.tsx）
 │   ├── utils/stars.ts                # 5 星進度 localStorage 與 postMessage 介面
 │   ├── components/
 │   │   ├── Navbar.tsx                # 精簡頂部導覽列（6 大年級分館色＋搜尋＋指南）
@@ -79,7 +85,7 @@ d:\GitHub\visual-aids\
 
 1. ~~**自動化實機縮圖**~~：已完成！共 66 張 960×540 實機封面圖存於 `public/thumbnails/<slug>.jpg`，日後新增教具只需再執行 `node scripts/generate-thumbnails.mjs`。
 2. ~~**高一「數與式」全旗艦 5★ 滿貫與雙尺規 Euclidea v2**~~：已完成（10 支全旗艦零舊版）！
-3. **逐批重構下一個單元教具**：依 [DESIGN_PHILOSOPHY.md](file:///d:/GitHub/visual-aids/DESIGN_PHILOSOPHY.md) 第 6.2 節旗艦規格，繼續推進高一「直線與圓」、「多項式函數」、「三角比」等單元。
+3. **依 v2.1 標準擴寫「直線與圓」後續活課本章節**：套用已定案的 `DESIGN_PHILOSOPHY.md` 第 6.3 節（Mathigon v2.1 引擎與三階導師標準），接續編寫 **`3-2 二元一次不等式與線性規劃`**、**`3-3 圓方程式`**、**`3-4 圓與直線的關係`**，並同步補齊對應獨立教具。
 4. **人工校正標籤與教學引導**：可依實際教學經驗微調各教具的「手機直／橫向」與專屬教學提問。
 5. **Phase 2 雲端集星登入（待定）**：未來有需要時只需擴充 `src/utils/stars.ts` 串接 Google 登入與 Firebase/Supabase，66 支教具無需更動。
 6. ~~**GitHub Pages 自動部署**~~：已完成！推送 `main` 即透過 `.github/workflows/deploy.yml` 自動部署至 https://houct.github.io/visual-aids/ 。

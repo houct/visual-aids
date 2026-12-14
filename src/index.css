@@ -105,5 +105,100 @@ body,
 }
 
 .animate-book-reveal {
-  animation: bookReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bookReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Editorial Mathigon v2.1 Living Textbook Aesthetics */
+.book-paper {
+  background-color: #fbfaf6;
+  color: #272b33;
+  -webkit-font-smoothing: antialiased;
+}
+
+.book-prose {
+  font-size: 16.5px;
+  line-height: 1.94;
+  color: #323741;
+  letter-spacing: 0.01em;
+}
+
+@media (min-width: 640px) {
+  .book-prose {
+    font-size: 17px;
+  }
+}
+
+@keyframes handleHalo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.24);
+    opacity: 0.14;
+  }
+}
+
+.svg-handle-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: handleHalo 2.4s ease-in-out infinite;
+}
+
+@keyframes targetPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.45;
+  }
+}
+
+.svg-target-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: targetPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gentleShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  55% {
+    transform: translateX(4px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+
+.animate-gentle-shake {
+  animation: gentleShake 0.3s ease-in-out;
+}
+
+@keyframes popSolved {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.5;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pop-solved {
+  animation: popSolved 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

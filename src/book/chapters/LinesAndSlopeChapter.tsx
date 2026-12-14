@@ -1,36 +1,46 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Award, CheckCircle2, Wrench } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BookOpenCheck, CheckCircle2, Wrench } from 'lucide-react';
 import type { BookChapterMeta } from '../../data/books';
-import { ContinueButton, InlineFigure, StepReveal, TextbookLayout } from '../components/TextbookLayout';
+import {
+  ContinueButton,
+  EditorialRow,
+  FramelessFigure,
+  SectionMark,
+  StepReveal,
+  TextbookLayout,
+} from '../components/TextbookLayout';
 import { EqBlock, Frac, Sqrt, Var } from '../components/MathFormula';
 import { InlineBlank } from '../components/InlineBlank';
+import { CrossPill } from '../components/CrossPill';
+import { DragMatch, HintTutor, InlinePicker, PredictCard } from '../components/Interactions';
 import { Term } from '../components/Term';
 import {
   DistAndReflectFigure,
   InterceptAndFormsFigure,
+  InterceptTapFigure,
   PerpRotationFigure,
   PointSlopeFigure,
   SlopeDialFigure,
   SlopeStairFigure,
 } from '../figures/LinesFigures';
 
-const STORAGE_KEY = 'houct_book_lines_and_slope_v1';
+const STORAGE_KEY = 'houct_book_lines_and_slope_v2';
 
 interface ChapterState {
-  step: number; // 0..6 (6 = completed!)
+  step: number; // 0..6
   f1Drag: boolean;
   b1Ratio: boolean;
   f2Vert: boolean;
-  b2Horiz: boolean;
+  p2Horiz: boolean;
+  p2Vert: boolean;
   f3Rot: boolean;
-  b3Num: boolean;
-  b3Prod: boolean;
-  b4M: boolean;
-  b4B: boolean;
+  m3Placed: Record<string, string>;
+  s4Predict: string | null;
+  m4Placed: Record<string, string>;
   f5Area: boolean;
-  b5Multi: boolean;
-  b6Den: boolean;
+  s5Tapped: string[];
   b6Num: boolean;
+  b6Den: boolean;
 }
 
 const INIT_STATE: ChapterState = {
@@ -38,16 +48,16 @@ const INIT_STATE: ChapterState = {
   f1Drag: false,
   b1Ratio: false,
   f2Vert: false,
-  b2Horiz: false,
+  p2Horiz: false,
+  p2Vert: false,
   f3Rot: false,
-  b3Num: false,
-  b3Prod: false,
-  b4M: false,
-  b4B: false,
+  m3Placed: {},
+  s4Predict: null,
+  m4Placed: {},
   f5Area: false,
-  b5Multi: false,
-  b6Den: false,
+  s5Tapped: [],
   b6Num: false,
+  b6Den: false,
 };
 
 interface LinesAndSlopeChapterProps {
@@ -65,10 +75,17 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
       return INIT_STATE;
     }
   });
+
   const [teacherExpand, setTeacherExpand] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
-  const [hints, setHints] = useState<Record<string, string>>({});
-  const [s5Picks, setS5Picks] = useState<Set<string>>(new Set());
+  const [hl, setHl] = useState<string | null>(null);
+
+  // Per-gate diagnostic messages, attempt counters, visual hint flags, and auto-demo sequence tokens
+  const [diag, setDiag] = useState<Record<string, ReactNode>>({});
+  const [tries, setTries] = useState<Record<string, number>>({});
+  const [visHint, setVisHint] = useState<Record<string, boolean>>({});
+  const [demoSeq, setDemoSeq] = useState<Record<string, number>>({});
+  const [tapFeedback, setTapFeedback] = useState<string>('');
   const audioRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
@@ -82,7 +99,9 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
       if (!soundOn) return;
       try {
         if (!audioRef.current) {
-          const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          const AC =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
           if (AC) audioRef.current = new AC();
         }
         const ctx = audioRef.current;
@@ -95,24 +114,39 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
           o.type = kind === 'gentle' ? 'sine' : 'triangle';
           o.frequency.setValueAtTime(f, t0);
           g.gain.setValueAtTime(0.001, t0);
-          g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.065, t0 + 0.01);
           g.gain.exponentialRampToValueAtTime(0.0008, t0 + d);
           o.connect(g);
           g.connect(ctx.destination);
           o.start(t0);
           o.stop(t0 + d + 0.02);
         };
-        if (kind === 'gentle') play(250, 0.12);
+        if (kind === 'gentle') play(255, 0.11);
         else if (kind === 'ok') {
           play(587.33, 0.08, 0);
           play(880, 0.13, 0.06);
         } else {
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => play(f, 0.15, i * 0.065));
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => play(f, 0.14, i * 0.06));
         }
       } catch {}
     },
     [soundOn]
   );
+
+  const recordWrong = (key: string, msg: ReactNode) => {
+    chime('gentle');
+    setDiag((d) => ({ ...d, [key]: msg }));
+    setTries((t) => ({ ...t, [key]: (t[key] || 0) + 1 }));
+  };
+
+  const clearDiag = (key: string) => {
+    setDiag((d) => ({ ...d, [key]: '' }));
+  };
+
+  const triggerDemo = (key: string) => {
+    chime('ok');
+    setDemoSeq((s) => ({ ...s, [key]: (s[key] || 0) + 1 }));
+  };
 
   const advanceTo = (nextStep: number, scrollId?: string) => {
     chime('section');
@@ -120,16 +154,18 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
     if (scrollId) {
       window.setTimeout(() => {
         document.getElementById(scrollId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 90);
+      }, 95);
     }
   };
 
   const vis = (idx: number) => teacherExpand || st.step >= idx;
 
-  const setHint = (key: string, msg: string) => {
-    chime('gentle');
-    setHints((prev) => ({ ...prev, [key]: msg }));
-  };
+  const s3Done =
+    st.m3Placed.num === 'p3' && st.m3Placed.den === 'm2' && st.m3Placed.prod === 'm1';
+  const s4Done =
+    st.m4Placed.s1 === 'eq1' && st.m4Placed.s2 === 'eq2' && st.m4Placed.s3 === 'eq3';
+  const s5TapDone = st.s5Tapped.length >= 3;
+  const s6Done = st.b6Num && st.b6Den;
 
   return (
     <TextbookLayout
@@ -142,46 +178,72 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
       onToggleSound={() => setSoundOn((v) => !v)}
       onReset={() => {
         setSt(INIT_STATE);
-        setS5Picks(new Set());
-        setHints({});
+        setDiag({});
+        setTries({});
+        setVisHint({});
+        setTapFeedback('');
         setTeacherExpand(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       onBack={onBack}
     >
-      {/* ==================== SECTION 1 ==================== */}
+      {/* ==================== § 1: 斜率的幾何直覺 ==================== */}
       <StepReveal id="sec-1" visible={true}>
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          1. 如何用一個數字，描述一條路有多陡？
-        </h2>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          想像你在山區健行，眼前有兩條筆直的步道。光是看終點高度，並不能判斷哪一條比較難爬——真正決定坡度陡峭程度的，是每往前走一段{' '}
-          <Term id="水平位移" />，高度會爬升多少 <Term id="鉛直位移" />。
-        </p>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          動手試試下方這張插圖：直接拖動藍色的山頂點 <b>B</b>，把它移到座標 <b>(2, 2)</b>，造出一條「向右走 3 格、向上爬 2 格」的斜坡。
-        </p>
+        <SectionMark num={1} title="如何用一個數字，描述一條路有多陡？" />
 
-        <InlineFigure
-          badge={st.f1Drag ? '✓ 實驗完成：已造出 Δx = +3、Δy = +2 的階梯' : '互動插圖 ① · 拖動點 B 到 (2, 2)'}
-          badgeTone={st.f1Drag ? 'emerald' : 'indigo'}
-          caption="提示：試著按右下角「疊加 2 倍相似階梯」，觀察兩組直角三角形的高寬比是否改變。"
+        <div className="max-w-[700px] space-y-4">
+          <p className="book-prose">
+            想像你在山區健行，眼前有兩條筆直的步道。光看終點有多高，其實無法判斷哪條更難爬——真正決定坡度的，是每往前跨越一段{' '}
+            <CrossPill id="run" activeId={hl} onHover={setHl} color="amber">
+              水平位移 Δx
+            </CrossPill>
+            ，海拔會抬升多少{' '}
+            <CrossPill id="rise" activeId={hl} onHover={setHl} color="emerald">
+              鉛直位移 Δy
+            </CrossPill>
+            。
+          </p>
+          <p className="book-prose">
+            動手把下圖藍色的山頂點 <b>B</b> 拖到 <b>(2, 2)</b>，造出一條「往右 3 格、往上爬 2 格」的斜坡；你也可以把滑鼠停在上方彩色詞彙上，觀察圖中對應線段如何亮起。
+          </p>
+        </div>
+
+        <FramelessFigure
+          figNum="圖 3-1"
+          caption="試著開啟右上角的「2 倍相似階梯」，感受無論跨大步或小步，高寬比始終紋風不動。"
         >
           <SlopeStairFigure
             goalReached={st.f1Drag}
+            showVisualHint={visHint.f1}
+            demoSeq={demoSeq.f1}
+            highlight={hl}
+            onHighlight={setHl}
             onGoalReached={() => {
               chime('ok');
               setSt((p) => ({ ...p, f1Drag: true }));
             }}
           />
-        </InlineFigure>
+          <HintTutor
+            hints={[
+              '起點 A 在 (−1, 0)，想讓往右走 3 格（Δx = +3）、往上爬 2 格（Δy = +2），終點 B 的座標會落在 (−1 + 3, 0 + 2)。',
+              '圖上已經幫你點亮綠色目標靶圈了，直接把藍點 B 拖進 (2, 2) 圓圈裡就行！',
+            ]}
+            solved={st.f1Drag}
+            onVisualHint={() => setVisHint((v) => ({ ...v, f1: true }))}
+            onAutoDemo={() => triggerDemo('f1')}
+            demoLabel="看動畫示範把 B 移到 (2, 2)"
+            align="center"
+          />
+        </FramelessFigure>
 
         {(st.f1Drag || teacherExpand) && (
-          <div className="space-y-4 animate-book-reveal">
-            <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-              在數學上，我們把「鉛直位移除以水平位移」稱為直線的 <Term id="斜率" />，通常以符號{' '}
-              <Var>m</Var> 表示。只要知道直線上任意相異兩點 (<Var sub="1">x</Var>, <Var sub="1">y</Var>) 與 (
-              <Var sub="2">x</Var>, <Var sub="2">y</Var>)，就能精準算出它：
+          <div className="max-w-[700px] space-y-4 animate-book-reveal">
+            <p className="book-prose">
+              數學家把「鉛直位移除以水平位移」定義為直線的 <Term id="斜率" />，記作 <Var>m</Var>——幾何意義就是圖中那塊{' '}
+              <CrossPill id="unit" activeId={hl} onHover={setHl} color="indigo">
+                寬度為 1 的單位步階
+              </CrossPill>{' '}
+              所爬升的高度：
             </p>
 
             <EqBlock label="斜率定義" accent="indigo">
@@ -201,471 +263,760 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
               （<Var sub="1">x</Var> ≠ <Var sub="2">x</Var>）
             </EqBlock>
 
-            <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-              因為同一直線上任意兩點圍出的階梯都是 <Term id="相似三角形" />，無論你跨大步還是小步，斜率永遠不變！例如在上面這條斜率為{' '}
-              <Frac num="2" den="3" /> 的直線上，如果你從 A 沿直線<b>向右走了 6 格</b>，高度一定會上升{' '}
+            <p className="book-prose">
+              因為同一直線上任意兩點圍出的階梯都是 <Term id="相似三角形" />，這條斜率為 <Frac num="2" den="3" />{' '}
+              的直線上，如果你從 A 一口氣<b>往右走 6 格</b>，高度一定正好爬升{' '}
               <InlineBlank
                 answers={['4']}
                 solved={st.b1Ratio}
                 onSolved={() => {
                   chime('ok');
-                  setHints((h) => ({ ...h, b1: '' }));
+                  clearDiag('b1');
                   setSt((p) => ({ ...p, b1Ratio: true }));
                 }}
-                onWrong={() => setHint('b1', '分母從 3 變成 6（放大 2 倍），分子的 2 也要同乘 2 喔！')}
+                onWrong={() =>
+                  recordWrong('b1', '水平位移從 3 格放大成 6 格（變 2 倍），爬升的 2 格也要同步放大 2 倍喔！')
+                }
               />{' '}
               格。
             </p>
 
-            {hints.b1 && (
-              <p className="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border-l-3 border-amber-400 px-3 py-2 rounded-r-xl">
-                {hints.b1}
-              </p>
-            )}
+            <HintTutor
+              hints={[
+                <>
+                  斜率 <Frac num="2" den="3" /> 代表「每往右 3 格，就往上 2 格」。
+                </>,
+                '往右 6 格等於走了兩次「3 格」，所以高度上升 2 × 2 = 4 格。',
+              ]}
+              attempts={tries.b1}
+              diagnostic={diag.b1}
+              solved={st.b1Ratio}
+              onAutoDemo={() => {
+                chime('ok');
+                clearDiag('b1');
+                setSt((p) => ({ ...p, b1Ratio: true }));
+              }}
+              demoLabel="顯示解答 (4) 並繼續"
+            />
 
             {st.b1Ratio && st.step === 0 && !teacherExpand && (
-              <ContinueButton label="太清楚了！繼續看下一節" onClick={() => advanceTo(1, 'sec-2')} />
+              <ContinueButton label="懂了！看斜率的兩個極端邊界" onClick={() => advanceTo(1, 'sec-2')} />
             )}
           </div>
         )}
       </StepReveal>
 
-      {/* ==================== SECTION 2 ==================== */}
+      {/* ==================== § 2: 水平線與鉛直線（雜誌雙欄並排！） ==================== */}
       <StepReveal id="sec-2" visible={vis(1)}>
-        <hr className="border-slate-200/80 my-8" />
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          2. 躺平與懸崖：斜率為 0 和「無意義」的差別
-        </h2>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          如果把一條直線像時鐘指針一樣繞著原點旋轉一整圈，斜率會從正數爬向極大、跨過垂直懸崖後瞬間翻成負數！轉動下方圓盤，特別感受{' '}
-          <Term id="水平線" /> 與 <Term id="鉛直線" /> 的瞬間差異：
-        </p>
+        <SectionMark num={2} title="躺平與懸崖：斜率為 0 和「無意義」的差別" />
 
-        <InlineFigure
-          badge={st.f2Vert ? '✓ 已親眼見證鉛直線 Δx = 0！' : '互動插圖 ② · 拖曳端點旋轉至鉛直線 (90°)'}
-          badgeTone={st.f2Vert ? 'emerald' : 'indigo'}
-          caption="觀察角度越接近 90° 時斜率數值如何暴衝，直到 90° 整時分母歸零。"
-        >
-          <SlopeDialFigure
-            onTriedVertical={() => {
-              if (!st.f2Vert) chime('ok');
-              setSt((p) => ({ ...p, f2Vert: true }));
-            }}
-          />
-        </InlineFigure>
+        <EditorialRow
+          prose={
+            <>
+              <p className="book-prose">
+                把直線想像成繞著原點旋轉的指針：從平緩轉向陡峭時，斜率數值一路暴衝；一旦跨過垂直線，瞬間翻轉成負數。
+              </p>
+              <p className="book-prose">
+                試著轉動右邊的羅盤，親眼比較{' '}
+                <CrossPill id="horiz" activeId={hl} onHover={setHl} color="emerald">
+                  水平線 (0°)
+                </CrossPill>{' '}
+                與{' '}
+                <CrossPill id="vert" activeId={hl} onHover={setHl} color="rose">
+                  鉛直線 (90°)
+                </CrossPill>{' '}
+                的瞬間差異——把指針轉到 <b>90° 鉛直線</b> 感受一下分母歸零！
+              </p>
 
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          記住高一段考最容易掉進的陷阱：平平的 <Term id="水平線" /> 是分子 Δy = 0，因此斜率等於{' '}
-          <InlineBlank
-            answers={['0']}
-            solved={st.b2Horiz}
-            onSolved={() => {
-              chime('ok');
-              setHints((h) => ({ ...h, b2: '' }));
-              setSt((p) => ({ ...p, b2Horiz: true }));
-            }}
-            onWrong={() => setHint('b2', '水平線往右走但完全沒有爬升，0 ÷ Δx 等於多少呢？')}
-          />
-          ；而直挺挺的 <Term id="鉛直線" /> 是分母 Δx = 0，數學中禁止除以 0，所以它的斜率<b>不存在（無意義）</b>，方程式直接寫作{' '}
-          <Var>x</Var> = <Var>c</Var>。
-        </p>
-
-        {hints.b2 && (
-          <p className="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border-l-3 border-amber-400 px-3 py-2 rounded-r-xl">
-            {hints.b2}
-          </p>
-        )}
-
-        {st.b2Horiz && st.step === 1 && !teacherExpand && (
-          <ContinueButton label="懂了！解開垂直斜率的秘密" onClick={() => advanceTo(2, 'sec-3')} />
-        )}
-      </StepReveal>
-
-      {/* ==================== SECTION 3 ==================== */}
-      <StepReveal id="sec-3" visible={vis(2)}>
-        <hr className="border-slate-200/80 my-8" />
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          3. 90° 旋轉無字證明：為什麼垂直斜率相乘是 −1？
-        </h2>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          兩條 <Term id="平行" /> 的直線傾斜度完全一致，所以 <Var sub="1">m</Var> = <Var sub="2">m</Var>{' '}
-          非常自然。但為什麼兩條互相 <Term id="垂直" /> 的斜直線，斜率乘起來偏偏等於 −1？與其硬背公式，不如直接把直角三角形轉轉看！
-        </p>
-
-        <InlineFigure
-          badge={st.f3Rot ? '✓ 90° 旋轉完成！觀察寬與高如何互換並變號' : '互動插圖 ③ · 按「播放」或拖動滑桿至 90°'}
-          badgeTone={st.f3Rot ? 'emerald' : 'indigo'}
-          caption="藍色三角形（寬 +3、高 +2）逆時針旋轉 90° 後，化身為紅色三角形（高 +3、寬 −2）。"
-        >
-          <PerpRotationFigure
-            reached90={st.f3Rot}
-            onReached90={() => {
-              chime('ok');
-              setSt((p) => ({ ...p, f3Rot: true }));
-            }}
-          />
-        </InlineFigure>
-
-        {(st.f3Rot || teacherExpand) && (
-          <div className="space-y-4 animate-book-reveal">
-            <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-              一眼就看穿了！原本向右的「寬 +3」豎起來變成向上的「高 +3」，原本向上的「高 +2」倒向左邊變成「寬 −2」。因此兩條垂直線的斜率互為{' '}
-              <Term id="倒數" />，請親手完成這條黃金等式：
-            </p>
-
-            <EqBlock label="垂直線斜率定律" accent="emerald">
-              <Var sub="1">m</Var> · <Var sub="2">m</Var> = <Frac num="2" den="3" /> ×{' '}
-              <Frac
-                num={
-                  <InlineBlank
-                    answers={['3']}
-                    solved={st.b3Num}
-                    widthClass="w-10"
+              <div className="pt-2 space-y-3">
+                <p className="book-prose">
+                  看清楚高一段考最容易掉進的觀念陷阱：平平的 <Term id="水平線" /> 沒有任何爬升（Δy = 0），因此斜率等於
+                  <InlinePicker
+                    answer="0"
+                    solved={st.p2Horiz}
+                    options={[
+                      { value: '0', label: '0' },
+                      { value: '1', label: '1', wrongHint: '斜率 1 是 45° 上坡喔！水平線高度完全沒變化，0 ÷ Δx = 0。' },
+                      { value: 'undef', label: '無意義', wrongHint: '水平線是分子為 0（0 可以當分子），所以斜率是實數 0，不是無意義！' },
+                    ]}
                     onSolved={() => {
                       chime('ok');
-                      setSt((p) => ({ ...p, b3Num: true }));
+                      clearDiag('p2');
+                      setSt((p) => ({ ...p, p2Horiz: true }));
                     }}
-                    onWrong={() => setHint('b3', '看紅三角形豎起來的那條高，長度是 +3！')}
+                    onWrong={(hint) => recordWrong('p2', hint || '再看看右圖 0° 水平線的斜率顯示！')}
                   />
-                }
-                den="−2"
-              />{' '}
-              ={' '}
-              <InlineBlank
-                answers={['-1']}
-                display="−1"
-                solved={st.b3Prod}
-                widthClass="w-12"
-                onSolved={() => {
-                  chime('ok');
-                  setHints((h) => ({ ...h, b3: '' }));
-                  setSt((p) => ({ ...p, b3Prod: true }));
+                  ；而直挺挺的 <Term id="鉛直線" /> 水平位移 Δx = 0，因數學禁止除以 0，斜率
+                  <InlinePicker
+                    answer="undef"
+                    solved={st.p2Vert}
+                    options={[
+                      { value: '0', label: '等於 0', wrongHint: '那是水平線！鉛直線不是不陡，而是「陡到分母為 0」算不出來。' },
+                      { value: 'undef', label: '不存在（無意義）' },
+                      { value: 'inf', label: '等於 90', wrongHint: '90° 是夾角，不是斜率數值喔！當 Δx = 0 時斜率不存在。' },
+                    ]}
+                    onSolved={() => {
+                      chime('ok');
+                      clearDiag('p2');
+                      setSt((p) => ({ ...p, p2Vert: true }));
+                    }}
+                    onWrong={(hint) => recordWrong('p2', hint || '把右圖按一下「90° 鉛直」就能一眼看到答案！')}
+                  />
+                  ，方程式直接寫作 <Var>x</Var> = <Var>c</Var>。
+                </p>
+
+                <HintTutor
+                  hints={[
+                    '分數「0 除以非零數」等於 0；但「除以 0」在數學上是禁止的（無意義）。',
+                    '點一下右邊羅盤底下的「0° 水平」與「90° 鉛直」，上方讀數會直接揭曉兩者差異！',
+                  ]}
+                  attempts={tries.p2}
+                  diagnostic={diag.p2}
+                  solved={st.p2Horiz && st.p2Vert}
+                  onVisualHint={() => setVisHint((v) => ({ ...v, f2: true }))}
+                  onAutoDemo={() => {
+                    triggerDemo('f2');
+                    clearDiag('p2');
+                    setSt((p) => ({ ...p, f2Vert: true, p2Horiz: true, p2Vert: true }));
+                  }}
+                  demoLabel="自動旋轉羅盤示範並繼續"
+                />
+              </div>
+            </>
+          }
+          figure={
+            <FramelessFigure figNum="圖 3-2" caption="拖動端點旋轉，或輕點下方快選角度觀察斜率變化。">
+              <SlopeDialFigure
+                showVisualHint={visHint.f2}
+                demoSeq={demoSeq.f2}
+                highlight={hl}
+                onTriedVertical={() => {
+                  if (!st.f2Vert) chime('ok');
+                  setSt((p) => ({ ...p, f2Vert: true }));
                 }}
-                onWrong={() => setHint('b3', '2/3 乘以 3/(−2)，分子分母全部約光，只剩下負號 −1！')}
               />
-            </EqBlock>
+            </FramelessFigure>
+          }
+        />
 
-            {hints.b3 && (
-              <p className="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border-l-3 border-amber-400 px-3 py-2 rounded-r-xl">
-                {hints.b3}
+        {st.p2Horiz && st.p2Vert && st.step === 1 && !teacherExpand && (
+          <ContinueButton label="完全分清楚了！揭開垂直斜率的旋轉秘密" onClick={() => advanceTo(2, 'sec-3')} />
+        )}
+      </StepReveal>
+
+      {/* ==================== § 3: 90° 旋轉無字證明（雜誌雙欄並排 + 拖曳積木！） ==================== */}
+      <StepReveal id="sec-3" visible={vis(2)}>
+        <SectionMark num={3} title="90° 旋轉無字證明：為什麼垂直斜率相乘是 −1？" />
+
+        <EditorialRow
+          figurePosition="left"
+          prose={
+            <>
+              <p className="book-prose">
+                兩條 <Term id="平行" /> 的直線傾斜度相同，<Var sub="1">m</Var> = <Var sub="2">m</Var> 非常直覺。但兩條互相{' '}
+                <Term id="垂直" /> 的斜直線，為什麼斜率相乘偏偏等於 −1？
               </p>
-            )}
+              <p className="book-prose">
+                與其硬背口訣，直接按左圖的「<b>轉動 90°</b>」：觀察{' '}
+                <CrossPill id="blue-tri" activeId={hl} onHover={setHl} color="indigo">
+                  原本的藍色三角形（寬 +3、高 +2）
+                </CrossPill>{' '}
+                逆時針轉過一個直角後，怎麼化身為{' '}
+                <CrossPill id="red-tri" activeId={hl} onHover={setHl} color="rose">
+                  紅色的垂直三角形
+                </CrossPill>
+                ！
+              </p>
+              {!st.f3Rot && !teacherExpand && (
+                <HintTutor
+                  hints={[
+                    '點一下左邊的「轉動 90°」按鈕，或直接把角度滑桿拉到最右邊 90°。',
+                    '轉到 90° 後，原本水平朝右的「寬 +3」會豎直站起來，原本朝上的「高 +2」會向左倒下！',
+                  ]}
+                  solved={st.f3Rot}
+                  onAutoDemo={() => triggerDemo('f3')}
+                  demoLabel="幫我播放 90° 旋轉動畫"
+                />
+              )}
+            </>
+          }
+          figure={
+            <FramelessFigure figNum="圖 3-3" caption="剛體旋轉 90° 不改變邊長，只把「水平與鉛直」互換並反轉其中一個方向。">
+              <PerpRotationFigure
+                reached90={st.f3Rot}
+                demoSeq={demoSeq.f3}
+                highlight={hl}
+                onHighlight={setHl}
+                onReached90={() => {
+                  chime('ok');
+                  setSt((p) => ({ ...p, f3Rot: true }));
+                }}
+              />
+            </FramelessFigure>
+          }
+        />
 
-            {st.b3Num && st.b3Prod && st.step === 2 && !teacherExpand && (
-              <ContinueButton label="太神奇了！繼續探索直線方程式" onClick={() => advanceTo(3, 'sec-4')} />
+        {(st.f3Rot || teacherExpand) && (
+          <div className="max-w-[700px] space-y-4 animate-book-reveal">
+            <p className="book-prose">
+              一眼就看穿了！原本向右的 <b>寬 +3</b> 豎起來變成向上的 <b>高 +3</b>，原本向上的 <b>高 +2</b> 倒向左邊變成{' '}
+              <b>寬 −2</b>——因此垂直兩線的斜率天生互為 <Term id="倒數" />。把正確的數值積木放進下方等式，完成這條黃金定律：
+            </p>
+
+            <DragMatch
+              layout="inline"
+              instruction="將紅三角形的「高」、「寬」與最後乘積放入對應槽位："
+              tokens={[
+                { id: 'p3', label: '+3' },
+                { id: 'm2', label: '−2' },
+                { id: 'm1', label: '−1' },
+                { id: 'p1', label: '+1' },
+              ]}
+              slots={[
+                {
+                  id: 'num',
+                  expectedTokenId: 'p3',
+                  prefix: (
+                    <span className="math-inline">
+                      <Var sub="1">m</Var> · <Var sub="2">m</Var> = <Frac num="2" den="3" /> × 分子
+                    </span>
+                  ),
+                  wrongHint: '紅三角形的斜率分子是「鉛直高」，對照圖 3-3 豎起來的那條紅邊是 +3！',
+                },
+                {
+                  id: 'den',
+                  expectedTokenId: 'm2',
+                  prefix: <span className="text-stone-500 text-sm font-semibold">÷ 分母</span>,
+                  wrongHint: '分母是「水平寬」，原本朝上的高 +2 往左倒下後變成 −2！',
+                },
+                {
+                  id: 'prod',
+                  expectedTokenId: 'm1',
+                  prefix: <span className="math-inline">=</span>,
+                  wrongHint: (
+                    <>
+                      <Frac num="2" den="3" /> × <Frac num="3" den="−2" />，分子分母全部約分，留下一個負號 −1！
+                    </>
+                  ),
+                },
+              ]}
+              placed={st.m3Placed}
+              onPlace={(slotId, tokenId) => {
+                chime('ok');
+                clearDiag('m3');
+                setSt((p) => ({ ...p, m3Placed: { ...p.m3Placed, [slotId]: tokenId } }));
+              }}
+              onWrong={(hint) => recordWrong('m3', hint)}
+            />
+
+            <HintTutor
+              hints={[
+                '斜率 = 鉛直高 ÷ 水平寬。先看圖 3-3 紅色三角形上標註的「高 +3」與「寬 −2」。',
+                <>
+                  分子放 +3、分母放 −2；再把 <Frac num="2" den="3" /> × <Frac num="3" den="−2" /> 約分，乘積就是 −1。
+                </>,
+              ]}
+              attempts={tries.m3}
+              diagnostic={diag.m3}
+              solved={s3Done}
+              onAutoDemo={() => {
+                chime('ok');
+                clearDiag('m3');
+                setSt((p) => ({ ...p, m3Placed: { num: 'p3', den: 'm2', prod: 'm1' } }));
+              }}
+              demoLabel="填入完整推導並繼續"
+            />
+
+            {s3Done && st.step === 2 && !teacherExpand && (
+              <ContinueButton label="太巧妙了！從斜率寫出直線方程式" onClick={() => advanceTo(3, 'sec-4')} />
             )}
           </div>
         )}
       </StepReveal>
 
-      {/* ==================== SECTION 4 ==================== */}
+      {/* ==================== § 4: 點斜式與斜截式（POE 預測動畫 + 方程式配對！） ==================== */}
       <StepReveal id="sec-4" visible={vis(3)}>
-        <hr className="border-slate-200/80 my-8" />
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          4. 把「斜率恆定」寫成方程式：點斜式與斜截式
-        </h2>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          現在我們已經知道一條直線只要給定一個定點 A(<Var sub="0">x</Var>, <Var sub="0">y</Var>) 與斜率 <Var>m</Var>{' '}
-          就能唯一決定。直線上任意動點 P(<Var>x</Var>, <Var>y</Var>) 與 A 算出的斜率永遠等於 <Var>m</Var>——把分母乘到右邊，就自然誕生了最實用的{' '}
-          <Term id="點斜式" />：
-        </p>
+        <SectionMark num={4} title="把「斜率恆定」寫成方程式：點斜式與斜截式" />
 
-        <EqBlock label="從斜率定義直接移項" accent="indigo">
-          <Frac
-            num={
-              <>
-                <Var>y</Var> − <Var sub="0">y</Var>
-              </>
-            }
-            den={
-              <>
-                <Var>x</Var> − <Var sub="0">x</Var>
-              </>
-            }
-          />{' '}
-          = <Var>m</Var>　⟹　<Var>y</Var> − <Var sub="0">y</Var> = <Var>m</Var>(<Var>x</Var> − <Var sub="0">x</Var>)
-        </EqBlock>
-
-        <InlineFigure
-          badge="互動插圖 ④ · 拖動綠點 P(x, y) 並試著平移截距 b"
-          caption="觀察無論 P 滑到哪裡，(y − y₀) 永遠是 (x − x₀) 的 2 倍；調整 b 則讓整條直線上下平移。"
-        >
-          <PointSlopeFigure />
-        </InlineFigure>
-
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          當我們把定點直接選在 y 軸交點 (0, <Var>b</Var>)，方程式就化簡為最優雅的 <Term id="斜截式" />{' '}
-          <Var>y</Var> = <Var>m</Var><Var>x</Var> + <Var>b</Var>。試試看：將通過 A(1, 3)、斜率為 2 的點斜式{' '}
-          <Var>y</Var> − 3 = 2(<Var>x</Var> − 1) 移項化簡，會得到：
-        </p>
-
-        <EqBlock accent="slate">
-          <Var>y</Var> ={' '}
-          <InlineBlank
-            answers={['2']}
-            solved={st.b4M}
-            widthClass="w-10"
-            onSolved={() => {
-              chime('ok');
-              setSt((p) => ({ ...p, b4M: true }));
-            }}
-            onWrong={() => setHint('b4', '把右邊 2(x − 1) 展開成 2x − 2，x 的係數就是斜率 2 喔！')}
-          />
-          <Var>x</Var> +{' '}
-          <InlineBlank
-            answers={['1']}
-            solved={st.b4B}
-            widthClass="w-10"
-            onSolved={() => {
-              chime('ok');
-              setHints((h) => ({ ...h, b4: '' }));
-              setSt((p) => ({ ...p, b4B: true }));
-            }}
-            onWrong={() => setHint('b4', '2x − 2 再加上左邊移過來的 +3，常數項是 +1（正好是上圖的 y 截距 (0, 1)）！')}
-          />
-        </EqBlock>
-
-        {hints.b4 && (
-          <p className="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border-l-3 border-amber-400 px-3 py-2 rounded-r-xl">
-            {hints.b4}
+        <div className="max-w-[700px] space-y-4">
+          <p className="book-prose">
+            給定一個定點 A(<Var sub="0">x</Var>, <Var sub="0">y</Var>) 與斜率 <Var>m</Var>，直線上任意動點 P(
+            <Var>x</Var>, <Var>y</Var>) 與 A 算出的{' '}
+            <CrossPill id="slope-tri" activeId={hl} onHover={setHl} color="amber">
+              斜率階梯
+            </CrossPill>{' '}
+            永遠等於 <Var>m</Var>。把分母往右一乘，就自然誕生最萬用的 <Term id="點斜式" />：
           </p>
-        )}
 
-        {st.b4M && st.b4B && st.step === 3 && !teacherExpand && (
-          <ContinueButton label="完全明白！進入截距式與一般式" onClick={() => advanceTo(4, 'sec-5')} />
+          <EqBlock label="從斜率定義一步移項" accent="indigo">
+            <Frac
+              num={
+                <>
+                  <Var>y</Var> − <Var sub="0">y</Var>
+                </>
+              }
+              den={
+                <>
+                  <Var>x</Var> − <Var sub="0">x</Var>
+                </>
+              }
+            />{' '}
+            = <Var>m</Var>　⟹　<Var>y</Var> − <Var sub="0">y</Var> = <Var>m</Var>(<Var>x</Var> − <Var sub="0">x</Var>)
+          </EqBlock>
+
+          <p className="book-prose">
+            如果把定點直接選在 y 軸交點{' '}
+            <CrossPill id="intercept" activeId={hl} onHover={setHl} color="rose">
+              y 截距 (0, b)
+            </CrossPill>
+            ，方程式就化簡成最俐落的 <Term id="斜截式" /> <Var>y</Var> = <Var>m</Var>
+            <Var>x</Var> + <Var>b</Var>。在動手調拉桿之前，先憑直覺猜一題：
+          </p>
+
+          <PredictCard
+            prompt="目前圖 3-4 的直線是 y = 2x − 1。如果把整條直線「往上平移 3 格」變成 y = 2x + 2，它的斜率會怎麼變？"
+            pickedId={st.s4Predict}
+            options={[
+              {
+                id: 'bigger',
+                label: '變大（變陡）',
+                correct: false,
+                feedback: '整條線只是平行往上抬高，傾斜角度一模一樣，所以斜率依然牢牢固定在 m = 2，只有 y 截距 b 改變！',
+              },
+              {
+                id: 'same',
+                label: '維持不變（依然是 2）',
+                correct: true,
+                feedback: '看下方剛剛平移動畫：整條線平行上移 3 格，傾斜程度完全沒變！m 管旋轉、b 管上下平移，各司其職。',
+              },
+              {
+                id: 'smaller',
+                label: '變小（變緩）',
+                correct: false,
+                feedback: '上下平移不會改變直線的傾斜度——看下方動畫，橘綠斜率階梯完全跟著剛體上移，斜率維持 m = 2！',
+              },
+            ]}
+            onPick={(opt) => {
+              chime(opt.correct ? 'ok' : 'gentle');
+              setSt((p) => ({ ...p, s4Predict: opt.id }));
+              setDemoSeq((s) => ({ ...s, f4Shift: (s.f4Shift || 0) + 1 }));
+            }}
+          />
+        </div>
+
+        <FramelessFigure
+          figNum="圖 3-4"
+          caption="拖動綠點 P(x, y) 驗證線段上處處斜率皆為 2；滑動右下角 b 體驗直線的平行升降。"
+        >
+          <PointSlopeFigure
+            animateShiftSeq={demoSeq.f4Shift}
+            highlight={hl}
+            onHighlight={setHl}
+          />
+        </FramelessFigure>
+
+        {(st.s4Predict || teacherExpand) && (
+          <div className="max-w-[700px] space-y-4 animate-book-reveal">
+            <DragMatch
+              layout="rows"
+              instruction="快速對照！把這三條斜截式卡片，配對到它們各自的幾何特徵："
+              tokens={[
+                {
+                  id: 'eq1',
+                  label: (
+                    <span className="math-inline">
+                      <Var>y</Var> = 2<Var>x</Var> + 1
+                    </span>
+                  ),
+                },
+                {
+                  id: 'eq2',
+                  label: (
+                    <span className="math-inline">
+                      <Var>y</Var> = 2<Var>x</Var> − 2
+                    </span>
+                  ),
+                },
+                {
+                  id: 'eq3',
+                  label: (
+                    <span className="math-inline">
+                      <Var>y</Var> = −<Frac num="1" den="2" />
+                      <Var>x</Var> + 1
+                    </span>
+                  ),
+                },
+              ]}
+              slots={[
+                {
+                  id: 's1',
+                  expectedTokenId: 'eq1',
+                  description: '通過 A(1, 3) 且斜率為 2（將 y − 3 = 2(x − 1) 化簡）',
+                  wrongHint: '把 y − 3 = 2(x − 1) 展開移項：y = 2x − 2 + 3 = 2x + 1！',
+                },
+                {
+                  id: 's2',
+                  expectedTokenId: 'eq2',
+                  description: '與上一條線互相平行，但整個往下平移 3 格',
+                  wrongHint: '平行代表斜率還是 2，往下平移 3 格則 y 截距從 +1 變成 1 − 3 = −2！',
+                },
+                {
+                  id: 's3',
+                  expectedTokenId: 'eq3',
+                  description: '與 y = 2x + 1 互相垂直，且交於同一個 y 截距 (0, 1)',
+                  wrongHint: (
+                    <>
+                      垂直斜率是 2 的負倒數 −<Frac num="1" den="2" />，且 y 截距維持 +1！
+                    </>
+                  ),
+                },
+              ]}
+              placed={st.m4Placed}
+              onPlace={(slotId, tokenId) => {
+                chime('ok');
+                clearDiag('m4');
+                setSt((p) => ({ ...p, m4Placed: { ...p.m4Placed, [slotId]: tokenId } }));
+              }}
+              onWrong={(hint) => recordWrong('m4', hint)}
+            />
+
+            <HintTutor
+              hints={[
+                '斜截式 y = mx + b 中，前面 x 的係數 m 決定平行或垂直，最後常數 b 就是 y 軸交點高度。',
+                <>
+                  第一格展開得 y = 2x + 1；平行往下 3 格是 y = 2x − 2；垂直取負倒數 −<Frac num="1" den="2" /> 是 y = −<Frac num="1" den="2" />x + 1。
+                </>,
+              ]}
+              attempts={tries.m4}
+              diagnostic={diag.m4}
+              solved={s4Done}
+              onAutoDemo={() => {
+                chime('ok');
+                clearDiag('m4');
+                setSt((p) => ({ ...p, m4Placed: { s1: 'eq1', s2: 'eq2', s3: 'eq3' } }));
+              }}
+              demoLabel="完成配對示範並繼續"
+            />
+
+            {s4Done && st.step === 3 && !teacherExpand && (
+              <ContinueButton label="完全融會貫通！進入截距式與一般式" onClick={() => advanceTo(4, 'sec-5')} />
+            )}
+          </div>
         )}
       </StepReveal>
 
-      {/* ==================== SECTION 5 ==================== */}
+      {/* ==================== § 5: 截距式與一般式（拖曳圍面積 + 圖上直接點選直線！） ==================== */}
       <StepReveal id="sec-5" visible={vis(4)}>
-        <hr className="border-slate-200/80 my-8" />
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          5. 截距式的對稱美，與統一萬物的一般式
-        </h2>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          若直線剛好在兩條座標軸上切出非零的 <Term id="截距" /> (a, 0) 與 (0, b)，方程式能寫成極度對稱的{' '}
-          <Term id="截距式" /> <Frac num={<Var>x</Var>} den={<Var>a</Var>} /> +{' '}
-          <Frac num={<Var>y</Var>} den={<Var>b</Var>} /> = 1，與兩軸圍出的直角三角形面積正好是{' '}
-          <Frac num="1" den="2" />|<Var>a</Var><Var>b</Var>|。
-        </p>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          動手拖動下圖座標軸上的兩個端點，在第一象限圍出一個<b>面積恰為 6</b> 的三角形（有多組正解，如 (4, 0) 與 (0, 3)），並點一下「顯示法向量」看看{' '}
-          <Term id="一般式" /> 隱藏的幾何彩蛋！
-        </p>
+        <SectionMark num={5} title="截距式的對稱美，與統一萬物的一般式" />
 
-        <InlineFigure
-          badge={st.f5Area ? '✓ 成功圍出面積 6！同時對照同一條線的四種寫法' : '互動插圖 ⑤ · 拖動兩軸截距圍出面積 6'}
-          badgeTone={st.f5Area ? 'emerald' : 'indigo'}
-          caption="注意觀察一般式 ax + by + c = 0 的係數 (a, b)，正好就是垂直於直線的法向量 n！"
+        <div className="max-w-[700px] space-y-4">
+          <p className="book-prose">
+            若直線在兩條座標軸上切出非零的 <Term id="截距" /> (a, 0) 與 (0, b)，方程式能寫成高度對稱的{' '}
+            <Term id="截距式" /> <Frac num={<Var>x</Var>} den={<Var>a</Var>} /> +{' '}
+            <Frac num={<Var>y</Var>} den={<Var>b</Var>} /> = 1，與兩軸圍出的直角三角形面積正好是{' '}
+            <Frac num="1" den="2" />|<Var>a</Var>
+            <Var>b</Var>|。
+          </p>
+          <p className="book-prose">
+            動手拖動圖 3-5 座標軸上的兩個端點，在第一象限圍出一個<b>面積恰為 6</b> 的三角形；也可以把滑鼠停在{' '}
+            <CrossPill id="normal" activeId={hl} onHover={setHl} color="rose">
+              法向量 n = (a, b)
+            </CrossPill>{' '}
+            上，偷看 <Term id="一般式" /> 隱藏的垂直彩蛋！
+          </p>
+        </div>
+
+        <FramelessFigure
+          figNum="圖 3-5"
+          caption="同一條直線可以同時寫出截距式、一般式與斜截式；一般式的係數 (a, b) 天生垂直於直線。"
         >
           <InterceptAndFormsFigure
             areaSolved={st.f5Area}
+            showVisualHint={visHint.f5}
+            demoSeq={demoSeq.f5}
+            highlight={hl}
+            onHighlight={setHl}
             onAreaSolved={() => {
               chime('ok');
               setSt((p) => ({ ...p, f5Area: true }));
             }}
           />
-        </InlineFigure>
-
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-          <p className="text-sm font-bold text-slate-800">
-            小思考（複選）：因為截距式分母不能為 0，請問下列哪些直線<b>無法</b>寫成截距式，必須靠 <Term id="一般式" /> 來統一表示？
-          </p>
-          <div className="space-y-2">
-            {[
-              { id: 'origin', text: '通過原點 (0, 0) 的直線（例如 y = 2x，a = b = 0）' },
-              { id: 'normal', text: '通過 (4, 0) 與 (0, 3) 的斜直線' },
-              { id: 'axis', text: '水平線或鉛直線（缺少其中一個座標軸交點）' },
-            ].map((opt) => {
-              const picked = s5Picks.has(opt.id);
-              const lockedCorrect = st.b5Multi && (opt.id === 'origin' || opt.id === 'axis');
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={st.b5Multi}
-                  onClick={() => {
-                    const next = new Set(s5Picks);
-                    if (next.has(opt.id)) next.delete(opt.id);
-                    else next.add(opt.id);
-                    setS5Picks(next);
-                  }}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm font-semibold flex items-center gap-2.5 transition-all ${
-                    lockedCorrect
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                      : picked
-                        ? 'bg-indigo-50 border-indigo-400 text-indigo-900'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300'
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded border flex items-center justify-center text-[11px] shrink-0 ${
-                      lockedCorrect
-                        ? 'bg-emerald-600 border-emerald-600 text-white'
-                        : picked
-                          ? 'bg-indigo-600 border-indigo-600 text-white'
-                          : 'border-slate-300 bg-white'
-                    }`}
-                  >
-                    {lockedCorrect || picked ? '✓' : ''}
-                  </span>
-                  <span>{opt.text}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {!st.b5Multi && (
-            <button
-              type="button"
-              onClick={() => {
-                if (s5Picks.has('origin') && s5Picks.has('axis') && !s5Picks.has('normal')) {
-                  chime('ok');
-                  setHints((h) => ({ ...h, b5: '' }));
-                  setSt((p) => ({ ...p, b5Multi: true }));
-                } else {
-                  setHint('b5', '想想看：只要有「截距為 0」或「根本沒交到某一軸」，分母就沒辦法填入非零實數喔！');
-                }
-              }}
-              className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
-            >
-              檢查歸納
-            </button>
-          )}
-
-          {hints.b5 && <p className="text-xs font-semibold text-amber-800">{hints.b5}</p>}
-        </div>
-
-        {st.b5Multi && st.step === 4 && !teacherExpand && (
-          <ContinueButton label="進入壓軸：免向量導出距離公式與鏡像反射" onClick={() => advanceTo(5, 'sec-6')} />
-        )}
-      </StepReveal>
-
-      {/* ==================== SECTION 6 ==================== */}
-      <StepReveal id="sec-6" visible={vis(5)}>
-        <hr className="border-slate-200/80 my-8" />
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          6. 壓軸驚喜：不用向量也能導出「點到直線距離」與光線反射
-        </h2>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          學完 <Term id="一般式" />，最經典的問題來了：線外一點 P(<Var sub="0">x</Var>, <Var sub="0">y</Var>) 到直線{' '}
-          <Var>a</Var><Var>x</Var> + <Var>b</Var><Var>y</Var> + <Var>c</Var> = 0 的最短距離（也就是到{' '}
-          <Term id="垂足" /> H 的距離 <Var>d</Var>）怎麼算？
-        </p>
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          不用等到高二學 <Term id="法向量" />！看下方插圖：從 P 同時引出一條鉛直線段 <b>PV</b> 與水平線段 <b>PU</b>{' '}
-          撞到直線，圍成直角三角形 △PVU，而 <Var>d</Var> 正好是<b>斜邊上的高</b>！由「兩股積 = 斜邊 × 高」消去公因數後，公式瞬間誕生：
-        </p>
-
-        <EqBlock label="點到直線距離公式" accent="emerald">
-          <Var>d</Var> ={' '}
-          <Frac
-            num={
-              <>
-                |<Var>a</Var><Var sub="0">x</Var> + <Var>b</Var><Var sub="0">y</Var> + <Var>c</Var>|
-              </>
-            }
-            den={
-              <Sqrt>
-                <Var sup="2">a</Var> + <Var sup="2">b</Var>
-              </Sqrt>
-            }
+          <HintTutor
+            hints={[
+              '直角三角形面積 = ½ × 底(a) × 高(b) = 6，也就是要讓 a × b = 12。',
+              '圖上已亮出綠圈提示：把端點拉到 (4, 0) 與 (0, 3)（或 (6, 0) 與 (0, 2)）就正好圍出面積 6！',
+            ]}
+            solved={st.f5Area}
+            onVisualHint={() => setVisHint((v) => ({ ...v, f5: true }))}
+            onAutoDemo={() => triggerDemo('f5')}
+            demoLabel="看動畫圍出 (4, 0) 與 (0, 3)"
+            align="center"
           />
-        </EqBlock>
+        </FramelessFigure>
 
-        <InlineFigure
-          badge="互動插圖 ⑥ · 拖動點 P 驗算距離，或切到②體驗鏡像對稱與光線反射"
-          caption="切換到分頁②，親手拖動鏡面上的 Q 點，把 A−Q−B′ 拉成一直線，瞬間秒殺最短路徑問題！"
-        >
-          <DistAndReflectFigure />
-        </InlineFigure>
-
-        <p className="text-[15.5px] sm:text-base leading-[1.85] text-slate-700">
-          最後一步牛刀小試：對照上圖預設的點 <b>P(4, 4)</b> 與直線 <b>3x + 4y − 12 = 0</b>，代入公式算出距離：
-        </p>
-
-        <EqBlock accent="indigo">
-          <Var>d</Var> ={' '}
-          <Frac
-            num="|3(4) + 4(4) − 12|"
-            den={
-              <Sqrt>
-                3<sup className="math-sup">2</sup> + 4<sup className="math-sup">2</sup>
-              </Sqrt>
-            }
-          />{' '}
-          ={' '}
-          <Frac
-            num={
-              <InlineBlank
-                answers={['16']}
-                solved={st.b6Num}
-                widthClass="w-11"
-                onSolved={() => {
-                  chime('ok');
-                  setSt((p) => ({ ...p, b6Num: true }));
-                }}
-                onWrong={() => setHint('b6', '分子計算：12 + 16 − 12 = 16！')}
-              />
-            }
-            den={
-              <InlineBlank
-                answers={['5']}
-                solved={st.b6Den}
-                widthClass="w-10"
-                onSolved={() => {
-                  chime('ok');
-                  setSt((p) => ({ ...p, b6Den: true }));
-                }}
-                onWrong={() => setHint('b6', '經典畢氏數 3-4-5：√(9 + 16) = √25 = 5！')}
-              />
-            }
-          />
-        </EqBlock>
-
-        {hints.b6 && (
-          <p className="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border-l-3 border-amber-400 px-3 py-2 rounded-r-xl">
-            {hints.b6}
-          </p>
-        )}
-
-        {/* Chapter Completion Celebration & Seamless Bridge to Toolbox! */}
-        {((st.b6Num && st.b6Den) || teacherExpand) && (
-          <div className="mt-8 rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-indigo-50 p-6 sm:p-7 text-center space-y-4 animate-book-reveal">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500 text-white shadow-md shadow-emerald-500/25">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full mb-2">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                3-1 全章閱讀與實驗完成！
-              </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                你已經徹底打通「直線方程式與斜率」
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-                從登山坡度、90° 旋轉證明、四種直線方程式，到免向量距離公式與 <Term id="對稱點" /> 光線反射——想要更深入動手演練或課堂投影，隨時可以開啟對應的獨立教具！
+        {(st.f5Area || teacherExpand) && (
+          <div className="space-y-4 animate-book-reveal">
+            <div className="max-w-[700px]">
+              <p className="book-prose">
+                截距式雖然美，但分母絕不能為 0——所以並不是每一條線都寫得出來！<b>直接在圖 3-6 的座標平面上，點出所有「無法」寫成截距式、必須靠 <Term id="一般式" /> 統一表示的 3 條直線</b>：
               </p>
             </div>
 
+            <FramelessFigure
+              figNum="圖 3-6"
+              caption="直接點擊圖上的直線作答——找齊 3 條無法寫成截距式的特例！"
+            >
+              <InterceptTapFigure
+                foundIds={st.s5Tapped}
+                showVisualHint={visHint.f5Tap}
+                onTapLine={(id, isTarget, reason) => {
+                  if (isTarget) {
+                    chime('ok');
+                    clearDiag('f5Tap');
+                    setTapFeedback(reason);
+                    setSt((p) => ({
+                      ...p,
+                      s5Tapped: p.s5Tapped.includes(id) ? p.s5Tapped : [...p.s5Tapped, id],
+                    }));
+                  } else {
+                    recordWrong('f5Tap', reason);
+                  }
+                }}
+              />
+
+              {tapFeedback && (
+                <div className="mt-2.5 text-center text-[13px] font-semibold text-emerald-800 bg-emerald-50/85 border border-emerald-200/80 rounded-xl px-3.5 py-2 max-w-[540px] mx-auto animate-book-reveal">
+                  ✓ {tapFeedback}
+                </div>
+              )}
+
+              <HintTutor
+                hints={[
+                  '問自己兩個問題：有沒有哪條線「經過原點 (0, 0)」？有沒有哪條線「根本沒交到 x 軸或 y 軸」？',
+                  '圖上已用虛線脈衝標出還沒點到的特例直線——直接點點看 L₁、L₃ 或 L₄！',
+                ]}
+                attempts={tries.f5Tap}
+                diagnostic={diag.f5Tap}
+                solved={s5TapDone}
+                onVisualHint={() => setVisHint((v) => ({ ...v, f5Tap: true }))}
+                onAutoDemo={() => {
+                  chime('ok');
+                  clearDiag('f5Tap');
+                  setTapFeedback('過原點（L₁）、水平線（L₃）與鉛直線（L₄）都缺少非零雙截距，唯有一般式 ax + by + c = 0 能一網打盡！');
+                  setSt((p) => ({ ...p, s5Tapped: ['origin', 'horiz', 'vert'] }));
+                }}
+                demoLabel="標出全部 3 條特例並繼續"
+                align="center"
+              />
+            </FramelessFigure>
+
+            {s5TapDone && st.step === 4 && !teacherExpand && (
+              <ContinueButton label="進入壓軸：免向量導出距離公式與光線反射" onClick={() => advanceTo(5, 'sec-6')} />
+            )}
+          </div>
+        )}
+      </StepReveal>
+
+      {/* ==================== § 6: 壓軸驚喜——免向量距離公式與鏡像反射 ==================== */}
+      <StepReveal id="sec-6" visible={vis(5)}>
+        <SectionMark num={6} title="壓軸驚喜：不用向量也能導出「點到直線距離」與鏡像反射" />
+
+        <div className="max-w-[700px] space-y-4">
+          <p className="book-prose">
+            學完 <Term id="一般式" />，最經典的問題登場了：線外一點 P(<Var sub="0">x</Var>, <Var sub="0">y</Var>) 到直線{' '}
+            <Var>a</Var>
+            <Var>x</Var> + <Var>b</Var>
+            <Var>y</Var> + <Var>c</Var> = 0 的最短距離——也就是到 <Term id="垂足" /> H 的{' '}
+            <CrossPill id="alt-d" activeId={hl} onHover={setHl} color="rose">
+              垂線段高 d
+            </CrossPill>
+            ——該怎麼算？
+          </p>
+          <p className="book-prose">
+            其實不必等到高二學 <Term id="法向量" />！看圖 3-7：從 P 同時引出{' '}
+            <CrossPill id="pv" activeId={hl} onHover={setHl} color="emerald">
+              鉛直股 PV
+            </CrossPill>{' '}
+            與{' '}
+            <CrossPill id="pu" activeId={hl} onHover={setHl} color="amber">
+              水平股 PU
+            </CrossPill>{' '}
+            撞到直線，圍成直角三角形 △PVU。由國中就熟到不行的「兩股積 = 斜邊 × 斜邊上的高」消去公因數後，距離公式瞬間水到渠成：
+          </p>
+
+          <EqBlock label="點到直線距離公式" accent="emerald">
+            <Var>d</Var> ={' '}
+            <Frac
+              num={
+                <>
+                  |<Var>a</Var>
+                  <Var sub="0">x</Var> + <Var>b</Var>
+                  <Var sub="0">y</Var> + <Var>c</Var>|
+                </>
+              }
+              den={
+                <Sqrt>
+                  <Var sup="2">a</Var> + <Var sup="2">b</Var>
+                </Sqrt>
+              }
+            />
+          </EqBlock>
+        </div>
+
+        <FramelessFigure
+          figNum="圖 3-7"
+          caption="拖動點 P 感受面積法如何即時算出距離；切到分頁②把鏡面上的 Q 拉到 A−Q−B′ 共線，秒殺光線最短路徑！"
+        >
+          <DistAndReflectFigure highlight={hl} onHighlight={setHl} />
+        </FramelessFigure>
+
+        <div className="max-w-[700px] space-y-4">
+          <p className="book-prose">
+            最後一哩路牛刀小試：對照圖 3-7 預設的點 <b>P(4, 4)</b> 與直線 <b>3x + 4y − 12 = 0</b>，親手代入距離公式算出最簡分數：
+          </p>
+
+          <EqBlock accent="indigo">
+            <Var>d</Var> ={' '}
+            <Frac
+              num="|3(4) + 4(4) − 12|"
+              den={
+                <Sqrt>
+                  3<sup className="math-sup">2</sup> + 4<sup className="math-sup">2</sup>
+                </Sqrt>
+              }
+            />{' '}
+            ={' '}
+            <Frac
+              num={
+                <InlineBlank
+                  answers={['16']}
+                  solved={st.b6Num}
+                  widthClass="w-11"
+                  onSolved={() => {
+                    chime('ok');
+                    clearDiag('b6');
+                    setSt((p) => ({ ...p, b6Num: true, step: p.b6Den ? 6 : p.step }));
+                  }}
+                  onWrong={() => recordWrong('b6', '分子小心算一下：3×4 + 4×4 − 12 = 12 + 16 − 12 = 16！')}
+                />
+              }
+              den={
+                <InlineBlank
+                  answers={['5']}
+                  solved={st.b6Den}
+                  widthClass="w-10"
+                  onSolved={() => {
+                    chime('ok');
+                    clearDiag('b6');
+                    setSt((p) => ({ ...p, b6Den: true, step: p.b6Num ? 6 : p.step }));
+                  }}
+                  onWrong={() =>
+                    recordWrong(
+                      'b6',
+                      <>
+                        分母是經典 3-4-5 畢氏三角形：<Sqrt>9 + 16</Sqrt> = <Sqrt>25</Sqrt> = 5！
+                      </>
+                    )
+                  }
+                />
+              }
+            />
+          </EqBlock>
+
+          <HintTutor
+            hints={[
+              <>
+                分子把 (4, 4) 代入 |3x + 4y − 12|；分母算{' '}
+                <Sqrt>
+                  3<sup className="math-sup">2</sup> + 4<sup className="math-sup">2</sup>
+                </Sqrt>
+                。
+              </>,
+              <>
+                分子 12 + 16 − 12 = 16，分母 <Sqrt>25</Sqrt> = 5，所以距離 <Var>d</Var> = <Frac num="16" den="5" /> = 3.2。
+              </>,
+            ]}
+            attempts={tries.b6}
+            diagnostic={diag.b6}
+            solved={s6Done}
+            onAutoDemo={() => {
+              chime('section');
+              clearDiag('b6');
+              setSt((p) => ({ ...p, b6Num: true, b6Den: true, step: 6 }));
+            }}
+            demoLabel="顯示解答並完成本章"
+            align="center"
+          />
+        </div>
+
+        {/* Editorial Printed-Book Summary Sheet & Toolbox Extension (Zero Loud SaaS Card!) */}
+        {(s6Done || teacherExpand) && (
+          <div className="mt-12 pt-10 border-t border-stone-200/90 max-w-[760px] space-y-8 animate-book-reveal">
+            <div className="rounded-2xl bg-[#f4f1e8]/90 border border-stone-200/80 p-6 sm:p-7 space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-emerald-800">
+                  <BookOpenCheck className="w-4 h-4 text-emerald-600" />
+                  3-1 本章核心筆記 · 全章完成
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  6 / 6 節已掌握
+                </span>
+              </div>
+
+              <ul className="space-y-2.5 text-[14.5px] leading-relaxed text-stone-700">
+                <li>
+                  • <b>斜率本質</b>：<Var>m</Var> = <Frac num="Δy" den="Δx" />；水平線 <Var>m</Var> = 0、鉛直線斜率無意義。
+                </li>
+                <li>
+                  • <b>平行與垂直</b>：平行 <Var sub="1">m</Var> = <Var sub="2">m</Var>；斜線互相垂直 ⟺{' '}
+                  <Var sub="1">m</Var> · <Var sub="2">m</Var> = −1（90° 旋轉寬高互換並變號）。
+                </li>
+                <li>
+                  • <b>直線四式互補</b>：點斜式與斜截式最直覺、截距式最對稱，唯有一般式{' '}
+                  <Var>a</Var>
+                  <Var>x</Var> + <Var>b</Var>
+                  <Var>y</Var> + <Var>c</Var> = 0 能涵蓋包含鉛直線在內的所有直線。
+                </li>
+                <li>
+                  • <b>距離與對稱</b>：點到直線距離來自直角三角形斜邊上的高；光線最短路徑靠 <Term id="對稱點" /> 化折為直。
+                </li>
+              </ul>
+            </div>
+
             {chapter.relatedAidSlugs && chapter.relatedAidSlugs.length > 0 && (
-              <div className="pt-2 flex items-center justify-center flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenAid('slope-master')}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
-                >
-                  <Wrench className="w-4 h-4" />
-                  教具箱：斜率與直線四式 5★ 演練
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenAid('point-symmetry-challenge')}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs sm:text-sm font-bold shadow-sm transition-colors"
-                >
-                  <Wrench className="w-4 h-4 text-indigo-600" />
-                  教具箱：距離與對稱反射劇場
-                </button>
+              <div className="space-y-3">
+                <div className="text-xs font-bold tracking-[0.12em] text-stone-400">
+                  延伸閱讀與實作 · 前往獨立教具箱
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpenAid('slope-master')}
+                    className="group text-left rounded-xl bg-[#fffefb] hover:bg-indigo-50/50 border border-stone-200/90 hover:border-indigo-300 px-4 py-3.5 transition-all"
+                  >
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-stone-800 group-hover:text-indigo-700">
+                      <Wrench className="w-4 h-4 text-indigo-600 shrink-0" />
+                      斜率與直線四式 5★ 工坊
+                    </div>
+                    <p className="mt-1 text-xs text-stone-500">
+                      自由實驗全參數滑桿＋課堂大螢幕投影與 5 顆星實戰演練。
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAid('point-symmetry-challenge')}
+                    className="group text-left rounded-xl bg-[#fffefb] hover:bg-indigo-50/50 border border-stone-200/90 hover:border-indigo-300 px-4 py-3.5 transition-all"
+                  >
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-stone-800 group-hover:text-indigo-700">
+                      <Wrench className="w-4 h-4 text-indigo-600 shrink-0" />
+                      距離與對稱反射劇場
+                    </div>
+                    <p className="mt-1 text-xs text-stone-500">
+                      自由切換任意鏡面線與光線入射角，深度操作對稱反射。
+                    </p>
+                  </button>
+                </div>
               </div>
             )}
           </div>

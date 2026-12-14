@@ -28,7 +28,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     subUnit: '直線方程式與斜率',
     curriculumCode: 'G-10-2',
     readingMinutes: 15,
-    figureCount: 6,
+    figureCount: 7,
     sections: [
       { id: 'sec-1', title: '1. 如何用一個數描述有多陡？' },
       { id: 'sec-2', title: '2. 躺平與懸崖：0 與無意義' },
@@ -38,7 +38,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
       { id: 'sec-6', title: '6. 免向量導出距離公式與鏡像反射' },
     ],
     summary:
-      '全站首章 Mathigon 互動活課本！6 張原生動態可操作插圖自然穿插於內文之間，搭配懸停名詞小辭典、公式內嵌填空與漸進式展開，完整串聯高一「直線方程式與斜率」全部核心觀念。',
+      '全站首章 Mathigon v2.1 精裝互動活課本！7 張無框融頁動態插圖、文圖雙向色塊聯動、附迷你圖示的懸停小辭典、句中點選／POE 預測動畫／拖曳配對／點圖作答等多元微互動，並內建三階防卡關導師示範機制。',
     status: 'live',
     relatedAidSlugs: ['slope-master', 'point-symmetry-challenge'],
   },

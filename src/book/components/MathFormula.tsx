@@ -46,20 +46,20 @@ export function EqBlock({
   accent?: 'slate' | 'indigo' | 'emerald' | 'amber';
 }) {
   const styles = {
-    slate: 'bg-slate-50/90 border-slate-200',
-    indigo: 'bg-indigo-50/55 border-indigo-200/80',
-    emerald: 'bg-emerald-50/60 border-emerald-200/80',
-    amber: 'bg-amber-50/60 border-amber-200/80',
+    slate: 'bg-[#f4f1e8]/75 border-l-[3px] border-stone-400/70',
+    indigo: 'bg-indigo-50/45 border-l-[3px] border-indigo-400',
+    emerald: 'bg-emerald-50/45 border-l-[3px] border-emerald-500',
+    amber: 'bg-amber-50/50 border-l-[3px] border-amber-400',
   }[accent];
 
   return (
-    <div className={`my-5 rounded-2xl border px-5 py-4 text-center ${styles}`}>
+    <div className={`my-6 rounded-r-xl px-5 py-4 text-center ${styles}`}>
       {label && (
-        <div className="text-[11px] font-bold tracking-wider uppercase text-slate-400 mb-2">
+        <div className="text-[11px] font-bold tracking-[0.12em] text-stone-400 mb-1.5">
           {label}
         </div>
       )}
-      <div className="math-inline text-lg sm:text-xl font-semibold text-slate-900 leading-loose whitespace-normal">
+      <div className="math-inline text-lg sm:text-[21px] font-semibold text-[#23272f] leading-loose whitespace-normal">
         {children}
       </div>
     </div>
