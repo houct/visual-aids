@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
+  BookMarked,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -16,6 +18,7 @@ import {
 import type { AidItem, AidType, Audience, DeviceTag, GradeId } from '../types/aid';
 import { AID_TYPE_META, DEVICE_META, GRADES } from '../types/aid';
 import { CURRICULUM } from '../data/curriculum';
+import { getLiveChaptersForSubUnit } from '../data/books';
 import { sumStarStats, type StarMap } from '../utils/stars';
 import { AidCard } from './AidCard';
 import { Navbar } from './Navbar';
@@ -495,6 +498,41 @@ export function ExplorePage({
                         </span>
                       </div>
                     </div>
+
+                    {(() => {
+                      const bookChs = getLiveChaptersForSubUnit(sec.grade, sec.unit, sec.subUnit);
+                      if (bookChs.length === 0) return null;
+                      return (
+                        <div className="space-y-2">
+                          {bookChs.map((ch) => (
+                            <button
+                              key={ch.slug}
+                              type="button"
+                              onClick={() => onNavigate(`#/book/${encodeURIComponent(ch.slug)}`)}
+                              className="w-full text-left group rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/85 via-white to-sky-50/70 px-4 py-3 flex items-center justify-between gap-3 hover:border-indigo-400 hover:shadow-sm transition-all"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                                  <BookMarked className="w-4 h-4" />
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-extrabold text-indigo-600">
+                                    互動課本・Mathigon 閱讀版（含 {ch.figureCount} 張內嵌動態插圖＋名詞辭典）
+                                  </div>
+                                  <div className="text-sm font-extrabold text-slate-900 truncate group-hover:text-indigo-700">
+                                    {ch.code} {ch.title}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold shrink-0">
+                                翻開閱讀
+                                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
 
                     {sec.items.length > 0 ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

@@ -1,15 +1,15 @@
 # 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
 
-## 1. 專案現況（Release v1.4 — 台灣高中版 Mathigon 捲軸首發 × 教科書級數學排版）
+## 1. 專案現況（Release v2.0 — 雙軌架構啟動：React Mathigon 互動活課本引擎 × 68 支虛擬教具箱）
 
 - **專案路徑**：`d:\GitHub\visual-aids`
 - **GitHub 儲存庫**：https://github.com/houct/visual-aids
 - **線上正式網址（GitHub Pages 自動部署）**：https://houct.github.io/visual-aids/
 - **技術棧**：Vite 6 + React 18 + TypeScript + Tailwind CSS 3 + `lucide-react` + `qrcode`
-- **收錄規模**：共 **68 款**獨立互動教具（皆含 960×540 實機封面圖），其中 **18 款為旗艦級作品**（**15 款支援 5★ 集星進度** ＋ 3 款逐步示範證明劇場）。
-- **最新核心設計範式（[DESIGN_PHILOSOPHY.md](file:///d:/GitHub/visual-aids/DESIGN_PHILOSOPHY.md)）**：
-  - **台灣高中版 Mathigon（主動式閱讀互動捲軸）**：左 58% 互動幾何舞台 ＋ 右 42% 漸進展開學習單捲軸（★1→★5 里程碑 × 每星 2～3 微步驟畫布操作／公式內嵌填空／實驗歸納複選 × 文字圖形雙向亮燈 × 老師一鍵全展開 × 自由探索沙盒）。首支示範標竿已落實於 `public/aids/slope-master/index.html`。
-  - **零 CDN 教科書級數學排版**：全站外殼（`src/components/MathText.tsx`）與旗艦教具 HTML／Canvas 皆採標準分式、頂線根號與上下標，嚴禁 `^`、`/`、裸 `√`。
+- **雙軌核心架構**：
+  1. **互動活課本（Courses，`#/book`）**：已建成可複用 **React Mathigon 課本引擎**（`src/book/components/`：`TextbookLayout`、`StepReveal`、`ContinueButton`、`InlineFigure`、`InlineBlank`、`Term`、`MathFormula` ＋ 全站名詞小辭典 `src/data/glossary.ts` ＋ 目錄 `src/data/books.ts`）。首章示範 **`3-1 直線方程式與斜率`**（`src/book/chapters/LinesAndSlopeChapter.tsx` ＋ 6 張獨立內嵌動態插圖 `src/book/figures/LinesFigures.tsx`）已完整上線，採清爽單欄閱讀流、漸進展開、懸停名詞解釋與全章展開（老師模式）。
+  2. **獨立教具箱（Interactive Aids，`#/grade/...`）**：共 **68 款**獨立互動教具（皆含 960×540 實機封面圖），其中 **18 款為旗艦級作品**（15 款支援 5★ 集星進度）。
+- **零 CDN 教科書級數學排版**：全站外殼（`src/components/MathText.tsx`）、課本引擎（`MathFormula.tsx`）與旗艦教具皆採標準分式、頂線根號與上下標，嚴禁 `^`、`/`、裸 `√`。
 - **5 星進度系統（Phase 1 本機暫存）**：
   - `src/utils/stars.ts` 透過 `localStorage`（`houct_visual_aids_stars_v1`）與 `window.parent.postMessage({ type: 'AID_STARS', slug, stars }, '*')` 接收具第二階段之教具回報。
 - **旗艦級教具陣容（18 支，零 CDN、POE、Web Audio）**：

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Search, Shapes, X } from 'lucide-react';
+import { BookMarked, BookOpen, Search, Shapes, X } from 'lucide-react';
 import type { GradeId } from '../types/aid';
 
-export type NavActive = 'home' | 'guide' | 'search' | GradeId;
+export type NavActive = 'home' | 'book' | 'guide' | 'search' | GradeId;
 
 interface NavbarProps {
   active: NavActive;
@@ -50,8 +50,21 @@ export function Navbar({ active, searchQuery = '', onNavigate, onSearchSubmit }:
           </span>
         </button>
 
-        {/* Clean 6-Portal Grade Navigation */}
-        <nav aria-label="年級分館導覽" className="flex items-center gap-1 overflow-x-auto py-1">
+        {/* Dual-Track Navigation: Interactive Textbook + 6 Grade Toolboxes */}
+        <nav aria-label="雙軌導覽" className="flex items-center gap-1 overflow-x-auto py-1">
+          <button
+            type="button"
+            onClick={() => onNavigate('#/book')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border ${
+              active === 'book'
+                ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white border-transparent shadow-sm'
+                : 'bg-indigo-50/80 text-indigo-700 border-indigo-200/80 hover:bg-indigo-100/80'
+            }`}
+          >
+            <BookMarked className="w-3.5 h-3.5" />
+            互動課本
+          </button>
+          <span className="h-4 w-px bg-slate-200 mx-1 shrink-0" aria-hidden="true" />
           {NAV_GRADES.map((g) => {
             const isActive = active === g.id;
             return (

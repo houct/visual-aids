@@ -1,0 +1,136 @@
+export interface GlossaryEntry {
+  id: string;
+  term: string;
+  en: string;
+  definition: string;
+  formula?: string;
+  note?: string;
+}
+
+/**
+ * 全站共用高中數學名詞小辭典（Mathigon 懸停解釋引擎資料源）
+ * 隨著各單元互動課本擴充，持續累積全高中三年數學名詞。
+ */
+export const GLOSSARY: Record<string, GlossaryEntry> = {
+  斜率: {
+    id: '斜率',
+    term: '斜率',
+    en: 'Slope',
+    definition: '描述直線傾斜程度的數值，代表沿直線「每向右移動 1 單位時，高度上升或下降的量」。',
+    formula: 'm = (y₂ − y₁)/(x₂ − x₁)（x₁ ≠ x₂）',
+    note: '鉛直線因水平位移為 0，斜率無意義（不是 0！）。',
+  },
+  水平位移: {
+    id: '水平位移',
+    term: '水平位移',
+    en: 'Run (Δx)',
+    definition: '從一點移動到另一點時，x 座標的變化量 x₂ − x₁。向右為正、向左為負。',
+  },
+  鉛直位移: {
+    id: '鉛直位移',
+    term: '鉛直位移',
+    en: 'Rise (Δy)',
+    definition: '從一點移動到另一點時，y 座標的變化量 y₂ − y₁。向上為正、向下為負。',
+  },
+  相似三角形: {
+    id: '相似三角形',
+    term: '相似三角形',
+    en: 'Similar Triangles',
+    definition: '對應角皆相等的三角形；它們的對應邊長度成固定比例。',
+    note: '正因同一直線上任意兩點圍出的階梯三角形皆相似，直線的斜率處處恆等。',
+  },
+  水平線: {
+    id: '水平線',
+    term: '水平線',
+    en: 'Horizontal Line',
+    definition: '平行於 x 軸（或與 x 軸重合）的直線，線上所有點的 y 座標完全相同。',
+    formula: 'y = k（斜率 m = 0）',
+  },
+  鉛直線: {
+    id: '鉛直線',
+    term: '鉛直線',
+    en: 'Vertical Line',
+    definition: '平行於 y 軸（或與 y 軸重合）的直線，線上所有點的 x 座標完全相同。',
+    formula: 'x = c（斜率不存在）',
+    note: '計算斜率時分母 Δx = 0，因此沒有斜率，也無法寫成點斜式或斜截式。',
+  },
+  平行: {
+    id: '平行',
+    term: '平行',
+    en: 'Parallel Lines',
+    definition: '在同一平面上永不相交的兩條相異直線；它們具有完全相同的傾斜方向。',
+    formula: 'L₁ ∥ L₂ ⟺ m₁ = m₂（或兩者皆為鉛直線）',
+  },
+  垂直: {
+    id: '垂直',
+    term: '垂直',
+    en: 'Perpendicular Lines',
+    definition: '兩條直線相交成 90° 直角。',
+    formula: 'm₁ · m₂ = −1（兩線皆非水平或鉛直線時）',
+    note: '若一條為水平線、另一條為鉛直線，兩者亦互相垂直。',
+  },
+  倒數: {
+    id: '倒數',
+    term: '負倒數',
+    en: 'Negative Reciprocal',
+    definition: '把一個非零數取倒數（分子分母互換）再變正負號；原數與其負倒數相乘必為 −1。',
+    formula: 'm 與 −1/m',
+  },
+  點斜式: {
+    id: '點斜式',
+    term: '點斜式',
+    en: 'Point-Slope Form',
+    definition: '已知直線通過定點 (x₀, y₀) 且斜率為 m 時，直接由斜率定義移項寫出的直線方程式。',
+    formula: 'y − y₀ = m(x − x₀)',
+  },
+  斜截式: {
+    id: '斜截式',
+    term: '斜截式',
+    en: 'Slope-Intercept Form',
+    definition: '以斜率 m 與 y 軸截距 b 唯一決定一條非鉛直直線的方程式。',
+    formula: 'y = mx + b',
+    note: 'm 控制直線旋轉傾斜度，b 控制直線上下平移。',
+  },
+  截距: {
+    id: '截距',
+    term: '截距',
+    en: 'Intercept',
+    definition: '直線與座標軸交點的「座標數值」：交 x 軸於 (a, 0) 稱 x 截距為 a；交 y 軸於 (0, b) 稱 y 截距為 b。',
+    note: '注意！截距是「有正負號的實數」，不是永遠為正的距離！',
+  },
+  截距式: {
+    id: '截距式',
+    term: '截距式',
+    en: 'Intercept Form',
+    definition: '已知非零的 x 截距 a 與 y 截距 b 時，最具對稱美感的直線方程式。',
+    formula: 'x/a + y/b = 1（a ≠ 0 且 b ≠ 0）',
+    note: '過原點或平行座標軸的直線無法寫成截距式。',
+  },
+  一般式: {
+    id: '一般式',
+    term: '一般式',
+    en: 'General Form',
+    definition: '唯一能涵蓋平面上「所有直線（包含鉛直線）」的標準線性方程式。',
+    formula: 'ax + by + c = 0（a, b 不全為 0）',
+  },
+  法向量: {
+    id: '法向量',
+    term: '法向量',
+    en: 'Normal Vector',
+    definition: '垂直於直線 L 的非零向量。對於一般式 ax + by + c = 0，向量 (a, b) 天生垂直於這條直線。',
+    formula: 'n = (a, b) ⊥ L',
+  },
+  垂足: {
+    id: '垂足',
+    term: '垂足（投影點）',
+    en: 'Foot of Perpendicular',
+    definition: '從線外一點 P 向直線 L 作垂線時，垂線與直線 L 的交點 H；也是直線上距離 P 最近的唯一點。',
+  },
+  對稱點: {
+    id: '對稱點',
+    term: '對稱點',
+    en: 'Reflection Point',
+    definition: '將點 P 沿直線 L 像照鏡子一樣翻摺過去所得的點 P′，滿足 PP′ ⊥ L 且垂足 H 為 PP′ 中點。',
+    formula: 'P′ = 2H − P',
+  },
+};

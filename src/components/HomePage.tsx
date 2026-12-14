@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Search, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, BookMarked, Search, Sparkles, Star } from 'lucide-react';
 import type { AidItem, GradeId } from '../types/aid';
 import { GRADES } from '../types/aid';
 import { CURRICULUM } from '../data/curriculum';
@@ -226,6 +226,48 @@ export function HomePage({ aids, starMap, onNavigate, onOpenAid }: HomePageProps
       </section>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-12">
+        {/* Dual-Track Flagship Spotlight: Interactive Textbook (Taiwan Mathigon) */}
+        <section aria-label="互動活課本">
+          <div
+            onClick={() => onNavigate('#/book/lines-and-slope')}
+            className="group cursor-pointer relative overflow-hidden rounded-3xl border-2 border-indigo-200/90 bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 p-5 sm:p-6 shadow-sm hover:shadow-xl hover:border-indigo-400 transition-all"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center flex-wrap gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">
+                    <BookMarked className="w-3.5 h-3.5" />
+                    全新雙軌・互動活課本
+                  </span>
+                  <span className="text-xs font-bold text-indigo-700">台灣高中版 Mathigon 首章上線！</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-indigo-700 transition-colors">
+                  3-1 直線方程式與斜率 — 邊讀、邊拉插圖、邊點開名詞小辭典
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                  單欄清爽閱讀流，將 6 張原生動態可操作插圖自然嵌在內文之間，隨文漸進展開，完整貫通斜率、垂直無字證明、四式轉換、距離公式與光線反射。
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onNavigate('#/book');
+                  }}
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-bold transition-colors"
+                >
+                  課本目錄
+                </button>
+                <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 group-hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors">
+                  翻開 3-1 章
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* 6 Rich Grade Portal Cards with Geometric Watermarks & Star Progress */}
         <section aria-label="依年級探索" className="space-y-4">
           <div>

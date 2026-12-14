@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
+import { getBookChapter } from './data/books';
 import type { GradeId } from './types/aid';
 import { useStars } from './utils/stars';
 import { HomePage } from './components/HomePage';
 import { ExplorePage } from './components/ExplorePage';
 import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
+import { CoursesPage } from './components/CoursesPage';
+import { LinesAndSlopeChapter } from './book/chapters/LinesAndSlopeChapter';
 
 type RouteState =
   | { page: 'home' }
+  | { page: 'book'; slug?: string }
   | { page: 'grade'; grade: GradeId; unit?: string }
   | { page: 'search'; q: string }
   | { page: 'guide' }
@@ -19,6 +23,14 @@ const VALID_GRADES = new Set<GradeId>(['10', '11A', '11B', '12甲', '12乙', '�
 function parseHash(): RouteState {
   const hash = window.location.hash || '#/';
   const [pathPart, queryPart = ''] = hash.split('?');
+
+  const bookMatch = pathPart.match(/^#\/book(?:\/([^/]+))?/);
+  if (bookMatch) {
+    return {
+      page: 'book',
+      slug: bookMatch[1] ? decodeURIComponent(bookMatch[1]) : undefined,
+    };
+  }
 
   const aidMatch = pathPart.match(/^#\/aid\/([^/]+)/);
   if (aidMatch) {
@@ -66,6 +78,22 @@ export function App() {
   const openAid = (slug: string) => {
     window.location.hash = `#/aid/${encodeURIComponent(slug)}`;
   };
+
+  if (route.page === 'book') {
+    if (route.slug === 'lines-and-slope') {
+      const ch = getBookChapter('lines-and-slope');
+      if (ch) {
+        return (
+          <LinesAndSlopeChapter
+            chapter={ch}
+            onBack={() => navigate('#/book')}
+            onOpenAid={openAid}
+          />
+        );
+      }
+    }
+    return <CoursesPage onNavigate={navigate} />;
+  }
 
   if (route.page === 'aid') {
     const aid = AIDS.find((a) => a.slug === route.slug);
