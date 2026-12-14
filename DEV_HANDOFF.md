@@ -1,23 +1,24 @@
 # 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
 
-## 1. 專案現況（Release v1.2 — 高一前兩單元 14 支 100% 全旗艦 5★ 滿貫 × 雙尺規 Euclidea v2）
+## 1. 專案現況（Release v1.3 — Stage-1-First × 教科書級數學排版 × 直線方程式與斜率旗艦化）
 
 - **專案路徑**：`d:\GitHub\visual-aids`
 - **GitHub 儲存庫**：https://github.com/houct/visual-aids
 - **線上正式網址（GitHub Pages 自動部署）**：https://houct.github.io/visual-aids/
 - **技術棧**：Vite 6 + React 18 + TypeScript + Tailwind CSS 3 + `lucide-react` + `qrcode`
-- **收錄規模**：共 **66 款**獨立互動教具（皆含 960×540 實機封面圖），其中 **14 款旗艦教具**支援雙階段 5 星挑戰進度（高一「數與式」**10 支全旗艦零舊版** ＋ 高一「指數與常用對數」**4 支全旗艦**）。
+- **收錄規模**：共 **68 款**獨立互動教具（皆含 960×540 實機封面圖），其中 **18 款為旗艦級作品**（14 款雙階段 5★ 旗艦 ＋ 4 款 Stage-1-First 極致逐步示範與證明劇場）。
+- **最新設計規範（[DESIGN_PHILOSOPHY.md](file:///d:/GitHub/visual-aids/DESIGN_PHILOSOPHY.md)）**：
+  - **第一階段優先（Stage 1 First）**：每支教具先打磨「逐步示範 × 自由探索」與「步驟間絲滑轉場四原則」；第二階段採「三問過濾準則」選配。
+  - **零 CDN 教科書級數學排版**：全站外殼（`src/components/MathText.tsx`）與旗艦教具 HTML／Canvas 皆採標準分式、頂線根號與上下標，嚴禁 `^`、`/`、裸 `√`。
 - **5 星進度系統（Phase 1 本機暫存）**：
-  - `src/utils/stars.ts` 透過 `localStorage`（`houct_visual_aids_stars_v1`）與 `window.parent.postMessage({ type: 'AID_STARS', slug, stars }, '*')` 接收各教具回報，未來接入 Google 登入與雲端資料庫時 66 支教具免修改。
-- **尺規作圖 Euclidea 引擎 v2 標準範式**：
-  - 已全面落實於 `rational-compass-straightedge`（Lv.1 等角平行認證 → 解鎖平行線）與 `irrational-compass-straightedge`（Lv.1 垂線認證 → 解鎖垂線），並寫入 `DESIGN_PHILOSOPHY.md` §6.2：參數化相依圖（Parametric DAG）、統一手型工具（拖點連動 / 拖背景平移）、交點按需磁吸具象化、實心線段＋極淡延伸線、一鍵淡化輔助圓、擾動反作弊驗證。
+  - `src/utils/stars.ts` 透過 `localStorage`（`houct_visual_aids_stars_v1`）與 `window.parent.postMessage({ type: 'AID_STARS', slug, stars }, '*')` 接收具第二階段之教具回報。
+- **旗艦級教具陣容（18 支，零 CDN、POE、Web Audio）**：
+  - **高一・數與式（10 支全旗艦 5★）**：`rational-compass-straightedge`（Euclidea v2）、`irrational-compass-straightedge`（Euclidea v2）、`repeating-decimal-gears`、`sqrt2-infinite-descent`、`abs-radar-interval`、`abs-sum-median-store`、`section-formula-lever`、`cubic-identity-3d`、`nested-radical-matcher`、`am-gm-inequality`
+  - **高一・指數與常用對數（4 支全旗艦 5★）**：`cosmic-scale-scientific-notation`、`exponential-growth-bridge`、`log-slide-rule-lab`、`real-world-log-scales`
+  - **高一・直線與圓（子單元 1 完成 2 支 Stage-1-First 旗艦）**：`slope-master`（斜率、垂直與直線四式工坊）、`point-symmetry-challenge`（點到直線距離與對稱反射劇場）
+  - **高一・三角比（2 支 Stage-1-First 證明劇場）**：`law-of-sines-circumcircle`、`law-of-cosines-area`
 - **完整 108 課綱目錄**：`src/data/curriculum.ts` 涵蓋高一～高三乙與趣味遊戲所有標準單元與子單元（尚無教具者標示「籌備中」）。
-- **高一前兩單元 14 支旗艦級教具（零 CDN、雙階段、5 星回報、POE、Web Audio）**：
-  - **數與式（10 支全旗艦）**：`rational-compass-straightedge`（Euclidea v2）、`irrational-compass-straightedge`（Euclidea v2）、`repeating-decimal-gears`、`sqrt2-infinite-descent`、`abs-radar-interval`、`abs-sum-median-store`、`section-formula-lever`、`cubic-identity-3d`、`nested-radical-matcher`、`am-gm-inequality`
-  - **指數與常用對數（4 支全旗艦）**：`cosmic-scale-scientific-notation`、`exponential-growth-bridge`、`log-slide-rule-lab`、`real-world-log-scales`
-- **標題與子單元規範**：全部 66 支教具皆已對齊台灣 108 課綱建立 `subUnit` 與 `curriculumCode`，並移除標題中重複的子單元前綴。
-- **靜態部署相容性**：`vite.config.ts` 已設定 `base: './'`，路由採 Hash Routing（`#/`、`#/grade/<id>`、`#/aid/<slug>`、`#/guide`），可直接部署於 GitHub Pages / Cloudflare Pages，不需伺服器重寫規則。
-- **已遷移教具**：從原 Google Sites（`sites.google.com/view/houct`）保留 **54 個單檔互動教具**（已下架重複／過時之舊版 `無理數顯微鏡`、`數線上動點到兩定點的距離和`，並原地重構 `有理數尺規作圖`、`算幾不等式`），加上 **12 支新建旗艦教具**，皆存放於 `public/aids/<slug>/index.html`，原始備份保留於 `legacy-aids/`（已列於 `.gitignore`）。
+- **靜態部署相容性**：`vite.config.ts` 已設定 `base: './'`，路由採 Hash Routing（`#/`、`#/grade/<id>`、`#/aid/<slug>`、`#/guide`），可直接部署於 GitHub Pages / Cloudflare Pages。
 
 ---
 

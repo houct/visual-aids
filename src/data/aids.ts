@@ -484,30 +484,32 @@ export const AIDS: AidItem[] = [
   },
   {
     "slug": "slope-master",
-    "title": "斜率大師",
+    "title": "斜率、垂直與直線四式工坊",
     "volume": "vol-1",
     "grade": "10",
     "unit": "直線與圓",
     "subUnit": "直線方程式與斜率",
     "curriculumCode": "G-10-2",
     "types": [
-      "game"
+      "demo",
+      "proof",
+      "experiment"
     ],
     "audience": [
+      "teacher",
       "student"
     ],
     "devices": [
       "desktop",
       "tablet",
-      "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "對應「直線與圓」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
-    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "summary": "6 步絲滑逐步示範＋自由探索：從階梯高寬比、90° 旋轉無字證明 m₁m₂ = −1，到點斜式、斜截式、截距式與一般式四表徵即時連動。",
+    "teacherGuide": "推薦在步驟 3 拖動 0°～90° 旋轉滑桿，讓學生親眼看寬 +3 高 +2 轉成高 +3 寬 −2；進入「自由探索」開啟 ⊥ 顯示垂線，拖動 A、B 即時驗證四式與垂直斜率。",
+    "studentGuide": "照著步驟 1～6 逐步看懂斜率、垂直證明與四種直線方程式的轉換，再到自由探索拖動端點驗證鉛直線與截距式限制！",
     "techs": [
-      "TailwindCDN",
-      "SVG"
+      "Canvas",
+      "WebAudio"
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/slope-master/index.html",
@@ -516,16 +518,19 @@ export const AIDS: AidItem[] = [
   },
   {
     "slug": "point-symmetry-challenge",
-    "title": "點的對稱大挑戰",
+    "title": "點到直線距離與對稱反射劇場",
     "volume": "vol-1",
     "grade": "10",
     "unit": "直線與圓",
     "subUnit": "直線方程式與斜率",
     "curriculumCode": "G-10-2",
     "types": [
-      "game"
+      "demo",
+      "proof",
+      "experiment"
     ],
     "audience": [
+      "teacher",
       "student"
     ],
     "devices": [
@@ -533,12 +538,12 @@ export const AIDS: AidItem[] = [
       "tablet",
       "mobile-landscape"
     ],
-    "summary": "對應「直線與圓」核心概念，透過互動挑戰與探索幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "適合於概念講解後作為課堂收尾挑戰，可點擊頂部「QR Code」讓全班學生用手機掃描即時作答並討論策略。",
-    "studentGuide": "試著挑戰高分或最少步數過關，觀察每次嘗試背後的數學規律與策略。",
+    "summary": "免向量高一幾何神推導！以輔助直角三角形面積法導出點到直線距離公式 d = |ax₀+by₀+c|/√(a²+b²)，銜接鏡像翻摺對稱點與費馬光線最短路徑。",
+    "teacherGuide": "步驟 2～4 用鉛直與水平兩股直接導出距離公式，完全不需先學向量；步驟 5～6 可滑動鏡像翻摺並拖動反射點 Q，直觀連結對稱點與最短路徑。",
+    "studentGuide": "先走完 6 步推導劇場，再切到「自由探索」拖動藍點 P 切換對稱軸（x 軸、y 軸、y = x、斜線），或玩光線最短路徑沙盒！",
     "techs": [
-      "TailwindCDN",
-      "SVG"
+      "Canvas",
+      "WebAudio"
     ],
     "hasLeaderboard": false,
     "entryPath": "aids/point-symmetry-challenge/index.html",

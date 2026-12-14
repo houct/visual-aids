@@ -1,526 +1,1222 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>斜率大師 Slope Master</title>
-    <!-- 引入 React 與 ReactDOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <!-- 引入 Babel 用於解析 JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <!-- 引入 Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* 避免選取文字干擾拖曳體驗 */
-        .noselect {
-            user-select: none;
-            -webkit-user-select: none;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>斜率、垂直與直線四式工坊｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #fafcff;
+      --grid: #dbe3ee;
+      --ink: #0f172a;
+      --ink-sub: #475569;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --card: rgba(255, 255, 255, 0.96);
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid) 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+
+    .app { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top HUD */
+    .top-bar {
+      flex-shrink: 0; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; z-index: 20;
+    }
+
+    .pill-group {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--card); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px; box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 6px 14px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .mode-btn:hover { color: var(--ink); background: #f1f5f9; }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+
+    .step-dot-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 28px; height: 28px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .step-dot-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .step-dot-btn.done { background: var(--emerald-soft); color: var(--emerald); }
+    .step-dot-btn.active { background: var(--primary); color: #fff; transform: scale(1.06); box-shadow: 0 2px 6px rgba(79,70,229,0.3); }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 12.5px; font-weight: 700; padding: 5px 11px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .icon-btn.sq { width: 30px; padding: 0; justify-content: center; }
+
+    /* Split Workspace */
+    .workspace {
+      flex: 1; min-height: 0; display: flex; flex-direction: row;
+      gap: 14px; padding: 0 14px 14px;
+    }
+
+    .canvas-zone {
+      flex: 1 1 60%; min-width: 0; min-height: 0; position: relative;
+      border-radius: 22px; background: rgba(255, 255, 255, 0.62);
+      border: 1.5px solid rgba(226, 232, 240, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    canvas#stage { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    .canvas-chip {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--ink-sub);
+      box-shadow: var(--shadow-sm); pointer-events: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .canvas-chip .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); }
+
+    .canvas-float-ctrl {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; box-shadow: var(--shadow-md);
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-sub);
+      max-width: calc(100% - 24px); white-space: nowrap;
+    }
+    .canvas-float-ctrl input[type="range"] { width: 150px; accent-color: var(--primary); cursor: pointer; }
+    .float-val {
+      width: 48px; text-align: right; font-weight: 800; color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Pedagogical Side Panel */
+    .side-panel {
+      flex: 0 0 396px; max-width: 420px; min-height: 0;
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border); border-radius: 22px;
+      box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .panel-scroll {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .step-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .step-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 800; color: var(--primary);
+      background: var(--primary-soft); border: 1px solid #c7d2fe;
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .step-tag.emerald { color: var(--emerald); background: var(--emerald-soft); border-color: #a7f3d0; }
+    .step-tag.amber { color: var(--amber); background: var(--amber-soft); border-color: #fde68a; }
+
+    .step-title { margin: 0; font-size: 16.5px; font-weight: 900; line-height: 1.32; color: var(--ink); }
+    .narration { margin: 0; font-size: 13.5px; line-height: 1.6; color: #334155; font-weight: 500; }
+
+    .hl-dx { color: var(--amber); font-weight: 800; }
+    .hl-dy { color: var(--emerald); font-weight: 800; }
+    .hl-m1 { color: var(--primary); font-weight: 800; }
+    .hl-m2 { color: var(--rose); font-weight: 800; }
+
+    /* POE Box */
+    .poe-box {
+      border-radius: 13px; padding: 10px 12px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d; display: flex; flex-direction: column; gap: 6px;
+    }
+    .poe-q { font-size: 13px; font-weight: 800; color: #92400e; line-height: 1.48; }
+    .poe-ans {
+      font-size: 12.8px; line-height: 1.55; color: #065f46; font-weight: 700;
+      background: rgba(255, 255, 255, 0.9); border-radius: 9px;
+      padding: 6px 10px; border-left: 3.5px solid var(--emerald);
+    }
+    .poe-reveal-btn {
+      align-self: flex-start; border: 0; background: #d97706; color: #fff;
+      font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 9px; cursor: pointer;
+    }
+    .poe-reveal-btn:hover { background: #b45309; }
+
+    /* Textbook Math Card */
+    .math-card {
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .math-card.highlight { border-color: #c7d2fe; background: #f5f7ff; }
+    .math-card-label { font-size: 11px; font-weight: 800; color: var(--ink-muted); letter-spacing: 0.04em; }
+    .math-eq-main { font-size: 16px; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.7; }
+    .math-eq-sub {
+      font-size: 13.5px; color: var(--ink-sub); text-align: center;
+      line-height: 1.65; border-top: 1px dashed #cbd5e1; padding-top: 6px;
+    }
+
+    /* Four-Form Grid */
+    .forms-stack { display: flex; flex-direction: column; gap: 7px; }
+    .form-row {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: all 0.16s;
+    }
+    .form-row.active { border-color: var(--primary); background: var(--primary-soft); }
+    .form-row .fname { font-size: 11.5px; font-weight: 800; color: var(--ink-muted); white-space: nowrap; }
+    .form-row.active .fname { color: var(--primary); }
+    .form-row .feq { font-size: 14.5px; font-weight: 700; color: var(--ink); text-align: right; }
+
+    /* Sub-pills */
+    .sub-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sub-pill {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 12px; font-weight: 800; padding: 5px 11px;
+      border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    .sub-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .sub-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Textbook Math Typography (Zero-CDN!) */
+    .m-expr {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center; gap: 2px; vertical-align: middle;
+    }
+    .m-var { font-style: italic; font-weight: 700; padding: 0 1px; }
+    .m-frac {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; margin: 0 3px; line-height: 1.1; font-size: 0.92em;
+    }
+    .m-frac > .m-num {
+      padding: 0 4px 2px; border-bottom: 1.6px solid currentColor; text-align: center;
+    }
+    .m-frac > .m-den { padding: 2px 4px 0; text-align: center; }
+    .m-sub { font-size: 0.7em; position: relative; top: 0.34em; font-style: normal; }
+    .m-sup { font-size: 0.7em; position: relative; top: -0.38em; font-style: normal; }
+
+    /* Footer */
+    .panel-footer {
+      flex-shrink: 0; padding: 11px 14px; border-top: 1px solid var(--border);
+      background: rgba(248, 250, 252, 0.94);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    }
+    .panel-footer > :first-child { grid-column: 1; justify-self: start; }
+    .panel-footer > :nth-child(2) { grid-column: 2; justify-self: center; }
+    .panel-footer > :last-child { grid-column: 3; justify-self: end; }
+
+    .nav-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 8px 14px; min-width: 84px;
+      border-radius: 12px; cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: #94a3b8; color: var(--ink); background: #f8fafc; }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .nav-btn.primary:hover:not(:disabled) { background: #4338ca; }
+    .nav-btn.sm { min-width: 64px; padding: 8px 11px; font-size: 12px; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; }
+      .canvas-zone { flex: 1 1 54%; }
+      .side-panel { flex: 0 0 46%; max-width: none; }
+    }
+  </style>
 </head>
-<body class="bg-slate-50">
-    <div id="root"></div>
+<body>
+  <div class="app">
+    <!-- Top HUD -->
+    <div class="top-bar">
+      <div class="pill-group">
+        <button id="btn-walk" class="mode-btn active" type="button">逐步示範</button>
+        <button id="btn-explore" class="mode-btn" type="button">自由探索</button>
+      </div>
 
-    <script type="text/babel">
-        const { useState, useRef, useEffect } = React;
+      <div id="walk-dots" class="pill-group">
+        <button class="step-dot-btn active" data-step="0" type="button">1</button>
+        <button class="step-dot-btn" data-step="1" type="button">2</button>
+        <button class="step-dot-btn" data-step="2" type="button">3</button>
+        <button class="step-dot-btn" data-step="3" type="button">4</button>
+        <button class="step-dot-btn" data-step="4" type="button">5</button>
+        <button class="step-dot-btn" data-step="5" type="button">6</button>
+      </div>
 
-        // --- 內建圖示組件 (取代 lucide-react) ---
-        const Icon = ({ children, className, size = 24, ...props }) => (
-            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
-        );
-        const MousePointer2 = (props) => <Icon {...props}><path d="m13 13.6 6.3 6.3c.4.4.4 1 0 1.4l-1.4 1.4c-.4.4-1 .4-1.4 0l-6.3-6.3-4.9 3.2L4 3l16.3 1.4-3.2 4.9Z"/></Icon>;
-        const Calculator = (props) => <Icon {...props}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></Icon>;
-        const Trophy = (props) => <Icon {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></Icon>;
-        const RefreshCcw = (props) => <Icon {...props}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></Icon>;
-        const Info = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></Icon>;
-        const CheckCircle2 = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></Icon>;
-        const Compass = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></Icon>;
+      <div id="explore-presets" class="pill-group hidden">
+        <button class="preset-btn active" data-p="std" type="button">經典正斜</button>
+        <button class="preset-btn" data-p="perp" type="button">垂直驗證</button>
+        <button class="preset-btn" data-p="int" type="button">截距 (4, 3)</button>
+        <button class="preset-btn" data-p="vert" type="button">鉛直線陷阱</button>
+      </div>
 
-        // --- 主程式 ---
-        const SlopeMaster = () => {
-            // --- 設定與狀態 ---
-            const GRID_SIZE = 20; // 網格總寬度 (單位)
-            const RANGE = 10; // 單邊範圍 (-10 到 10)
-            const CANVAS_SIZE = 500; // SVG 畫布像素大小
-            const SCALE = CANVAS_SIZE / GRID_SIZE; // 每個單位的像素
+      <div class="pill-group">
+        <button id="btn-perp-toggle" class="icon-btn hidden" type="button" title="顯示垂直線 L₂">⊥ 顯示垂線</button>
+        <button id="btn-grid-snap" class="icon-btn active hidden" type="button" title="整數格點吸附">格點吸附</button>
+        <button id="btn-sound" class="icon-btn sq" type="button" title="音效開關（預設靜音）">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </div>
 
-            // 兩點座標狀態 (預設位置)
-            const [p1, setP1] = useState({ x: -3, y: -2 });
-            const [p2, setP2] = useState({ x: 3, y: 4 });
-            
-            // 拖曳狀態
-            const [dragging, setDragging] = useState(null); 
-            const [hovered, setHovered] = useState(null); 
-            
-            const svgRef = useRef(null);
+    <!-- Main Split Workspace -->
+    <div class="workspace">
+      <div class="canvas-zone">
+        <canvas id="stage"></canvas>
+        <div id="canvas-chip" class="canvas-chip">
+          <span class="dot"></span>
+          <span id="chip-text">拖曳點 A、B 或按「下一步」觀看推導</span>
+        </div>
+        <div id="float-ctrl" class="canvas-float-ctrl hidden">
+          <span id="float-lbl">旋轉角度</span>
+          <input id="float-slider" type="range" min="0" max="90" step="1" value="90" />
+          <span id="float-val" class="float-val">90°</span>
+        </div>
+      </div>
 
-            // 模式狀態
-            const [mode, setMode] = useState('explore'); 
-            const [targetSlope, setTargetSlope] = useState(null);
-            const [feedback, setFeedback] = useState('');
-            
-            // 計分與解題狀態
-            const [score, setScore] = useState(0);
-            const [isSolved, setIsSolved] = useState(false);
+      <aside class="side-panel">
+        <div id="panel-scroll" class="panel-scroll"></div>
+        <div id="panel-footer" class="panel-footer">
+          <button id="btn-prev" class="nav-btn" type="button">← 上一步</button>
+          <button id="btn-replay" class="nav-btn sm" type="button">重播</button>
+          <button id="btn-next" class="nav-btn primary" type="button">下一步 →</button>
+        </div>
+      </aside>
+    </div>
+  </div>
 
-            // --- 計算邏輯 ---
-            const toSvg = (x, y) => ({
-                x: (x + RANGE) * SCALE,
-                y: (RANGE - y) * SCALE
-            });
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
 
-            const toMath = (svgX, svgY) => {
-                let x = Math.round(svgX / SCALE - RANGE);
-                let y = Math.round(RANGE - svgY / SCALE);
-                x = Math.max(-RANGE, Math.min(RANGE, x));
-                y = Math.max(-RANGE, Math.min(RANGE, y));
-                return { x, y };
-            };
+  // --- Audio (muted by default) ---
+  let soundOn = false, audioCtx = null;
+  function tone(freq, dur = 0.075, type = 'triangle', vol = 0.07, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch {}
+  }
+  const sfxStep = () => tone(587.3, 0.07, 'triangle', 0.06);
+  const sfxSnap = () => tone(860, 0.04, 'sine', 0.045);
+  const sfxReveal = () => { tone(523.25, 0.08, 'triangle', 0.07, 0); tone(783.99, 0.12, 'triangle', 0.07, 0.06); };
 
-            const deltaY = p2.y - p1.y;
-            const deltaX = p2.x - p1.x;
-            
-            let slope;
-            let slopeDisplay;
-            
-            if (deltaX === 0) {
-                slope = Infinity;
-                slopeDisplay = "未定義";
-            } else {
-                slope = deltaY / deltaX;
-                slopeDisplay = Number.isInteger(slope) ? slope : slope.toFixed(2);
-            }
+  // --- Math Formatting Helpers (Zero-CDN Textbook Style!) ---
+  function gcd(a, b) { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) { const t = a % b; a = b; b = t; } return a || 1; }
+  function fmtN(v) {
+    if (Math.abs(v) < 1e-6) return '0';
+    if (Math.abs(v - Math.round(v)) < 1e-4) return String(Math.round(v));
+    return v.toFixed(2).replace(/\.?0+$/, '');
+  }
+  function toFrac(num, den) {
+    // Convert potentially 0.5-step values to exact integer reduced fraction
+    const s = 2;
+    let n = Math.round(num * s), d = Math.round(den * s);
+    if (d === 0) return { undef: true };
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(n, d);
+    return { undef: false, n: n / g, d: d / g };
+  }
+  function htmlFrac(n, d, color = '') {
+    const style = color ? ` style="color:${color}"` : '';
+    const sign = n < 0 ? '−' : '';
+    const absN = Math.abs(n);
+    if (d === 1) return `<span class="m-expr"${style}>${sign}${absN}</span>`;
+    return `<span class="m-expr"${style}>${sign}<span class="m-frac"><span class="m-num">${absN}</span><span class="m-den">${d}</span></span></span>`;
+  }
+  function htmlVar(v, sub = '') {
+    return `<span class="m-var">${v}</span>${sub ? `<span class="m-sub">${sub}</span>` : ''}`;
+  }
+  function htmlLinearTerm(c, v, first = false) {
+    if (Math.abs(c) < 1e-6) return '';
+    const neg = c < 0;
+    const absC = Math.abs(c);
+    const sign = first ? (neg ? '−' : '') : (neg ? ' − ' : ' + ');
+    const coef = Math.abs(absC - 1) < 1e-4 ? '' : fmtN(absC);
+    return `${sign}${coef}${htmlVar(v)}`;
+  }
 
-            // --- 事件處理 ---
-            const handleMouseDown = (pointName, e) => {
-                e.preventDefault(); 
-                setDragging(pointName);
-            };
+  // --- State & Smooth Animation Engine ---
+  let mode = 'walk'; // 'walk' | 'explore'
+  let stepIdx = 0; // 0..5
+  const visitedSteps = new Set([0]);
+  const poeRevealed = new Set();
 
-            const handleMouseMove = (e) => {
-                if (!dragging || !svgRef.current) return;
+  // Animated world points (current vs target for silky interpolation!)
+  const cur = { ax: -1, ay: 0, bx: 2, by: 2, rotDeg: 0, ptSlide: 0.72, stepAlpha: 1 };
+  const tgt = { ax: -1, ay: 0, bx: 2, by: 2, rotDeg: 0, ptSlide: 0.72 };
 
-                const rect = svgRef.current.getBoundingClientRect();
-                const svgX = e.clientX - rect.left;
-                const svgY = e.clientY - rect.top;
-                
-                const newPos = toMath(svgX, svgY);
+  // Step 2 sub-case (pos / neg / zero / vert)
+  let s2Case = 'pos';
+  // Step 3 rotation animation timer (anticipation beat!)
+  let rotAnimStart = 0;
+  let rotAutoPlaying = false;
+  let stepEnterTime = performance.now();
 
-                if (dragging === 'p1' && newPos.x === p2.x && newPos.y === p2.y) return;
-                if (dragging === 'p2' && newPos.x === p1.x && newPos.y === p1.y) return;
+  // Explore flags
+  let showPerp = false;
+  let snapGrid = true;
+  let dragging = null; // 'A' | 'B' | 'P'
+  let hoverId = null;
 
-                if (dragging === 'p1') setP1(newPos);
-                if (dragging === 'p2') setP2(newPos);
-            };
+  let W = 600, H = 480, dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-            const handleMouseUp = () => {
-                setDragging(null);
-            };
+  // Camera locked consistently across all steps (Zero Camera Jump!)
+  function getCam() {
+    const scale = Math.min(W / 12.2, H / 9.8);
+    return { ox: W * 0.48, oy: H * 0.56, scale };
+  }
+  function w2s(x, y) { const c = getCam(); return { x: c.ox + x * c.scale, y: c.oy - y * c.scale }; }
+  function s2w(sx, sy) { const c = getCam(); return { x: (sx - c.ox) / c.scale, y: (c.oy - sy) / c.scale }; }
 
-            const handleTouchMove = (e) => {
-                if (!dragging || !svgRef.current) return;
-                const touch = e.touches[0];
-                const rect = svgRef.current.getBoundingClientRect();
-                const svgX = touch.clientX - rect.left;
-                const svgY = touch.clientY - rect.top;
-                const newPos = toMath(svgX, svgY);
-                
-                if (dragging === 'p1' && (newPos.x !== p2.x || newPos.y !== p2.y)) setP1(newPos);
-                if (dragging === 'p2' && (newPos.x !== p1.x || newPos.y !== p1.y)) setP2(newPos);
-            };
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(260, rect.width);
+    H = Math.max(260, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
 
-            // --- 模式切換邏輯 ---
-            const startExplore = () => {
-                setMode('explore');
-                setTargetSlope(null);
-                setFeedback('');
-                setIsSolved(false);
-            };
+  // --- Canvas Textbook Math Drawing Helpers (NO slash fractions!) ---
+  function drawCanvasPillFrac(prefix, num, den, x, y, bg, fg, border = null) {
+    ctx.save();
+    ctx.font = '700 13px "Cambria Math", "Times New Roman", serif';
+    const hasDen = den !== 1 && den !== null;
+    const sign = (typeof num === 'number' && num < 0) ? '−' : '';
+    const nStr = typeof num === 'number' ? String(Math.abs(num)) : String(num);
+    const dStr = hasDen ? String(den) : '';
+    const preW = prefix ? ctx.measureText(prefix + ' ').width : 0;
+    const signW = sign ? ctx.measureText(sign).width + 2 : 0;
+    const fracW = hasDen ? Math.max(ctx.measureText(nStr).width, ctx.measureText(dStr).width) + 8 : ctx.measureText(nStr).width;
+    const totalW = preW + signW + fracW + 18;
+    const totalH = hasDen ? 36 : 26;
 
-            const startChallenge = (isNext = false) => {
-                const slopes = (isNext === true) 
-                ? [1, -1, 2, -2, 3, -3, 4, -4, 0.5, -0.5, 1.5, -1.5, 0.25, -0.25, 0, Infinity]
-                : [1, -1, 2, -2, 0.5, -0.5];
-                
-                let randomSlope;
-                let attempts = 0;
-                do {
-                randomSlope = slopes[Math.floor(Math.random() * slopes.length)];
-                attempts++;
-                } while (isNext === true && randomSlope === targetSlope && attempts < 3);
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(x - totalW / 2, y - totalH / 2, totalW, totalH, 9);
+    ctx.fill();
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.4; ctx.stroke(); }
 
-                setTargetSlope(randomSlope);
-                setMode('challenge');
-                setFeedback('');
-                setIsSolved(false); 
-                
-                if (!isNext) {
-                setScore(0);
-                }
-                
-                setP1({x: -4, y: -2});
-                setP2({x: 4, y: 3});
-            };
+    ctx.fillStyle = fg;
+    ctx.textBaseline = 'middle';
+    let cx = x - totalW / 2 + 9;
+    if (prefix) {
+      ctx.textAlign = 'left';
+      ctx.fillText(prefix, cx, y);
+      cx += preW;
+    }
+    if (sign) {
+      ctx.textAlign = 'left';
+      ctx.fillText(sign, cx, y);
+      cx += signW;
+    }
+    const fCenter = cx + fracW / 2;
+    ctx.textAlign = 'center';
+    if (hasDen) {
+      ctx.font = '700 12px "Cambria Math", "Times New Roman", serif';
+      ctx.fillText(nStr, fCenter, y - 8);
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(fCenter - fracW / 2 + 2, y);
+      ctx.lineTo(fCenter + fracW / 2 - 2, y);
+      ctx.stroke();
+      ctx.fillText(dStr, fCenter, y + 9);
+    } else {
+      ctx.fillText(nStr, fCenter, y);
+    }
+    ctx.restore();
+  }
 
-            useEffect(() => {
-                if (mode === 'challenge' && targetSlope !== null) {
-                let currentSlope = (p2.y - p1.y) / (p2.x - p1.x);
-                if (p2.x - p1.x === 0) currentSlope = Infinity;
+  function drawPill(text, x, y, bg, fg, border = null) {
+    ctx.save();
+    ctx.font = '800 12.5px "Noto Sans TC", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const w = tw + 16, h = 24;
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 8); ctx.fill();
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.3; ctx.stroke(); }
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
 
-                if (currentSlope === targetSlope) {
-                    setFeedback('正確！太棒了！');
-                    if (!isSolved) {
-                    setScore(prev => prev + 1);
-                    setIsSolved(true);
-                    }
-                } else {
-                    setFeedback('');
-                }
-                }
-            }, [p1, p2, targetSlope, mode, isSolved]);
+  function drawRightAngle(vx, vy, u1x, u1y, u2x, u2y, sz, color) {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(vx + u1x * sz, vy + u1y * sz);
+    ctx.lineTo(vx + (u1x + u2x) * sz, vy + (u1y + u2y) * sz);
+    ctx.lineTo(vx + u2x * sz, vy + u2y * sz);
+    ctx.stroke(); ctx.restore();
+  }
 
-            // --- 繪圖輔助計算 ---
-            const p1Svg = toSvg(p1.x, p1.y);
-            const p2Svg = toSvg(p2.x, p2.y);
-            const cornerSvg = toSvg(p2.x, p1.y); 
+  function drawHandle(x, y, color, label, isDraggable, isHot) {
+    ctx.save();
+    if (isHot) {
+      ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fillStyle = color + '26'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x, y, isDraggable ? (isHot ? 9.5 : 8.2) : 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = '800 13px "Cambria Math", "Noto Sans TC", serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(label, x, y - 12);
+    ctx.restore();
+  }
 
-            const isInteracting = (pointName) => dragging === pointName || hovered === pointName;
+  // --- Coordinate Plane Renderer ---
+  function drawCoordGrid() {
+    const cam = getCam();
+    ctx.save();
+    const minX = Math.floor(-cam.ox / cam.scale) - 1;
+    const maxX = Math.ceil((W - cam.ox) / cam.scale) + 1;
+    const minY = Math.floor(-(H - cam.oy) / cam.scale) - 1;
+    const maxY = Math.ceil(cam.oy / cam.scale) + 1;
 
-            const rightAngleSize = 15;
-            const dirX = p1Svg.x > cornerSvg.x ? 1 : -1; 
-            const dirY = p2Svg.y > cornerSvg.y ? 1 : -1; 
-            
-            const raP1 = { x: cornerSvg.x + dirX * rightAngleSize, y: cornerSvg.y };
-            const raCorner = { x: cornerSvg.x + dirX * rightAngleSize, y: cornerSvg.y + dirY * rightAngleSize };
-            const raP2 = { x: cornerSvg.x, y: cornerSvg.y + dirY * rightAngleSize };
-            const rightAnglePath = `M ${raP1.x} ${raP1.y} L ${raCorner.x} ${raCorner.y} L ${raP2.x} ${raP2.y}`;
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+    ctx.lineWidth = 1;
+    for (let x = minX; x <= maxX; x++) {
+      const sx = cam.ox + x * cam.scale;
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+    }
+    for (let y = minY; y <= maxY; y++) {
+      const sy = cam.oy - y * cam.scale;
+      ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+    }
 
-            const runLabelPos = { 
-                x: (p1Svg.x + cornerSvg.x) / 2, 
-                y: cornerSvg.y + (dirY > 0 ? -25 : 25) 
-            };
-            
-            const riseLabelPos = {
-                x: cornerSvg.x + (dirX > 0 ? -10 : 10), 
-                y: (cornerSvg.y + p2Svg.y) / 2
-            };
-            const riseAnchor = dirX > 0 ? "end" : "start"; 
+    // Axes
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(10, cam.oy); ctx.lineTo(W - 10, cam.oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cam.ox, H - 10); ctx.lineTo(cam.ox, 10); ctx.stroke();
 
-            return (
-                <div 
-                className={`min-h-screen bg-slate-50 p-4 font-sans flex flex-col items-center noselect ${dragging ? 'cursor-move' : ''}`}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleMouseUp}
-                >
-                <div className="flex flex-col md:flex-row items-start gap-8 bg-white p-6 rounded-2xl shadow-xl max-w-7xl w-full mt-4">
-                    
-                    {/* 左側欄位 */}
-                    <div className="flex flex-col items-start flex-shrink-0 mx-auto md:mx-0">
-                    
-                    <header className="mb-4 text-left w-full">
-                        <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-2">
-                        <Calculator className="text-blue-600" size={32} /> 斜率大師 Slope Master
-                        </h1>
-                        <p className="text-slate-500 text-sm mt-1">拖曳紅點與藍點，觀察斜率的變化</p>
-                    </header>
+    // Axis arrows
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath(); ctx.moveTo(W - 6, cam.oy); ctx.lineTo(W - 15, cam.oy - 4.5); ctx.lineTo(W - 15, cam.oy + 4.5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cam.ox, 6); ctx.lineTo(cam.ox - 4.5, 15); ctx.lineTo(cam.ox + 4.5, 15); ctx.closePath(); ctx.fill();
 
-                    <div 
-                        className="relative cursor-crosshair touch-none shadow-inner border-2 border-slate-200 rounded-lg bg-white"
-                        style={{ width: CANVAS_SIZE, height: CANVAS_SIZE }}
-                    >
-                        <svg 
-                        ref={svgRef}
-                        width={CANVAS_SIZE} 
-                        height={CANVAS_SIZE} 
-                        className="overflow-visible"
-                        >
-                        <defs>
-                            <clipPath id="gridClip">
-                            <rect x="0" y="0" width={CANVAS_SIZE} height={CANVAS_SIZE} />
-                            </clipPath>
-                        </defs>
+    ctx.font = 'italic 700 14px "Cambria Math", "Times New Roman", serif';
+    ctx.fillText('x', W - 18, cam.oy + 18);
+    ctx.fillText('y', cam.ox + 14, 18);
 
-                        {/* 格線 */}
-                        {Array.from({ length: GRID_SIZE + 1 }).map((_, i) => {
-                            const pos = i * SCALE;
-                            const val = i - RANGE;
-                            const isAxis = val === 0;
-                            return (
-                            <g key={i}>
-                                <line x1={pos} y1={0} x2={pos} y2={CANVAS_SIZE} stroke={isAxis ? "#334155" : "#e2e8f0"} strokeWidth={isAxis ? 2 : 1} />
-                                <line x1={0} y1={pos} x2={CANVAS_SIZE} y2={pos} stroke={isAxis ? "#334155" : "#e2e8f0"} strokeWidth={isAxis ? 2 : 1} />
-                            </g>
-                            );
-                        })}
+    // Tick numbers
+    ctx.font = '700 11px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let x = minX; x <= maxX; x++) {
+      if (x === 0) continue;
+      const sx = cam.ox + x * cam.scale;
+      if (sx > 24 && sx < W - 24) ctx.fillText(String(x), sx, cam.oy + 6);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let y = minY; y <= maxY; y++) {
+      if (y === 0) continue;
+      const sy = cam.oy - y * cam.scale;
+      if (sy > 24 && sy < H - 24) ctx.fillText(String(y), cam.ox - 7, sy);
+    }
+    ctx.fillText('O', cam.ox - 6, cam.oy + 11);
+    ctx.restore();
+  }
 
-                        {/* 座標軸箭頭 */}
-                        <path d={`M ${CANVAS_SIZE} ${CANVAS_SIZE/2} L ${CANVAS_SIZE-12} ${CANVAS_SIZE/2-6} L ${CANVAS_SIZE-12} ${CANVAS_SIZE/2+6} Z`} fill="#334155" />
-                        <path d={`M ${CANVAS_SIZE/2} 0 L ${CANVAS_SIZE/2-6} 12 L ${CANVAS_SIZE/2+6} 12 Z`} fill="#334155" />
+  function drawInfLine(x1, y1, x2, y2, color, lw = 2.8, dashed = false) {
+    const p1 = w2s(x1, y1), p2 = w2s(x2, y2);
+    const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+    if (len < 1e-4) return;
+    const ux = dx / len, uy = dy / len, ext = Math.max(W, H) * 2;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    if (dashed) ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p1.x - ux * ext, p1.y - uy * ext);
+    ctx.lineTo(p1.x + ux * ext, p1.y + uy * ext);
+    ctx.stroke();
+    ctx.restore();
+  }
 
-                        {/* 座標軸標示 */}
-                        <text x={CANVAS_SIZE - 20} y={CANVAS_SIZE / 2 - 15} className="text-sm font-bold fill-slate-500 select-none">X</text>
-                        <text x={CANVAS_SIZE / 2 + 15} y={20} className="text-sm font-bold fill-slate-500 select-none">Y</text>
+  // --- Main Canvas Scene ---
+  function renderCanvas(now) {
+    ctx.clearRect(0, 0, W, H);
+    drawCoordGrid();
 
-                        {/* 輔助直角三角形 */}
-                        <g strokeWidth="3" strokeDasharray="4,4">
-                            <line x1={p1Svg.x} y1={p1Svg.y} x2={cornerSvg.x} y2={cornerSvg.y} stroke="#f97316" />
-                            <line x1={cornerSvg.x} y1={cornerSvg.y} x2={p2Svg.x} y2={p2Svg.y} stroke="#22c55e" />
-                        </g>
+    const ax = cur.ax, ay = cur.ay, bx = cur.bx, by = cur.by;
+    const dx = bx - ax, dy = by - ay;
+    const sA = w2s(ax, ay), sB = w2s(bx, by);
+    const isVert = Math.abs(dx) < 1e-3;
+    const frac = toFrac(dy, dx);
 
-                        {/* 直角符號 */}
-                        {p1.y !== p2.y && p1.x !== p2.x && (
-                            <path d={rightAnglePath} stroke="#64748b" strokeWidth="2" fill="none" />
-                        )}
+    // Main Line L1
+    drawInfLine(ax, ay, bx, by, isVert ? '#e11d48' : '#4f46e5', 3);
 
-                        {/* 圖中文字標註 */}
-                        {p1.x !== p2.x && (
-                            <g>
-                            <rect 
-                                x={runLabelPos.x - 40} y={runLabelPos.y - 10} width="80" height="20" 
-                                fill="white" fillOpacity="0.7" rx="4"
-                            />
-                            <text 
-                                x={runLabelPos.x} y={runLabelPos.y} 
-                                fill="#ea580c" textAnchor="middle" dominantBaseline="middle" 
-                                className="text-sm font-bold"
-                            >
-                                水平變化 {deltaX}
-                            </text>
-                            </g>
-                        )}
-                        {p1.y !== p2.y && (
-                            <g>
-                            <rect 
-                                x={dirX > 0 ? riseLabelPos.x - 80 : riseLabelPos.x} y={riseLabelPos.y - 10} width="80" height="20" 
-                                fill="white" fillOpacity="0.7" rx="4"
-                            />
-                            <text 
-                                x={riseLabelPos.x} y={riseLabelPos.y} 
-                                fill="#16a34a" textAnchor={riseAnchor} dominantBaseline="middle" 
-                                className="text-sm font-bold"
-                            >
-                                垂直變化 {deltaY}
-                            </text>
-                            </g>
-                        )}
+    // Step 1 (index 0): Rise/Run triangle + Unit Step + Similar triangle if POE revealed
+    if (mode === 'walk' && stepIdx === 0) {
+      const sC = w2s(bx, ay);
+      ctx.save();
+      ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
 
-                        {/* 連線 */}
-                        <line 
-                            x1={p1Svg.x - (p2Svg.x - p1Svg.x) * 100} 
-                            y1={p1Svg.y - (p2Svg.y - p1Svg.y) * 100} 
-                            x2={p2Svg.x + (p2Svg.x - p1Svg.x) * 100} 
-                            y2={p2Svg.y + (p2Svg.y - p1Svg.y) * 100} 
-                            stroke="#3b82f6" 
-                            strokeWidth="2"
-                            opacity="0.3"
-                            clipPath="url(#gridClip)" 
-                        />
-                        <line 
-                            x1={p1Svg.x} y1={p1Svg.y} 
-                            x2={p2Svg.x} y2={p2Svg.y} 
-                            stroke="#3b82f6" 
-                            strokeWidth="4" 
-                        />
+      // Run (Δx) & Rise (Δy)
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
+      ctx.strokeStyle = '#059669';
+      ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+      ctx.setLineDash([]);
 
-                        {/* 點 P1 */}
-                        <g 
-                            onMouseDown={(e) => handleMouseDown('p1', e)} 
-                            onTouchStart={(e) => handleMouseDown('p1', e)}
-                            onMouseEnter={() => setHovered('p1')}
-                            onMouseLeave={() => setHovered(null)}
-                            className="cursor-move"
-                        >
-                            <circle 
-                            cx={p1Svg.x} 
-                            cy={p1Svg.y} 
-                            r={isInteracting('p1') ? 10 : 8} 
-                            fill="#ef4444" 
-                            stroke="white" 
-                            strokeWidth="2"
-                            className="transition-all duration-200"
-                            />
-                            <text 
-                            x={p1Svg.x} 
-                            y={p1Svg.y - (isInteracting('p1') ? 45 : 20)} 
-                            textAnchor="middle" 
-                            className={`font-bold fill-red-600 select-none pointer-events-none transition-all duration-200 ${isInteracting('p1') ? 'text-2xl drop-shadow-md' : 'text-base'}`}
-                            >
-                            A ({p1.x}, {p1.y})
-                            </text>
-                        </g>
+      drawRightAngle(sC.x, sC.y, dx >= 0 ? -1 : 1, 0, 0, dy >= 0 ? -1 : 1, 10, '#64748b');
 
-                        {/* 點 P2 */}
-                        <g 
-                            onMouseDown={(e) => handleMouseDown('p2', e)} 
-                            onTouchStart={(e) => handleMouseDown('p2', e)}
-                            onMouseEnter={() => setHovered('p2')}
-                            onMouseLeave={() => setHovered(null)}
-                            className="cursor-move"
-                        >
-                            <circle 
-                            cx={p2Svg.x} 
-                            cy={p2Svg.y} 
-                            r={isInteracting('p2') ? 10 : 8} 
-                            fill="#3b82f6" 
-                            stroke="white" 
-                            strokeWidth="2"
-                            className="transition-all duration-200"
-                            />
-                            <text 
-                            x={p2Svg.x} 
-                            y={p2Svg.y - (isInteracting('p2') ? 45 : 20)} 
-                            textAnchor="middle" 
-                            className={`font-bold fill-blue-600 select-none pointer-events-none transition-all duration-200 ${isInteracting('p2') ? 'text-2xl drop-shadow-md' : 'text-base'}`}
-                            >
-                            B ({p2.x}, {p2.y})
-                            </text>
-                        </g>
-                        </svg>
-                    </div>
-                    <p className="mt-2 text-slate-400 text-sm flex items-center gap-1">
-                        <MousePointer2 size={14} /> 拖曳 A 或 B 點改變座標
-                    </p>
-                    </div>
+      // Unit step highlight (1 right, m up!)
+      if (!isVert) {
+        const m = dy / dx;
+        const u0 = w2s(ax, ay), u1 = w2s(ax + 1, ay), u2 = w2s(ax + 1, ay + m);
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
+        ctx.beginPath(); ctx.moveTo(u0.x, u0.y); ctx.lineTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(u0.x, u0.y); ctx.lineTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.stroke();
+      }
 
-                    {/* 右側：教學與計算區 */}
-                    <div className="flex-1 flex flex-col gap-4 md:gap-6 w-full overflow-hidden">
-                    
-                    <div className="flex gap-2 p-1 bg-slate-100 rounded-lg w-fit">
-                        <button 
-                        onClick={startExplore} 
-                        className={`px-4 py-2 rounded-md text-sm font-bold transition flex items-center gap-2 ${mode === 'explore' ? 'bg-white shadow text-slate-800' : 'text-slate-500'}`}
-                        >
-                        <Compass size={16} /> 自由探索
-                        </button>
-                        <button 
-                        onClick={() => startChallenge(false)} 
-                        className={`px-4 py-2 rounded-md text-sm font-bold transition flex items-center gap-2 ${mode === 'challenge' ? 'bg-white shadow text-amber-600' : 'text-slate-500'}`}
-                        >
-                        <Trophy size={16} /> 挑戰模式
-                        </button>
-                    </div>
+      // Second similar triangle when POE revealed
+      if (poeRevealed.has(0)) {
+        const p1 = w2s(-2.5, -1), p2 = w2s(3.5, 3), pc = w2s(3.5, -1);
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.65)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(pc.x, pc.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.setLineDash([]);
+        drawPill('相似階梯：4 ÷ 6 = 2 ÷ 3', (p1.x + pc.x) / 2, pc.y + 18, '#f0f9ff', '#0369a1', '#bae6fd');
+      }
 
-                    {/* 挑戰模式 UI */}
-                    {mode === 'challenge' && (
-                        <div className={`relative p-4 rounded-xl border-2 pb-12 ${feedback ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'}`}>
-                        <div className="flex flex-col">
-                            <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                                <Trophy className="text-amber-500 flex-shrink-0" size={20} />
-                                <h3 className="text-base font-bold text-slate-800">
-                                挑戰目標
-                                </h3>
-                            </div>
-                            <div className="bg-white/80 px-3 py-1 rounded-full border border-amber-200 text-xs font-bold text-amber-700 shadow-sm">
-                                答對題數：<span className="text-base">{score}</span>
-                            </div>
-                            </div>
-                            
-                            <p className="text-sm text-slate-600 mb-1">
-                            做出以下斜率的直線
-                            </p>
+      drawPill(`Δx = +${fmtN(dx)}`, (sA.x + sC.x) / 2, sC.y + 18, '#fffbeb', '#b45309', '#fde68a');
+      drawPill(`Δy = +${fmtN(dy)}`, sC.x + 42, (sC.y + sB.y) / 2, '#ecfdf5', '#047857', '#a7f3d0');
+      ctx.restore();
+    }
 
-                            <div className="bg-white px-4 py-2 rounded-lg border border-slate-200 font-mono text-indigo-600 shadow-sm text-center text-2xl font-bold self-center min-w-[120px]">
-                            {targetSlope === Infinity ? '未定義' : targetSlope}
-                            </div>
+    // Step 2 (index 1): 4 slope types
+    if (mode === 'walk' && stepIdx === 1) {
+      const sC = w2s(bx, ay);
+      if (!isVert) {
+        ctx.save();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.6; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        drawCanvasPillFrac('m =', frac.n, frac.d, (sA.x + sB.x) / 2 - 48, (sA.y + sB.y) / 2 - 28, '#eef2ff', '#3730a3', '#c7d2fe');
+      } else {
+        drawPill('Δx = 0 → 分母為 0，斜率無意義！', sA.x + 124, (sA.y + sB.y) / 2, '#fff1f2', '#be123c', '#fecdd3');
+      }
+    }
 
-                            <p className={`text-sm mt-2 font-medium text-center min-h-[1.5rem] ${feedback ? 'text-green-600' : 'text-slate-400'}`}>
-                            {feedback && (
-                                <span className="flex items-center justify-center gap-1"><CheckCircle2 size={18}/> {feedback}</span>
-                            )}
-                            </p>
-                        </div>
-                        
-                        {feedback && (
-                            <button 
-                            onClick={() => startChallenge(true)} 
-                            className="absolute bottom-3 right-3 px-3 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex items-center gap-1.5 font-bold text-xs shadow-sm"
-                            >
-                            <RefreshCcw size={14} /> 下一題
-                            </button>
-                        )}
-                        </div>
-                    )}
-
-                    {/* 公式拆解教學卡片 */}
-                    <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm relative overflow-hidden">
-                        
-                        <h2 className="text-base font-bold text-slate-700 mb-4 border-b pb-2 flex items-center gap-2">
-                        <Calculator className="text-slate-400" size={16} />
-                        斜率計算公式
-                        </h2>
-                        
-                        <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 py-1">
-                        
-                        <div className="text-lg md:text-2xl font-serif font-bold italic text-slate-700">m =</div>
-                        
-                        <div className="flex flex-col items-center">
-                            <div className="text-green-600 font-bold text-base md:text-lg">y₂ - y₁</div>
-                            <div className="w-full h-0.5 bg-slate-800 my-1"></div>
-                            <div className="text-orange-500 font-bold text-base md:text-lg">x₂ - x₁</div>
-                        </div>
-
-                        <div className="text-slate-400 text-lg md:text-xl font-light">=</div>
-
-                        <div className="flex flex-col items-center">
-                            <div className="text-green-700 font-medium text-sm md:text-base px-1">
-                            {p2.y} - <span className="text-slate-400">({p1.y})</span>
-                            </div>
-                            <div className="w-full h-0.5 bg-slate-400 my-1"></div>
-                            <div className="text-orange-600 font-medium text-sm md:text-base px-1">
-                            {p2.x} - <span className="text-slate-400">({p1.x})</span>
-                            </div>
-                        </div>
-
-                        <div className="text-slate-400 text-lg md:text-xl font-light">=</div>
-
-                        <div className="flex flex-col items-center">
-                            <div className="text-green-700 font-bold text-base md:text-lg">{deltaY}</div>
-                            <div className="w-full h-0.5 bg-slate-800 my-1"></div>
-                            <div className="text-orange-600 font-bold text-base md:text-lg">{deltaX}</div>
-                        </div>
-
-                        <div className="text-slate-400 text-lg md:text-xl font-light">=</div>
-
-                        <div className="bg-blue-50 text-blue-700 font-bold text-xl md:text-2xl px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm min-w-[2ch] text-center">
-                            {slopeDisplay}
-                        </div>
-                        </div>
-
-                        <div className="flex justify-center gap-4 text-xs text-slate-500 mt-4 border-t pt-3">
-                        <div className="flex items-center gap-1.5 bg-green-50 px-2.5 py-1 rounded-full">
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> 
-                            <span className="text-green-700 font-medium">分子：垂直變化 (Rise)</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 bg-orange-50 px-2.5 py-1 rounded-full">
-                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> 
-                            <span className="text-orange-700 font-medium">分母：水平變化 (Run)</span>
-                        </div>
-                        </div>
-
-                        <div className="mt-4 bg-slate-50 p-3 rounded-lg text-xs text-slate-600 flex gap-2">
-                        <Info className="flex-shrink-0 text-blue-500" size={16} />
-                        <div>
-                            <p className="font-bold mb-1">圖形意義：</p>
-                            {slope > 0 && <p>這是 <span className="text-red-600 font-bold">正斜率</span>。想像一個人從左往右走，他在<span className="font-bold">上坡</span>。</p>}
-                            {slope < 0 && <p>這是 <span className="text-blue-600 font-bold">負斜率</span>。想像一個人從左往右走，他在<span className="font-bold">下坡</span>。</p>}
-                            {slope === 0 && <p>這是 <span className="text-slate-600 font-bold">零斜率</span>。這是一條水平線，沒有坡度。</p>}
-                            {slope === Infinity && <p>斜率 <span className="text-purple-600 font-bold">未定義</span>。這是一條鉛垂線，就像牆壁一樣無法行走。</p>}
-                        </div>
-                        </div>
-                    </div>
-
-                    </div>
-                </div>
-                </div>
-            );
+    // Step 3 (index 2): 90-Degree Rotation Proof of m1 * m2 = -1!
+    if (mode === 'walk' && stepIdx === 2) {
+      const angRad = (cur.rotDeg * Math.PI) / 180;
+      const rotPt = (px, py) => {
+        const vx = px - ax, vy = py - ay;
+        return {
+          x: ax + vx * Math.cos(angRad) - vy * Math.sin(angRad),
+          y: ay + vx * Math.sin(angRad) + vy * Math.cos(angRad)
         };
+      };
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<SlopeMaster />);
-    </script>
+      // Original Triangle 1 (fixed)
+      const sC1 = w2s(bx, ay);
+      ctx.save();
+      ctx.fillStyle = 'rgba(79, 70, 229, 0.14)';
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC1.x, sC1.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 2.2; ctx.stroke();
+      drawPill('+3', (sA.x + sC1.x) / 2, sC1.y + 15, '#eef2ff', '#3730a3');
+      drawPill('+2', sC1.x + 22, (sC1.y + sB.y) / 2, '#eef2ff', '#3730a3');
+
+      // Rotated Triangle 2 (animating 0° -> 90°!)
+      const rC = rotPt(bx, ay), rB = rotPt(bx, by);
+      const sRC = w2s(rC.x, rC.y), sRB = w2s(rB.x, rB.y);
+
+      if (cur.rotDeg > 4) {
+        drawInfLine(ax, ay, rB.x, rB.y, cur.rotDeg > 88 ? '#e11d48' : 'rgba(225, 29, 72, 0.55)', 2.8, cur.rotDeg < 88);
+      }
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.15)';
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sRC.x, sRC.y); ctx.lineTo(sRB.x, sRB.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2.4; ctx.stroke();
+
+      // Rotation arc
+      if (cur.rotDeg > 1) {
+        const arcR = getCam().scale * 1.15;
+        const a0 = Math.atan2(sB.y - sA.y, sB.x - sA.x);
+        const a1 = Math.atan2(sRB.y - sA.y, sRB.x - sA.x);
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sA.x, sA.y, arcR, a0, a1, true); ctx.stroke();
+      }
+
+      if (cur.rotDeg > 86) {
+        // Right angle box between L1 and L2!
+        const len1 = Math.hypot(sB.x - sA.x, sB.y - sA.y);
+        const len2 = Math.hypot(sRB.x - sA.x, sRB.y - sA.y);
+        drawRightAngle(sA.x, sA.y, (sB.x - sA.x) / len1, (sB.y - sA.y) / len1, (sRB.x - sA.x) / len2, (sRB.y - sA.y) / len2, 13, '#d97706');
+        drawPill('+3 (高)', sRC.x + 34, (sA.y + sRC.y) / 2, '#fff1f2', '#be123c');
+        drawPill('−2 (寬)', (sRC.x + sRB.x) / 2, sRC.y - 16, '#fff1f2', '#be123c');
+        drawCanvasPillFrac('m₂ =', -3, 2, sRB.x - 42, sRB.y + 18, '#fff1f2', '#be123c', '#fecdd3');
+      }
+      drawCanvasPillFrac('m₁ =', 2, 3, sB.x + 64, sB.y + 8, '#eef2ff', '#3730a3', '#c7d2fe');
+      ctx.restore();
+    }
+
+    // Step 4 (index 3): Point-Slope & Slope-Intercept with sliding point P(x,y)
+    if (mode === 'walk' && stepIdx === 3) {
+      const px = ax + dx * cur.ptSlide, py = ay + dy * cur.ptSlide;
+      const sP = w2s(px, py), sCorner = w2s(px, ay);
+      ctx.save();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sCorner.x, sCorner.y); ctx.stroke();
+      ctx.strokeStyle = '#059669';
+      ctx.beginPath(); ctx.moveTo(sCorner.x, sCorner.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
+      ctx.setLineDash([]);
+      drawPill(`x − (${fmtN(ax)})`, (sA.x + sCorner.x) / 2, sCorner.y + 16, '#fffbeb', '#b45309');
+      drawPill(`y − ${fmtN(ay)}`, sCorner.x + 44, (sCorner.y + sP.y) / 2, '#ecfdf5', '#047857');
+      drawHandle(sP.x, sP.y, '#059669', `P(x, y)`, true, dragging === 'P' || hoverId === 'P');
+      ctx.restore();
+    }
+
+    // Step 5 (index 4): Intercept form x/a + y/b = 1
+    if (mode === 'walk' && stepIdx === 4) {
+      const sO = w2s(0, 0), sX = w2s(4, 0), sY = w2s(0, 3);
+      ctx.save();
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
+      ctx.beginPath(); ctx.moveTo(sO.x, sO.y); ctx.lineTo(sX.x, sX.y); ctx.lineTo(sY.x, sY.y); ctx.closePath(); ctx.fill();
+      drawPill('x 截距 a = 4', sX.x, sX.y + 24, '#eef2ff', '#3730a3', '#c7d2fe');
+      drawPill('y 截距 b = 3', sY.x - 54, sY.y, '#ecfdf5', '#047857', '#a7f3d0');
+      drawPill('面積 = 6', (sO.x + sX.x + sY.x) / 3, (sO.y + sX.y + sY.y) / 3, '#ffffff', '#047857', '#6ee7b7');
+      ctx.restore();
+    }
+
+    // Step 6 (index 5): General form + Normal vector n = (a, b)
+    if (mode === 'walk' && stepIdx === 5) {
+      // Line 3x + 4y - 12 = 0 -> normal (3, 4), draw unit-scaled normal arrow from midpoint (2, 1.5)
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      const nLen = Math.hypot(-dy, dx) || 1;
+      const nx = -dy / nLen, ny = dx / nLen;
+      const sM = w2s(mx, my), sN = w2s(mx + nx * 1.8, my + ny * 1.8);
+      ctx.save();
+      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sM.x, sM.y); ctx.lineTo(sN.x, sN.y); ctx.stroke();
+      const ang = Math.atan2(sN.y - sM.y, sN.x - sM.x);
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.moveTo(sN.x, sN.y);
+      ctx.lineTo(sN.x - 10 * Math.cos(ang - 0.4), sN.y - 10 * Math.sin(ang - 0.4));
+      ctx.lineTo(sN.x - 10 * Math.cos(ang + 0.4), sN.y - 10 * Math.sin(ang + 0.4));
+      ctx.closePath(); ctx.fill();
+      drawPill('法向量 n = (a, b) ⊥ L', sN.x + 48, sN.y - 14, '#fff1f2', '#be123c', '#fecdd3');
+      ctx.restore();
+    }
+
+    // Explore mode extras
+    if (mode === 'explore') {
+      const sC = w2s(bx, ay);
+      if (!isVert) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.07)';
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (showPerp) {
+        // Draw perpendicular line L2 through A
+        const p2x = ax - dy, p2y = ay + dx;
+        drawInfLine(ax, ay, p2x, p2y, '#e11d48', 2.6, true);
+        const sP2 = w2s(p2x, p2y);
+        const l1 = Math.hypot(sB.x - sA.x, sB.y - sA.y) || 1;
+        const l2 = Math.hypot(sP2.x - sA.x, sP2.y - sA.y) || 1;
+        drawRightAngle(sA.x, sA.y, (sB.x - sA.x) / l1, (sB.y - sA.y) / l1, (sP2.x - sA.x) / l2, (sP2.y - sA.y) / l2, 12, '#e11d48');
+        const pf = toFrac(-dx, dy);
+        if (!pf.undef) {
+          drawCanvasPillFrac('m₂ =', pf.n, pf.d, sP2.x, sP2.y - 20, '#fff1f2', '#be123c', '#fecdd3');
+        } else {
+          drawPill('L₂ 為鉛直線', sP2.x + 48, sP2.y, '#fff1f2', '#be123c', '#fecdd3');
+        }
+      }
+    }
+
+    // Draw primary points A & B
+    const canDragAB = mode === 'explore';
+    drawHandle(sA.x, sA.y, '#4f46e5', `A(${fmtN(ax)}, ${fmtN(ay)})`, canDragAB, dragging === 'A' || hoverId === 'A');
+    if (mode !== 'walk' || stepIdx !== 3) {
+      drawHandle(sB.x, sB.y, '#0284c7', `B(${fmtN(bx)}, ${fmtN(by)})`, canDragAB, dragging === 'B' || hoverId === 'B');
+    }
+  }
+
+  // --- Compute Four Line Equations HTML (Pure Textbook Math!) ---
+  function buildFourFormsHTML(ax, ay, bx, by, highlightForm = -1) {
+    const dx = bx - ax, dy = by - ay;
+    const isVert = Math.abs(dx) < 1e-4;
+    const isHoriz = Math.abs(dy) < 1e-4;
+    const fM = toFrac(dy, dx);
+
+    // General form: A*x + B*y + C = 0 with clean integer coefficients
+    const s = 2;
+    let A = Math.round(dy * s), B = Math.round(-dx * s);
+    let C = Math.round((dx * ay - dy * ax) * s);
+    if (A < 0 || (A === 0 && B < 0)) { A = -A; B = -B; C = -C; }
+    const g = gcd(gcd(A, B), C);
+    A /= g; B /= g; C /= g;
+
+    // 1. Point-Slope
+    let psHtml;
+    if (isVert) {
+      psHtml = `<span style="color:#be123c;font-size:12.5px">斜率無意義（無法寫成點斜式）</span>`;
+    } else {
+      const yPart = ay === 0 ? htmlVar('y') : (ay > 0 ? `${htmlVar('y')} − ${fmtN(ay)}` : `${htmlVar('y')} + ${fmtN(-ay)}`);
+      const xPart = ax === 0 ? htmlVar('x') : (ax > 0 ? `(${htmlVar('x')} − ${fmtN(ax)})` : `(${htmlVar('x')} + ${fmtN(-ax)})`);
+      psHtml = `<span class="m-expr">${yPart} = ${htmlFrac(fM.n, fM.d, '#4f46e5')}${fM.n === 0 ? '' : xPart}</span>`;
+    }
+
+    // 2. Slope-Intercept
+    let siHtml;
+    if (isVert) {
+      siHtml = `<span style="color:#be123c;font-size:12.5px">鉛直線 ${htmlVar('x')} = ${fmtN(ax)}</span>`;
+    } else {
+      const bFrac = toFrac(ay * dx - dy * ax, dx);
+      const bStr = bFrac.n === 0 ? '' : (bFrac.n > 0 ? ` + ${htmlFrac(bFrac.n, bFrac.d)}` : ` − ${htmlFrac(-bFrac.n, bFrac.d)}`);
+      const mxStr = fM.n === 0 ? '' : `${htmlFrac(fM.n, fM.d, '#4f46e5')}${htmlVar('x')}`;
+      siHtml = `<span class="m-expr">${htmlVar('y')} = ${mxStr || htmlFrac(bFrac.n, bFrac.d)}${mxStr ? bStr : ''}</span>`;
+    }
+
+    // 3. Intercept form x/a + y/b = 1
+    let intHtml;
+    if (isVert || isHoriz || Math.abs(C) < 1e-6) {
+      intHtml = `<span style="color:#64748b;font-size:12px">${Math.abs(C) < 1e-6 ? '過原點（無截距式）' : '平行坐標軸（無雙截距）'}</span>`;
+    } else {
+      const xInt = -C / A, yInt = -C / B;
+      intHtml = `<span class="m-expr"><span class="m-frac"><span class="m-num">${htmlVar('x')}</span><span class="m-den">${fmtN(xInt)}</span></span> + <span class="m-frac"><span class="m-num">${htmlVar('y')}</span><span class="m-den">${fmtN(yInt)}</span></span> = 1</span>`;
+    }
+
+    // 4. General form
+    const cStr = C === 0 ? '' : (C > 0 ? ` + ${C}` : ` − ${-C}`);
+    const genHtml = `<span class="m-expr">${htmlLinearTerm(A, 'x', true)}${htmlLinearTerm(B, 'y', A === 0)}${cStr} = 0</span>`;
+
+    const rows = [
+      { name: '點斜式', eq: psHtml },
+      { name: '斜截式', eq: siHtml },
+      { name: '截距式', eq: intHtml },
+      { name: '一般式', eq: genHtml },
+    ];
+    return `<div class="forms-stack">${rows.map((r, i) => `
+      <div class="form-row ${highlightForm === i ? 'active' : ''}">
+        <span class="fname">${r.name}</span>
+        <span class="feq">${r.eq}</span>
+      </div>
+    `).join('')}</div>`;
+  }
+
+  // --- Side Panel Content Builder ---
+  function renderSidePanel() {
+    const scroll = document.getElementById('panel-scroll');
+    const floatCtrl = document.getElementById('float-ctrl');
+    const chip = document.getElementById('chip-text');
+
+    if (mode === 'explore') {
+      floatCtrl.classList.add('hidden');
+      chip.textContent = '拖曳畫布上的點 A、B，右側四種直線方程式即時同步！';
+
+      const dx = tgt.bx - tgt.ax, dy = tgt.by - tgt.ay;
+      const fM = toFrac(dy, dx);
+      const slopeMain = fM.undef
+        ? `<span style="color:#be123c">分母 Δ${htmlVar('x')} = 0，斜率無意義</span>`
+        : `<span class="m-expr">${htmlVar('m')} = <span class="m-frac"><span class="m-num" style="color:#059669">${fmtN(dy)}</span><span class="m-den" style="color:#d97706">${fmtN(dx)}</span></span> = ${htmlFrac(fM.n, fM.d, '#4f46e5')}</span>`;
+
+      let perpInfo = '';
+      if (showPerp) {
+        const pf = toFrac(-dx, dy);
+        perpInfo = `<div class="math-eq-sub">垂線斜率 ${htmlVar('m', '2')} = ${pf.undef ? '無意義（鉛直線）' : htmlFrac(pf.n, pf.d, '#e11d48')}${!fM.undef && !pf.undef ? `　⇒　${htmlVar('m', '1')}·${htmlVar('m', '2')} = −1` : ''}</div>`;
+      }
+
+      scroll.innerHTML = `
+        <div class="step-header">
+          <span class="step-tag emerald">自由探索沙盒</span>
+        </div>
+        <h2 class="step-title">任意拖動 A、B 觀察數形連動</h2>
+        <p class="narration">拉動兩點體驗斜率正負變化，點擊上方 <b>⊥ 顯示垂線</b> 可即時驗證垂直斜率乘積恆為 −1。</p>
+        <div class="math-card highlight">
+          <div class="math-card-label">即時斜率計算</div>
+          <div class="math-eq-main">${slopeMain}</div>
+          ${perpInfo}
+        </div>
+        ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by)}
+      `;
+      return;
+    }
+
+    // --- Walkthrough Mode (6 Guided Steps) ---
+    const poeOpen = poeRevealed.has(stepIdx);
+    const makePOE = (q, ans) => `
+      <div class="poe-box">
+        <div class="poe-q">💡 POE 提問：${q}</div>
+        ${poeOpen
+          ? `<div class="poe-ans">${ans}</div>`
+          : `<button class="poe-reveal-btn" id="btn-poe-rev" type="button">點我看幾何揭曉</button>`}
+      </div>
+    `;
+
+    floatCtrl.classList.add('hidden');
+
+    if (stepIdx === 0) {
+      chip.textContent = '步驟 1 / 6：斜率即「每向右走 1 格的爬升量」';
+      scroll.innerHTML = `
+        <div class="step-header"><span class="step-tag">步驟 1 / 6 · 斜率本質</span></div>
+        <h2 class="step-title">斜率就是「階梯的高寬比」</h2>
+        <p class="narration">從 A(−1, 0) 走到 B(2, 2)，<span class="hl-dx">水平前進 3 格</span>、<span class="hl-dy">鉛直爬升 2 格</span>。這代表每往右走 1 格，高度固定上升 <span class="hl-m1">${htmlFrac(2, 3)}</span> 格。</p>
+        <div class="math-card highlight">
+          <div class="math-card-label">斜率定義（標準分式）</div>
+          <div class="math-eq-main">
+            <span class="m-expr">${htmlVar('m')} = <span class="m-frac"><span class="m-num" style="color:#059669">${htmlVar('y', '2')} − ${htmlVar('y', '1')}</span><span class="m-den" style="color:#d97706">${htmlVar('x', '2')} − ${htmlVar('x', '1')}</span></span> = <span class="m-frac"><span class="m-num" style="color:#059669">2 − 0</span><span class="m-den" style="color:#d97706">2 − (−1)</span></span> = ${htmlFrac(2, 3, '#4f46e5')}</span>
+          </div>
+        </div>
+        ${makePOE('如果改挑這條直線上更遠的兩點來算斜率，比值會變大嗎？', '不會！所有階梯都是相似直角三角形（畫布上已疊出藍虛線大階梯），高寬比永遠鎖定在 2 : 3！')}
+      `;
+    } else if (stepIdx === 1) {
+      chip.textContent = '步驟 2 / 6：切換四種傾斜狀態，觀察分母為 0 的瞬間';
+      scroll.innerHTML = `
+        <div class="step-header"><span class="step-tag amber">步驟 2 / 6 · 四態光譜</span></div>
+        <h2 class="step-title">正、負、零與「鉛直線無斜率」</h2>
+        <p class="narration">點擊下方四種狀態，觀察直線繞點 A 旋轉時斜率的變化；特別留意<b>水平線（m = 0）</b>與<b>鉛直線（斜率無意義）</b>的關鍵差別！</p>
+        <div class="sub-pills">
+          <button class="sub-pill ${s2Case === 'pos' ? 'active' : ''}" data-s2="pos" type="button">↗ 正斜率</button>
+          <button class="sub-pill ${s2Case === 'neg' ? 'active' : ''}" data-s2="neg" type="button">↘ 負斜率</button>
+          <button class="sub-pill ${s2Case === 'zero' ? 'active' : ''}" data-s2="zero" type="button">→ 水平線 (m=0)</button>
+          <button class="sub-pill ${s2Case === 'vert' ? 'active' : ''}" data-s2="vert" type="button">↑ 鉛直線 (無意義)</button>
+        </div>
+        <div class="math-card">
+          <div class="math-card-label">當前狀態解析</div>
+          <div class="math-eq-main">
+            ${s2Case === 'pos' ? `${htmlVar('m')} = ${htmlFrac(2, 3, '#4f46e5')} &gt; 0（由左往右上坡）`
+              : s2Case === 'neg' ? `${htmlVar('m')} = ${htmlFrac(-3, 2, '#e11d48')} &lt; 0（由左往右下坡）`
+              : s2Case === 'zero' ? `${htmlVar('m')} = <span class="m-frac"><span class="m-num">0</span><span class="m-den">3</span></span> = 0（水平線，沒有爬升）`
+              : `<span style="color:#be123c">${htmlVar('m')} = <span class="m-frac"><span class="m-num">3</span><span class="m-den">0</span></span> 無意義！（鉛直線）</span>`}
+          </div>
+        </div>
+      `;
+      scroll.querySelectorAll('[data-s2]').forEach(b => {
+        b.onclick = () => {
+          s2Case = b.dataset.s2;
+          applyStepTargets(1);
+          sfxSnap();
+          renderSidePanel();
+        };
+      });
+    } else if (stepIdx === 2) {
+      chip.textContent = '步驟 3 / 6：拖動下方角度滑桿，見證直角三角形 90° 旋轉！';
+      floatCtrl.classList.remove('hidden');
+      document.getElementById('float-lbl').textContent = '逆時針旋轉';
+      const sl = document.getElementById('float-slider');
+      sl.min = 0; sl.max = 90; sl.step = 1; sl.value = Math.round(tgt.rotDeg);
+      document.getElementById('float-val').textContent = `${Math.round(tgt.rotDeg)}°`;
+
+      scroll.innerHTML = `
+        <div class="step-header"><span class="step-tag">步驟 3 / 6 · 無字證明</span></div>
+        <h2 class="step-title">為什麼兩線垂直必有 ${htmlVar('m', '1')}·${htmlVar('m', '2')} = −1？</h2>
+        <p class="narration">把原本<span class="hl-m1">寬 +3、高 +2</span> 的直角三角形逆時針旋轉 90°：原本往右的「寬 +3」豎起來變成<span class="hl-m2">往上 +3</span>，原本往上的「高 +2」倒向左邊變成<span class="hl-m2">往左 −2</span>！</p>
+        <div class="math-card highlight">
+          <div class="math-card-label">旋轉後的高寬比瞬間倒數變號</div>
+          <div class="math-eq-main">
+            <span class="m-expr">${htmlVar('m', '1')} · ${htmlVar('m', '2')} = ${htmlFrac(2, 3, '#4f46e5')} × (${htmlFrac(-3, 2, '#e11d48')}) = −1</span>
+          </div>
+        </div>
+        ${makePOE('若把寬 a、高 b 的任意直角三角形逆時針轉 90°，新斜率必為多少？', '水平變成 −b、鉛直變成 +a，所以新斜率 m₂ = −a/b，與原斜率 m₁ = b/a 相乘永遠等於 −1！')}
+      `;
+    } else if (stepIdx === 3) {
+      chip.textContent = '步驟 4 / 6：拖動綠色動點 P(x, y) 觀察點斜式恆成立';
+      scroll.innerHTML = `
+        <div class="step-header"><span class="step-tag emerald">步驟 4 / 6 · 點斜與斜截</span></div>
+        <h2 class="step-title">把斜率定義移項，就生出「點斜式」</h2>
+        <p class="narration">直線上任意動點 P(x, y) 與定點 A(x₀, y₀) 算出的斜率永遠等於 m。兩邊同乘 (x − x₀)，立刻得到最萬用的<b>點斜式</b>；若定點恰好在 y 軸 (0, b)，就化簡為<b>斜截式</b>！</p>
+        <div class="math-card highlight">
+          <div class="math-card-label">點斜式 → 斜截式推導</div>
+          <div class="math-eq-main">
+            <span class="m-expr"><span class="m-frac"><span class="m-num">${htmlVar('y')} − ${htmlVar('y', '0')}</span><span class="m-den">${htmlVar('x')} − ${htmlVar('x', '0')}</span></span> = ${htmlVar('m')}　⇒　${htmlVar('y')} − ${htmlVar('y', '0')} = ${htmlVar('m')}(${htmlVar('x')} − ${htmlVar('x', '0')})</span>
+          </div>
+          <div class="math-eq-sub">特例 A(0, b) 代入：${htmlVar('y')} = ${htmlVar('m')}${htmlVar('x')} + ${htmlVar('b')}</div>
+        </div>
+        ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by, 0)}
+      `;
+    } else if (stepIdx === 4) {
+      chip.textContent = '步驟 5 / 6：x 截距 (4, 0) 與 y 截距 (0, 3) 的對稱美';
+      scroll.innerHTML = `
+        <div class="step-header"><span class="step-tag">步驟 5 / 6 · 截距式</span></div>
+        <h2 class="step-title">截距式：一眼讀出兩軸交點與面積</h2>
+        <p class="narration">若直線交 x 軸於 (a, 0)、交 y 軸於 (0, b)（a, b ≠ 0），把兩點代入方程式，立刻發現分母正好就是兩個截距！與坐標軸圍出的三角形面積為 ½|ab|。</p>
+        <div class="math-card highlight">
+          <div class="math-card-label">截距式標準型</div>
+          <div class="math-eq-main">
+            <span class="m-expr"><span class="m-frac"><span class="m-num">${htmlVar('x')}</span><span class="m-den" style="color:#4f46e5">4</span></span> + <span class="m-frac"><span class="m-num">${htmlVar('y')}</span><span class="m-den" style="color:#059669">3</span></span> = 1</span>
+          </div>
+          <div class="math-eq-sub">檢驗：代 (4, 0) 得 1 + 0 = 1；代 (0, 3) 得 0 + 1 = 1！</div>
+        </div>
+        ${makePOE('哪兩種直線「不能」寫成截距式？', '① 過原點 (0, 0) 的直線（a = b = 0 不能放分母）；② 水平線與鉛直線（缺少其中一個截距）！')}
+      `;
+    } else if (stepIdx === 5) {
+      chip.textContent = '步驟 6 / 6：一般式統一所有直線，並揭露法向量 (a, b)';
+      scroll.innerHTML = `
+        <div class="step-header"><span class="step-tag emerald">步驟 6 / 6 · 四式大一統</span></div>
+        <h2 class="step-title">一般式 ${htmlVar('a')}${htmlVar('x')} + ${htmlVar('b')}${htmlVar('y')} + ${htmlVar('c')} = 0 的終極威力</h2>
+        <p class="narration">一般式能涵蓋<b>包含鉛直線在內的所有直線</b>！而且係數 (a, b) 正好構成垂直於直線的<span class="hl-m2">法向量 n = (a, b)</span>——這正是下一單元「點到直線距離」與「半平面」的秘密武器！</p>
+        ${buildFourFormsHTML(tgt.ax, tgt.ay, tgt.bx, tgt.by, 3)}
+      `;
+    }
+
+    const revBtn = document.getElementById('btn-poe-rev');
+    if (revBtn) revBtn.onclick = () => { poeRevealed.add(stepIdx); sfxReveal(); renderSidePanel(); };
+  }
+
+  function applyStepTargets(idx) {
+    stepIdx = idx;
+    visitedSteps.add(idx);
+    stepEnterTime = performance.now();
+    rotAutoPlaying = false;
+
+    if (idx === 0) { tgt.ax = -1; tgt.ay = 0; tgt.bx = 2; tgt.by = 2; tgt.rotDeg = 0; }
+    else if (idx === 1) {
+      tgt.ax = 0; tgt.ay = 0; tgt.rotDeg = 0;
+      if (s2Case === 'pos') { tgt.bx = 3; tgt.by = 2; }
+      else if (s2Case === 'neg') { tgt.bx = 2; tgt.by = -3; }
+      else if (s2Case === 'zero') { tgt.bx = 3; tgt.by = 0; }
+      else { tgt.bx = 0; tgt.by = 3; }
+    } else if (idx === 2) {
+      tgt.ax = 0; tgt.ay = 0; tgt.bx = 3; tgt.by = 2;
+      cur.rotDeg = 0; tgt.rotDeg = 0;
+      // Anticipation beat (350ms) before smooth 0 -> 90 rotation!
+      rotAnimStart = performance.now() + 350;
+      rotAutoPlaying = true;
+    } else if (idx === 3) {
+      tgt.ax = -1; tgt.ay = 1; tgt.bx = 2; tgt.by = 3; tgt.ptSlide = 0.85; tgt.rotDeg = 0;
+    } else if (idx === 4 || idx === 5) {
+      tgt.ax = 4; tgt.ay = 0; tgt.bx = 0; tgt.by = 3; tgt.rotDeg = 0;
+    }
+
+    updateNavUI();
+    renderSidePanel();
+  }
+
+  function updateNavUI() {
+    document.querySelectorAll('#walk-dots .step-dot-btn').forEach(b => {
+      const i = Number(b.dataset.step);
+      b.classList.toggle('active', i === stepIdx);
+      b.classList.toggle('done', visitedSteps.has(i) && i !== stepIdx);
+    });
+    const footer = document.getElementById('panel-footer');
+    footer.classList.toggle('hidden', mode !== 'walk');
+    document.getElementById('btn-prev').disabled = stepIdx === 0;
+    const nextBtn = document.getElementById('btn-next');
+    nextBtn.textContent = stepIdx === 5 ? '進入探索 →' : '下一步 →';
+  }
+
+  // --- Pointer Interaction ---
+  function getSP(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const p = getSP(e);
+    if (mode === 'explore') {
+      const sA = w2s(cur.ax, cur.ay), sB = w2s(cur.bx, cur.by);
+      if (Math.hypot(p.x - sA.x, p.y - sA.y) < 26) { dragging = 'A'; canvas.setPointerCapture(e.pointerId); return; }
+      if (Math.hypot(p.x - sB.x, p.y - sB.y) < 26) { dragging = 'B'; canvas.setPointerCapture(e.pointerId); return; }
+    } else if (mode === 'walk' && stepIdx === 3) {
+      const px = cur.ax + (cur.bx - cur.ax) * cur.ptSlide, py = cur.ay + (cur.by - cur.ay) * cur.ptSlide;
+      const sP = w2s(px, py);
+      if (Math.hypot(p.x - sP.x, p.y - sP.y) < 28) { dragging = 'P'; canvas.setPointerCapture(e.pointerId); }
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const p = getSP(e);
+    if (!dragging) {
+      let h = null;
+      if (mode === 'explore') {
+        if (Math.hypot(p.x - w2s(cur.ax, cur.ay).x, p.y - w2s(cur.ax, cur.ay).y) < 26) h = 'A';
+        else if (Math.hypot(p.x - w2s(cur.bx, cur.by).x, p.y - w2s(cur.bx, cur.by).y) < 26) h = 'B';
+      } else if (mode === 'walk' && stepIdx === 3) {
+        const sP = w2s(cur.ax + (cur.bx - cur.ax) * cur.ptSlide, cur.ay + (cur.by - cur.ay) * cur.ptSlide);
+        if (Math.hypot(p.x - sP.x, p.y - sP.y) < 28) h = 'P';
+      }
+      hoverId = h;
+      canvas.style.cursor = h ? 'grab' : 'default';
+      return;
+    }
+    canvas.style.cursor = 'grabbing';
+    const w = s2w(p.x, p.y);
+    const sn = (v) => snapGrid ? Math.round(v) : Math.round(v * 2) / 2;
+    if (dragging === 'A') {
+      const nx = Math.max(-5, Math.min(5, sn(w.x))), ny = Math.max(-4, Math.min(4, sn(w.y)));
+      if (nx !== tgt.bx || ny !== tgt.by) { tgt.ax = cur.ax = nx; tgt.ay = cur.ay = ny; renderSidePanel(); }
+    } else if (dragging === 'B') {
+      const nx = Math.max(-5, Math.min(5, sn(w.x))), ny = Math.max(-4, Math.min(4, sn(w.y)));
+      if (nx !== tgt.ax || ny !== tgt.ay) { tgt.bx = cur.bx = nx; tgt.by = cur.by = ny; renderSidePanel(); }
+    } else if (dragging === 'P') {
+      const dx = cur.bx - cur.ax, dy = cur.by - cur.ay;
+      const t = ((w.x - cur.ax) * dx + (w.y - cur.ay) * dy) / (dx * dx + dy * dy);
+      tgt.ptSlide = cur.ptSlide = Math.max(-0.9, Math.min(1.6, t));
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (dragging) { dragging = null; canvas.style.cursor = hoverId ? 'grab' : 'default'; }
+  });
+
+  // --- Wiring Controls ---
+  function setMode(m) {
+    mode = m;
+    document.getElementById('btn-walk').classList.toggle('active', m === 'walk');
+    document.getElementById('btn-explore').classList.toggle('active', m === 'explore');
+    document.getElementById('walk-dots').classList.toggle('hidden', m !== 'walk');
+    document.getElementById('explore-presets').classList.toggle('hidden', m !== 'explore');
+    document.getElementById('btn-perp-toggle').classList.toggle('hidden', m !== 'explore');
+    document.getElementById('btn-grid-snap').classList.toggle('hidden', m !== 'explore');
+    if (m === 'walk') applyStepTargets(stepIdx);
+    else { updateNavUI(); renderSidePanel(); }
+  }
+
+  document.getElementById('btn-walk').onclick = () => { sfxStep(); setMode('walk'); };
+  document.getElementById('btn-explore').onclick = () => { sfxStep(); setMode('explore'); };
+
+  document.querySelectorAll('#walk-dots .step-dot-btn').forEach(b => {
+    b.onclick = () => { sfxStep(); applyStepTargets(Number(b.dataset.step)); };
+  });
+
+  document.getElementById('btn-prev').onclick = () => { if (stepIdx > 0) { sfxStep(); applyStepTargets(stepIdx - 1); } };
+  document.getElementById('btn-next').onclick = () => {
+    sfxStep();
+    if (stepIdx < 5) applyStepTargets(stepIdx + 1);
+    else setMode('explore');
+  };
+  document.getElementById('btn-replay').onclick = () => { sfxStep(); applyStepTargets(stepIdx); };
+
+  document.getElementById('float-slider').oninput = (e) => {
+    rotAutoPlaying = false;
+    tgt.rotDeg = cur.rotDeg = Number(e.target.value);
+    document.getElementById('float-val').textContent = `${Math.round(cur.rotDeg)}°`;
+  };
+
+  document.querySelectorAll('#explore-presets .preset-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#explore-presets .preset-btn').forEach(x => x.classList.toggle('active', x === b));
+      const p = b.dataset.p;
+      if (p === 'std') { tgt.ax = -1; tgt.ay = 0; tgt.bx = 2; tgt.by = 2; showPerp = false; }
+      else if (p === 'perp') { tgt.ax = 0; tgt.ay = 0; tgt.bx = 3; tgt.by = 2; showPerp = true; }
+      else if (p === 'int') { tgt.ax = 4; tgt.ay = 0; tgt.bx = 0; tgt.by = 3; showPerp = false; }
+      else if (p === 'vert') { tgt.ax = 2; tgt.ay = -2; tgt.bx = 2; tgt.by = 3; showPerp = false; }
+      document.getElementById('btn-perp-toggle').classList.toggle('active', showPerp);
+      sfxSnap();
+      renderSidePanel();
+    };
+  });
+
+  document.getElementById('btn-perp-toggle').onclick = (e) => {
+    showPerp = !showPerp;
+    e.currentTarget.classList.toggle('active', showPerp);
+    sfxSnap();
+    renderSidePanel();
+  };
+  document.getElementById('btn-grid-snap').onclick = (e) => {
+    snapGrid = !snapGrid;
+    e.currentTarget.classList.toggle('active', snapGrid);
+    sfxSnap();
+  };
+  document.getElementById('btn-sound').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+    document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+    if (soundOn) sfxSnap();
+  };
+
+  // --- Smooth 60fps Interpolation Loop ---
+  function tick(now) {
+    const k = 0.14;
+    cur.ax += (tgt.ax - cur.ax) * k;
+    cur.ay += (tgt.ay - cur.ay) * k;
+    cur.bx += (tgt.bx - cur.bx) * k;
+    cur.by += (tgt.by - cur.by) * k;
+    cur.ptSlide += (tgt.ptSlide - cur.ptSlide) * k;
+
+    if (rotAutoPlaying) {
+      const elapsed = now - rotAnimStart;
+      if (elapsed >= 0) {
+        const p = Math.min(1, elapsed / 1100);
+        const eased = 1 - Math.pow(1 - p, 3);
+        cur.rotDeg = tgt.rotDeg = eased * 90;
+        const sl = document.getElementById('float-slider');
+        if (sl) { sl.value = Math.round(cur.rotDeg); document.getElementById('float-val').textContent = `${Math.round(cur.rotDeg)}°`; }
+        if (p >= 1) { rotAutoPlaying = false; sfxReveal(); }
+      }
+    } else {
+      cur.rotDeg += (tgt.rotDeg - cur.rotDeg) * k;
+    }
+
+    renderCanvas(now);
+    requestAnimationFrame(tick);
+  }
+
+  resize();
+  applyStepTargets(0);
+  requestAnimationFrame(tick);
+})();
+</script>
 </body>
 </html>
