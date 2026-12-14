@@ -262,10 +262,10 @@ export function SlopeStairFigure({
 
   const ax = -1;
   const ay = 0;
-  const vbW = 680;
-  const vbH = 300;
-  const ox = 250;
-  const oy = 212;
+  const vbW = 450;
+  const vbH = 305;
+  const ox = 152;
+  const oy = 228;
   const scale = 46;
   const w2x = (x: number) => ox + x * scale;
   const w2y = (y: number) => oy - y * scale;
@@ -284,7 +284,7 @@ export function SlopeStairFigure({
   const handleMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !svgRef.current) return;
     const pt = clientToSvg(svgRef.current, e.clientX, e.clientY, vbW, vbH);
-    const nx = Math.max(-3, Math.min(5, Math.round((pt.x - ox) / scale)));
+    const nx = Math.max(-2, Math.min(4, Math.round((pt.x - ox) / scale)));
     const ny = Math.max(-1, Math.min(4, Math.round((oy - pt.y) / scale)));
     if (nx === ax && ny === ay) return;
     setBx(nx);
@@ -304,7 +304,7 @@ export function SlopeStairFigure({
         onPointerUp={() => setDragging(false)}
         onPointerLeave={() => setDragging(false)}
       >
-        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-5, 8]} yRange={[-1, 4]} />
+        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-3, 5]} yRange={[-1, 4]} />
 
         {/* Extended Line */}
         <line
@@ -884,11 +884,11 @@ export function PointSlopeFigure({
     return () => cancelAnimationFrame(raf);
   }, [animateShiftSeq]);
 
-  const vbW = 680;
-  const vbH = 290;
-  const ox = 290;
-  const oy = 188;
-  const scale = 40;
+  const vbW = 450;
+  const vbH = 305;
+  const ox = 195;
+  const oy = 196;
+  const scale = 42;
   const w2x = (x: number) => ox + x * scale;
   const w2y = (y: number) => oy - y * scale;
 
@@ -903,7 +903,7 @@ export function PointSlopeFigure({
   const handleMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !svgRef.current) return;
     const pt = clientToSvg(svgRef.current, e.clientX, e.clientY, vbW, vbH);
-    const nx = Math.max(-2.5, Math.min(3, Math.round(((pt.x - ox) / scale) * 5) / 5));
+    const nx = Math.max(-2, Math.min(2.6, Math.round(((pt.x - ox) / scale) * 5) / 5));
     setPx(nx);
   };
 
@@ -917,7 +917,7 @@ export function PointSlopeFigure({
         onPointerUp={() => setDragging(false)}
         onPointerLeave={() => setDragging(false)}
       >
-        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-6, 8]} yRange={[-2, 4]} />
+        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-4, 5]} yRange={[-2, 4]} />
 
         {/* Ghost baseline y = 2x - 1 so upward +3 shift is visually unmistakable */}
         {Math.abs(bShift - -1) > 0.1 && (
@@ -1055,11 +1055,11 @@ export function InterceptAndFormsFigure({
     return () => cancelAnimationFrame(raf);
   }, [demoSeq]);
 
-  const vbW = 680;
-  const vbH = 285;
-  const ox = 230;
-  const oy = 212;
-  const scale = 44;
+  const vbW = 450;
+  const vbH = 295;
+  const ox = 92;
+  const oy = 230;
+  const scale = 48;
   const w2x = (x: number) => ox + x * scale;
   const w2y = (y: number) => oy - y * scale;
 
@@ -1109,7 +1109,7 @@ export function InterceptAndFormsFigure({
         onPointerUp={() => setDrag(null)}
         onPointerLeave={() => setDrag(null)}
       >
-        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-4, 8]} yRange={[-1, 4]} />
+        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-1, 6]} yRange={[-1, 4]} />
 
         {/* Shaded Right Triangle */}
         <polygon
@@ -1190,15 +1190,15 @@ export function InterceptAndFormsFigure({
         />
       </svg>
 
-      {/* Editorial Parchment 4-Form Comparison Strip */}
-      <div className="mt-2 rounded-xl bg-[#f4f1e8]/80 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[13px]">
-        <div className="flex items-center justify-between">
+      {/* Compact 2-Column Editorial Parchment 4-Form Strip */}
+      <div className="mt-2 rounded-xl bg-[#f4f1e8]/80 px-3.5 py-2.5 space-y-1.5 text-[12.5px]">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-indigo-700 font-semibold">截距式</span>
           <span className="math-inline font-bold text-stone-900">
             <Frac num={<Var>x</Var>} den={aR} /> + <Frac num={<Var>y</Var>} den={bR} /> = 1
           </span>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-stone-500 font-semibold">一般式</span>
           <span className="math-inline font-bold text-stone-900">
             {A === 1 ? '' : A}
@@ -1206,7 +1206,7 @@ export function InterceptAndFormsFigure({
             <Var>y</Var> − {-C} = 0
           </span>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-stone-500 font-semibold">斜截式</span>
           <span className="math-inline font-bold text-stone-900">
             <Var>y</Var> ={' '}
@@ -1218,12 +1218,12 @@ export function InterceptAndFormsFigure({
             <Var>x</Var> + {bR}
           </span>
         </div>
-        <div className="flex items-center justify-between">
-          <span className="text-stone-500 font-semibold">幾何彩蛋</span>
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-stone-200/70">
+          <span className="text-stone-500 font-semibold">法向量彩蛋</span>
           <button
             type="button"
             onClick={() => setShowNormal((v) => !v)}
-            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors ${
+            className={`px-2 py-0.5 rounded-full text-[11.5px] font-semibold transition-colors ${
               showNormal ? 'bg-rose-100 text-rose-800' : 'text-rose-700 hover:bg-rose-50'
             }`}
           >
@@ -1258,11 +1258,11 @@ const TAP_LINES: TapLineDef[] = [
     id: 'origin',
     label: 'L₁：y = 2x',
     color: '#4f46e5',
-    x1: -2,
-    y1: -4,
+    x1: -1.6,
+    y1: -3.2,
     x2: 2,
     y2: 4,
-    lx: 2.85,
+    lx: 2.35,
     ly: 3.35,
     isTarget: true,
     reason: 'L₁ 通過原點，a = b = 0，不能放分母！',
@@ -1271,12 +1271,12 @@ const TAP_LINES: TapLineDef[] = [
     id: 'normal',
     label: 'L₂：3x + 4y = 12',
     color: '#0284c7',
-    x1: -1.5,
-    y1: 4.125,
-    x2: 5.5,
-    y2: -1.125,
-    lx: 4.6,
-    ly: 0.7,
+    x1: -1.4,
+    y1: 4.05,
+    x2: 5.1,
+    y2: -0.825,
+    lx: 3.55,
+    ly: 0.72,
     isTarget: false,
     reason: 'L₂ 同時有非零截距 (4, 0) 與 (0, 3)，完全可以寫成截距式喔！',
   },
@@ -1284,12 +1284,12 @@ const TAP_LINES: TapLineDef[] = [
     id: 'horiz',
     label: 'L₃：y = 2',
     color: '#d97706',
-    x1: -5,
+    x1: -4,
     y1: 2,
-    x2: 6,
+    x2: 5,
     y2: 2,
-    lx: 4.6,
-    ly: 2.35,
+    lx: 3.7,
+    ly: 2.4,
     isTarget: true,
     reason: 'L₃ 是水平線，永不交 x 軸，沒有 x 截距！',
   },
@@ -1298,11 +1298,11 @@ const TAP_LINES: TapLineDef[] = [
     label: 'L₄：x = −2',
     color: '#e11d48',
     x1: -2,
-    y1: -2.5,
+    y1: -2.2,
     x2: -2,
-    y2: 4.2,
-    lx: -3.25,
-    ly: 3.1,
+    y2: 4.1,
+    lx: -2.95,
+    ly: 3.15,
     isTarget: true,
     reason: 'L₄ 是鉛直線，永不交 y 軸，沒有 y 截距！',
   },
@@ -1320,11 +1320,11 @@ export function InterceptTapFigure({
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [wrongId, setWrongId] = useState<string | null>(null);
 
-  const vbW = 680;
-  const vbH = 290;
-  const ox = 290;
-  const oy = 188;
-  const scale = 38;
+  const vbW = 450;
+  const vbH = 295;
+  const ox = 198;
+  const oy = 194;
+  const scale = 40;
   const w2x = (x: number) => ox + x * scale;
   const w2y = (y: number) => oy - y * scale;
 
@@ -1333,7 +1333,7 @@ export function InterceptTapFigure({
   return (
     <div>
       <svg viewBox={`0 0 ${vbW} ${vbH}`} className="w-full h-auto block select-none">
-        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-6, 8]} yRange={[-2, 4]} />
+        <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-4, 5]} yRange={[-2, 4]} />
 
         {TAP_LINES.map((ln) => {
           const isFound = foundSet.has(ln.id);

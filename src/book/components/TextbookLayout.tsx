@@ -16,11 +16,11 @@ interface TextbookLayoutProps {
 }
 
 /**
- * Authentic Mathigon Editorial Book Layout (v2.1 — Frameless, Calm, Magazine-grade).
+ * Authentic Mathigon Editorial Book Layout (v2.2 — Compact-First, Pure Baseline, Flowing Reveal).
  * - Warm paper tone (#fbfaf6) + charcoal ink (#272b33)
  * - Razor-thin top reading ribbon + whisper-quiet running header
  * - Bookmark-style minimal chapter spine on wide desktop (xl:)
- * - Wide reading canvas (max-w-[920px]) allowing side-by-side prose + figure flow!
+ * - Generous bottom paper breath (pb-[42vh]) so gentle eyeline scroll lands naturally
  */
 export function TextbookLayout({
   chapter,
@@ -160,10 +160,9 @@ export function TextbookLayout({
           </aside>
         )}
 
-        {/* Centered Living Book Body (allows both intimate prose column & side-by-side editorial spreads) */}
-        <article className="flex-1 min-w-0 max-w-[880px] mx-auto pt-10 sm:pt-16 pb-36">
-          {/* Calm Book Title Opener — Zero SaaS badge clutter */}
-          <header className="max-w-[700px] mb-12 sm:mb-16">
+        {/* Centered Living Book Body with generous bottom paper breath for gentle eyeline scroll */}
+        <article className="flex-1 min-w-0 max-w-[900px] mx-auto pt-10 sm:pt-14 pb-[40vh]">
+          <header className="max-w-[700px] mb-12 sm:mb-14">
             <div className="text-xs font-semibold tracking-[0.14em] text-stone-400 mb-3">
               高一數學 · {chapter.unit} · {chapter.curriculumCode}
             </div>
@@ -178,13 +177,10 @@ export function TextbookLayout({
             </p>
             <div className="mt-6 flex items-center gap-3 text-xs text-stone-400">
               <span className="inline-block w-8 h-px bg-stone-300" />
-              <span>
-                虛線名詞可隨時懸停查看圖解；彩色詞彙移上去會點亮插圖。
-              </span>
+              <span>虛線名詞懸停看圖解；彩色詞彙移上去點亮插圖。</span>
             </div>
           </header>
 
-          {/* Progressive Living Book Flow */}
           <div className="space-y-6">{children}</div>
         </article>
       </div>
@@ -193,7 +189,7 @@ export function TextbookLayout({
 }
 
 /**
- * Progressive Section Wrapper — unfolds smoothly like turning a calm book page.
+ * Progressive Section Wrapper — unfolds smoothly with gentle fade & slight rise.
  */
 export function StepReveal({
   id,
@@ -206,25 +202,25 @@ export function StepReveal({
 }) {
   if (!visible) return null;
   return (
-    <section id={id} className="scroll-mt-20 space-y-6 animate-book-reveal">
+    <section id={id} className="scroll-mt-20 space-y-5 animate-book-reveal">
       {children}
     </section>
   );
 }
 
 /**
- * Editorial Section Mark — replaces clunky web <hr /> with quiet textbook rhythm (§ 2).
+ * Editorial Section Mark — quiet textbook rhythm (§ 2).
  */
 export function SectionMark({ num, title }: { num: number; title: string }) {
   return (
-    <div className={num === 1 ? 'mb-2' : 'pt-12 sm:pt-16 mb-2'}>
+    <div className={num === 1 ? 'mb-1' : 'pt-12 sm:pt-16 mb-1'}>
       {num > 1 && (
         <div className="flex items-center gap-3 mb-5">
           <span className="font-serif italic text-sm font-bold text-indigo-600/80">§ {num}</span>
           <span className="h-px flex-1 bg-gradient-to-r from-stone-200/90 via-stone-200/40 to-transparent" />
         </div>
       )}
-      <h2 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#1f242d] leading-snug max-w-[720px]">
+      <h2 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#1f242d] leading-snug max-w-[740px]">
         {num === 1 && (
           <span className="font-serif italic text-indigo-600/80 mr-2 font-bold">§ 1</span>
         )}
@@ -235,19 +231,21 @@ export function SectionMark({ num, title }: { num: number; title: string }) {
 }
 
 /**
- * Magazine / Textbook Side-by-Side Flow (Desktop lg+: prose beside interactive figure; mobile stacks).
+ * Compact-First Magazine Side-by-Side Flow (with sticky figure column on lg+!).
  */
 export function EditorialRow({
   prose,
   figure,
   figurePosition = 'right',
+  stickyFigure = true,
 }: {
   prose: ReactNode;
   figure: ReactNode;
   figurePosition?: 'right' | 'left';
+  stickyFigure?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center my-4">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start my-3">
       <div
         className={`space-y-4 ${
           figurePosition === 'left' ? 'lg:col-span-6 lg:order-2' : 'lg:col-span-6'
@@ -258,7 +256,7 @@ export function EditorialRow({
       <div
         className={`${
           figurePosition === 'left' ? 'lg:col-span-6 lg:order-1' : 'lg:col-span-6'
-        }`}
+        } ${stickyFigure ? 'lg:sticky lg:top-20' : ''}`}
       >
         {figure}
       </div>
@@ -267,52 +265,57 @@ export function EditorialRow({
 }
 
 /**
- * Frameless Living Book Figure — zero card border, zero SaaS header bar, zero shadow box!
- * Floats directly on the warm paper page with classic italic textbook caption below.
+ * Frameless Living Book Figure — floats on warm paper with crisp upright `圖 3-x` caption
+ * and an optional ultra-discreet `?` help icon tucked beside the caption.
  */
 export function FramelessFigure({
   figNum,
   caption,
+  helpTrigger,
+  helpPanel,
   children,
   className = '',
 }: {
   figNum?: string;
   caption?: ReactNode;
+  helpTrigger?: ReactNode;
+  helpPanel?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <figure className={`my-5 ${className}`}>
+    <figure className={`my-3 ${className}`}>
       <div className="relative">{children}</div>
-      {caption && (
-        <figcaption className="mt-2.5 text-[12.5px] sm:text-[13px] text-stone-500 leading-relaxed text-center max-w-[600px] mx-auto">
+      {(caption || helpTrigger) && (
+        <figcaption className="mt-2.5 text-[12.5px] sm:text-[13px] text-stone-500 leading-relaxed text-center max-w-[540px] mx-auto">
           {figNum && (
             <span className="font-bold text-stone-600 tracking-wide mr-1.5">{figNum}</span>
           )}
           {caption}
+          {helpTrigger}
         </figcaption>
       )}
+      {helpPanel}
     </figure>
   );
 }
 
 /**
- * Mathigon-style Soft-Veil Continue Trigger — refined, calm, non-shouty page turn.
+ * Mathigon's quiet uniform "繼續" pill — reserved ONLY for pure reading beats with no interaction.
  */
 export function ContinueButton({
-  label = '繼續往下讀',
+  label = '繼續',
   onClick,
 }: {
   label?: string;
   onClick: () => void;
 }) {
   return (
-    <div className="relative pt-6 pb-2 flex flex-col items-center">
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-stone-200/80 to-transparent mb-5" />
+    <div className="pt-3 pb-1 flex justify-start">
       <button
         type="button"
         onClick={onClick}
-        className="group inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#242933] hover:bg-indigo-700 text-[#fbfaf6] text-[13.5px] font-semibold shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+        className="group inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#242933] hover:bg-indigo-700 text-[#fbfaf6] text-[13px] font-semibold shadow-sm transition-all"
       >
         <span>{label}</span>
         <ArrowDown className="w-3.5 h-3.5 opacity-80 group-hover:translate-y-0.5 transition-transform" />

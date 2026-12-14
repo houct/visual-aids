@@ -1,179 +1,273 @@
-import { useState, type ReactNode } from 'react';
-import { Check, Eye, Lightbulb, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, Eye, HelpCircle, X } from 'lucide-react';
 
 // ============================================================================
-// 1. Mathigon 3-Tier Anti-Stuck Tutor (0% Deadlock Safety Net!)
+// 1. InlineDropdown — Authentic Mathigon "???" Hover/Tap Inline Menu (<x-blank-mc>)
+// Pure inline baseline lock + Portal z-[999] so sticky figures never overlap!
 // ============================================================================
-export interface HintTutorProps {
-  /** Tier 1 (direction) & Tier 2 (concrete step / triggers visual guide on figure) */
-  hints: [ReactNode, ReactNode];
-  /** Number of wrong attempts — gently draws attention to the Tutor lamp after >= 1 */
-  attempts?: number;
-  /** Latest immediate diagnostic feedback from wrong input/click */
-  diagnostic?: ReactNode;
-  /** Hides the tutor once solved (or displays brief solution note if solved via demo) */
-  solved: boolean;
-  /** Optional callback invoked at Tier 2 so the inline SVG highlights a glowing target */
-  onVisualHint?: () => void;
-  /** Tier 3 graceful escape hatch: runs live figure auto-demo or fills answer & unlocks */
-  onAutoDemo: () => void;
-  demoLabel?: string;
-  /** Compact inline layout (great under figures or equations) */
-  align?: 'left' | 'center';
-}
-
-export function HintTutor({
-  hints,
-  attempts = 0,
-  diagnostic,
-  solved,
-  onVisualHint,
-  onAutoDemo,
-  demoLabel = '看示範並繼續',
-  align = 'left',
-}: HintTutorProps) {
-  const [tier, setTier] = useState<0 | 1 | 2>(0);
-
-  if (solved) return null;
-
-  const canShowDemo = tier >= 2 || attempts >= 2;
-  const alignCls = align === 'center' ? 'items-center' : 'items-start';
-
-  const handleNextHint = () => {
-    if (tier === 0) {
-      setTier(1);
-    } else if (tier === 1) {
-      setTier(2);
-      onVisualHint?.();
-    }
-  };
-
-  return (
-    <div className={`mt-2.5 flex flex-col gap-2 ${alignCls}`}>
-      {/* Immediate Tier-1 Diagnostic Whisper (from wrong answer) */}
-      {diagnostic && (
-        <div className="text-left text-[13px] leading-relaxed text-amber-900 bg-amber-50/85 border-l-2 border-amber-400 px-3 py-1.5 rounded-r-lg max-w-[600px] animate-book-reveal">
-          {diagnostic}
-        </div>
-      )}
-
-      {/* Progressive Hint Bubbles */}
-      {tier >= 1 && (
-        <div className="text-left text-[13px] leading-relaxed text-stone-700 bg-[#f4f1e8] border border-stone-200/80 px-3.5 py-2.5 rounded-xl max-w-[600px] space-y-1.5 animate-book-reveal">
-          <div className="flex items-start gap-2">
-            <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-            <span>
-              <b className="text-stone-800 mr-1">思路提示：</b>
-              {hints[0]}
-            </span>
-          </div>
-          {tier >= 2 && (
-            <div className="flex items-start gap-2 pt-1.5 border-t border-stone-200/70 text-indigo-900">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
-              <span>
-                <b className="mr-1">關鍵一步：</b>
-                {hints[1]}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Calm, discreet Tutor action bar */}
-      <div className="flex items-center flex-wrap gap-2">
-        {tier < 2 && (
-          <button
-            type="button"
-            onClick={handleNextHint}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all ${
-              attempts > 0 && tier === 0
-                ? 'bg-amber-100/90 text-amber-900 border border-amber-300/80 hover:bg-amber-200/70'
-                : 'text-stone-500 hover:text-stone-800 hover:bg-stone-200/60'
-            }`}
-          >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-            <span>{tier === 0 ? '需要提示？' : '再多一點提示（標示圖上位置）'}</span>
-          </button>
-        )}
-
-        {canShowDemo && (
-          <button
-            type="button"
-            onClick={onAutoDemo}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-stone-200/75 hover:bg-indigo-100 text-stone-700 hover:text-indigo-800 transition-colors animate-book-reveal"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>{demoLabel}</span>
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// 2. InlinePicker — Zero-Typing Inline Word/Chip Switcher Embedded in Prose!
-// ============================================================================
-export interface InlinePickerOption {
+export interface InlineDropdownOption {
   value: string;
   label: ReactNode;
   wrongHint?: ReactNode;
 }
 
-export function InlinePicker({
+export function InlineDropdown({
   options,
   answer,
   solved,
   onSolved,
   onWrong,
 }: {
-  options: InlinePickerOption[];
+  options: InlineDropdownOption[];
   answer: string;
   solved: boolean;
   onSolved: () => void;
-  onWrong?: (hint?: ReactNode) => void;
+  onWrong?: () => void;
 }) {
-  const [wrongVal, setWrongVal] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [wrongSet, setWrongSet] = useState<Set<string>>(new Set());
+  const [lastWrongHint, setLastWrongHint] = useState<ReactNode>(null);
+  const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const hoverOpenedAt = useRef<number>(0);
+
+  const updatePos = () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuW = 216;
+    const center = rect.left + rect.width / 2;
+    const clampedLeft = Math.max(12, Math.min(window.innerWidth - menuW - 12, center - menuW / 2));
+    setCoords({ left: clampedLeft, top: rect.bottom + 7 });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onScroll = () => setOpen(false);
+    document.addEventListener('pointerdown', onDocDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', onDocDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [open]);
+
   const solvedOpt = options.find((o) => o.value === answer);
 
   if (solved) {
     return (
-      <span className="inline-flex items-center gap-1 mx-0.5 px-2 py-[1px] rounded-md bg-emerald-100/85 text-emerald-800 font-bold align-baseline animate-pop-solved">
+      <span className="inline-pill-base px-1.5 py-[1px] rounded-[4px] bg-emerald-100/75 text-emerald-900 font-semibold animate-pop-solved">
         {solvedOpt?.label ?? answer}
-        <Check className="w-3.5 h-3.5 text-emerald-600 inline shrink-0" />
       </span>
     );
   }
 
+  const handleOpen = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    updatePos();
+    if (!open) hoverOpenedAt.current = performance.now();
+    setOpen(true);
+  };
+
+  const handleCloseSoon = () => {
+    closeTimer.current = window.setTimeout(() => setOpen(false), 180);
+  };
+
   return (
-    <span className="inline-flex items-center gap-1 mx-1 px-1 py-0.5 rounded-lg bg-stone-200/65 border border-stone-300/70 align-middle">
-      {options.map((opt) => {
-        const isWrong = wrongVal === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => {
-              if (opt.value === answer) {
-                setWrongVal(null);
-                onSolved();
-              } else {
-                setWrongVal(opt.value);
-                onWrong?.(opt.wrongHint);
-                window.setTimeout(() => setWrongVal(null), 550);
-              }
+    <>
+      <span
+        ref={triggerRef}
+        role="button"
+        tabIndex={0}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onMouseEnter={handleOpen}
+        onMouseLeave={handleCloseSoon}
+        onClick={() => {
+          updatePos();
+          if (open && performance.now() - hoverOpenedAt.current < 450) return;
+          setOpen((v) => !v);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            updatePos();
+            setOpen((v) => !v);
+          }
+        }}
+        className={`inline-pill-base whitespace-nowrap px-2 py-[1px] rounded-[4px] font-bold tracking-[0.14em] cursor-pointer select-none transition-colors ${
+          open
+            ? 'bg-indigo-600 text-white'
+            : 'bg-indigo-100/85 text-indigo-700 hover:bg-indigo-200/85'
+        }`}
+      >
+        ???
+      </span>
+
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            onMouseEnter={handleOpen}
+            onMouseLeave={handleCloseSoon}
+            style={{
+              position: 'fixed',
+              left: `${coords.left}px`,
+              top: `${coords.top}px`,
+              minWidth: '204px',
+              maxWidth: '256px',
             }}
-            className={`px-2 py-0.5 rounded-md text-[13.5px] font-bold transition-all cursor-pointer ${
-              isWrong
-                ? 'bg-rose-100 text-rose-700 animate-gentle-shake'
-                : 'bg-[#fffefb] text-stone-700 hover:bg-indigo-600 hover:text-white shadow-[0_1px_1px_rgba(0,0,0,0.06)]'
-            }`}
+            className="z-[999] rounded-xl bg-[#1e222e] text-stone-100 shadow-2xl shadow-stone-950/35 p-1.5 text-left"
           >
-            {opt.label}
+            <div className="flex flex-col gap-0.5">
+              {options.map((opt) => {
+                const isEliminated = wrongSet.has(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={isEliminated}
+                    onClick={() => {
+                      if (opt.value === answer) {
+                        setOpen(false);
+                        onSolved();
+                      } else {
+                        setWrongSet((prev) => new Set(prev).add(opt.value));
+                        setLastWrongHint(opt.wrongHint ?? '再想一下喔！');
+                        onWrong?.();
+                      }
+                    }}
+                    className={`w-full text-left px-3 py-1.5 rounded-lg text-[13.5px] font-semibold flex items-center gap-2 transition-colors ${
+                      isEliminated
+                        ? 'text-stone-500 line-through cursor-default'
+                        : 'text-stone-100 hover:bg-indigo-500/30 hover:text-white cursor-pointer'
+                    }`}
+                  >
+                    {isEliminated ? (
+                      <X className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                    ) : (
+                      <span className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0" />
+                    )}
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {lastWrongHint && (
+              <div className="mt-1.5 pt-1.5 border-t border-white/10 px-2.5 pb-1 text-[11.5px] leading-snug text-amber-300/95 font-normal">
+                {lastWrongHint}
+              </div>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
+// ============================================================================
+// 2. FigureHelpController — Zero-Clutter On-Demand "?" Corner Help for Figures!
+// Renders ONLY a tiny quiet "?" icon beside the caption; unfolds progressive
+// hints, triggers canvas visual reticle, and offers smooth Auto-Demo on demand.
+// ============================================================================
+export function useOnDemandHelp(onVisualHint?: () => void) {
+  const [tier, setTier] = useState<0 | 1 | 2>(0);
+  const advance = () => {
+    setTier((prev) => {
+      if (prev === 0) return 1;
+      if (prev === 1) {
+        onVisualHint?.();
+        return 2;
+      }
+      return 0;
+    });
+  };
+  const reset = () => setTier(0);
+  return { tier, advance, reset };
+}
+
+export function HelpTriggerDot({
+  active,
+  solved,
+  onClick,
+  title = '需要一點提示？',
+}: {
+  active: boolean;
+  solved: boolean;
+  onClick: () => void;
+  title?: string;
+}) {
+  if (solved) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`inline-flex items-center justify-center w-5 h-5 rounded-full align-middle ml-1.5 transition-colors ${
+        active
+          ? 'bg-indigo-600 text-white'
+          : 'text-stone-400 hover:text-indigo-700 hover:bg-stone-200/70'
+      }`}
+    >
+      <HelpCircle className="w-3.5 h-3.5" />
+    </button>
+  );
+}
+
+export function HelpWhisperPanel({
+  tier,
+  solved,
+  hints,
+  onNext,
+  onAutoDemo,
+  demoLabel = '看動畫示範',
+}: {
+  tier: 0 | 1 | 2;
+  solved: boolean;
+  hints: [ReactNode, ReactNode];
+  onNext: () => void;
+  onAutoDemo: () => void;
+  demoLabel?: string;
+}) {
+  if (solved || tier === 0) return null;
+
+  return (
+    <div className="mt-2.5 mx-auto max-w-[460px] rounded-xl bg-[#f4f1e8] border border-stone-200/80 px-3.5 py-2.5 text-left text-[12.5px] leading-relaxed text-stone-700 space-y-2 animate-book-reveal">
+      <div>{hints[0]}</div>
+      {tier >= 2 && (
+        <div className="pt-1.5 border-t border-stone-200/80 text-indigo-900">{hints[1]}</div>
+      )}
+      <div className="flex items-center gap-3 pt-0.5">
+        {tier === 1 ? (
+          <button
+            type="button"
+            onClick={onNext}
+            className="text-[11.5px] font-bold text-indigo-700 hover:text-indigo-900 transition-colors"
+          >
+            再給一點提示（標示圖上位置） →
           </button>
-        );
-      })}
-    </span>
+        ) : (
+          <button
+            type="button"
+            onClick={onAutoDemo}
+            className="inline-flex items-center gap-1 text-[11.5px] font-bold text-indigo-700 hover:text-indigo-900 transition-colors"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            {demoLabel}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -201,11 +295,11 @@ export function PredictCard({
   const chosen = options.find((o) => o.id === pickedId);
 
   return (
-    <div className="my-5 rounded-r-xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-4 sm:px-5 py-4 space-y-3">
+    <div className="my-4 rounded-r-xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-4 py-3.5 space-y-3">
       <div className="text-[11px] font-bold tracking-[0.12em] text-indigo-600/90">
-        直覺預測 · 先猜再看動畫驗證
+        直覺預測 · 選完看右圖動畫驗證
       </div>
-      <div className="text-[15.5px] leading-relaxed font-semibold text-[#242933]">{prompt}</div>
+      <div className="text-[15px] leading-relaxed font-semibold text-[#242933]">{prompt}</div>
 
       <div className="flex flex-wrap gap-2">
         {options.map((opt) => {
@@ -217,14 +311,14 @@ export function PredictCard({
               type="button"
               disabled={Boolean(pickedId)}
               onClick={() => onPick(opt)}
-              className={`px-3.5 py-1.5 rounded-full text-[13.5px] font-bold border transition-all ${
+              className={`px-3 py-1.5 rounded-full text-[13px] font-bold border transition-all ${
                 isRevealCorrect
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                   : isPicked
                     ? 'bg-amber-100 text-amber-900 border-amber-300'
                     : pickedId
                       ? 'bg-white/40 text-stone-400 border-stone-200/70'
-                      : 'bg-[#fffefb] text-stone-700 border-stone-300/80 hover:border-indigo-500 hover:text-indigo-700 hover:-translate-y-0.5 cursor-pointer'
+                      : 'bg-[#fffefb] text-stone-700 border-stone-300/80 hover:border-indigo-500 hover:text-indigo-700 cursor-pointer'
               }`}
             >
               {isRevealCorrect && <Check className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />}
@@ -236,7 +330,7 @@ export function PredictCard({
 
       {chosen && (
         <div
-          className={`text-[13.5px] leading-relaxed pt-1 animate-book-reveal ${
+          className={`text-[13px] leading-relaxed pt-0.5 animate-book-reveal ${
             chosen.correct ? 'text-emerald-800' : 'text-amber-900'
           }`}
         >
@@ -249,7 +343,7 @@ export function PredictCard({
 }
 
 // ============================================================================
-// 4. DragMatch — Accessible Drag-and-Drop + Tap-to-Place Math Token Matcher!
+// 4. DragMatch — Tactile Drag-and-Drop + Tap-to-Place with Discreet "?" Help!
 // ============================================================================
 export interface MatchToken {
   id: string;
@@ -272,20 +366,25 @@ export function DragMatch({
   placed,
   onPlace,
   onWrong,
+  onAutoFill,
+  hint,
   layout = 'rows',
 }: {
   instruction: ReactNode;
   tokens: MatchToken[];
   slots: MatchSlot[];
-  /** Map of slotId -> placed tokenId */
   placed: Record<string, string>;
   onPlace: (slotId: string, tokenId: string) => void;
   onWrong?: (hint: ReactNode) => void;
+  onAutoFill?: () => void;
+  hint?: ReactNode;
   layout?: 'rows' | 'inline';
 }) {
   const [selectedTokenId, setSelectedTokenId] = useState<string | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
   const [shakeSlot, setShakeSlot] = useState<string | null>(null);
+  const [diagMsg, setDiagMsg] = useState<ReactNode>(null);
+  const [showHelp, setShowHelp] = useState(false);
 
   const usedTokenIds = new Set(Object.values(placed));
   const availableTokens = tokens.filter((t) => !usedTokenIds.has(t.id));
@@ -295,20 +394,35 @@ export function DragMatch({
     if (placed[slot.id]) return;
     if (slot.expectedTokenId === tokenId) {
       setSelectedTokenId(null);
+      setDiagMsg(null);
+      setShowHelp(false);
       onPlace(slot.id, tokenId);
     } else {
       setShakeSlot(slot.id);
+      setDiagMsg(slot.wrongHint);
       onWrong?.(slot.wrongHint);
-      window.setTimeout(() => setShakeSlot(null), 350);
+      window.setTimeout(() => setShakeSlot(null), 340);
     }
   };
 
   return (
-    <div className="my-5 rounded-2xl bg-[#f4f1e8]/75 border border-stone-200/80 px-4 sm:px-5 py-4 space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="text-[13.5px] font-semibold text-stone-700">{instruction}</div>
-        {!allSolved && (
-          <span className="text-[11.5px] text-stone-400">可拖曳卡片，或先點卡片再點槽位</span>
+    <div className="my-4 rounded-2xl bg-[#f4f1e8]/75 border border-stone-200/80 px-4 sm:px-5 py-4 space-y-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-[13.5px] font-semibold text-stone-700 leading-snug">{instruction}</div>
+        {!allSolved && (hint || onAutoFill) && (
+          <button
+            type="button"
+            onClick={() => setShowHelp((v) => !v)}
+            title="需要提示？"
+            aria-label="需要提示？"
+            className={`shrink-0 w-5 h-5 rounded-full inline-flex items-center justify-center transition-colors ${
+              showHelp
+                ? 'bg-indigo-600 text-white'
+                : 'text-stone-400 hover:text-indigo-700 hover:bg-stone-200/70'
+            }`}
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+          </button>
         )}
       </div>
 
@@ -327,7 +441,7 @@ export function DragMatch({
                   setSelectedTokenId(tok.id);
                 }}
                 onClick={() => setSelectedTokenId(isSel ? null : tok.id)}
-                className={`px-3.5 py-1.5 rounded-xl border text-[15px] font-bold transition-all cursor-grab active:cursor-grabbing select-none ${
+                className={`px-3 py-1.5 rounded-xl border text-[14.5px] font-bold transition-all cursor-grab active:cursor-grabbing select-none ${
                   isSel
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-md -translate-y-0.5'
                     : 'bg-[#fffefb] text-stone-800 border-stone-300/90 hover:border-indigo-400 hover:-translate-y-0.5 shadow-sm'
@@ -342,7 +456,7 @@ export function DragMatch({
 
       {/* Target Slots */}
       {layout === 'rows' ? (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {slots.map((slot) => {
             const tokId = placed[slot.id];
             const placedTok = tokens.find((t) => t.id === tokId);
@@ -375,11 +489,11 @@ export function DragMatch({
                         : 'bg-[#fffefb]/80 border-stone-200/90'
                 }`}
               >
-                <span className="text-[14px] text-stone-700 font-medium flex-1 min-w-[180px]">
+                <span className="text-[13.5px] text-stone-700 font-medium flex-1 min-w-[170px]">
                   {slot.description}
                 </span>
                 <div
-                  className={`min-w-[126px] h-9 px-3 rounded-lg flex items-center justify-center text-[14.5px] font-bold transition-all ${
+                  className={`min-w-[118px] h-8 px-2.5 rounded-lg flex items-center justify-center text-[14px] font-bold transition-all ${
                     placedTok
                       ? 'bg-emerald-100/90 text-emerald-900 animate-pop-solved'
                       : 'border border-dashed border-stone-300 text-stone-400 text-xs bg-stone-50/70'
@@ -393,7 +507,7 @@ export function DragMatch({
                   ) : selectedTokenId ? (
                     '點此放入'
                   ) : (
-                    '拖曳至此'
+                    '拖曳或點放'
                   )}
                 </div>
               </div>
@@ -401,7 +515,7 @@ export function DragMatch({
           })}
         </div>
       ) : (
-        <div className="flex items-center justify-center flex-wrap gap-2 py-2 text-lg sm:text-xl font-semibold text-stone-900">
+        <div className="flex items-center justify-center flex-wrap gap-2 py-1.5 text-lg font-semibold text-stone-900">
           {slots.map((slot) => {
             const tokId = placed[slot.id];
             const placedTok = tokens.find((t) => t.id === tokId);
@@ -427,7 +541,7 @@ export function DragMatch({
                   onClick={() => {
                     if (!tokId && selectedTokenId) tryPlace(slot, selectedTokenId);
                   }}
-                  className={`inline-flex items-center justify-center min-w-[54px] h-9 px-2.5 rounded-lg border-2 text-base font-bold transition-all ${
+                  className={`inline-flex items-center justify-center min-w-[50px] h-8 px-2 rounded-lg border-2 text-[15px] font-bold transition-all ${
                     placedTok
                       ? 'bg-emerald-100/90 border-emerald-400 text-emerald-900 animate-pop-solved'
                       : isShaking
@@ -443,6 +557,33 @@ export function DragMatch({
               </span>
             );
           })}
+        </div>
+      )}
+
+      {/* Compact inline diagnostic or on-demand help */}
+      {!allSolved && diagMsg && (
+        <div className="text-[12.5px] leading-relaxed text-amber-900 bg-amber-50/85 border-l-2 border-amber-400 px-3 py-1.5 rounded-r-lg animate-book-reveal">
+          {diagMsg}
+        </div>
+      )}
+
+      {!allSolved && showHelp && (
+        <div className="pt-2 border-t border-stone-200/80 text-[12.5px] leading-relaxed text-stone-600 flex items-center justify-between flex-wrap gap-2 animate-book-reveal">
+          <span className="flex-1 min-w-[180px]">{hint}</span>
+          {onAutoFill && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowHelp(false);
+                setDiagMsg(null);
+                onAutoFill();
+              }}
+              className="inline-flex items-center gap-1 text-[12px] font-bold text-indigo-700 hover:text-indigo-900 shrink-0"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              自動完成配對
+            </button>
+          )}
         </div>
       )}
     </div>
