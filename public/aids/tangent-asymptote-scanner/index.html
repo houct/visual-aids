@@ -92,6 +92,17 @@
             color: #ff4d4d;
             font-weight: bold;
         }
+        /* Textbook-grade math typography */
+        .math-expr {
+            font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.15em;
+        }
+        .math-var {
+            font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+            font-style: italic;
+        }
     </style>
 </head>
 <body>
@@ -111,7 +122,7 @@
             <label class="legend-label">
                 <input type="checkbox" id="chkShowCurve" checked>
                 <div class="color-box" style="background-color: #ff9900;"></div>
-                <span>正切曲線 y=tanx</span>
+                <span>正切曲線 <span class="math-expr"><i class="math-var">y</i> = tan <i class="math-var">x</i></span></span>
             </label>
             <label class="legend-label">
                 <input type="checkbox" id="chkShowAsymptote" checked>
@@ -126,7 +137,7 @@
     </div>
 
     <div class="info-panel" id="infoPanel">
-        角度 θ: 0.00 rad (0°) | tan(θ): 0.00
+        角度 <span class="math-var">θ</span>: 0.00 rad (0°) | <span class="math-expr">tan(<i class="math-var">θ</i>)</span>: 0.00
     </div>
 
     <script>
@@ -159,6 +170,37 @@
         let showTanLine = true;
         let showCurve = true;
         let showAsymptote = true;
+
+        // Textbook-grade stacked fraction helper for Canvas
+        function drawCanvasFraction(ctx, num, den, x, y, opts = {}) {
+            const fontSize = opts.fontSize || 12;
+            const color = opts.color || ctx.fillStyle;
+            const fontFamily = opts.fontFamily || 'Georgia, "Times New Roman", serif';
+            const fontWeight = opts.fontWeight || 'normal';
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.strokeStyle = color;
+            ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+            ctx.textAlign = 'center';
+
+            const numW = ctx.measureText(num).width;
+            const denW = ctx.measureText(den).width;
+            const barW = Math.max(numW, denW) + 6;
+
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(num, x, y - 2);
+
+            ctx.beginPath();
+            ctx.lineWidth = opts.barWidth || 1.25;
+            ctx.setLineDash([]);
+            ctx.moveTo(x - barW / 2, y);
+            ctx.lineTo(x + barW / 2, y);
+            ctx.stroke();
+
+            ctx.textBaseline = 'top';
+            ctx.fillText(den, x, y + 2);
+            ctx.restore();
+        }
 
         function init() {
             chkShowTanLine.addEventListener('change', e => { showTanLine = e.target.checked; render(); });
@@ -236,27 +278,30 @@
                 
                 // 標示切線
                 ctx.fillStyle = '#00cc66';
-                ctx.font = '12px Arial';
-                ctx.fillText('x=1', circleCenter.x + radius + 5, 20);
+                ctx.font = 'italic 13px Georgia, "Times New Roman", serif';
+                ctx.fillText('x', circleCenter.x + radius + 6, 20);
+                ctx.font = '13px Georgia, "Times New Roman", serif';
+                ctx.fillText(' = 1', circleCenter.x + radius + 13, 20);
             }
 
             // 標示原點
             ctx.fillStyle = '#888';
+            ctx.font = 'italic 13px Georgia, "Times New Roman", serif';
             ctx.fillText('O', circleCenter.x - 15, circleCenter.y + 15);
             
-            // 標示單位圓四個端點 1, -1
-            ctx.font = '12px Arial';
+            // 標示單位圓四個端點 1, −1
+            ctx.font = '12px Georgia, "Times New Roman", serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             
             // 右 (1, 0)
             ctx.fillText('1', circleCenter.x + radius + 10, circleCenter.y + 15);
             // 左 (-1, 0)
-            ctx.fillText('-1', circleCenter.x - radius - 10, circleCenter.y + 15);
+            ctx.fillText('−1', circleCenter.x - radius - 10, circleCenter.y + 15);
             // 上 (0, 1)
             ctx.fillText('1', circleCenter.x + 10, circleCenter.y - radius - 10);
             // 下 (0, -1)
-            ctx.fillText('-1', circleCenter.x + 10, circleCenter.y + radius + 10);
+            ctx.fillText('−1', circleCenter.x + 10, circleCenter.y + radius + 10);
 
             ctx.restore();
         }
@@ -284,24 +329,27 @@
                 ctx.strokeStyle = '#ff4d4d'; // 紅色
                 ctx.setLineDash([8, 6]);
 
-                const asymptotes = [Math.PI/2, 3*Math.PI/2, 5*Math.PI/2, -Math.PI/2];
-                asymptotes.forEach(val => {
-                    const xPos = graphOrigin.x + val * scaleX;
+                const asymptotes = [
+                    { val: Math.PI / 2, num: 'π', den: '2' },
+                    { val: 3 * Math.PI / 2, num: '3π', den: '2' },
+                    { val: 5 * Math.PI / 2, num: '5π', den: '2' }
+                ];
+                asymptotes.forEach(item => {
+                    const xPos = graphOrigin.x + item.val * scaleX;
                     if (xPos > graphOrigin.x && xPos < canvas.width) {
                         ctx.beginPath();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = '#ff4d4d';
+                        ctx.setLineDash([8, 6]);
                         ctx.moveTo(xPos, 0);
                         ctx.lineTo(xPos, canvas.height);
                         ctx.stroke();
-                        
-                        // 標示
-                        ctx.fillStyle = '#ff4d4d';
-                        ctx.font = '12px Consolas';
-                        ctx.textAlign = 'center';
-                        let label = "";
-                        if (val === Math.PI/2) label = "π/2";
-                        else if (val === 3*Math.PI/2) label = "3π/2";
-                        else if (val === 5*Math.PI/2) label = "5π/2";
-                        ctx.fillText(label, xPos, graphOrigin.y + 20);
+
+                        // 教科書堆疊分數標示 (π/2, 3π/2, 5π/2)
+                        drawCanvasFraction(ctx, item.num, item.den, xPos, graphOrigin.y + 22, {
+                            color: '#ff4d4d',
+                            fontSize: 12
+                        });
                     }
                 });
             }
@@ -310,6 +358,9 @@
             ctx.setLineDash([]);
             ctx.strokeStyle = '#555';
             ctx.fillStyle = '#aaa';
+            ctx.font = '14px Georgia, "Times New Roman", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             const ticks = [Math.PI, 2*Math.PI, 3*Math.PI];
             ticks.forEach(val => {
                 const xPos = graphOrigin.x + val * scaleX;
@@ -319,7 +370,7 @@
                     ctx.lineTo(xPos, graphOrigin.y + 5);
                     ctx.stroke();
                     let label = (val === Math.PI) ? "π" : (val === 2*Math.PI) ? "2π" : "3π";
-                    ctx.fillText(label, xPos, graphOrigin.y + 20);
+                    ctx.fillText(label, xPos, graphOrigin.y + 22);
                 }
             });
 
@@ -571,13 +622,14 @@
             const rad = displayAngle.toFixed(2);
             
             let tanText = tanVal.toFixed(2);
-            if (Math.abs(tanVal) > 100) tanText = (tanVal > 0) ? "+∞" : "-∞";
+            if (Math.abs(tanVal) > 100) tanText = (tanVal > 0) ? "+∞" : "−∞";
+            else if (tanVal < 0) tanText = tanText.replace('-', '−');
 
             const isAsymptote = Math.abs(Math.cos(angle)) < 0.05;
             if (isAsymptote) {
-                infoPanel.innerHTML = `角度 θ: ${rad} rad (${degrees}°) | <span class="warning">接近漸近線! tan(θ) → ∞</span>`;
+                infoPanel.innerHTML = `角度 <span class="math-var">θ</span>: ${rad} rad (${degrees}°) | <span class="warning">接近漸近線! <span class="math-expr">tan(<i class="math-var">θ</i>)</span> → ∞</span>`;
             } else {
-                infoPanel.innerText = `角度 θ: ${rad} rad (${degrees}°) | tan(θ): ${tanText}`;
+                infoPanel.innerHTML = `角度 <span class="math-var">θ</span>: ${rad} rad (${degrees}°) | <span class="math-expr">tan(<i class="math-var">θ</i>)</span>: ${tanText}`;
             }
         }
 

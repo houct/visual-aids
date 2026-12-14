@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Check, Copy, X } from 'lucide-react';
 import type { AidItem } from '../types/aid';
 import { VOLUMES } from '../types/aid';
+import { MathText } from './MathText';
 
 interface QrModalProps {
   aid: AidItem;
@@ -66,7 +67,7 @@ export function QrModal({ aid, url, onClose }: QrModalProps) {
             <p className="text-xs font-medium text-indigo-600">
               {volumeMeta?.label} · {aid.unit}
             </p>
-            <h3 className="text-base font-bold text-slate-900 mt-0.5">{aid.title}</h3>
+            <h3 className="text-base font-bold text-slate-900 mt-0.5"><MathText text={aid.title} /></h3>
           </div>
           <button
             onClick={onClose}

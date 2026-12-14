@@ -133,6 +133,15 @@
     .q-feedback.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .q-feedback.bad { background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
     .hidden { display: none !important; }
+    .mf { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: 0.86em; margin: 0 0.14em; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; }
+    .mf-n { padding: 0 0.18em 0.06em; border-bottom: 1.3px solid currentColor; text-align: center; }
+    .mf-d { padding: 0.06em 0.18em 0; text-align: center; }
+    .msq { display: inline-flex; align-items: stretch; vertical-align: baseline; white-space: nowrap; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; margin: 0 0.06em; }
+    .msq-i { font-size: 0.62em; line-height: 1; align-self: flex-start; margin-right: -0.22em; margin-top: -0.08em; }
+    .msq-s { display: inline-block; font-size: 1.08em; line-height: 1; transform: scaleY(1.06); transform-origin: bottom; margin-right: -0.04em; }
+    .msq-b { display: inline-flex; align-items: center; border-top: 1.35px solid currentColor; padding: 0.04em 0.16em 0 0.1em; line-height: 1.1; }
+    sup.msup { font-size: 0.72em; line-height: 0; vertical-align: super; margin-left: 0.04em; }
+    sup.msup .mf { font-size: 0.85em; }
   </style>
 </head>
 <body>
@@ -235,46 +244,50 @@
         { name: '月球距離 (38.4萬km)', m: 384400000, folds: 42 },
       ];
 
+      const mf = (n, d) => `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`;
+      const msq = (body, idx = '') => `<span class="msq">${idx ? `<span class="msq-i">${idx}</span>` : ''}<span class="msq-s">√</span><span class="msq-b">${body}</span></span>`;
+      const msup = (b, e) => `${b}<sup class="msup">${e}</sup>`;
+
       const QUESTIONS = [
         {
           badge: '第 1 關 / 5（指數成長直覺）',
           title: '一張 0.1 mm 的紙每次對摺厚度變 2 倍。若對摺 42 次可抵達月球，那對摺幾次剛好到達「半途」？',
-          expr: '2ⁿ = ½ × 2⁴²  ⇒  n = ?',
+          expr: `${msup('2', 'n')} = ${mf(1, 2)} × ${msup('2', '42')} &nbsp;⇒&nbsp; n = ?`,
           choices: ['21 次', '40 次', '41 次', '36 次'],
           ans: 2,
           explain: '指數爆炸的經典迷思！退回 1 摺厚度變一半，所以第 41 摺就剛好走到一半了！',
         },
         {
           badge: '第 2 關 / 5（零指數與負指數）',
-          title: '由規律 2³=8、2²=4、2¹=2 每次往左 ÷2，則 2⁰ + 2⁻² 等於多少？',
-          expr: '2⁰ + 2⁻² = ?',
-          choices: ['1/4', '5/4', '3/2', '-4'],
+          title: `由規律 ${msup('2', '3')}=8、${msup('2', '2')}=4、${msup('2', '1')}=2 每次往左 ÷2，則 ${msup('2', '0')} + ${msup('2', '−2')} 等於多少？`,
+          expr: `${msup('2', '0')} + ${msup('2', '−2')} = ?`,
+          choices: [mf(1, 4), mf(5, 4), mf(3, 2), '−4'],
           ans: 1,
-          explain: '2⁰ = 1，2⁻² = 1/2² = 1/4，相加得 5/4！',
+          explain: `${msup('2', '0')} = 1，${msup('2', '−2')} = ${mf(1, msup('2', '2'))} = ${mf(1, 4)}，相加得 ${mf(5, 4)}！`,
         },
         {
           badge: '第 3 關 / 5（指數律化簡）',
           title: '運用指數律計算下式之值：',
-          expr: '(2³)⁴ ÷ 2⁹ = ?',
-          choices: ['2³ = 8', '2⁻² = 1/4', '2² = 4', '2⁷ = 128'],
+          expr: `(${msup('2', '3')})<sup class="msup">4</sup> ÷ ${msup('2', '9')} = ?`,
+          choices: [`${msup('2', '3')} = 8`, `${msup('2', '−2')} = ${mf(1, 4)}`, `${msup('2', '2')} = 4`, `${msup('2', '7')} = 128`],
           ans: 0,
-          explain: '(2³)⁴ = 2¹²，再除以 2⁹ 得 2¹²⁻⁹ = 2³ = 8！',
+          explain: `(${msup('2', '3')})<sup class="msup">4</sup> = ${msup('2', '12')}，再除以 ${msup('2', '9')} 得 ${msup('2', '12−9')} = ${msup('2', '3')} = 8！`,
         },
         {
           badge: '第 4 關 / 5（正分數指數）',
-          title: '分數指數 a^(m/n) = (ⁿ√a)ᵐ。試求 8^(2/3) 之值：',
-          expr: '8^(2/3) = ?',
-          choices: ['2', '4', '16/3', '64'],
+          title: `分數指數 ${msup('a', mf('m', 'n'))} = (${msq('a', 'n')})<sup class="msup">m</sup>。試求 ${msup('8', mf(2, 3))} 之值：`,
+          expr: `${msup('8', mf(2, 3))} = ?`,
+          choices: ['2', '4', mf(16, 3), '64'],
           ans: 1,
-          explain: '先開立方根 ³√8 = 2，再平方得 2² = 4！',
+          explain: `先開立方根 ${msq('8', '3')} = 2，再平方得 ${msup('2', '2')} = 4！`,
         },
         {
           badge: '第 5 關 / 5（負分數指數大師題）',
-          title: '結合負指數與分數指數，計算 16^(-3/4) 之值：',
-          expr: '16^(-3/4) = ?',
-          choices: ['1/8', '1/12', '-8', '8'],
+          title: `結合負指數與分數指數，計算 ${msup('16', `−${mf(3, 4)}`)} 之值：`,
+          expr: `${msup('16', `−${mf(3, 4)}`)} = ?`,
+          choices: [mf(1, 8), mf(1, 12), '−8', '8'],
           ans: 0,
-          explain: '⁴√16 = 2，2³ = 8，加上負號取倒數得 1/8！',
+          explain: `${msq('16', '4')} = 2，${msup('2', '3')} = 8，加上負號取倒數得 ${mf(1, 8)}！`,
         },
       ];
 
@@ -497,31 +510,87 @@
           ctx.lineWidth = 1.6;
           ctx.stroke();
 
-          // Key callout labels
+          // Key callout labels (standard textbook math typography on Canvas)
           if (isInt) {
+            ctx.save();
             ctx.fillStyle = '#312e81';
-            ctx.font = '800 12px ui-monospace, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(`2^${xv}=${yv < 1 ? '1/2' : yv}`, px, py - 12);
-          } else if (state.subdiv === 1 && xv === 0.5) {
+            ctx.strokeStyle = '#312e81';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            const expStr = xv < 0 ? `−${Math.abs(xv)}` : String(xv);
+            const isHalf = yv < 1;
+            ctx.font = '800 12.5px "Cambria Math", "Times New Roman", serif';
+            const wBase = ctx.measureText('2').width;
+            ctx.font = '800 9.5px "Cambria Math", "Times New Roman", serif';
+            const wExp = ctx.measureText(expStr).width;
+            ctx.font = '800 12.5px "Cambria Math", "Times New Roman", serif';
+            const wEq = ctx.measureText(' = ').width;
+            const wVal = isHalf ? 12 : ctx.measureText(String(yv)).width;
+            let cx = px - (wBase + wExp + wEq + wVal) / 2;
+            const cy = py - 13;
+            ctx.fillText('2', cx, cy); cx += wBase;
+            ctx.font = '800 9.5px "Cambria Math", "Times New Roman", serif';
+            ctx.fillText(expStr, cx, cy - 6); cx += wExp;
+            ctx.font = '800 12.5px "Cambria Math", "Times New Roman", serif';
+            ctx.fillText(' = ', cx, cy); cx += wEq;
+            if (isHalf) {
+              ctx.font = '800 9.5px "Cambria Math", "Times New Roman", serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('1', cx + 5, cy - 7);
+              ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx + 10, cy - 4); ctx.stroke();
+              ctx.fillText('2', cx + 5, cy + 5);
+            } else {
+              ctx.fillText(String(yv), cx, cy);
+            }
+            ctx.restore();
+          } else if (state.subdiv === 1 && (xv === 0.5 || xv === 1.5)) {
+            ctx.save();
             ctx.fillStyle = '#047857';
-            ctx.font = '800 12.5px ui-monospace, monospace';
+            ctx.strokeStyle = '#047857';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            const num = xv === 0.5 ? '1' : '3';
+            const prefix = xv === 0.5 ? '' : '2';
+            const tail = xv === 0.5 ? ' ≈ 1.41' : '';
+            const cy = py - 15;
+            const totalW = xv === 0.5 ? 92 : 66;
+            let cx = px - totalW / 2;
+            ctx.font = '800 13px "Cambria Math", "Times New Roman", serif';
+            ctx.fillText('2', cx, cy); cx += 8;
+            // Fractional exponent num/2
+            ctx.font = '800 8.5px "Cambria Math", "Times New Roman", serif';
             ctx.textAlign = 'center';
-            ctx.fillText('2^(1/2) = √2 ≈ 1.41', px, py - 14);
-          } else if (state.subdiv === 1 && xv === 1.5) {
-            ctx.fillStyle = '#047857';
-            ctx.font = '800 12px ui-monospace, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('2^(3/2) = 2√2', px, py - 14);
+            ctx.fillText(num, cx + 4, cy - 11);
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(cx, cy - 8.5); ctx.lineTo(cx + 8, cy - 8.5); ctx.stroke();
+            ctx.fillText('2', cx + 4, cy - 1);
+            cx += 10;
+            ctx.textAlign = 'left';
+            ctx.font = '800 12.5px "Cambria Math", "Times New Roman", serif';
+            ctx.fillText(' = ' + prefix, cx, cy);
+            cx += ctx.measureText(' = ' + prefix).width;
+            // Radical √2 with vinculum overbar
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 4);
+            ctx.lineTo(cx + 2.5, cy);
+            ctx.lineTo(cx + 6, cy - 11);
+            ctx.lineTo(cx + 15, cy - 11);
+            ctx.stroke();
+            ctx.fillText('2', cx + 7, cy);
+            cx += 16;
+            if (tail) ctx.fillText(tail, cx, cy);
+            ctx.restore();
           }
         }
         ctx.restore();
 
-        document.getElementById('bridge-info').textContent = denom === 1 ? '整數點 (Δx = 1)' : `分數指數 Δx = 1/${denom}`;
+        document.getElementById('bridge-info').innerHTML = denom === 1 ? '整數點 (Δx = 1)' : `分數指數 Δx = ${mf(1, denom)}`;
         document.getElementById('btn-subdivide').disabled = state.subdiv >= 4;
         document.getElementById('readout-bar').innerHTML =
-          `<span>函數 <strong class="mono" style="color:#4f46e5;">y = 2ˣ</strong></span>` +
-          `<span style="color:#047857;">每切一半：y 值取相鄰兩點的<strong>幾何平均 √(y₁·y₂)</strong>，離散點自然接成平滑曲線！</span>`;
+          `<span>函數 <strong class="mono" style="color:#4f46e5;">y = ${msup('2', 'x')}</strong></span>` +
+          `<span style="color:#047857;">每切一半：y 值取相鄰兩點的<strong>幾何平均 ${msq('y<sub>1</sub>·y<sub>2</sub>')}</strong>，離散點自然接成平滑曲線！</span>`;
       }
 
       function render() {
@@ -534,8 +603,8 @@
         const q = QUESTIONS[state.qIdx];
         state.answered = false;
         document.getElementById('q-badge').textContent = q.badge;
-        document.getElementById('q-title').textContent = q.title;
-        document.getElementById('q-expr').textContent = q.expr;
+        document.getElementById('q-title').innerHTML = q.title;
+        document.getElementById('q-expr').innerHTML = q.expr;
         const wrap = document.getElementById('q-choices');
         wrap.innerHTML = '';
         const fb = document.getElementById('q-feedback');
@@ -546,7 +615,7 @@
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'choice-btn';
-          b.textContent = c;
+          b.innerHTML = c;
           b.addEventListener('click', () => {
             if (state.answered) return;
             if (idx === q.ans) {
@@ -557,7 +626,7 @@
               SFX.win();
               try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: state.earnedStars }, '*'); } catch {}
               fb.className = 'q-feedback show ok';
-              document.getElementById('q-fb-text').textContent = '✓ ' + q.explain;
+              document.getElementById('q-fb-text').innerHTML = '✓ ' + q.explain;
               const nb = document.getElementById('q-next');
               nb.textContent = state.qIdx < QUESTIONS.length - 1 ? '下一關 →' : '🎉 滿分 5★！重頭練習';
               nb.classList.remove('hidden');

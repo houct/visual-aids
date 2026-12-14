@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>餘弦定理：畢氏變形與面積拼補劇場｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #fafcff;
+      --grid: #dbe3ee;
+      --ink: #0f172a;
+      --ink-sub: #475569;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --card: rgba(255, 255, 255, 0.96);
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid) 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+
+    .app { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top HUD Bar */
+    .top-bar {
+      flex-shrink: 0; padding: 9px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; z-index: 20;
+    }
+
+    .pill-group {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: var(--card); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px; box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 6px 13px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .mode-btn:hover { color: var(--ink); background: #f1f5f9; }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28); }
+
+    .step-dot-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 26px; height: 26px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; cursor: pointer;
+      transition: all 0.16s; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .step-dot-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .step-dot-btn.done { background: var(--emerald-soft); color: var(--emerald); }
+    .step-dot-btn.active {
+      background: var(--primary); color: #fff; transform: scale(1.07);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+    }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 12.5px; font-weight: 700; padding: 5px 11px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.16s; white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .icon-btn.sq { width: 30px; padding: 0; justify-content: center; }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: row;
+      gap: 14px; padding: 0 14px 14px;
+    }
+
+    .canvas-zone {
+      flex: 1 1 59%; min-width: 0; min-height: 0;
+      position: relative; border-radius: 22px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1.5px solid rgba(226, 232, 240, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    canvas#stage { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    .canvas-chip {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--ink-sub);
+      box-shadow: var(--shadow-sm); pointer-events: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      max-width: calc(100% - 24px);
+    }
+    .canvas-chip .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); flex-shrink: 0; }
+
+    .canvas-float-ctrl {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%) translateY(0);
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; box-shadow: var(--shadow-md);
+      display: inline-flex; align-items: center; gap: 9px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-sub);
+      max-width: calc(100% - 20px);
+      opacity: 1;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .canvas-float-ctrl.float-hidden {
+      opacity: 0; pointer-events: none;
+      transform: translateX(-50%) translateY(10px);
+    }
+    .canvas-float-ctrl input[type="range"] { width: 145px; accent-color: var(--primary); cursor: pointer; }
+
+    .mini-play-btn {
+      border: 0; background: var(--emerald); color: #fff;
+      font-size: 12px; font-weight: 800; padding: 5px 0;
+      width: 94px; justify-content: center; flex-shrink: 0;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .mini-play-btn:hover { background: #047857; }
+    .mini-play-btn.ind { background: var(--primary); }
+    .mini-play-btn.ind:hover { background: #4338ca; }
+
+    /* Right Pedagogical Guide & Derivation Panel */
+    .side-panel {
+      flex: 0 0 398px; max-width: 430px; min-height: 0;
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border); border-radius: 22px;
+      box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .panel-scroll {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 13px 16px 10px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+
+    .step-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .step-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 800; color: var(--primary);
+      background: var(--primary-soft); border: 1px solid #c7d2fe;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .step-tag.amber { color: var(--amber); background: var(--amber-soft); border-color: #fde68a; }
+    .step-tag.emerald { color: var(--emerald); background: var(--emerald-soft); border-color: #a7f3d0; }
+
+    .step-title { margin: 0; font-size: 16.5px; font-weight: 900; line-height: 1.3; color: var(--ink); }
+    .narration { margin: 0; font-size: 13.3px; line-height: 1.56; color: #334155; font-weight: 500; }
+    .hl-ind { color: var(--primary); font-weight: 800; }
+    .hl-em { color: var(--emerald); font-weight: 800; }
+    .hl-am { color: var(--amber); font-weight: 800; }
+    .hl-ro { color: var(--rose); font-weight: 800; }
+
+    .poe-box {
+      border-radius: 13px; padding: 9px 12px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .poe-q {
+      font-size: 12.8px; font-weight: 800; color: #92400e; line-height: 1.45;
+      display: flex; align-items: flex-start; gap: 6px;
+    }
+    .poe-ans {
+      font-size: 12.8px; line-height: 1.54; color: #065f46; font-weight: 700;
+      background: rgba(255, 255, 255, 0.9); border-radius: 9px;
+      padding: 6px 10px; border-left: 3.5px solid var(--emerald);
+    }
+    .poe-reveal-btn {
+      align-self: flex-start; border: 0; background: #d97706; color: #fff;
+      font-size: 12px; font-weight: 800; padding: 5px 12px;
+      border-radius: 9px; cursor: pointer; transition: all 0.15s;
+    }
+    .poe-reveal-btn:hover { background: #b45309; }
+
+    .math-card {
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;
+      padding: 9px 12px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .math-card-label { font-size: 11px; font-weight: 800; color: var(--ink-muted); letter-spacing: 0.04em; }
+    .math-eq-main {
+      font-size: 15.5px; font-weight: 700; color: var(--ink);
+      text-align: center; line-height: 1.65; white-space: normal;
+    }
+    .math-eq-sub {
+      font-size: 12.6px; color: var(--ink-sub); text-align: center;
+      line-height: 1.55; border-top: 1px dashed #cbd5e1; padding-top: 6px; white-space: normal;
+    }
+
+    /* Breathing-Glow Pair Chips */
+    @keyframes chipBreathe {
+      0%, 100% { box-shadow: 0 0 0 2px currentColor, 0 0 10px rgba(79,70,229,0.22); }
+      50% { box-shadow: 0 0 0 3px currentColor, 0 0 18px rgba(79,70,229,0.45); }
+    }
+    .pair-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .pair-chip {
+      border-radius: 11px; padding: 7px 5px; text-align: center;
+      border: 1.5px solid var(--border); background: #fff;
+      cursor: pointer; transition: all 0.15s;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .pair-chip:hover { transform: translateY(-1px); }
+    .pair-chip.em { border-color: #6ee7b7; background: #ecfdf5; color: #059669; }
+    .pair-chip.ind { border-color: #c7d2fe; background: #eef2ff; color: #4f46e5; }
+    .pair-chip.am { border-color: #fcd34d; background: #fffbeb; color: #d97706; }
+    .pair-chip.active { animation: chipBreathe 1.4s ease-in-out infinite; }
+    .pair-chip .p-lbl { font-size: 11px; font-weight: 800; }
+    .pair-chip .p-val { font-size: 13.5px; font-weight: 900; }
+    .pair-chip .p-sub { font-size: 10.5px; opacity: 0.88; font-weight: 700; }
+
+    /* Sub-pills */
+    .sub-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sub-pill {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 12px; font-weight: 800; padding: 5px 10px;
+      border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    .sub-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .sub-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .sub-pill.em-active { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+
+    /* Deformation 3-phase tracker */
+    .phase-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .phase-pill {
+      border-radius: 10px; padding: 6px 6px; text-align: center;
+      background: #f8fafc; border: 1.5px solid #e2e8f0;
+      font-size: 11.5px; font-weight: 700; color: var(--ink-muted);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .phase-pill.active {
+      background: var(--emerald-soft); border-color: var(--emerald); color: #065f46; font-weight: 800;
+    }
+    .phase-pill.ind-active {
+      background: var(--primary-soft); border-color: var(--primary); color: #312e81; font-weight: 800;
+    }
+
+    /* Step-by-step algebra stack */
+    .alg-steps { display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.55; white-space: normal; }
+    .alg-row {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 6px 10px; display: flex; align-items: center; gap: 8px;
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+    }
+    .alg-row.highlight { background: #ecfdf5; border-color: #6ee7b7; font-weight: 800; }
+    .alg-num {
+      width: 20px; height: 20px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 11px; font-weight: 900; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    .alg-row.highlight .alg-num { background: var(--emerald); color: #fff; }
+
+    /* Sandbox Sliders */
+    .ctrl-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 13px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .sl-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.8px; font-weight: 700; color: var(--ink-sub);
+    }
+    .sl-row input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .sl-val {
+      width: 64px; flex-shrink: 0; text-align: right; font-weight: 800; color: var(--primary);
+      font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Panel Footer (3-column grid keeps center Replay button rock-steady!) */
+    .panel-footer {
+      flex-shrink: 0; padding: 11px 15px;
+      border-top: 1px solid var(--border);
+      background: rgba(248, 250, 252, 0.92);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    }
+    .panel-footer > :first-child { grid-column: 1; justify-self: start; }
+    .panel-footer > :nth-child(2) { grid-column: 2; justify-self: center; }
+    .panel-footer > :last-child { grid-column: 3; justify-self: end; }
+
+    .nav-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 8px 13px;
+      border-radius: 12px; cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: #94a3b8; color: var(--ink); background: #f8fafc; }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-btn.primary {
+      border-color: var(--primary); background: var(--primary); color: #fff;
+      padding: 8px 17px; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+    }
+    .nav-btn.primary:hover:not(:disabled) { background: #4338ca; border-color: #4338ca; }
+    .nav-btn.emerald {
+      border-color: var(--emerald); background: var(--emerald); color: #fff;
+      padding: 8px 15px; box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
+    }
+    .nav-btn.emerald:hover { background: #047857; }
+
+    /* Zero-CDN Textbook Mathematical Typography */
+    .m { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; font-style: normal; white-space: nowrap; }
+    .mv { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; font-style: italic; }
+    .mf {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; line-height: 1.05; font-size: 0.9em; margin: 0 0.16em;
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+    }
+    .mf-n { padding: 0 0.2em 0.07em; border-bottom: 1.35px solid currentColor; text-align: center; }
+    .mf-d { padding: 0.07em 0.2em 0; text-align: center; }
+    .msq {
+      display: inline-flex; align-items: stretch; vertical-align: baseline; white-space: nowrap;
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; margin: 0 0.05em;
+    }
+    .msq-s { display: inline-block; font-size: 1.06em; line-height: 1; transform: scaleY(1.05); transform-origin: bottom; margin-right: -0.04em; }
+    .msq-b { display: inline-flex; align-items: center; border-top: 1.3px solid currentColor; padding: 0.03em 0.14em 0 0.09em; line-height: 1.08; }
+    sup.msup { font-size: 0.7em; line-height: 0; vertical-align: super; margin-left: 0.03em; }
+    sub.msub { font-size: 0.7em; line-height: 0; vertical-align: sub; margin-left: 0.02em; }
+    .m-bar { text-decoration: overline; text-decoration-thickness: 1.3px; }
+
+    .summary-list {
+      margin: 0; padding-left: 17px; font-size: 13px; line-height: 1.65; color: #334155;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; gap: 10px; padding: 0 10px 10px; }
+      .canvas-zone { flex: 1 1 48%; min-height: 230px; }
+      .side-panel { flex: 0 0 auto; max-width: none; height: 49%; min-height: 235px; }
+      .top-bar { padding: 8px 10px; gap: 6px; }
+      .panel-scroll { padding: 11px 13px; gap: 8px; }
+      .step-title { font-size: 15.5px; }
+      .narration { font-size: 12.8px; }
+      .canvas-float-ctrl input[type="range"] { width: 100px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Floating HUD -->
+    <header class="top-bar">
+      <div class="pill-group">
+        <button id="tab-guide" class="mode-btn active" type="button">📖 逐步示範</button>
+        <button id="tab-sandbox" class="mode-btn" type="button">🧭 自由探索</button>
+      </div>
+
+      <!-- Center: 9 Natural Steps (Guided Mode) -->
+      <div id="hud-steps" class="pill-group" aria-label="示範步驟">
+        <button class="step-dot-btn active" data-step="0" type="button" title="步驟 1：直角 90° 畢氏起點">1</button>
+        <button class="step-dot-btn" data-step="1" type="button" title="步驟 2：夾小成銳角（45°～88°）">2</button>
+        <button class="step-dot-btn" data-step="2" type="button" title="步驟 3：三條高線精準切割">3</button>
+        <button class="step-dot-btn" data-step="3" type="button" title="步驟 4：剪力→旋轉90°→剪力 等積形變">4</button>
+        <button class="step-dot-btn" data-step="4" type="button" title="步驟 5：兩塊琥珀橘為何都是 ab cos C">5</button>
+        <button class="step-dot-btn" data-step="5" type="button" title="步驟 6：課本高線與投影">6</button>
+        <button class="step-dot-btn" data-step="6" type="button" title="步驟 7：展開合併 sin²C+cos²C=1">7</button>
+        <button class="step-dot-btn" data-step="7" type="button" title="步驟 8：拉開成鈍角 120° 符號統一">8</button>
+        <button class="step-dot-btn" data-step="8" type="button" title="步驟 9：總整理（求邊、求角、判銳直鈍）">9</button>
+      </div>
+
+      <!-- Center: Presets (Sandbox Mode) -->
+      <div id="hud-presets" class="pill-group hidden" aria-label="經典案例">
+        <button class="preset-btn active" data-preset="acute60" type="button">銳角 60°</button>
+        <button class="preset-btn" data-preset="right345" type="button">直角 3-4-5</button>
+        <button class="preset-btn" data-preset="int578" type="button">經典 5-7-8</button>
+        <button class="preset-btn" data-preset="obtuse357" type="button">鈍角 3-5-7</button>
+      </div>
+
+      <!-- Right: POE + Sound -->
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：顯示／隱藏關鍵推論與數值（方便老師先提問再揭曉）">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="poe-lbl" style="display:inline-block;width:54px;text-align:center;">結論顯示</span>
+        </button>
+        <button id="btn-sound" class="icon-btn sq" type="button" title="音效開關（預設靜音）" aria-label="音效開關">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Zone Workspace -->
+    <main class="workspace">
+      <section class="canvas-zone" aria-label="餘弦定理幾何畫布">
+        <canvas id="stage"></canvas>
+        <div id="canvas-chip" class="canvas-chip">
+          <span class="dot"></span>
+          <span id="canvas-chip-text">從最熟悉的 3-4-5 直角三角形出發</span>
+        </div>
+
+        <!-- Floating Angle Slider (Step 2 strictly acute 45..88, Step 9 full 35..145) -->
+        <div id="angle-float" class="canvas-float-ctrl float-hidden">
+          <span id="angle-float-lbl" style="color:var(--primary);width:78px;flex-shrink:0;">調整銳角 ∠C</span>
+          <input id="sl-ang-float" type="range" min="45" max="88" step="1" value="60" />
+          <span id="val-ang-float" class="m" style="color:var(--ink);width:42px;flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums;">60°</span>
+        </div>
+
+        <!-- Floating Continuous Deformation Control (Step 4!) -->
+        <div id="deform-float" class="canvas-float-ctrl float-hidden">
+          <button id="btn-deform-play" class="mini-play-btn" type="button">▶ 播放形變</button>
+          <input id="sl-deform" type="range" min="0" max="3" step="0.01" value="0" />
+          <span id="val-deform-phase" style="font-size:11.5px;color:var(--ink);width:84px;flex-shrink:0;text-align:right;font-weight:800;white-space:nowrap;">起點 c² 內</span>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div id="panel-body" class="panel-scroll"></div>
+        <footer id="panel-footer" class="panel-footer"></footer>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. Subtle Web Audio Synth (Muted by Default)
+      // ============================================================
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.08, type = 'triangle', vol = 0.07, delay = 0) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const t0 = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t0); o.stop(t0 + dur + 0.02);
+        } catch {}
+      }
+      const SFX = {
+        step: () => tone(587.33, 0.07, 'triangle', 0.06),
+        lock: () => { tone(659.25, 0.09, 'triangle', 0.07, 0); tone(880, 0.14, 'triangle', 0.08, 0.07); },
+        reveal: () => { tone(523.25, 0.09, 'sine', 0.06, 0); tone(783.99, 0.14, 'sine', 0.07, 0.08); },
+        snap: () => tone(840, 0.04, 'sine', 0.045),
+      };
+
+      // ============================================================
+      // 2. Zero-CDN Textbook Math HTML Helpers
+      // ============================================================
+      const mv = (x) => `<span class="mv">${x}</span>`;
+      const msup = (b, e) => `${b}<sup class="msup">${e}</sup>`;
+      const msub = (b, s) => `${b}<sub class="msub">${s}</sub>`;
+      const mf = (n, d) => `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`;
+      const msq = (body) => `<span class="msq"><span class="msq-s">√</span><span class="msq-b">${body}</span></span>`;
+      const mbar = (x) => `<span class="m-bar m">${x}</span>`;
+      const fmt = (v, d = 1) => {
+        const n = Math.abs(v) < 1e-9 ? 0 : v;
+        const s = n.toFixed(d);
+        return d > 0 ? s.replace(/\.0+$/, '') : s;
+      };
+      const fmtSigned = (v, d = 2) => (v < -1e-9 ? `−${fmt(Math.abs(v), d)}` : fmt(v, d));
+
+      // ============================================================
+      // 3. Presets & State (9 Natural Steps!)
+      // ============================================================
+      const TOTAL_STEPS = 9;
+      const PRESETS = {
+        right345:  { a: 4, b: 3, degC: 90 },
+        acute60:   { a: 4, b: 3, degC: 60 },
+        obtuse120: { a: 4, b: 3, degC: 120 },
+        int578:    { a: 8, b: 5, degC: 60 },
+        obtuse357: { a: 5, b: 3, degC: 120 },
+      };
+
+      const state = {
+        mode: 'guide', // 'guide' | 'sandbox'
+        step: 0,       // 0..8 (9 natural steps!)
+        maxStepVisited: 0,
+        poeVisible: true,
+        stepPoeRevealed: {},
+
+        a: 4.0,
+        b: 3.0,
+        degC: 90.0,
+        acuteDeg: 60.0, // Persisted across Steps 2 -> 3 -> 4 -> 5 -> 6 -> 7 so zero abrupt jump!
+
+        // Angle tween
+        animStart: 0,
+        animFromDeg: 90,
+        animToDeg: 90,
+        animDur: 900,
+
+        // Step transition & cross-fade choreography
+        stepEnterMs: 0,
+        prevStep: 0,
+        step3FadeStartMs: 0,
+        cutAnimStart: 0,
+        deformWaitUntil: 0,
+        prevDeformT: 0,
+        prevDeformPair: 'em',
+
+        // Step 4 Shear -> Rotate 90 -> Shear continuous deformation!
+        deformPair: 'em',    // 'em' | 'ind'
+        deformT: 0,          // 0..3 (0..1 Shear 1, 1..2 Rotate 90, 2..3 Shear 2)
+        deformPlaying: false,
+        deformLastMs: 0,
+
+        // Interactive highlights (breathing glow!)
+        highlightPair: null, // 'em' | 'ind' | 'am' | null
+        step8Lens: 'area',   // 'area' | 'alt'
+        step9Lens: 'area',   // 'area' | 'alt'
+        sandboxLens: 'area', // 'area' | 'alt'
+        presetKey: 'acute60',
+
+        dragging: null,
+        cam: null,           // Smoothly damped camera { ox, oy, sc }
+        lastTransform: { ox: 0, oy: 0, sc: 40 },
+      };
+
+      // ============================================================
+      // 4. Geometry & Auto-Fit Coordinate System
+      // ============================================================
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      function lerpPt(p, q, t) { return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }; }
+      function rotPt(p, o, ang) {
+        const dx = p.x - o.x, dy = p.y - o.y;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        return { x: o.x + dx * c - dy * s, y: o.y + dx * s + dy * c };
+      }
+
+      function getCurrentDeg(now) {
+        if (state.mode !== 'guide' || state.dragging || state.animDur <= 0) return state.degC;
+        const p = Math.min(1, (now - state.animStart) / state.animDur);
+        if (p >= 1) return state.degC;
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        return state.animFromDeg + (state.animToDeg - state.animFromDeg) * e;
+      }
+
+      function computeGeom(a, b, degC) {
+        const rad = degC * Math.PI / 180;
+        const cosC = Math.cos(rad);
+        const sinC = Math.sin(rad);
+        const C = { x: 0, y: 0 };
+        const B = { x: a, y: 0 };
+        const A = { x: b * cosC, y: b * sinC };
+        const cSq = a * a + b * b - 2 * a * b * cosC;
+        const c = Math.sqrt(Math.max(1e-6, cSq));
+
+        const nA = { x: 0, y: -1 };
+        const eBA = { x: (A.x - B.x) / c, y: (A.y - B.y) / c };
+        const nC = { x: eBA.y, y: -eBA.x };
+        const eCA = { x: cosC, y: sinC };
+        const nB = { x: -sinC, y: cosC };
+
+        const uA = b * cosC;
+        const uB = a * cosC;
+        const uC = ((C.x - B.x) * eBA.x + (C.y - B.y) * eBA.y);
+
+        const Ha = { x: uA, y: 0 };
+        const Hb = { x: uB * eCA.x, y: uB * eCA.y };
+        const Hc = { x: B.x + uC * eBA.x, y: B.y + uC * eBA.y };
+
+        const h = b * sinC;
+        const abCos = a * b * cosC;
+        const kind = Math.abs(degC - 90) < 0.9 ? 'right' : (degC < 90 ? 'acute' : 'obtuse');
+
+        return {
+          a, b, c, cSq, degC, rad, cosC, sinC, h, abCos, kind,
+          A, B, C, nA, nB, nC, eBA, eCA, uA, uB, uC, Ha, Hb, Hc
+        };
+      }
+
+      function makeRect(P, dirU, t0, t1, dirV, lenV) {
+        const p0 = { x: P.x + dirU.x * t0, y: P.y + dirU.y * t0 };
+        const p1 = { x: P.x + dirU.x * t1, y: P.y + dirU.y * t1 };
+        const p2 = { x: p1.x + dirV.x * lenV, y: p1.y + dirV.y * lenV };
+        const p3 = { x: p0.x + dirV.x * lenV, y: p0.y + dirV.y * lenV };
+        return [p0, p1, p2, p3];
+      }
+
+      // Compute exact continuous deformation polygon for Step 4 (t in [0, 3])
+      // 0..1: Shear 1 along altitude Hc -> C
+      // 1..2: Rigid Rotation 90° around pivot B (+pi/2 CCW for Emerald) or A (-pi/2 CW for Indigo)
+      // 2..3: Shear 2 along altitude A -> Ha (Emerald) or B -> Hb (Indigo)
+      function getDeformPoly(G, pair, tRaw) {
+        const t = Math.max(0, Math.min(3, tRaw));
+        const cnC = { x: G.c * G.nC.x, y: G.c * G.nC.y };
+        if (pair === 'em') {
+          const Bc = { x: G.B.x + cnC.x, y: G.B.y + cnC.y };
+          const Ba = { x: G.B.x, y: G.B.y - G.a };
+          if (t <= 1) {
+            const p1 = lerpPt(G.Hc, G.C, t);
+            const p2 = { x: p1.x + cnC.x, y: p1.y + cnC.y };
+            return [G.B, p1, p2, Bc];
+          }
+          if (t <= 2) {
+            const ang = (t - 1) * (Math.PI / 2); // +90° CCW around B
+            const q = [G.B, G.C, { x: G.C.x + cnC.x, y: G.C.y + cnC.y }, Bc];
+            return q.map((p) => rotPt(p, G.B, ang));
+          }
+          const u = t - 2;
+          const p3 = lerpPt(G.A, G.Ha, u);
+          const p2 = { x: p3.x, y: p3.y - G.a };
+          return [G.B, Ba, p2, p3];
+        } else {
+          const Ac = { x: G.A.x + cnC.x, y: G.A.y + cnC.y };
+          const bnB = { x: G.b * G.nB.x, y: G.b * G.nB.y };
+          const Ab = { x: G.A.x + bnB.x, y: G.A.y + bnB.y };
+          if (t <= 1) {
+            const p1 = lerpPt(G.Hc, G.C, t);
+            const p2 = { x: p1.x + cnC.x, y: p1.y + cnC.y };
+            return [G.A, p1, p2, Ac];
+          }
+          if (t <= 2) {
+            const ang = -(t - 1) * (Math.PI / 2); // -90° CW around A
+            const q = [G.A, G.C, { x: G.C.x + cnC.x, y: G.C.y + cnC.y }, Ac];
+            return q.map((p) => rotPt(p, G.A, ang));
+          }
+          const u = t - 2;
+          const p3 = lerpPt(G.B, G.Hb, u);
+          const p2 = { x: p3.x + bnB.x, y: p3.y + bnB.y };
+          return [G.A, Ab, p2, p3];
+        }
+      }
+
+      function computeAutoTransform(G, showSquares) {
+        const pts = [G.A, G.B, G.C, G.Ha];
+        if (showSquares) {
+          const minUa = Math.min(0, G.uA);
+          pts.push(...makeRect(G.C, { x: 1, y: 0 }, minUa, G.a, G.nA, G.a));
+          const minUb = Math.min(0, G.uB);
+          pts.push(...makeRect(G.C, G.eCA, minUb, G.b, G.nB, G.b));
+          pts.push(...makeRect(G.B, G.eBA, 0, G.c, G.nC, G.c));
+          // Unified safe margin across ALL acute/right square steps (zero camera jump!)
+          if (G.degC <= 92) {
+            pts.push({ x: G.B.x + 0.45, y: -G.a - 0.35 }, { x: -G.b * 0.9, y: G.b * 0.2 });
+          }
+        } else {
+          pts.push({ x: G.A.x, y: G.A.y + 0.65 }, { x: Math.min(G.C.x, G.Ha.x) - 0.85, y: -1.35 }, { x: G.B.x + 0.85, y: -1.35 });
+        }
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of pts) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+
+        const spanX = Math.max(2, maxX - minX);
+        const spanY = Math.max(2, maxY - minY);
+        const padLeft = showSquares ? 34 : 26;
+        const padRight = showSquares ? 34 : 26;
+        const padTop = 50;
+        // Lock consistent bottom clearance for all square steps so floating bars NEVER cause layout jump!
+        const padBottom = showSquares ? 66 : 30;
+        const availW = Math.max(100, W - padLeft - padRight);
+        const availH = Math.max(100, H - padTop - padBottom);
+        const sc = Math.min(availW / spanX, availH / spanY);
+        const midX = (minX + maxX) / 2;
+        const midY = (minY + maxY) / 2;
+        return {
+          ox: padLeft + availW / 2 - midX * sc,
+          oy: padTop + availH / 2 + midY * sc,
+          sc
+        };
+      }
+
+      function getSmoothedTransform(targetT, immediate = false) {
+        if (immediate || !state.cam) {
+          state.cam = { ox: targetT.ox, oy: targetT.oy, sc: targetT.sc };
+          return { T: state.cam, moving: false };
+        }
+        const k = 0.2;
+        const dOx = targetT.ox - state.cam.ox;
+        const dOy = targetT.oy - state.cam.oy;
+        const dSc = targetT.sc - state.cam.sc;
+        if (Math.abs(dOx) < 0.25 && Math.abs(dOy) < 0.25 && Math.abs(dSc) < 0.04) {
+          state.cam.ox = targetT.ox;
+          state.cam.oy = targetT.oy;
+          state.cam.sc = targetT.sc;
+          return { T: state.cam, moving: false };
+        }
+        state.cam.ox += dOx * k;
+        state.cam.oy += dOy * k;
+        state.cam.sc += dSc * k;
+        return { T: state.cam, moving: true };
+      }
+
+      function toScreen(p, T) { return { x: T.ox + p.x * T.sc, y: T.oy - p.y * T.sc }; }
+      function fromScreen(sx, sy, T) { return { x: (sx - T.ox) / T.sc, y: (T.oy - sy) / T.sc }; }
+
+      // ============================================================
+      // 5. Canvas Drawing Helpers
+      // ============================================================
+      function polyCenter(poly) {
+        let sx = 0, sy = 0;
+        for (const p of poly) { sx += p.x; sy += p.y; }
+        return { x: sx / poly.length, y: sy / poly.length };
+      }
+
+      function drawPoly(pts, T, fill, stroke, lineWidth = 2, dash = [], glow = null) {
+        const sp = pts.map((p) => toScreen(p, T));
+        ctx.save();
+        ctx.beginPath();
+        sp.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        if (glow) {
+          ctx.shadowColor = glow.color;
+          ctx.shadowBlur = glow.blur;
+        }
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) {
+          ctx.setLineDash(dash);
+          ctx.lineWidth = lineWidth;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+        return sp;
+      }
+
+      function drawRightMarkScreen(v, p1, p2, size = 12, color = '#d97706') {
+        const u1x = p1.x - v.x, u1y = p1.y - v.y, m1 = Math.hypot(u1x, u1y);
+        const u2x = p2.x - v.x, u2y = p2.y - v.y, m2 = Math.hypot(u2x, u2y);
+        if (m1 < 1e-4 || m2 < 1e-4) return;
+        const e1x = (u1x / m1) * size, e1y = (u1y / m1) * size;
+        const e2x = (u2x / m2) * size, e2y = (u2y / m2) * size;
+        ctx.save();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.24)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(v.x, v.y);
+        ctx.lineTo(v.x + e1x, v.y + e1y);
+        ctx.lineTo(v.x + e1x + e2x, v.y + e1y + e2y);
+        ctx.lineTo(v.x + e2x, v.y + e2y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(v.x + e1x, v.y + e1y);
+        ctx.lineTo(v.x + e1x + e2x, v.y + e1y + e2y);
+        ctx.lineTo(v.x + e2x, v.y + e2y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSqLabel(varCh, valStr, x, y, color, size = 14) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = `italic 800 ${size}px "Cambria Math", "Times New Roman", serif`;
+        const wVar = ctx.measureText(varCh).width;
+        ctx.font = `800 ${Math.round(size * 0.68)}px "Cambria Math", "Times New Roman", serif`;
+        const wSup = ctx.measureText('2').width;
+        ctx.font = `800 ${size}px "Cambria Math", "Times New Roman", serif`;
+        const wTail = valStr ? ctx.measureText(` = ${valStr}`).width : 0;
+        let cx = x - (wVar + wSup + wTail) / 2;
+        const cy = y + size * 0.32;
+        ctx.font = `italic 800 ${size}px "Cambria Math", "Times New Roman", serif`;
+        ctx.fillText(varCh, cx, cy); cx += wVar + 0.5;
+        ctx.font = `800 ${Math.round(size * 0.68)}px "Cambria Math", "Times New Roman", serif`;
+        ctx.fillText('2', cx, cy - size * 0.42); cx += wSup;
+        if (valStr) {
+          ctx.font = `800 ${size}px "Cambria Math", "Times New Roman", serif`;
+          ctx.fillText(` = ${valStr}`, cx, cy);
+        }
+        ctx.restore();
+      }
+
+      function drawPill(text, x, y, bg, fg, border, italic = true) {
+        ctx.save();
+        ctx.font = `${italic ? 'italic ' : ''}800 12px "Cambria Math", "Times New Roman", "Noto Sans TC", serif`;
+        const w = ctx.measureText(text).width + 13;
+        const h = 22;
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h / 2, w, h, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawVertex(sp, label, color, draggable = false, offX = 0, offY = 0) {
+        ctx.save();
+        if (draggable) {
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 13, 0, Math.PI * 2);
+          ctx.fillStyle = color + '24';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, draggable ? 7 : 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+
+        ctx.font = 'italic 800 15.5px "Cambria Math", "Times New Roman", serif';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, sp.x + offX, sp.y + offY);
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 6. Main Canvas Renderer
+      // ============================================================
+      function activeLens() {
+        if (state.mode === 'sandbox') return state.sandboxLens;
+        const s = state.step;
+        if (s <= 4) return 'area';        // Steps 1..5: Squares / Cuts / Deform / Amber ab cosC
+        if (s === 5 || s === 6) return 'alt'; // Steps 6..7: Textbook Altitude Projection
+        if (s === 7) return state.step8Lens;
+        return state.step9Lens;
+      }
+
+      function updateDeformFloatUI() {
+        const sl = document.getElementById('sl-deform');
+        const lbl = document.getElementById('val-deform-phase');
+        const btn = document.getElementById('btn-deform-play');
+        sl.value = state.deformT.toFixed(2);
+        btn.classList.toggle('ind', state.deformPair === 'ind');
+        btn.textContent = state.deformPlaying ? '⏸ 暫停形變' : (state.deformT >= 2.98 ? '↺ 重播形變' : '▶ 播放形變');
+        if (state.deformT < 0.05) lbl.textContent = '起點 c² 內';
+        else if (state.deformT < 1.0) lbl.textContent = '① 剪力滑動';
+        else if (state.deformT < 2.0) lbl.textContent = '② 旋轉 90°';
+        else if (state.deformT < 2.96) lbl.textContent = '③ 剪力對齊';
+        else lbl.textContent = '✨ 完全重合！';
+
+        document.querySelectorAll('[data-dphase]').forEach((el) => {
+          const p = Number(el.dataset.dphase);
+          const active = (p === 0 && state.deformT > 0.02 && state.deformT <= 1.02)
+            || (p === 1 && state.deformT > 1.02 && state.deformT <= 2.02)
+            || (p === 2 && state.deformT > 2.02);
+          el.classList.toggle('active', active && state.deformPair === 'em');
+          el.classList.toggle('ind-active', active && state.deformPair === 'ind');
+        });
+      }
+
+      function drawScene(now = performance.now()) {
+        // Advance Step 4 continuous deformation smoothly after anticipation beat
+        if (state.mode === 'guide' && state.step === 3 && state.deformPlaying) {
+          if (now >= state.deformWaitUntil) {
+            const dt = Math.min(0.05, (now - Math.max(state.deformLastMs, state.deformWaitUntil)) / 1000);
+            state.deformLastMs = now;
+            state.deformT += dt * 0.62; // ~4.8s full 3-stage cinematic journey
+            if (state.deformT >= 3) {
+              state.deformT = 3;
+              state.deformPlaying = false;
+              SFX.lock();
+            }
+            updateDeformFloatUI();
+          } else {
+            state.deformLastMs = now;
+          }
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        const curDeg = getCurrentDeg(now);
+        const G = computeGeom(state.a, state.b, curDeg);
+        const lens = activeLens();
+        const showSquares = lens === 'area';
+        const targetT = computeAutoTransform(G, showSquares);
+        const { T, moving: camMoving } = getSmoothedTransform(targetT, Boolean(state.dragging));
+        state.lastTransform = T;
+
+        const isGuide = state.mode === 'guide';
+        const s = state.step;
+        const showCuts = showSquares && (!isGuide || s >= 2);
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.0055);
+        const stepAge = Math.max(0, now - state.stepEnterMs);
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const easeOut = (v) => 1 - Math.pow(1 - clamp01(v), 3);
+
+        const sA = toScreen(G.A, T);
+        const sB = toScreen(G.B, T);
+        const sC = toScreen(G.C, T);
+
+        // --------------------------------------------------------
+        // LENS A: Three Outward Squares + Smooth Staggered Transitions
+        // --------------------------------------------------------
+        if (showSquares) {
+          const validCSplit = G.uC > 0.08 && G.uC < G.c - 0.08;
+          const hl = (isGuide && s === 3) ? state.deformPair : (isGuide && s === 4 && !state.highlightPair ? 'am' : state.highlightPair);
+          // Smooth fade-in of colored strips when entering Step 4 from Step 3!
+          const stripFadeIn = (isGuide && s === 3 && state.prevStep === 2) ? easeOut(stepAge / 380) : 1;
+
+          function drawStrip(poly, baseRgb, stroke, areaVal, tag, dashed = false, labelTxt = null, customLabelPt = null) {
+            const isLit = hl === tag;
+            const isDim = Boolean(hl) && !isLit;
+            const baseAlpha = isDim ? 0.22 : 1;
+            const alpha = baseAlpha * stripFadeIn;
+            const fillA = isLit ? (0.20 + 0.14 * pulse) : 0.17;
+            const lw = isLit ? (2.8 + 1.1 * pulse) : 1.7;
+            const glow = isLit ? { color: stroke, blur: 10 + 13 * pulse } : null;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            const sp = drawPoly(poly, T, `rgba(${baseRgb}, ${fillA.toFixed(3)})`, stroke, lw, dashed ? [6, 4] : [], glow);
+            const ctr = customLabelPt ? toScreen(customLabelPt, T) : polyCenter(sp);
+            const wPx = Math.hypot(sp[1].x - sp[0].x, sp[1].y - sp[0].y);
+            const hPx = Math.hypot(sp[2].x - sp[1].x, sp[2].y - sp[1].y);
+            const showNum = !(isGuide && s === 2) && state.poeVisible;
+            if (Math.min(wPx, hPx) > 22 && showNum) {
+              ctx.font = '800 13px "Cambria Math", "Times New Roman", serif';
+              ctx.fillStyle = stroke;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(labelTxt ?? fmt(areaVal, 1), ctr.x, ctr.y);
+            }
+            ctx.restore();
+          }
+
+          if (!showCuts || G.kind === 'right' || !validCSplit) {
+            const sqA = makeRect(G.C, { x: 1, y: 0 }, 0, G.a, G.nA, G.a);
+            const sqB = makeRect(G.C, G.eCA, 0, G.b, G.nB, G.b);
+            const sqC = makeRect(G.B, G.eBA, 0, G.c, G.nC, G.c);
+            const spA = drawPoly(sqA, T, 'rgba(5, 150, 105, 0.14)', '#059669', 2.2);
+            const spB = drawPoly(sqB, T, 'rgba(79, 70, 229, 0.14)', '#4f46e5', 2.2);
+            const spC = drawPoly(sqC, T, 'rgba(225, 29, 72, 0.13)', '#e11d48', 2.4);
+            drawSqLabel('a', state.poeVisible ? fmt(G.a * G.a, 1) : '', polyCenter(spA).x, polyCenter(spA).y, '#047857', 15);
+            drawSqLabel('b', state.poeVisible ? fmt(G.b * G.b, 1) : '', polyCenter(spB).x, polyCenter(spB).y, '#3730a3', 15);
+            drawSqLabel('c', state.poeVisible ? fmt(G.cSq, 1) : '', polyCenter(spC).x, polyCenter(spC).y, '#be123c', 16);
+          } else if (G.kind === 'acute') {
+            if (isGuide && s === 2) {
+              // STEP 3: Smooth fade-out of Step 2 colors & a²/b²/c² labels -> then sequential 3-altitude cuts!
+              const sqA = makeRect(G.C, { x: 1, y: 0 }, 0, G.a, G.nA, G.a);
+              const sqB = makeRect(G.C, G.eCA, 0, G.b, G.nB, G.b);
+              const sqC = makeRect(G.B, G.eBA, 0, G.c, G.nC, G.c);
+              const fadeOut = clamp01((now - state.step3FadeStartMs) / 340);
+              const oldA = (state.prevStep <= 1) ? (1 - easeOut(fadeOut)) : 0;
+
+              // Base soft neutral squares
+              const spA = drawPoly(sqA, T, 'rgba(148, 163, 184, 0.11)', '#334155', 1.8);
+              const spB = drawPoly(sqB, T, 'rgba(148, 163, 184, 0.11)', '#334155', 1.8);
+              const spC = drawPoly(sqC, T, 'rgba(225, 29, 72, 0.08)', '#be123c', 2.0);
+
+              // Cross-fade out Step 2 tinted fills + a²/b²/c² labels cleanly!
+              if (oldA > 0.01) {
+                ctx.save();
+                ctx.globalAlpha = oldA;
+                drawPoly(sqA, T, 'rgba(5, 150, 105, 0.14)', '#059669', 2.2);
+                drawPoly(sqB, T, 'rgba(79, 70, 229, 0.14)', '#4f46e5', 2.2);
+                drawPoly(sqC, T, 'rgba(225, 29, 72, 0.13)', '#e11d48', 2.4);
+                drawSqLabel('a', state.poeVisible ? fmt(G.a * G.a, 1) : '', polyCenter(spA).x, polyCenter(spA).y, '#047857', 15);
+                drawSqLabel('b', state.poeVisible ? fmt(G.b * G.b, 1) : '', polyCenter(spB).x, polyCenter(spB).y, '#3730a3', 15);
+                drawSqLabel('c', state.poeVisible ? fmt(G.cSq, 1) : '', polyCenter(spC).x, polyCenter(spC).y, '#be123c', 16);
+                ctx.restore();
+              }
+
+              // Sequential 3-altitude cut animation starts smoothly after fade-out!
+              const el = (now - state.cutAnimStart) / 600;
+              const drawSeqCut = (idx, from, foot, dirN, lenN, col, footName, perpRef) => {
+                const p = clamp01(el - idx * 0.7);
+                if (p <= 0) return;
+                const pFrom = toScreen(from, T);
+                const pFoot = toScreen(foot, T);
+                const pEnd = toScreen({ x: foot.x + dirN.x * lenN, y: foot.y + dirN.y * lenN }, T);
+                const midEnd = p < 0.45
+                  ? lerpPt(pFrom, pFoot, p / 0.45)
+                  : lerpPt(pFoot, pEnd, (p - 0.45) / 0.55);
+                ctx.save();
+                ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.setLineDash([7, 4]);
+                ctx.beginPath(); ctx.moveTo(pFrom.x, pFrom.y); ctx.lineTo(midEnd.x, midEnd.y); ctx.stroke();
+                ctx.setLineDash([]); ctx.restore();
+                if (p >= 0.45) {
+                  const footAlpha = easeOut((p - 0.45) / 0.25);
+                  ctx.save();
+                  ctx.globalAlpha = footAlpha;
+                  drawRightMarkScreen(pFoot, pFrom, toScreen(perpRef, T), 10, col);
+                  ctx.beginPath(); ctx.arc(pFoot.x, pFoot.y, 4, 0, Math.PI * 2);
+                  ctx.fillStyle = col; ctx.fill();
+                  ctx.font = 'italic 800 12px "Cambria Math", "Times New Roman", serif';
+                  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                  ctx.fillText(footName, pFoot.x - dirN.x * 14, pFoot.y + dirN.y * 14);
+                  ctx.restore();
+                }
+              };
+              drawSeqCut(0, G.A, G.Ha, G.nA, G.a, '#059669', 'Ha', G.B);
+              drawSeqCut(1, G.B, G.Hb, G.nB, G.b, '#4f46e5', 'Hb', G.A);
+              drawSeqCut(2, G.C, G.Hc, G.nC, G.c, '#e11d48', 'Hc', G.B);
+            } else {
+              // Colored 6 sub-rectangles (Steps 4, 5, 9, Sandbox)
+              const sqAFrame = makeRect(G.C, { x: 1, y: 0 }, 0, G.a, G.nA, G.a);
+              const sqBFrame = makeRect(G.C, G.eCA, 0, G.b, G.nB, G.b);
+              const sqCFrame = makeRect(G.B, G.eBA, 0, G.c, G.nC, G.c);
+              if (stripFadeIn < 0.99) {
+                // Keep Step 3 neutral base underneath while colored strips fade in cleanly
+                drawPoly(sqAFrame, T, 'rgba(148, 163, 184, 0.10)', '#334155', 1.6);
+                drawPoly(sqBFrame, T, 'rgba(148, 163, 184, 0.10)', '#334155', 1.6);
+                drawPoly(sqCFrame, T, 'rgba(225, 29, 72, 0.07)', '#be123c', 1.8);
+              }
+
+              const aAmb = makeRect(G.C, { x: 1, y: 0 }, 0, G.uA, G.nA, G.a);
+              const aEm  = makeRect(G.C, { x: 1, y: 0 }, G.uA, G.a, G.nA, G.a);
+              drawStrip(aAmb, '245, 158, 11', '#d97706', G.abCos, 'am');
+              drawStrip(aEm,  '5, 150, 105',  '#059669', G.a * G.a - G.abCos, 'em');
+              drawPoly(sqAFrame, T, null, '#0f172a', 1.4);
+
+              const bAmb = makeRect(G.C, G.eCA, 0, G.uB, G.nB, G.b);
+              const bInd = makeRect(G.C, G.eCA, G.uB, G.b, G.nB, G.b);
+              drawStrip(bAmb, '245, 158, 11', '#d97706', G.abCos, 'am');
+              drawStrip(bInd, '79, 70, 229',  '#4f46e5', G.b * G.b - G.abCos, 'ind');
+              drawPoly(sqBFrame, T, null, '#0f172a', 1.4);
+
+              const cEm  = makeRect(G.B, G.eBA, 0, G.uC, G.nC, G.c);
+              const cInd = makeRect(G.B, G.eBA, G.uC, G.c, G.nC, G.c);
+              drawStrip(cEm,  '5, 150, 105', '#059669', G.a * G.a - G.abCos, 'em');
+              drawStrip(cInd, '79, 70, 229', '#4f46e5', G.b * G.b - G.abCos, 'ind');
+              drawPoly(sqCFrame, T, null, '#be123c', 2.0);
+
+              // Subtle altitude dashed lines
+              const drawAltLine = (from, foot, dirN, lenN) => {
+                const pFrom = toScreen(from, T);
+                const pEnd = toScreen({ x: foot.x + dirN.x * lenN, y: foot.y + dirN.y * lenN }, T);
+                ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(pFrom.x, pFrom.y); ctx.lineTo(pEnd.x, pEnd.y); ctx.stroke();
+                ctx.setLineDash([]); ctx.restore();
+              };
+              drawAltLine(G.A, G.Ha, G.nA, G.a);
+              drawAltLine(G.B, G.Hb, G.nB, G.b);
+              drawAltLine(G.C, G.Hc, G.nC, G.c);
+
+              // Step 3 -> Step 4 smooth fade-out of colored altitude cuts & Ha/Hb/Hc labels!
+              if (isGuide && s === 3 && state.prevStep === 2 && stepAge < 360) {
+                const fadeA = 1 - easeOut(stepAge / 340);
+                const drawFadeFoot = (from, foot, dirN, col, footName, perpRef) => {
+                  const pFrom = toScreen(from, T), pFoot = toScreen(foot, T);
+                  ctx.save(); ctx.globalAlpha = fadeA;
+                  drawRightMarkScreen(pFoot, pFrom, toScreen(perpRef, T), 10, col);
+                  ctx.beginPath(); ctx.arc(pFoot.x, pFoot.y, 4, 0, Math.PI * 2);
+                  ctx.fillStyle = col; ctx.fill();
+                  ctx.font = 'italic 800 12px "Cambria Math", "Times New Roman", serif';
+                  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                  ctx.fillText(footName, pFoot.x - dirN.x * 14, pFoot.y + dirN.y * 14);
+                  ctx.restore();
+                };
+                drawFadeFoot(G.A, G.Ha, G.nA, '#059669', 'Ha', G.B);
+                drawFadeFoot(G.B, G.Hb, G.nB, '#4f46e5', 'Hb', G.A);
+                drawFadeFoot(G.C, G.Hc, G.nC, '#e11d48', 'Hc', G.B);
+              }
+
+              // Step 4: Draw the LIVE CONTINUOUS DEFORMATION POLYGON on top (fading in cleanly)!
+              if (isGuide && s === 3) {
+                const dPoly = getDeformPoly(G, state.deformPair, state.deformT);
+                const isEm = state.deformPair === 'em';
+                const dStroke = isEm ? '#047857' : '#3730a3';
+                const dFill = isEm ? 'rgba(16, 185, 129, 0.44)' : 'rgba(99, 102, 241, 0.44)';
+                ctx.save();
+                ctx.globalAlpha = easeOut(stepAge / 340);
+                drawPoly(dPoly, T, dFill, dStroke, 3.2, [], { color: dStroke, blur: 14 });
+                ctx.restore();
+
+                const piv = isEm ? sB : sA;
+                if (state.deformT >= 0.95 && state.deformT <= 2.05) {
+                  ctx.save();
+                  ctx.beginPath(); ctx.arc(piv.x, piv.y, 16 + 3 * pulse, 0, Math.PI * 2);
+                  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.6; ctx.setLineDash([4, 3]);
+                  ctx.stroke(); ctx.setLineDash([]);
+                  ctx.restore();
+                  drawPill('繞此頂點旋轉 90°', piv.x + (isEm ? 24 : -10), piv.y + (isEm ? 28 : -30), '#fffbeb', '#b45309', '#f59e0b', false);
+                }
+              }
+
+              // Step 4 -> Step 5 smooth fade-out of previous deformation polygon!
+              if (isGuide && s === 4 && state.prevStep === 3 && stepAge < 340) {
+                const outA = 1 - easeOut(stepAge / 320);
+                const prevPoly = getDeformPoly(G, state.prevDeformPair, state.prevDeformT);
+                const isEm = state.prevDeformPair === 'em';
+                ctx.save(); ctx.globalAlpha = outA;
+                drawPoly(prevPoly, T, isEm ? 'rgba(16,185,129,0.40)' : 'rgba(99,102,241,0.40)', isEm ? '#047857' : '#3730a3', 3);
+                ctx.restore();
+              }
+
+              // Step 5: Staggered smooth fade-in of the TWO Amber projection dimensions!
+              if (isGuide && s === 4) {
+                const pillIn = easeOut((stepAge - 160) / 360);
+                if (pillIn > 0.01) {
+                  const sHa = toScreen(G.Ha, T);
+                  const sHb = toScreen(G.Hb, T);
+                  ctx.save();
+                  ctx.globalAlpha = pillIn;
+                  drawRightMarkScreen(sHa, sA, sC, 11, '#d97706');
+                  drawRightMarkScreen(sHb, sB, sC, 11, '#d97706');
+                  const lift = (1 - pillIn) * 6;
+                  const pBotW = toScreen({ x: G.uA / 2, y: -G.a - 0.35 }, T);
+                  const pBotH = toScreen({ x: -0.45, y: -G.a / 2 }, T);
+                  drawPill(`寬 = b cos C = ${fmt(G.uA, 2)}`, pBotW.x, pBotW.y + lift, '#fffbeb', '#b45309', '#f59e0b', true);
+                  drawPill(`高 = a = ${fmt(G.a, 1)}`, pBotH.x - 22, pBotH.y + lift, '#ecfdf5', '#047857', '#6ee7b7', true);
+
+                  const pTopW = toScreen({ x: G.eCA.x * (G.uB / 2) + G.nB.x * (G.b + 0.45), y: G.eCA.y * (G.uB / 2) + G.nB.y * (G.b + 0.45) }, T);
+                  const pTopH = toScreen({ x: G.nB.x * (G.b * 0.5) - G.eCA.x * 0.55, y: G.nB.y * (G.b * 0.5) - G.eCA.y * 0.55 }, T);
+                  drawPill(`寬 = a cos C = ${fmt(G.uB, 2)}`, pTopW.x - 10, pTopW.y - 6 + lift, '#fffbeb', '#b45309', '#f59e0b', true);
+                  drawPill(`高 = b = ${fmt(G.b, 1)}`, pTopH.x - 20, pTopH.y + 8 + lift, '#eef2ff', '#3730a3', '#c7d2fe', true);
+                  ctx.restore();
+                }
+              }
+            }
+          } else {
+            // OBTUSE CUTS (Step 8, Step 9, Sandbox)
+            const extra = -G.abCos;
+            const sqA  = makeRect(G.C, { x: 1, y: 0 }, 0, G.a, G.nA, G.a);
+            const aAdd = makeRect(G.C, { x: 1, y: 0 }, G.uA, 0, G.nA, G.a);
+            const aAddLbl = { x: G.uA * 0.5, y: -G.a * 0.78 };
+            drawStrip(sqA,  '5, 150, 105',  '#059669', G.a * G.a, 'em');
+            drawStrip(aAdd, '245, 158, 11', '#d97706', extra, 'am', true, `+${fmt(extra, 1)}`, aAddLbl);
+
+            const sqB  = makeRect(G.C, G.eCA, 0, G.b, G.nB, G.b);
+            const bAdd = makeRect(G.C, G.eCA, G.uB, 0, G.nB, G.b);
+            const bAddLbl = {
+              x: G.eCA.x * (G.uB * 0.55) + G.nB.x * (G.b * 0.72),
+              y: G.eCA.y * (G.uB * 0.55) + G.nB.y * (G.b * 0.72),
+            };
+            drawStrip(sqB,  '79, 70, 229',  '#4f46e5', G.b * G.b, 'ind');
+            drawStrip(bAdd, '245, 158, 11', '#d97706', extra, 'am', true, `+${fmt(extra, 1)}`, bAddLbl);
+
+            const cEm  = makeRect(G.B, G.eBA, 0, G.uC, G.nC, G.c);
+            const cInd = makeRect(G.B, G.eBA, G.uC, G.c, G.nC, G.c);
+            drawStrip(cEm,  '5, 150, 105', '#059669', G.a * G.a + extra, 'em', false, `${fmt(G.a * G.a, 1)}+${fmt(extra, 1)}`);
+            drawStrip(cInd, '79, 70, 229', '#4f46e5', G.b * G.b + extra, 'ind', false, `${fmt(G.b * G.b, 1)}+${fmt(extra, 1)}`);
+            drawPoly(makeRect(G.B, G.eBA, 0, G.c, G.nC, G.c), T, null, '#be123c', 2.2);
+
+            const drawAltLine = (from, foot, dirN, lenN) => {
+              const pFrom = toScreen(from, T);
+              const pEnd = toScreen({ x: foot.x + dirN.x * lenN, y: foot.y + dirN.y * lenN }, T);
+              ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.moveTo(pFrom.x, pFrom.y); ctx.lineTo(pEnd.x, pEnd.y); ctx.stroke();
+              ctx.setLineDash([]); ctx.restore();
+            };
+            drawAltLine(G.A, G.Ha, G.nA, G.a);
+            drawAltLine(G.B, G.Hb, G.nB, G.b);
+            drawAltLine(G.C, G.Hc, G.nC, G.c);
+          }
+        }
+
+        // --------------------------------------------------------
+        // LENS B: Textbook Altitude Projection View
+        // --------------------------------------------------------
+        if (!showSquares) {
+          const sH = toScreen(G.Ha, T);
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sH.x, sH.y); ctx.closePath();
+          ctx.fillStyle = 'rgba(225, 29, 72, 0.08)'; ctx.fill();
+          ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sH.x, sH.y); ctx.closePath();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.11)'; ctx.fill();
+          ctx.restore();
+
+          if (G.kind === 'obtuse') {
+            ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(sH.x, sH.y); ctx.lineTo(sC.x, sC.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+          }
+
+          ctx.save(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 3.2; ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sH.x, sH.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+
+          if (G.kind !== 'right') drawRightMarkScreen(sH, sA, sB, 14, '#059669');
+          if (G.kind === 'acute') {
+            ctx.save(); ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sH.x, sH.y); ctx.stroke(); ctx.restore();
+          }
+          ctx.save(); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(sH.x, sH.y + 7); ctx.lineTo(sB.x, sB.y + 7); ctx.stroke(); ctx.restore();
+
+          const hMid = { x: G.kind === 'obtuse' ? sH.x - 58 : sH.x, y: sA.y + (sH.y - sA.y) * 0.56 };
+          drawPill(`h = b sin C = ${fmt(G.h, 2)}`, hMid.x, hMid.y, '#ecfdf5', '#047857', '#6ee7b7', true);
+
+          if (G.kind === 'acute') {
+            drawPill(`b cos C = ${fmt(G.uA, 2)}`, (sC.x + sH.x) / 2, sC.y + 26, '#fffbeb', '#b45309', '#fcd34d', true);
+            drawPill(`a − b cos C = ${fmt(G.a - G.uA, 2)}`, (sH.x + sB.x) / 2, sB.y + 26, '#fff1f2', '#be123c', '#fda4af', true);
+            const by = sC.y + 52;
+            ctx.save(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(sC.x, by - 6); ctx.lineTo(sC.x, by); ctx.lineTo(sB.x, by); ctx.lineTo(sB.x, by - 6); ctx.stroke(); ctx.restore();
+            drawPill(`總底邊 a = ${fmt(G.a, 1)}`, (sC.x + sB.x) / 2, by + 2, '#ecfdf5', '#047857', '#6ee7b7', false);
+          } else if (G.kind === 'obtuse') {
+            drawPill(`−b cos C = ${fmt(-G.uA, 2)}`, (sH.x + sC.x) / 2, sC.y + 26, '#fffbeb', '#b45309', '#fcd34d', true);
+            drawPill(`a = ${fmt(G.a, 1)}`, (sC.x + sB.x) / 2, sC.y + 26, '#ecfdf5', '#047857', '#6ee7b7', true);
+            const by = sC.y + 52;
+            ctx.save(); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(sH.x, by - 6); ctx.lineTo(sH.x, by); ctx.lineTo(sB.x, by); ctx.lineTo(sB.x, by - 6); ctx.stroke(); ctx.restore();
+            drawPill(`BH = a − b cos C = ${fmt(G.a - G.uA, 2)}`, (sH.x + sB.x) / 2, by + 2, '#fff1f2', '#be123c', '#fda4af', true);
+          }
+          drawVertex(sH, 'H', '#059669', false, -14, -12);
+        }
+
+        // --------------------------------------------------------
+        // BASE TRIANGLE △ABC
+        // --------------------------------------------------------
+        drawPoly([G.A, G.B, G.C], T, showSquares ? ((isGuide && s === 2) ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.84)') : null, '#0f172a', 2.6);
+
+        const drawEdge = (p1, p2, col, w = 3.2) => {
+          ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+        };
+        drawEdge(sC, sB, '#059669', 3.4);
+        drawEdge(sC, sA, '#4f46e5', 3.4);
+        drawEdge(sA, sB, '#e11d48', 3.6);
+
+        if (G.kind === 'right') {
+          drawRightMarkScreen(sC, sA, sB, 15, '#d97706');
+        } else {
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.arc(sC.x, sC.y, 26, 0, -G.rad, true); ctx.closePath();
+          ctx.fillStyle = 'rgba(79, 70, 229, 0.16)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(sC.x, sC.y, 26, 0, -G.rad, true);
+          ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 2.1; ctx.stroke(); ctx.restore();
+        }
+        const midAng = -G.rad / 2;
+        const angDist = G.degC > 105 ? 29 : 40;
+        ctx.save();
+        ctx.font = '800 12.5px "Cambria Math", "Times New Roman", serif';
+        ctx.fillStyle = '#4f46e5'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(curDeg)}°`, sC.x + Math.cos(midAng) * angDist, sC.y + Math.sin(midAng) * angDist);
+        ctx.restore();
+
+        if (!showSquares) {
+          if (G.kind === 'right') drawPill(`a = ${fmt(G.a, 1)}`, (sC.x + sB.x) / 2, sC.y + 24, '#ecfdf5', '#047857', '#6ee7b7', true);
+          drawPill(`b = ${fmt(G.b, 1)}`, (sC.x + sA.x) / 2 + G.nB.x * 32, (sC.y + sA.y) / 2 - G.nB.y * 32, '#eef2ff', '#3730a3', '#c7d2fe', true);
+          drawPill(`c = ${fmt(G.c, 2)}`, (sA.x + sB.x) / 2 + G.nC.x * 34, (sA.y + sB.y) / 2 - G.nC.y * 34, '#fff1f2', '#be123c', '#fda4af', true);
+        } else if (!(isGuide && (s === 2 || s === 4))) {
+          const ctr = { x: (sA.x + sB.x + sC.x) / 3, y: (sA.y + sB.y + sC.y) / 3 };
+          const pull = (p1, p2, bias = 0.5, frac = 0.28) => {
+            const mx = p1.x + (p2.x - p1.x) * bias, my = p1.y + (p2.y - p1.y) * bias;
+            return { x: mx + (ctr.x - mx) * frac, y: my + (ctr.y - my) * frac };
+          };
+          const isWide = G.degC > 105;
+          const pa = pull(sC, sB, isWide ? 0.65 : 0.52, isWide ? 0.34 : 0.24);
+          const pb = pull(sC, sA, isWide ? 0.72 : 0.52, isWide ? 0.32 : 0.28);
+          const pc = pull(sA, sB, isWide ? 0.62 : 0.52, isWide ? 0.32 : 0.38);
+          ctx.save();
+          ctx.font = 'italic 800 12px "Cambria Math", "Times New Roman", serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#047857'; ctx.fillText(`a=${fmt(G.a, 1)}`, pa.x, pa.y);
+          ctx.fillStyle = '#3730a3'; ctx.fillText(`b=${fmt(G.b, 1)}`, pb.x, pb.y);
+          if (!isWide) { ctx.fillStyle = '#be123c'; ctx.fillText(`c≈${fmt(G.c, 2)}`, pc.x, pc.y); }
+          ctx.restore();
+        }
+
+        // Vertices A, B, C
+        const canDragA = state.mode === 'sandbox' || s === 1 || s === 8;
+        drawVertex(sC, 'C', '#4f46e5', false, -14, 14);
+        drawVertex(sB, 'B', '#059669', state.mode === 'sandbox', 14, 14);
+        drawVertex(sA, 'A', '#e11d48', canDragA, -4, -17);
+
+        // Keep RAF alive for camera damping, cross-fades, tweening, cuts, deformation, or breathing glow!
+        const needAnim = camMoving
+          || (isGuide && stepAge < 700)
+          || (isGuide && (now - state.animStart < state.animDur))
+          || (isGuide && s === 2 && now - state.cutAnimStart < 2400)
+          || (isGuide && s === 3 && state.deformPlaying)
+          || (showSquares && Boolean(hl));
+        if (needAnim) requestAnimationFrame(drawScene);
+      }
+
+      // ============================================================
+      // 7. Right Side Panel (Natural 9-Step Script & Sandbox)
+      // ============================================================
+      function isRevealed(k) { return state.poeVisible || Boolean(state.stepPoeRevealed[k]); }
+
+      function renderPoe(key, qHtml, aHtml) {
+        if (isRevealed(key)) {
+          return `
+            <div class="poe-box">
+              <div class="poe-q"><span>🤔</span><span>${qHtml}</span></div>
+              <div class="poe-ans">${aHtml}</div>
+            </div>`;
+        }
+        return `
+          <div class="poe-box">
+            <div class="poe-q"><span>🤔</span><span>${qHtml}</span></div>
+            <button class="poe-reveal-btn" data-reveal="${key}" type="button">💡 討論好了，揭曉關鍵結論</button>
+          </div>`;
+      }
+
+      function renderSidePanel() {
+        const body = document.getElementById('panel-body');
+        const footer = document.getElementById('panel-footer');
+        const chipText = document.getElementById('canvas-chip-text');
+        const angFloat = document.getElementById('angle-float');
+        const defFloat = document.getElementById('deform-float');
+        const G = computeGeom(state.a, state.b, state.degC);
+
+        document.querySelectorAll('#hud-steps .step-dot-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === state.step);
+          btn.classList.toggle('done', idx < state.maxStepVisited && idx !== state.step);
+        });
+
+        if (state.mode === 'sandbox') {
+          angFloat.classList.add('float-hidden');
+          defFloat.classList.add('float-hidden');
+          renderSandboxPanel(body, footer, chipText, G);
+          return;
+        }
+
+        const s = state.step;
+        angFloat.classList.toggle('float-hidden', s !== 1 && s !== 8);
+        defFloat.classList.toggle('float-hidden', s !== 3);
+
+        if (s === 1 || s === 8) {
+          const sl = document.getElementById('sl-ang-float');
+          sl.min = s === 1 ? '45' : '35';
+          sl.max = s === 1 ? '88' : '145';
+          sl.value = Math.round(state.degC);
+          document.getElementById('angle-float-lbl').textContent = s === 1 ? '調整銳角 ∠C' : '調整夾角 ∠C';
+          document.getElementById('val-ang-float').textContent = `${Math.round(state.degC)}°`;
+        }
+        if (s === 3) updateDeformFloatUI();
+
+        const cSqFmt = fmt(G.cSq, 1);
+        const abCosFmt = fmt(Math.abs(G.abCos), 1);
+        const emArea = fmt(G.a * G.a - G.abCos, 1);
+        const indArea = fmt(G.b * G.b - G.abCos, 1);
+        const is60 = Math.round(G.degC) === 60;
+
+        if (s === 0) {
+          // STEP 1: Right Angle 90° Start
+          chipText.textContent = '從最熟悉的 3-4-5 直角三角形出發';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag">步驟 1 / 9 · 畢氏起點</span></div>
+            <h2 class="step-title">當 <span class="m">∠${mv('C')} = 90°</span>，這就是畢氏定理！</h2>
+            <p class="narration">
+              先看最熟悉的 <span class="m">3-4-5</span> 直角三角形（<span class="hl-em m">${mv('a')} = 4</span>、<span class="hl-ind m">${mv('b')} = 3</span>、<span class="hl-ro m">${mv('c')} = 5</span>）。
+              三邊向外長出的三個正方形，面積剛好完美相等：
+            </p>
+            <div class="math-card">
+              <div class="math-card-label">直角特例（cos 90° = 0）</div>
+              <div class="math-eq-main">
+                <span class="hl-ro m">${msup(mv('c'), 2)}</span> = <span class="hl-em m">${msup(mv('a'), 2)}</span> + <span class="hl-ind m">${msup(mv('b'), 2)}</span>
+                &nbsp;<span class="m">（25 = 16 + 9）</span>
+              </div>
+              <div class="math-eq-sub">
+                如果我們把夾角 <span class="m">∠${mv('C')}</span> <strong>夾小成銳角</strong>，原本的 <span class="m">${msup(mv('c'), 2)}</span> 會發生什麼變化？
+              </div>
+            </div>
+          `;
+        } else if (s === 1) {
+          // STEP 2: Strictly Acute (45°..88°), seamlessly carried to Step 3!
+          chipText.textContent = '本步驟鎖定銳角（45°～88°），下一步將平滑歸位至 60° 整數例進行切割';
+          const diff = G.a * G.a + G.b * G.b - G.cSq;
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag amber">步驟 2 / 9 · 夾小成銳角</span>
+              ${!is60 ? `<button class="sub-pill" id="btn-back-60" type="button">回整數例 60°</button>` : ''}
+            </div>
+            <h2 class="step-title">把 <span class="m">∠${mv('C')}</span> 夾小成 <span class="hl-ind m">${Math.round(G.degC)}°</span>，<span class="hl-ro m">${msup(mv('c'), 2)}</span> 縮水了！</h2>
+            <p class="narration">
+              保持 <span class="hl-em m">${mv('a')} = 4</span>、<span class="hl-ind m">${mv('b')} = 3</span> 不變，只把夾角縮成銳角。
+              下方與左上正方形總面積仍是 <span class="m">16 + 9 = 25</span>，但 <span class="hl-ro m">${msup(mv('c'), 2)}</span> 縮水成 <span class="hl-ro m">${cSqFmt}</span>，少了 <span class="hl-am m">${fmt(diff, 1)}</span>！
+            </p>
+            ${renderPoe(
+              's2',
+              `這少掉的面積差 <span class="m">${fmt(diff, 1)}</span>，究竟藏在 <span class="m">${msup(mv('a'), 2)}</span> 與 <span class="m">${msup(mv('b'), 2)}</span> 的哪裡？`,
+              `下一步我們以最清爽的 <strong>60° 整數例</strong>，用<strong>三條高線</strong>像手術刀一樣把三個正方形切開比對！`
+            )}
+            <div class="math-card">
+              <div class="math-card-label">銳角面積差（目前 ∠C = ${Math.round(G.degC)}°）</div>
+              <div class="math-eq-main">
+                <span class="hl-ro m">${msup(mv('c'), 2)} (${cSqFmt})</span> &lt; <span class="hl-em m">${msup(mv('a'), 2)} (16)</span> + <span class="hl-ind m">${msup(mv('b'), 2)} (9)</span>
+              </div>
+            </div>
+          `;
+        } else if (s === 2) {
+          // STEP 3: HOW do we cut? (3 sequential altitudes!)
+          chipText.textContent = '依序觀察三條高線如何垂直貫穿三個正方形！';
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag">步驟 3 / 9 · 高線切割法</span>
+              ${!is60 ? `<button class="sub-pill" id="btn-back-60" type="button">切回整數例 60°</button>` : ''}
+            </div>
+            <h2 class="step-title">這三個正方形是「怎麼切開」的？</h2>
+            <p class="narration">
+              承接剛才的 <span class="m">∠${mv('C')} = ${Math.round(G.degC)}°</span> 銳角三角形，我們從三個頂點分別作對邊的<strong>高線</strong>，並筆直延長貫穿對面的正方形：
+            </p>
+            <div class="alg-steps">
+              <div class="alg-row"><span class="alg-num" style="background:var(--emerald-soft);color:var(--emerald);">1</span><span>過 <span class="mv">A</span> 作底邊 <span class="m">${mbar('BC')}</span> 的高（垂足 <span class="hl-em m">${msub(mv('H'), 'a')}</span>），切開下方 <span class="m">${msup(mv('a'), 2)}</span></span></div>
+              <div class="alg-row"><span class="alg-num">2</span><span>過 <span class="mv">B</span> 作邊 <span class="m">${mbar('AC')}</span> 的高（垂足 <span class="hl-ind m">${msub(mv('H'), 'b')}</span>），切開左上 <span class="m">${msup(mv('b'), 2)}</span></span></div>
+              <div class="alg-row"><span class="alg-num" style="background:var(--rose-soft);color:var(--rose);">3</span><span>過 <span class="mv">C</span> 作邊 <span class="m">${mbar('AB')}</span> 的高（垂足 <span class="hl-ro m">${msub(mv('H'), 'c')}</span>），切開右上 <span class="m">${msup(mv('c'), 2)}</span></span></div>
+            </div>
+            <div class="math-card">
+              <div class="math-eq-sub" style="border-top:0;padding-top:0;">
+                三條高線把三個正方形各切成兩塊矩形（共 6 塊）。下一步我們用<strong>連續形變</strong>證明其中兩對矩形面積竟然完全相等！
+              </div>
+            </div>
+          `;
+        } else if (s === 3) {
+          // STEP 4: Continuous Deformation (Shear 1 -> Rotate 90° -> Shear 2)!
+          const isEm = state.deformPair === 'em';
+          chipText.textContent = isEm
+            ? '翠綠等積證明：拖動下方進度條或按播放，看它如何保面積變進 a²！'
+            : '靛藍等積證明：拖動下方進度條或按播放，看它如何保面積變進 b²！';
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag emerald">步驟 4 / 9 · 連續形變證等積</span>
+            </div>
+            <h2 class="step-title">為什麼同色矩形面積一定相等？</h2>
+            <div class="sub-pills">
+              <button class="sub-pill ${isEm ? 'em-active' : ''}" data-dpair="em" type="button">🟩 證翠綠相等（${emArea}）</button>
+              <button class="sub-pill ${!isEm ? 'active' : ''}" data-dpair="ind" type="button">🟦 證靛藍相等（${indArea}）</button>
+            </div>
+            <p class="narration">
+              歐幾里得《幾何原本》的經典證明！點下方任一階段（或拖動畫布底部的進度條），親眼看 <strong>${isEm ? '翠綠' : '靛藍'}矩形</strong> 如何在<strong>面積完全不變</strong>下重合到目標位置：
+            </p>
+            <div class="phase-bar">
+              <button class="phase-pill" data-dphase="0" type="button">① 剪力滑動<br/><span style="font-size:10.5px;font-weight:600;">底高不變</span></button>
+              <button class="phase-pill" data-dphase="1" type="button">② 旋轉 90°<br/><span style="font-size:10.5px;font-weight:600;">繞頂點 ${isEm ? 'B' : 'A'}</span></button>
+              <button class="phase-pill" data-dphase="2" type="button">③ 剪力對齊<br/><span style="font-size:10.5px;font-weight:600;">底高不變</span></button>
+            </div>
+            <div class="math-card">
+              <div class="math-eq-sub" style="border-top:0;padding-top:0;">
+                剪力變形（平行線間底不變、高不變）與剛體旋轉 <span class="m">90°</span> 都嚴格<strong>保持面積不變</strong>！因此 <span class="hl-ro m">${msup(mv('c'), 2)}</span> 的兩塊剛好等於 <span class="hl-em">翠綠</span>＋<span class="hl-ind">靛藍</span>。
+              </div>
+            </div>
+          `;
+        } else if (s === 4) {
+          // STEP 5: WHY are the two Amber rectangles BOTH ab cos C?! + Breathing Glow Chips!
+          chipText.textContent = '點擊下方三組色卡可啟動「呼吸發亮」聚焦對照！';
+          const hl = state.highlightPair || 'am';
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag amber">步驟 5 / 9 · 揭曉兩塊琥珀橘</span>
+            </div>
+            <h2 class="step-title">為什麼兩塊琥珀橘面積都是 <span class="hl-am m">${mv('ab')} cos ${mv('C')}</span>？</h2>
+            <p class="narration">
+              兩塊橘色形狀明明一胖一瘦，但從畫布標註直接算出各自「寬 × 高」：
+            </p>
+            <div class="alg-steps">
+              <div class="alg-row"><span class="alg-num" style="background:var(--amber-soft);color:var(--amber);">下</span><span>在 <span class="m">${msup(mv('a'), 2)}</span> 裡：寬 <span class="hl-am m">${mv('b')} cos ${mv('C')}</span> × 高 <span class="hl-em m">${mv('a')}</span> = <span class="hl-am m">${mv('ab')} cos ${mv('C')}</span>（${abCosFmt}）</span></div>
+              <div class="alg-row"><span class="alg-num" style="background:var(--amber-soft);color:var(--amber);">左</span><span>在 <span class="m">${msup(mv('b'), 2)}</span> 裡：寬 <span class="hl-am m">${mv('a')} cos ${mv('C')}</span> × 高 <span class="hl-ind m">${mv('b')}</span> = <span class="hl-am m">${mv('ab')} cos ${mv('C')}</span>（${abCosFmt}）</span></div>
+            </div>
+            <div class="pair-grid">
+              <button class="pair-chip em ${hl === 'em' ? 'active' : ''}" data-hl="em" type="button">
+                <span class="p-lbl">翠綠等積</span>
+                <span class="p-val m">${state.poeVisible ? `${emArea} = ${emArea}` : '?'}</span>
+                <span class="p-sub m">${msup(mv('a'), 2)} − ${mv('ab')} cos ${mv('C')}</span>
+              </button>
+              <button class="pair-chip ind ${hl === 'ind' ? 'active' : ''}" data-hl="ind" type="button">
+                <span class="p-lbl">靛藍等積</span>
+                <span class="p-val m">${state.poeVisible ? `${indArea} = ${indArea}` : '?'}</span>
+                <span class="p-sub m">${msup(mv('b'), 2)} − ${mv('ab')} cos ${mv('C')}</span>
+              </button>
+              <button class="pair-chip am ${hl === 'am' ? 'active' : ''}" data-hl="am" type="button">
+                <span class="p-lbl">少掉兩塊橘</span>
+                <span class="p-val m">${state.poeVisible ? `${abCosFmt} × 2` : '?'}</span>
+                <span class="p-sub m">各為 ${mv('ab')} cos ${mv('C')}</span>
+              </button>
+            </div>
+            <div class="math-card">
+              <div class="math-eq-main">
+                <span class="hl-ro m">${msup(mv('c'), 2)}</span> = <span class="hl-em m">${msup(mv('a'), 2)}</span> + <span class="hl-ind m">${msup(mv('b'), 2)}</span> − <span class="hl-am m">2${mv('ab')} cos ${mv('C')}</span>
+              </div>
+            </div>
+          `;
+        } else if (s === 5) {
+          // STEP 6: Textbook Standard Proof (Altitude & Projection)
+          chipText.textContent = '切換至課本標準「高線投影視角」進行嚴謹代數推導';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag">步驟 6 / 9 · 課本標準證明</span></div>
+            <h2 class="step-title">作高 <span class="hl-em m">${mv('h')} = ${mv('b')} sin ${mv('C')}</span> 與投影 <span class="hl-am m">${mv('b')} cos ${mv('C')}</span></h2>
+            <p class="narration">
+              看懂幾何面積後，再用課本的代數方法證一次！從 <span class="mv">A</span> 對底邊 <span class="m">${mbar('BC')}</span> 作高 <span class="hl-em m">${mbar('AH')}</span>，切成左右兩個直角三角形：
+            </p>
+            <div class="math-card" style="padding:8px 10px;">
+              <div class="math-eq-main" style="font-size:14px;">
+                高 <span class="hl-em m">${mv('h')} = ${mv('b')} sin ${mv('C')}</span>，
+                投影 <span class="hl-am m">${mbar('CH')} = ${mv('b')} cos ${mv('C')}</span>，<br/>
+                剩餘底 <span class="hl-ro m">${mbar('BH')} = ${mv('a')} − ${mv('b')} cos ${mv('C')}</span>
+              </div>
+            </div>
+            ${renderPoe(
+              's6',
+              `在右側粉紅直角 <span class="m">△${mv('ABH')}</span> 中，已知兩股與斜邊 <span class="mv">c</span>，依畢氏定理可列出什麼等式？`,
+              `<span class="m"><span class="hl-ro">${msup(mv('c'), 2)}</span> = (<span class="hl-em">${mv('b')} sin ${mv('C')}</span>)<sup class="msup">2</sup> + (<span class="hl-ro">${mv('a')} − ${mv('b')} cos ${mv('C')}</span>)<sup class="msup">2</sup></span>！`
+            )}
+          `;
+        } else if (s === 6) {
+          // STEP 7: Algebraic Expansion
+          chipText.textContent = '注意綠色 b²sin²C 與橘色 b²cos²C 如何合併回 b²';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag emerald">步驟 7 / 9 · 展開化簡</span></div>
+            <h2 class="step-title">親眼看見 <span class="m">${msup('sin', 2)} ${mv('C')} + ${msup('cos', 2)} ${mv('C')} = 1</span> 合併！</h2>
+            <div class="alg-steps">
+              <div class="alg-row">
+                <span class="alg-num">1</span>
+                <span>${msup(mv('c'), 2)} = <span class="hl-em">${msup(mv('b'), 2)} ${msup('sin', 2)} ${mv('C')}</span> + (${msup(mv('a'), 2)} − <span class="hl-am">2${mv('ab')} cos ${mv('C')}</span> + <span class="hl-am">${msup(mv('b'), 2)} ${msup('cos', 2)} ${mv('C')}</span>)</span>
+              </div>
+              <div class="alg-row">
+                <span class="alg-num">2</span>
+                <span>${msup(mv('c'), 2)} = ${msup(mv('a'), 2)} + <span class="hl-ind">${msup(mv('b'), 2)}(${msup('sin', 2)} ${mv('C')} + ${msup('cos', 2)} ${mv('C')})</span> − <span class="hl-am">2${mv('ab')} cos ${mv('C')}</span></span>
+              </div>
+              <div class="alg-row highlight">
+                <span class="alg-num">3</span>
+                <span><span class="hl-ro">${msup(mv('c'), 2)}</span> = <span class="hl-em">${msup(mv('a'), 2)}</span> + <span class="hl-ind">${msup(mv('b'), 2)}</span> − <span class="hl-am">2${mv('ab')} cos ${mv('C')}</span></span>
+              </div>
+            </div>
+            ${state.poeVisible ? `
+              <div class="math-card">
+                <div class="math-card-label">代數驗算（a=4, b=3, ∠C=${Math.round(G.degC)}°）</div>
+                <div class="math-eq-main" style="font-size:14.2px;">
+                  <span class="m">${msup(mv('c'), 2)} = 16 + 9 − ${fmt(2 * G.abCos, 1)} = <strong style="color:var(--rose);">${cSqFmt}</strong></span>
+                  &nbsp;⇒&nbsp; <span class="m">${mv('c')} = ${msq(cSqFmt)} ≈ ${fmt(G.c, 2)}</span>
+                </div>
+              </div>` : ''}
+          `;
+        } else if (s === 7) {
+          // STEP 8: Obtuse 120° Breakthrough!
+          const isArea = state.step8Lens === 'area';
+          chipText.textContent = isArea
+            ? '正式突破 90°！鈍角時兩塊橘色矩形翻出外側，正好補滿暴增的 c²'
+            : '鈍角時高落在延長線左側，外伸長為 −b cos C（正數）！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag amber">步驟 8 / 9 · 突破鈍角 120°</span></div>
+            <h2 class="step-title">拉破 <span class="m">90°</span> 變成鈍角，公式為何還是「減」？</h2>
+            <div class="sub-pills">
+              <button class="sub-pill ${isArea ? 'active' : ''}" data-s8="area" type="button">🟩 看面積外擴（+6 × 2）</button>
+              <button class="sub-pill ${!isArea ? 'active' : ''}" data-s8="alt" type="button">📐 看高線延長線</button>
+            </div>
+            ${renderPoe(
+              's8',
+              `當 <span class="m">∠${mv('C')} = 120°</span> 時 <span class="hl-ro m">${msup(mv('c'), 2)} = 37</span> 明明比 <span class="m">16 + 9 = 25</span> 大，為什麼公式仍是 <span class="m">− 2${mv('ab')} cos ${mv('C')}</span>？`,
+              `因為鈍角時 <span class="m">cos 120° = −${mf(1, 2)} &lt; 0</span>！<strong>負負得正</strong>讓 <span class="m">−2${mv('ab')} cos ${mv('C')} = +12</span>，自動把外側多出的兩塊橘色（各 +6）加上去！`
+            )}
+            <div class="math-card">
+              <div class="math-card-label">${isArea ? '面積外擴驗算（16+6 與 9+6）' : '高線延長線驗算（BH = a − b cos C）'}</div>
+              <div class="math-eq-main" style="font-size:15px;">
+                <span class="m">${msup(mv('c'), 2)} = 16 + 9 − 2(4)(3)(−${mf(1, 2)}) = 25 <strong style="color:var(--amber);">+ 12</strong> = <strong style="color:var(--rose);">37</strong></span>
+              </div>
+              <div class="math-eq-sub">銳角（減）、直角（0）、鈍角（加），<strong>一條公式通吃所有三角形</strong>！</div>
+            </div>
+          `;
+        } else if (s === 8) {
+          // STEP 9: Summary & Full Unlock
+          chipText.textContent = '已解鎖全範圍！拖動紅點 A 跨越 60°、90°、120° 觀察公式變化';
+          const kindBadge = G.kind === 'acute' ? '銳角（cos C > 0，c² < a² + b²）'
+            : G.kind === 'right' ? '直角（cos C = 0，c² = a² + b²）'
+            : '鈍角（cos C < 0，c² > a² + b²）';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag emerald">步驟 9 / 9 · 總整理與應用</span></div>
+            <h2 class="step-title">餘弦定理兩大形式與判別法</h2>
+            <div class="sub-pills">
+              <button class="sub-pill ${state.step9Lens === 'area' ? 'active' : ''}" data-s9="area" type="button">🟩 面積視角</button>
+              <button class="sub-pill ${state.step9Lens === 'alt' ? 'active' : ''}" data-s9="alt" type="button">📐 高線視角</button>
+            </div>
+            <div class="math-card">
+              <div class="math-card-label">SAS 求邊 ⇔ SSS 求角</div>
+              <div class="math-eq-main" style="font-size:15px;">
+                <span class="m">${msup(mv('c'), 2)} = ${msup(mv('a'), 2)} + ${msup(mv('b'), 2)} − 2${mv('ab')} cos ${mv('C')}</span>
+                <br/>
+                <span class="m">⇔&nbsp; cos ${mv('C')} = ${mf(`${msup(mv('a'), 2)} + ${msup(mv('b'), 2)} − ${msup(mv('c'), 2)}`, `2${mv('ab')}`)}</span>
+              </div>
+              <div class="math-eq-sub">目前 ∠C = <strong>${Math.round(G.degC)}°</strong> → <strong>${kindBadge}</strong></div>
+            </div>
+            <ul class="summary-list">
+              <li><strong>知兩邊一夾角（SAS）</strong>：直接代入求第三邊 <span class="mv">c</span>。</li>
+              <li><strong>知三邊長（SSS）</strong>：改用分數式秒求任一夾角 <span class="m">cos ${mv('C')}</span>。</li>
+              <li><strong>銳直鈍秒判</strong>：只需看分子 <span class="m">${msup(mv('a'), 2)} + ${msup(mv('b'), 2)} − ${msup(mv('c'), 2)}</span> 的正、零、負！</li>
+            </ul>
+          `;
+        }
+
+        const isLast = s === TOTAL_STEPS - 1;
+        footer.innerHTML = `
+          <button id="btn-prev" class="nav-btn" type="button" ${s === 0 ? 'disabled' : ''}>← 上一步</button>
+          <button id="btn-replay" class="nav-btn" type="button" title="重播本步驟動畫">↺ 重播</button>
+          ${isLast
+            ? `<button id="btn-go-sandbox" class="nav-btn emerald" type="button">🧭 自由探索 →</button>`
+            : `<button id="btn-next" class="nav-btn primary" type="button">下一步 →</button>`
+          }
+        `;
+
+        // Wire panel interactions
+        body.querySelectorAll('[data-reveal]').forEach((b) => {
+          b.onclick = () => { state.stepPoeRevealed[b.dataset.reveal] = true; SFX.reveal(); renderSidePanel(); drawScene(); };
+        });
+        body.querySelectorAll('[data-hl]').forEach((b) => {
+          b.onclick = () => {
+            const k = b.dataset.hl;
+            state.highlightPair = (state.highlightPair === k) ? null : k;
+            SFX.step(); renderSidePanel(); drawScene();
+          };
+        });
+        body.querySelectorAll('[data-dpair]').forEach((b) => {
+          b.onclick = () => {
+            state.deformPair = b.dataset.dpair;
+            state.deformT = 0;
+            state.deformPlaying = true;
+            state.deformLastMs = performance.now();
+            SFX.step(); renderSidePanel(); drawScene();
+          };
+        });
+        body.querySelectorAll('[data-dphase]').forEach((b) => {
+          b.onclick = () => {
+            const p = Number(b.dataset.dphase);
+            state.deformPlaying = false;
+            state.deformT = p === 0 ? 0.85 : p === 1 ? 1.55 : 2.98;
+            SFX.step(); updateDeformFloatUI(); drawScene();
+          };
+        });
+        body.querySelectorAll('[data-s8]').forEach((b) => {
+          b.onclick = () => { state.step8Lens = b.dataset.s8; SFX.step(); renderSidePanel(); drawScene(); };
+        });
+        body.querySelectorAll('[data-s9]').forEach((b) => {
+          b.onclick = () => { state.step9Lens = b.dataset.s9; SFX.step(); renderSidePanel(); drawScene(); };
+        });
+
+        const btnBack60 = document.getElementById('btn-back-60');
+        if (btnBack60) {
+          btnBack60.onclick = () => {
+            state.acuteDeg = 60;
+            state.degC = 60;
+            state.animFromDeg = 60;
+            state.animToDeg = 60;
+            SFX.snap(); renderSidePanel(); drawScene();
+          };
+        }
+
+        const btnPrev = document.getElementById('btn-prev');
+        const btnReplay = document.getElementById('btn-replay');
+        const btnNext = document.getElementById('btn-next');
+        const btnGoSandbox = document.getElementById('btn-go-sandbox');
+        if (btnPrev) btnPrev.onclick = () => goStep(state.step - 1);
+        if (btnNext) btnNext.onclick = () => goStep(state.step + 1);
+        if (btnReplay) btnReplay.onclick = () => goStep(state.step, true);
+        if (btnGoSandbox) btnGoSandbox.onclick = () => setMode('sandbox');
+      }
+
+      function renderSandboxPanel(body, footer, chipText, G) {
+        chipText.textContent = '拖動紅點 A 或綠點 B（自動磁吸 60°、90°、120°）';
+        const signStr = G.abCos > 0.05 ? `− ${fmt(2 * G.abCos, 2)}` : G.abCos < -0.05 ? `+ ${fmt(-2 * G.abCos, 2)}` : '+ 0';
+        const kindTxt = G.kind === 'acute' ? '銳角 △' : G.kind === 'right' ? '直角 △' : '鈍角 △';
+
+        body.innerHTML = `
+          <div class="step-header">
+            <span class="step-tag emerald">🧭 自由探索模式</span>
+            <span style="font-size:12px;font-weight:800;color:var(--primary);">${kindTxt}（∠C = ${Math.round(G.degC)}°）</span>
+          </div>
+          <div class="sub-pills">
+            <button class="sub-pill ${state.sandboxLens === 'area' ? 'active' : ''}" data-lens="area" type="button">🟩 面積切割視角</button>
+            <button class="sub-pill ${state.sandboxLens === 'alt' ? 'active' : ''}" data-lens="alt" type="button">📐 高線投影視角</button>
+          </div>
+          <div class="ctrl-box">
+            <div class="sl-row">
+              <span class="hl-em">邊長 <span class="mv">a</span></span>
+              <input id="sl-a" type="range" min="2" max="9" step="0.5" value="${state.a}" />
+              <span class="sl-val" style="color:var(--emerald);">a = ${fmt(state.a, 1)}</span>
+            </div>
+            <div class="sl-row">
+              <span class="hl-ind">邊長 <span class="mv">b</span></span>
+              <input id="sl-b" type="range" min="2" max="8" step="0.5" value="${state.b}" />
+              <span class="sl-val">b = ${fmt(state.b, 1)}</span>
+            </div>
+            <div class="sl-row">
+              <span>夾角 <span class="m">∠${mv('C')}</span></span>
+              <input id="sl-c" type="range" min="30" max="145" step="1" value="${Math.round(state.degC)}" />
+              <span class="sl-val">${Math.round(state.degC)}°</span>
+            </div>
+          </div>
+          <div class="math-card">
+            <div class="math-card-label">SAS 求第三邊 c</div>
+            <div class="math-eq-main" style="font-size:15px;">
+              <span class="hl-ro m">${msup(mv('c'), 2)}</span> = <span class="m">${fmt(G.a * G.a, 1)} + ${fmt(G.b * G.b, 1)} <span class="hl-am">${signStr}</span> = <strong style="color:var(--rose);">${state.poeVisible ? fmt(G.cSq, 2) : '?'}</strong></span>
+            </div>
+            <div class="math-eq-sub">
+              <span class="m">${mv('c')} = ${state.poeVisible ? `${msq(fmt(G.cSq, 2))} ≈ <strong>${fmt(G.c, 2)}</strong>` : '?'}</span>
+            </div>
+          </div>
+          <div class="math-card">
+            <div class="math-card-label">SSS 反求夾角餘弦</div>
+            <div class="math-eq-main" style="font-size:14.5px;">
+              <span class="m">cos ${mv('C')} = ${mf(`${fmt(G.a * G.a, 1)} + ${fmt(G.b * G.b, 1)} − ${fmt(G.cSq, 1)}`, `2(${fmt(G.a, 1)})(${fmt(G.b, 1)})`)} = <strong>${state.poeVisible ? fmtSigned(G.cosC, 3) : '?'}</strong></span>
+            </div>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <button id="btn-back-guide" class="nav-btn" type="button">← 回到逐步示範</button>
+          <button id="btn-reset-sb" class="nav-btn" type="button">↺ 重置案例</button>
+        `;
+
+        body.querySelectorAll('[data-lens]').forEach((b) => {
+          b.onclick = () => { state.sandboxLens = b.dataset.lens; SFX.step(); renderSidePanel(); drawScene(); };
+        });
+        document.getElementById('sl-a').oninput = (e) => { state.a = Number(e.target.value); renderSidePanel(); drawScene(); };
+        document.getElementById('sl-b').oninput = (e) => { state.b = Number(e.target.value); renderSidePanel(); drawScene(); };
+        document.getElementById('sl-c').oninput = (e) => {
+          let v = Number(e.target.value);
+          if (Math.abs(v - 90) <= 1) v = 90;
+          state.degC = v; renderSidePanel(); drawScene();
+        };
+        document.getElementById('btn-back-guide').onclick = () => setMode('guide');
+        document.getElementById('btn-reset-sb').onclick = () => { applyPreset('acute60'); renderSidePanel(); drawScene(); };
+      }
+
+      // ============================================================
+      // 8. Step & Mode Transitions (Zero Abrupt Jumps!)
+      // ============================================================
+      function applyPreset(key) {
+        const p = PRESETS[key] || PRESETS.acute60;
+        state.presetKey = key;
+        state.a = p.a; state.b = p.b; state.degC = p.degC;
+        state.animFromDeg = p.degC; state.animToDeg = p.degC;
+        document.querySelectorAll('#hud-presets .preset-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.preset === key);
+        });
+      }
+
+      function goStep(idx, isReplay = false) {
+        const now = performance.now();
+        const next = Math.max(0, Math.min(TOTAL_STEPS - 1, idx));
+        const prevStep = state.step;
+        const prevDeg = getCurrentDeg(now);
+
+        // Save previous deformation state so Step 4 -> 5 can smoothly fade it out
+        state.prevStep = prevStep;
+        state.prevDeformT = state.deformT;
+        state.prevDeformPair = state.deformPair;
+
+        state.step = next;
+        state.stepEnterMs = now;
+        state.maxStepVisited = Math.max(state.maxStepVisited, next);
+        state.highlightPair = null;
+        state.deformPlaying = false;
+        state.animStart = now;
+
+        if (next === 0) {
+          state.a = 4; state.b = 3; state.degC = 90;
+          state.animFromDeg = isReplay ? 60 : prevDeg;
+          state.animToDeg = 90; state.animDur = 700;
+        } else if (next === 1) {
+          state.a = 4; state.b = 3;
+          state.degC = state.acuteDeg;
+          state.animFromDeg = (prevStep === 0 || isReplay) ? 90 : prevDeg;
+          state.animToDeg = state.acuteDeg; state.animDur = 850;
+        } else if (next === 2) {
+          // Step 2 -> Step 3: smoothly auto-return to classic integer 60°, then fade out old labels, then cut!
+          state.a = 4; state.b = 3;
+          state.degC = 60;
+          state.acuteDeg = 60;
+          const needReturn = Math.abs(prevDeg - 60) > 0.6;
+          state.animFromDeg = prevDeg;
+          state.animToDeg = 60;
+          state.animDur = needReturn ? 560 : 0;
+          const fadeDelay = needReturn ? 320 : 0;
+          state.step3FadeStartMs = now + fadeDelay;
+          state.cutAnimStart = now + fadeDelay + (prevStep <= 1 ? 260 : 80);
+        } else if (next === 3) {
+          // Step 3 -> Step 4: cross-fade cuts to colored blocks + 360ms anticipation beat before starting deform!
+          state.a = 4; state.b = 3; state.degC = 60;
+          state.animFromDeg = prevDeg; state.animToDeg = 60;
+          state.animDur = Math.abs(prevDeg - 60) > 0.6 ? 450 : 0;
+          if (!isReplay) state.deformPair = 'em';
+          state.deformT = 0;
+          state.deformPlaying = true;
+          state.deformWaitUntil = now + (prevStep === 2 ? 680 : 380);
+          state.deformLastMs = now;
+        } else if (next === 4) {
+          // Step 4 -> Step 5: smooth fade-out of deform polygon + staggered fade-in of Amber dimensions!
+          state.a = 4; state.b = 3; state.degC = 60;
+          state.animFromDeg = prevDeg; state.animToDeg = 60;
+          state.animDur = Math.abs(prevDeg - 60) > 0.6 ? 450 : 0;
+          state.highlightPair = 'am';
+        } else if (next === 5 || next === 6) {
+          state.a = 4; state.b = 3; state.degC = 60;
+          state.animFromDeg = 60; state.animToDeg = 60; state.animDur = 0;
+        } else if (next === 7) {
+          state.a = 4; state.b = 3; state.degC = 120;
+          state.animFromDeg = (prevStep <= 6 || isReplay) ? 60 : prevDeg;
+          state.animToDeg = 120; state.animDur = 950;
+          if (!isReplay) state.step8Lens = 'area';
+        } else if (next === 8) {
+          state.a = 4; state.b = 3; state.degC = 60;
+          state.animFromDeg = prevDeg; state.animToDeg = 60; state.animDur = 650;
+        }
+
+        if (next === 4 || next === 6 || next === 8) SFX.lock();
+        else SFX.step();
+
+        renderSidePanel();
+        drawScene();
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('tab-guide').classList.toggle('active', m === 'guide');
+        document.getElementById('tab-sandbox').classList.toggle('active', m === 'sandbox');
+        document.getElementById('hud-steps').classList.toggle('hidden', m !== 'guide');
+        document.getElementById('hud-presets').classList.toggle('hidden', m !== 'sandbox');
+        SFX.step();
+        if (m === 'guide') goStep(state.step, true);
+        else {
+          state.deformPlaying = false;
+          state.highlightPair = null;
+          applyPreset(state.presetKey || 'acute60');
+          renderSidePanel(); drawScene();
+        }
+      }
+
+      // ============================================================
+      // 9. Pointer Dragging (Step 2 Strictly Acute 45°..88°!)
+      // ============================================================
+      function getCanvasPos(e) {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const canDragA = state.mode === 'sandbox' || state.step === 1 || state.step === 8;
+        if (!canDragA) return;
+        const p = getCanvasPos(e);
+        const G = computeGeom(state.a, state.b, state.degC);
+        const sA = toScreen(G.A, state.lastTransform);
+        const sB = toScreen(G.B, state.lastTransform);
+
+        if (Math.hypot(p.x - sA.x, p.y - sA.y) < 28) {
+          state.dragging = 'A'; canvas.setPointerCapture(e.pointerId); return;
+        }
+        if (state.mode === 'sandbox' && Math.hypot(p.x - sB.x, p.y - sB.y) < 28) {
+          state.dragging = 'B'; canvas.setPointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = getCanvasPos(e);
+        const G = computeGeom(state.a, state.b, state.degC);
+        if (!state.dragging) {
+          const canDragA = state.mode === 'sandbox' || state.step === 1 || state.step === 8;
+          if (!canDragA) { canvas.style.cursor = 'default'; return; }
+          const sA = toScreen(G.A, state.lastTransform);
+          const sB = toScreen(G.B, state.lastTransform);
+          const over = Math.hypot(p.x - sA.x, p.y - sA.y) < 26 || (state.mode === 'sandbox' && Math.hypot(p.x - sB.x, p.y - sB.y) < 26);
+          canvas.style.cursor = over ? 'grab' : 'default';
+          return;
+        }
+
+        canvas.style.cursor = 'grabbing';
+        const mp = fromScreen(p.x, p.y, state.lastTransform);
+        if (state.dragging === 'A') {
+          let ang = Math.atan2(Math.max(0.15, mp.y), mp.x) * 180 / Math.PI;
+          const isStep2 = state.mode === 'guide' && state.step === 1;
+          ang = isStep2 ? Math.max(45, Math.min(88, ang)) : Math.max(30, Math.min(145, ang));
+          const snaps = isStep2 ? [60] : [60, 90, 120];
+          for (const sn of snaps) {
+            if (Math.abs(ang - sn) < 2.2) { ang = sn; SFX.snap(); break; }
+          }
+          state.degC = Math.round(ang);
+          if (isStep2) state.acuteDeg = state.degC;
+          if (state.mode === 'sandbox') {
+            state.b = Math.max(2, Math.min(8, Math.round(Math.hypot(mp.x, mp.y) * 2) / 2));
+          }
+          state.animFromDeg = state.degC; state.animToDeg = state.degC;
+        } else if (state.dragging === 'B') {
+          state.a = Math.max(2, Math.min(9, Math.round(mp.x * 2) / 2));
+        }
+
+        renderSidePanel(); drawScene();
+      });
+
+      canvas.addEventListener('pointerup', () => { state.dragging = null; });
+      canvas.addEventListener('pointercancel', () => { state.dragging = null; });
+
+      // ============================================================
+      // 10. Top Bar, Float Controls & Keyboard
+      // ============================================================
+      document.getElementById('tab-guide').onclick = () => setMode('guide');
+      document.getElementById('tab-sandbox').onclick = () => setMode('sandbox');
+
+      document.querySelectorAll('#hud-steps .step-dot-btn').forEach((b) => {
+        b.onclick = () => goStep(Number(b.dataset.step));
+      });
+
+      document.querySelectorAll('#hud-presets .preset-btn').forEach((b) => {
+        b.onclick = () => { applyPreset(b.dataset.preset); SFX.step(); renderSidePanel(); drawScene(); };
+      });
+
+      document.getElementById('sl-ang-float').addEventListener('input', (e) => {
+        let v = Number(e.target.value);
+        if (state.step !== 1 && Math.abs(v - 90) <= 1) v = 90;
+        if (Math.abs(v - 60) <= 1) v = 60;
+        state.degC = v;
+        if (state.step === 1) state.acuteDeg = v;
+        state.animFromDeg = v; state.animToDeg = v;
+        renderSidePanel(); drawScene();
+      });
+
+      document.getElementById('sl-deform').addEventListener('input', (e) => {
+        state.deformPlaying = false;
+        state.deformT = Number(e.target.value);
+        updateDeformFloatUI();
+        drawScene();
+      });
+
+      document.getElementById('btn-deform-play').onclick = () => {
+        if (state.deformPlaying) {
+          state.deformPlaying = false;
+        } else {
+          if (state.deformT >= 2.98) state.deformT = 0;
+          state.deformPlaying = true;
+          state.deformLastMs = performance.now();
+        }
+        updateDeformFloatUI();
+        drawScene();
+      };
+
+      document.getElementById('btn-poe').onclick = () => {
+        state.poeVisible = !state.poeVisible;
+        if (!state.poeVisible) state.stepPoeRevealed = {};
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        document.getElementById('poe-lbl').textContent = state.poeVisible ? '結論顯示' : '結論隱藏';
+        SFX.step(); renderSidePanel(); drawScene();
+      };
+
+      document.getElementById('btn-sound').onclick = () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.step();
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (state.mode !== 'guide') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          if (state.step < TOTAL_STEPS - 1) goStep(state.step + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (state.step > 0) goStep(state.step - 1);
+        }
+      });
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(100, r.width); H = Math.max(100, r.height);
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        state.cam = null;
+        drawScene();
+      }
+      window.addEventListener('resize', resize);
+
+      goStep(0, true);
+      resize();
+    })();
+  </script>
+</body>
+</html>

@@ -136,6 +136,10 @@
       padding: 8px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap;
     }
     .hidden { display: none !important; }
+    .mf { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: 0.86em; margin: 0 0.14em; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; }
+    .mf-n { padding: 0 0.18em 0.06em; border-bottom: 1.3px solid currentColor; text-align: center; }
+    .mf-d { padding: 0.06em 0.18em 0; text-align: center; }
+    sup.msup { font-size: 0.72em; line-height: 0; vertical-align: super; margin-left: 0.04em; }
   </style>
 </head>
 <body>
@@ -299,14 +303,17 @@
         10: ['肥皂水', '#0ea5e9'], 11: ['氨水', '#3b82f6'], 12: ['漂白水', '#6366f1'], 13: ['通樂強鹼', '#7c3aed'],
       };
 
+      const mf = (n, d) => `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`;
+      const msup = (b, e) => `${b}<sup class="msup">${e}</sup>`;
+
       const QUESTIONS = [
         {
           badge: '第 1 關 / 5（地震能量倍數）',
-          title: '規模 7.0 的地震所釋放的能量，大約是規模 5.0 地震的幾倍？（每差 1 級差 10¹·⁵ 倍）',
-          expr: '10^(1.5 × (7 - 5)) = ?',
+          title: `規模 7.0 的地震所釋放的能量，大約是規模 5.0 地震的幾倍？（每差 1 級差 ${msup('10', '1.5')} 倍）`,
+          expr: `${msup('10', '1.5 × (7 − 5)')} = ?`,
           choices: ['2 倍', '31.6 倍', '100 倍', '1,000 倍'],
           ans: 3,
-          explain: '規模差 2 級 ⇒ 10^(1.5×2) = 10³ = 1,000 倍！',
+          explain: `規模差 2 級 ⇒ ${msup('10', '1.5×2')} = ${msup('10', '3')} = 1,000 倍！`,
         },
         {
           badge: '第 2 關 / 5（分貝迷思破除）',
@@ -326,19 +333,19 @@
         },
         {
           badge: '第 4 關 / 5（酸鹼 pH 濃度）',
-          title: '檸檬汁為 pH 2，黑咖啡為 pH 5，請問檸檬汁的氫離子濃度 [H⁺] 是黑咖啡的幾倍？',
-          expr: '10⁻² ÷ 10⁻⁵ = ?',
-          choices: ['3 倍', '30 倍', '1,000 倍', '1/1000 倍'],
+          title: `檸檬汁為 pH 2，黑咖啡為 pH 5，請問檸檬汁的氫離子濃度 [H<sup class="msup">+</sup>] 是黑咖啡的幾倍？`,
+          expr: `${msup('10', '−2')} ÷ ${msup('10', '−5')} = ?`,
+          choices: ['3 倍', '30 倍', '1,000 倍', `${mf(1, 1000)} 倍`],
           ans: 2,
-          explain: 'pH 差 3 且數字越小越酸 ⇒ 10³ = 1,000 倍！',
+          explain: `pH 差 3 且數字越小越酸 ⇒ ${msup('10', '3')} = 1,000 倍！`,
         },
         {
           badge: '第 5 關 / 5（學測綜合素養）',
           title: '若將某強酸溶液（pH = 3）加水稀釋成原本體積的 100 倍，新的 pH 值會變成多少？',
-          expr: '[H⁺] 變 1/100 倍 ⇒ 新 pH = ?',
+          expr: `[H<sup class="msup">+</sup>] 變 ${mf(1, 100)} 倍 ⇒ 新 pH = ?`,
           choices: ['pH = 1', 'pH = 5', 'pH = 300', 'pH = 6'],
           ans: 1,
-          explain: '濃度變為 10⁻³ × 10⁻² = 10⁻⁵，因此新 pH = 5！',
+          explain: `濃度變為 ${msup('10', '−3')} × ${msup('10', '−2')} = ${msup('10', '−5')}，因此新 pH = 5！`,
         },
       ];
 
@@ -414,8 +421,8 @@
         const q = QUESTIONS[qIdx];
         answered = false;
         document.getElementById('q-badge').textContent = q.badge;
-        document.getElementById('q-title').textContent = q.title;
-        document.getElementById('q-expr').textContent = q.expr;
+        document.getElementById('q-title').innerHTML = q.title;
+        document.getElementById('q-expr').innerHTML = q.expr;
         const wrap = document.getElementById('q-choices');
         wrap.innerHTML = '';
         const fb = document.getElementById('q-feedback');
@@ -426,7 +433,7 @@
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'choice-btn';
-          b.textContent = c;
+          b.innerHTML = c;
           b.addEventListener('click', () => {
             if (answered) return;
             if (idx === q.ans) {
@@ -437,7 +444,7 @@
               SFX.win();
               try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: earnedStars }, '*'); } catch {}
               fb.className = 'q-feedback show ok';
-              document.getElementById('q-fb-text').textContent = '✓ ' + q.explain;
+              document.getElementById('q-fb-text').innerHTML = '✓ ' + q.explain;
               const nb = document.getElementById('q-next');
               nb.textContent = qIdx < QUESTIONS.length - 1 ? '下一關 →' : '🎉 滿分 5★！再練習';
               nb.classList.remove('hidden');

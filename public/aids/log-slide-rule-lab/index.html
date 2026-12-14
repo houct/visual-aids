@@ -137,6 +137,10 @@
       padding: 8px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap;
     }
     .hidden { display: none !important; }
+    .mf { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: 0.86em; margin: 0 0.14em; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; }
+    .mf-n { padding: 0 0.18em 0.06em; border-bottom: 1.3px solid currentColor; text-align: center; }
+    .mf-d { padding: 0.06em 0.18em 0; text-align: center; }
+    sup.msup { font-size: 0.72em; line-height: 0; vertical-align: super; margin-left: 0.04em; }
   </style>
 </head>
 <body>
@@ -280,23 +284,23 @@
         {
           badge: '第 3 關 / 5（log 5 經典技巧）',
           title: '不用查表！已知 log 2 ≈ 0.3010，利用 5 = 10 ÷ 2 推算 log 5 約為多少？',
-          expr: 'log 5 = log(10 / 2) ≈ ?',
+          expr: 'log 5 = log(<span class="mf"><span class="mf-n">10</span><span class="mf-d">2</span></span>) ≈ ?',
           choices: ['0.6990', '0.7525', '0.5000', '0.6020'],
           ans: 0,
-          explain: 'log 5 = log 10 - log 2 = 1 - 0.3010 = 0.6990，高一必考神招！',
+          explain: 'log 5 = log 10 − log 2 = 1 − 0.3010 = 0.6990，高一必考神招！',
         },
         {
           badge: '第 4 關 / 5（首數決定位數）',
-          title: '已知 log 2 ≈ 0.3010，計算 log(2²⁰) ≈ 6.020，由此可知 2²⁰ 是幾位數？',
-          expr: '2²⁰ = 10^(6.020)  ⇒  幾位數？',
+          title: '已知 log 2 ≈ 0.3010，計算 log(2<sup class="msup">20</sup>) ≈ 6.020，由此可知 2<sup class="msup">20</sup> 是幾位數？',
+          expr: '2<sup class="msup">20</sup> = 10<sup class="msup">6.020</sup> &nbsp;⇒&nbsp; 幾位數？',
           choices: ['6 位數', '7 位數', '20 位數', '8 位數'],
           ans: 1,
-          explain: '10⁶ 是 7 位數 (1,000,000)，10⁶.⁰²⁰ 介於 10⁶ 與 10⁷ 之間，故為 6 + 1 = 7 位數！',
+          explain: '10<sup class="msup">6</sup> 是 7 位數 (1,000,000)，10<sup class="msup">6.020</sup> 介於 10<sup class="msup">6</sup> 與 10<sup class="msup">7</sup> 之間，故為 6 + 1 = 7 位數！',
         },
         {
           badge: '第 5 關 / 5（尾數決定首位數字）',
-          title: '已知 log(6¹⁰) = 10 × 0.7781 = 7.781（尾數 0.781 介於 log 6 ≈ 0.7781 與 log 7 ≈ 0.8451 之間），則 6¹⁰ 的最左邊首位數字為？',
-          expr: '10^(0.781) ≈ 6.04  ⇒  首位數字 = ?',
+          title: '已知 log(6<sup class="msup">10</sup>) = 10 × 0.7781 = 7.781（尾數 0.781 介於 log 6 ≈ 0.7781 與 log 7 ≈ 0.8451 之間），則 6<sup class="msup">10</sup> 的最左邊首位數字為？',
+          expr: '10<sup class="msup">0.781</sup> ≈ 6.04 &nbsp;⇒&nbsp; 首位數字 = ?',
           choices: ['5', '6', '7', '8'],
           ans: 1,
           explain: '尾數 0.781 略大於 log 6 (0.7781) 且小於 log 7 (0.8451)，因此首位數字一定是 6！',
@@ -541,8 +545,8 @@
         const q = QUESTIONS[state.qIdx];
         state.answered = false;
         document.getElementById('q-badge').textContent = q.badge;
-        document.getElementById('q-title').textContent = q.title;
-        document.getElementById('q-expr').textContent = q.expr;
+        document.getElementById('q-title').innerHTML = q.title;
+        document.getElementById('q-expr').innerHTML = q.expr;
         const wrap = document.getElementById('q-choices');
         wrap.innerHTML = '';
         const fb = document.getElementById('q-feedback');
@@ -553,7 +557,7 @@
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'choice-btn';
-          b.textContent = c;
+          b.innerHTML = c;
           b.addEventListener('click', () => {
             if (state.answered) return;
             if (idx === q.ans) {
@@ -564,7 +568,7 @@
               SFX.win();
               try { window.parent.postMessage({ type: 'AID_STARS', slug: SLUG, stars: state.earnedStars }, '*'); } catch {}
               fb.className = 'q-feedback show ok';
-              document.getElementById('q-fb-text').textContent = '✓ ' + q.explain;
+              document.getElementById('q-fb-text').innerHTML = '✓ ' + q.explain;
               const nb = document.getElementById('q-next');
               nb.textContent = state.qIdx < QUESTIONS.length - 1 ? '下一關 →' : '🎉 滿分 5★！再練習';
               nb.classList.remove('hidden');

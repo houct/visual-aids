@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { AidItem, AidType } from '../types/aid';
 import { AID_TYPE_META } from '../types/aid';
+import { MathText } from './MathText';
 
 interface AidCardProps {
   aid: AidItem;
@@ -102,11 +103,11 @@ export function AidCard({ aid, earnedStars = 0, showSubUnitMeta = false, onOpen 
         )}
 
         <h3 className="text-[15px] font-bold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1 leading-snug">
-          {aid.title}
+          <MathText text={aid.title} />
         </h3>
 
         <p className="text-xs text-slate-500 mt-1 line-clamp-1 leading-relaxed">
-          {aid.summary}
+          <MathText text={aid.summary} />
         </p>
 
         {/* Type Tags + Leaderboard Badge */}

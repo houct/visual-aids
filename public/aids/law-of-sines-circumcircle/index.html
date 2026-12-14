@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>正弦定理：外接圓滑動證明劇場｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #fafcff;
+      --grid: #dbe3ee;
+      --ink: #0f172a;
+      --ink-sub: #475569;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --card: rgba(255, 255, 255, 0.96);
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid) 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+
+    /* App Layout: Top HUD + Two-Zone Main Workspace */
+    .app {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top HUD Bar */
+    .top-bar {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .pill-group {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--card); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px; box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 6px 14px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .mode-btn:hover { color: var(--ink); background: #f1f5f9; }
+    .mode-btn.active {
+      background: var(--primary); color: #fff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    .step-dot-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 28px; height: 28px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      transition: all 0.16s; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .step-dot-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .step-dot-btn.done { background: var(--emerald-soft); color: var(--emerald); }
+    .step-dot-btn.active {
+      background: var(--primary); color: #fff; transform: scale(1.06);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+    }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 12.5px; font-weight: 700; padding: 5px 11px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .icon-btn.sq { width: 30px; padding: 0; justify-content: center; }
+
+    /* Main Split Stage */
+    .workspace {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: row;
+      gap: 14px; padding: 0 14px 14px;
+    }
+
+    /* Left: Interactive Geometry Canvas */
+    .canvas-zone {
+      flex: 1 1 60%; min-width: 0; min-height: 0;
+      position: relative;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1.5px solid rgba(226, 232, 240, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    canvas#stage {
+      width: 100%; height: 100%; display: block;
+      touch-action: none;
+    }
+
+    .canvas-chip {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--ink-sub);
+      box-shadow: var(--shadow-sm); pointer-events: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .canvas-chip .dot {
+      width: 8px; height: 8px; border-radius: 999px; background: var(--primary);
+    }
+
+    .canvas-float-ctrl {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; box-shadow: var(--shadow-md);
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-sub);
+      max-width: calc(100% - 24px);
+    }
+    .canvas-float-ctrl input[type="range"] {
+      width: 140px; accent-color: var(--emerald); cursor: pointer;
+    }
+
+    /* Right: Pedagogical Guide & Derivation Panel */
+    .side-panel {
+      flex: 0 0 390px; max-width: 420px; min-height: 0;
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border); border-radius: 22px;
+      box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .panel-scroll {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 13px 16px 10px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+
+    .step-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .step-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 800; color: var(--primary);
+      background: var(--primary-soft); border: 1px solid #c7d2fe;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .step-tag.obtuse { color: var(--amber); background: var(--amber-soft); border-color: #fde68a; }
+    .step-tag.emerald { color: var(--emerald); background: var(--emerald-soft); border-color: #a7f3d0; }
+
+    .step-title {
+      margin: 0; font-size: 16.5px; font-weight: 900; line-height: 1.3; color: var(--ink);
+    }
+
+    .narration {
+      margin: 0; font-size: 13.5px; line-height: 1.58; color: #334155; font-weight: 500;
+    }
+    .hl-a { color: var(--primary); font-weight: 800; }
+    .hl-ap { color: var(--emerald); font-weight: 800; }
+    .hl-side { color: var(--rose); font-weight: 800; }
+    .hl-diam { color: var(--amber); font-weight: 800; }
+
+    /* POE Think-Before-Reveal Box */
+    .poe-box {
+      border-radius: 13px; padding: 9px 12px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .poe-q {
+      font-size: 13px; font-weight: 800; color: #92400e; line-height: 1.45;
+      display: flex; align-items: flex-start; gap: 6px;
+    }
+    .poe-ans {
+      font-size: 13px; line-height: 1.55; color: #065f46; font-weight: 700;
+      background: rgba(255, 255, 255, 0.88); border-radius: 9px;
+      padding: 6px 10px; border-left: 3.5px solid var(--emerald);
+    }
+    .poe-reveal-btn {
+      align-self: flex-start;
+      border: 0; background: #d97706; color: #fff;
+      font-size: 12px; font-weight: 800; padding: 5px 12px;
+      border-radius: 9px; cursor: pointer; transition: all 0.15s;
+    }
+    .poe-reveal-btn:hover { background: #b45309; }
+
+    /* Textbook Math Derivation Box */
+    .math-card {
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;
+      padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .math-card-label {
+      font-size: 11px; font-weight: 800; color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+    .math-eq-main {
+      font-size: 16px; font-weight: 700; color: var(--ink);
+      text-align: center; line-height: 1.7;
+    }
+    .math-eq-sub {
+      font-size: 13px; color: var(--ink-sub); text-align: center;
+      line-height: 1.6; border-top: 1px dashed #cbd5e1; padding-top: 6px;
+    }
+
+    /* Live Measurement Strip */
+    .live-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .live-cell {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 8px 6px; text-align: center;
+      display: flex; flex-direction: column; gap: 3px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .live-cell:hover { border-color: #94a3b8; }
+    .live-cell.focus-a { border-color: var(--primary); background: var(--primary-soft); }
+    .live-cell.focus-b { border-color: var(--emerald); background: var(--emerald-soft); }
+    .live-cell.focus-c { border-color: var(--amber); background: var(--amber-soft); }
+    .live-cell .lbl { font-size: 12px; font-weight: 800; color: var(--ink-sub); }
+    .live-cell .val { font-size: 14px; font-weight: 900; color: var(--ink); }
+    .live-cell .sub { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+
+    /* Sub-toggle Pills inside Panel (e.g. Step 5 focus A/B/C or Step 6 Obtuse/Right) */
+    .sub-pills {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .sub-pill {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 12.5px; font-weight: 800; padding: 6px 12px;
+      border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    .sub-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .sub-pill.active {
+      background: var(--primary); border-color: var(--primary); color: #fff;
+    }
+
+    /* Control Sliders inside Sandbox Panel */
+    .ctrl-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .sl-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13px; font-weight: 700; color: var(--ink-sub);
+    }
+    .sl-row input[type="range"] {
+      flex: 1; accent-color: var(--primary); cursor: pointer;
+    }
+    .sl-val {
+      width: 58px; flex-shrink: 0; text-align: right; font-weight: 800; color: var(--primary);
+      font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bottom Navigation Bar inside Side Panel */
+    .panel-footer {
+      flex-shrink: 0;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: rgba(248, 250, 252, 0.92);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    }
+    .panel-footer > :first-child { grid-column: 1; justify-self: start; }
+    .panel-footer > :nth-child(2) { grid-column: 2; justify-self: center; }
+    .panel-footer > :last-child { grid-column: 3; justify-self: end; }
+
+    .nav-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 9px 14px;
+      border-radius: 12px; cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: #94a3b8; color: var(--ink); background: #f8fafc; }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-btn.primary {
+      border-color: var(--primary); background: var(--primary); color: #fff;
+      padding: 9px 18px; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+    }
+    .nav-btn.primary:hover:not(:disabled) { background: #4338ca; border-color: #4338ca; }
+    .nav-btn.emerald {
+      border-color: var(--emerald); background: var(--emerald); color: #fff;
+      padding: 9px 16px; box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
+    }
+    .nav-btn.emerald:hover { background: #047857; }
+
+    /* Zero-CDN Textbook Mathematical Typography */
+    .m {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+      font-style: normal;
+      white-space: nowrap;
+    }
+    .mv {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+      font-style: italic;
+    }
+    .mf {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; line-height: 1.05; font-size: 0.9em;
+      margin: 0 0.16em;
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+    }
+    .mf-n {
+      padding: 0 0.22em 0.08em; border-bottom: 1.4px solid currentColor;
+      text-align: center;
+    }
+    .mf-d {
+      padding: 0.08em 0.22em 0; text-align: center;
+    }
+    .m-bar {
+      text-decoration: overline;
+      text-decoration-thickness: 1.3px;
+    }
+
+    .summary-list {
+      margin: 0; padding-left: 18px;
+      font-size: 13.5px; line-height: 1.75; color: #334155;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive: Portrait Mobile / Narrow Tablet */
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; gap: 10px; padding: 0 10px 10px; }
+      .canvas-zone { flex: 1 1 50%; min-height: 240px; }
+      .side-panel { flex: 0 0 auto; max-width: none; height: 47%; min-height: 230px; }
+      .top-bar { padding: 8px 10px; gap: 6px; }
+      .panel-scroll { padding: 12px 14px; gap: 10px; }
+      .step-title { font-size: 16px; }
+      .narration { font-size: 13px; }
+      .math-eq-main { font-size: 15px; }
+      .canvas-float-ctrl input[type="range"] { width: 100px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Floating HUD -->
+    <header class="top-bar">
+      <div class="pill-group">
+        <button id="tab-guide" class="mode-btn active" type="button">📖 逐步示範</button>
+        <button id="tab-sandbox" class="mode-btn" type="button">🧭 自由探索</button>
+      </div>
+
+      <!-- Center: Step Dots (Guided Mode) -->
+      <div id="hud-steps" class="pill-group" aria-label="示範步驟">
+        <button class="step-dot-btn active" data-step="0" type="button" title="步驟 1：外接圓與對邊">1</button>
+        <button class="step-dot-btn" data-step="1" type="button" title="步驟 2：圓周角不變滑動">2</button>
+        <button class="step-dot-btn" data-step="2" type="button" title="步驟 3：滑向直徑 2R">3</button>
+        <button class="step-dot-btn" data-step="3" type="button" title="步驟 4：半圓直角證出 a/sin A = 2R">4</button>
+        <button class="step-dot-btn" data-step="4" type="button" title="步驟 5：對稱推廣至三邊">5</button>
+        <button class="step-dot-btn" data-step="5" type="button" title="步驟 6：鈍角與直角破迷思">6</button>
+        <button class="step-dot-btn" data-step="6" type="button" title="步驟 7：總整理與動手驗證">7</button>
+      </div>
+
+      <!-- Center: Presets (Sandbox Mode) -->
+      <div id="hud-presets" class="pill-group hidden" aria-label="經典案例">
+        <button class="preset-btn active" data-preset="acute" type="button">銳角 △</button>
+        <button class="preset-btn" data-preset="right" type="button">直角 90°</button>
+        <button class="preset-btn" data-preset="obtuse" type="button">鈍角 △</button>
+        <button class="preset-btn" data-preset="equi" type="button">正 △ 60°</button>
+      </div>
+
+      <!-- Right: POE + Sound -->
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：開啟／隱藏關鍵推論與數值（方便老師先提問再揭曉）">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="poe-lbl" style="display:inline-block;width:54px;text-align:center;">結論顯示</span>
+        </button>
+        <button id="btn-sound" class="icon-btn sq" type="button" title="音效開關（預設靜音）" aria-label="音效開關">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Zone Workspace -->
+    <main class="workspace">
+      <!-- Left: Interactive Geometry Stage -->
+      <section class="canvas-zone" aria-label="幾何演示畫布">
+        <canvas id="stage"></canvas>
+        <div id="canvas-chip" class="canvas-chip">
+          <span class="dot"></span>
+          <span id="canvas-chip-text">可拖曳圓上頂點觀察變化</span>
+        </div>
+        <!-- Floating Slide Handle for Step 2 & Sandbox -->
+        <div id="slide-float" class="canvas-float-ctrl hidden">
+          <span id="slide-float-lbl" style="color:var(--emerald);">滑動圓周角 A'</span>
+          <input id="sl-slide" type="range" min="0" max="1" step="0.005" value="0" />
+          <span id="slide-float-val" class="m" style="color:var(--ink);width:44px;flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums;">0%</span>
+        </div>
+      </section>
+
+      <!-- Right: Synchronized Narration & Derivation Panel -->
+      <aside class="side-panel">
+        <div id="panel-body" class="panel-scroll"></div>
+        <footer id="panel-footer" class="panel-footer"></footer>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. Subtle Web Audio Synth (Muted by Default)
+      // ============================================================
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.08, type = 'triangle', vol = 0.07, delay = 0) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const t0 = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t0); o.stop(t0 + dur + 0.02);
+        } catch {}
+      }
+      const SFX = {
+        step: () => tone(587.33, 0.07, 'triangle', 0.06),
+        lock: () => { tone(659.25, 0.09, 'triangle', 0.07, 0); tone(880, 0.14, 'triangle', 0.08, 0.07); },
+        reveal: () => { tone(523.25, 0.09, 'sine', 0.06, 0); tone(783.99, 0.14, 'sine', 0.07, 0.08); },
+        snap: () => tone(840, 0.04, 'sine', 0.045),
+      };
+
+      // ============================================================
+      // 2. HTML Textbook Math Helpers (Zero CDN)
+      // ============================================================
+      const mf = (n, d) => `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`;
+      const mv = (x) => `<span class="mv">${x}</span>`;
+      const mbar = (x) => `<span class="m-bar m">${x}</span>`;
+      const deg = (rad) => (rad * 180 / Math.PI);
+      const fmt = (v, d = 2) => Number(v).toFixed(d);
+      const fmtDeg = (rad) => `${deg(rad).toFixed(1)}°`;
+
+      // ============================================================
+      // 3. Geometry Helpers (Mathematically Airtight for All Triangles)
+      // ============================================================
+      const TAU = Math.PI * 2;
+      function normAng(a) { return ((a % TAU) + TAU) % TAU; }
+
+      function isBetweenCCW(x, start, end) {
+        const dEnd = normAng(end - start);
+        const dX = normAng(x - start);
+        return dX > 1e-4 && dX < dEnd - 1e-4;
+      }
+
+      // Signed shortest-safe arc delta from `from` to `to` avoiding points `avoid1` and `avoid2`
+      function arcDeltaAvoiding(from, to, avoid1, avoid2) {
+        const ccw = normAng(to - from);
+        const cw = ccw - TAU;
+        const ccwHits = isBetweenCCW(avoid1, from, to) || isBetweenCCW(avoid2, from, to);
+        return ccwHits ? cw : ccw;
+      }
+
+      function shortestAngDiff(from, to) {
+        let d = normAng(to - from);
+        if (d > Math.PI) d -= TAU;
+        return d;
+      }
+
+      function lerpAngle(a, b, t) {
+        return a + shortestAngDiff(a, b) * t;
+      }
+
+      function dist(p, q) { return Math.hypot(p.x - q.x, p.y - q.y); }
+
+      function interiorAngle(v, u, w) {
+        const ux = u.x - v.x, uy = u.y - v.y;
+        const wx = w.x - v.x, wy = w.y - v.y;
+        const mag = Math.hypot(ux, uy) * Math.hypot(wx, wy);
+        if (mag < 1e-9) return 0;
+        const cos = Math.max(-1, Math.min(1, (ux * wx + uy * wy) / mag));
+        return Math.acos(cos);
+      }
+
+      // ============================================================
+      // 4. Presets & Application State
+      // ============================================================
+      // Canvas coordinates: 0 = right, +pi/2 = down, -pi/2 = up
+      const PRESETS = {
+        // Nice acute triangle: A top-left, B bottom-left, C bottom-right
+        // So diam opposite B goes to top-right -> smooth visible glide for A -> A'!
+        acute:  { thA: -2.18, thB: 2.38,  thC: 0.62,  R: 5.0 },
+        // Right triangle at A (BC is diameter!): B at pi, C at 0, A at -1.05
+        right:  { thA: -1.12, thB: 2.86,  thC: -0.28159, R: 5.0 },
+        // Obtuse triangle at A (~122 deg): A sits on bottom-ish minor arc or top minor arc
+        // Put B at -2.55, C at -0.58, A at -1.42 -> angle A ~ 123 deg (obtuse), center O clearly outside below!
+        obtuse: { thA: -1.35, thB: -2.58, thC: -0.52, R: 5.0 },
+        // Equilateral triangle (all 60 deg)
+        equi:   { thA: -Math.PI / 2, thB: Math.PI / 6 + 2 * Math.PI / 3, thC: Math.PI / 6, R: 5.0 },
+      };
+
+      const state = {
+        mode: 'guide', // 'guide' | 'sandbox'
+        step: 0,       // 0..6 (7 natural steps)
+        maxStepVisited: 0,
+        poeVisible: true,
+        stepPoeRevealed: {}, // per-step click reveal when POE is off
+
+        // Triangle vertices on circumcircle
+        thA: PRESETS.acute.thA,
+        thB: PRESETS.acute.thB,
+        thC: PRESETS.acute.thC,
+        R: 5.0, // Logical circumradius (2R = 10.0 default for crystal-clear mental math!)
+
+        // Focus vertex for Step 5 & Sandbox ('A' | 'B' | 'C')
+        focusV: 'A',
+        // Step 6 sub-case ('obtuse' | 'right')
+        step6Case: 'obtuse',
+        // Sandbox options
+        presetKey: 'acute',
+        showAuxInSandbox: true,
+        sandboxSlideT: 1.0, // 0 = at vertex, 1 = at diameter opposite point
+
+        // Animation state
+        animStart: 0,
+        animT: 1, // 0..1 progress of current step animation
+        fromTh: null,
+        targetTh: null,
+        step2Manual: false,
+        step2SlideT: 0.45,
+        step5CycleIdx: 0,
+        step5Auto: true,
+        step5LastSwitch: 0,
+        rightAnglePop: 0,
+
+        // Dragging state
+        dragging: null, // 'A' | 'B' | 'C' | 'Ap' | null
+      };
+
+      // ============================================================
+      // 5. Canvas Geometry Metrics & Triangle Computation
+      // ============================================================
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      function getCircleGeom() {
+        const cx = W * 0.5;
+        const cy = H * 0.49;
+        // Scale visual radius gently with logical R (range 2..8) so R slider feels tangible
+        const baseMax = Math.min(W * 0.38, H * 0.37);
+        const rPx = Math.max(68, baseMax * (0.68 + 0.32 * ((state.R - 2) / 6)));
+        return { cx, cy, rPx };
+      }
+
+      function ptAt(th, g = getCircleGeom()) {
+        return { x: g.cx + g.rPx * Math.cos(th), y: g.cy + g.rPx * Math.sin(th) };
+      }
+
+      function computeTri(g = getCircleGeom()) {
+        const A = ptAt(state.thA, g);
+        const B = ptAt(state.thB, g);
+        const C = ptAt(state.thC, g);
+        const scale = state.R / g.rPx;
+        const a = dist(B, C) * scale;
+        const b = dist(C, A) * scale;
+        const c = dist(A, B) * scale;
+        const angA = interiorAngle(A, B, C);
+        const angB = interiorAngle(B, C, A);
+        const angC = interiorAngle(C, A, B);
+        return { A, B, C, a, b, c, angA, angB, angC, D: 2 * state.R };
+      }
+
+      // Given focus vertex ('A'|'B'|'C'), returns { V, P1, P2, thV, thP1, thP2, oppLen, angV, nameV, nameOpp }
+      function getFocusInfo(tri, fv = state.focusV) {
+        if (fv === 'B') {
+          return {
+            V: tri.B, P1: tri.C, P2: tri.A,
+            thV: state.thB, thP1: state.thC, thP2: state.thA,
+            oppLen: tri.b, angV: tri.angB,
+            nameV: 'B', nameP1: 'C', nameP2: 'A', nameOpp: 'b',
+            color: '#059669'
+          };
+        }
+        if (fv === 'C') {
+          return {
+            V: tri.C, P1: tri.A, P2: tri.B,
+            thV: state.thC, thP1: state.thA, thP2: state.thB,
+            oppLen: tri.c, angV: tri.angC,
+            nameV: 'C', nameP1: 'A', nameP2: 'B', nameOpp: 'c',
+            color: '#d97706'
+          };
+        }
+        return {
+          V: tri.A, P1: tri.B, P2: tri.C,
+          thV: state.thA, thP1: state.thB, thP2: state.thC,
+          oppLen: tri.a, angV: tri.angA,
+          nameV: 'A', nameP1: 'B', nameP2: 'C', nameOpp: 'a',
+          color: '#4f46e5'
+        };
+      }
+
+      function classifyAngle(rad) {
+        const d = deg(rad);
+        if (Math.abs(d - 90) < 1.2) return 'right';
+        return d < 90 ? 'acute' : 'obtuse';
+      }
+
+      // ============================================================
+      // 6. Canvas Drawing Primitives (Crisp Textbook Typography)
+      // ============================================================
+      function drawRightAngleMark(vertex, p1, p2, size = 14, color = '#d97706', alpha = 1) {
+        const u1x = p1.x - vertex.x, u1y = p1.y - vertex.y;
+        const m1 = Math.hypot(u1x, u1y);
+        const u2x = p2.x - vertex.x, u2y = p2.y - vertex.y;
+        const m2 = Math.hypot(u2x, u2y);
+        if (m1 < 1e-4 || m2 < 1e-4) return;
+        const e1x = (u1x / m1) * size, e1y = (u1y / m1) * size;
+        const e2x = (u2x / m2) * size, e2y = (u2y / m2) * size;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(vertex.x, vertex.y);
+        ctx.lineTo(vertex.x + e1x, vertex.y + e1y);
+        ctx.lineTo(vertex.x + e1x + e2x, vertex.y + e1y + e2y);
+        ctx.lineTo(vertex.x + e2x, vertex.y + e2y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(vertex.x + e1x, vertex.y + e1y);
+        ctx.lineTo(vertex.x + e1x + e2x, vertex.y + e1y + e2y);
+        ctx.lineTo(vertex.x + e2x, vertex.y + e2y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawAngleSector(vertex, p1, p2, radius, fill, stroke, label = '', labelOffset = 18) {
+        const a1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
+        const a2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x);
+        const diff = shortestAngDiff(a1, a2);
+        const anticlockwise = diff < 0;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(vertex.x, vertex.y);
+        ctx.arc(vertex.x, vertex.y, radius, a1, a1 + diff, anticlockwise);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(vertex.x, vertex.y, radius, a1, a1 + diff, anticlockwise);
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        if (label) {
+          const midA = a1 + diff * 0.5;
+          const lx = vertex.x + Math.cos(midA) * (radius + labelOffset);
+          const ly = vertex.y + Math.sin(midA) * (radius + labelOffset);
+          ctx.font = '800 13px "Cambria Math", "Times New Roman", serif';
+          ctx.fillStyle = stroke;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      function drawPillLabel(text, x, y, bg, fg, border, italic = false) {
+        ctx.save();
+        ctx.font = `${italic ? 'italic ' : ''}800 13px "Cambria Math", "Times New Roman", "Noto Sans TC", serif`;
+        const w = ctx.measureText(text).width + 16;
+        const h = 24;
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h / 2, w, h, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawPoint(p, label, color, r = 7, draggable = false, labelDir = null) {
+        ctx.save();
+        if (draggable) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r + 6, 0, TAU);
+          ctx.fillStyle = color + '22';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, TAU);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+
+        if (label) {
+          const g = getCircleGeom();
+          let dx = p.x - g.cx, dy = p.y - g.cy;
+          if (labelDir) { dx = labelDir.x; dy = labelDir.y; }
+          const m = Math.hypot(dx, dy) || 1;
+          const lx = p.x + (dx / m) * 22;
+          const ly = p.y + (dy / m) * 22;
+          ctx.font = 'italic 800 17px "Cambria Math", "Times New Roman", serif';
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      // Highlight arc P1-P2 on the side OPPOSITE to V (the subtended arc of angle V!)
+      function drawSubtendedArc(g, thP1, thP2, thV, color) {
+        // Choose the arc from thP1 to thP2 that does NOT contain thV
+        const ccw = normAng(thP2 - thP1);
+        const ccwContainsV = isBetweenCCW(thV, thP1, thP2);
+        ctx.save();
+        ctx.beginPath();
+        if (ccwContainsV) {
+          ctx.arc(g.cx, g.cy, g.rPx, thP1, thP2, true);
+        } else {
+          ctx.arc(g.cx, g.cy, g.rPx, thP1, thP2, false);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.35;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Outward midpoint label for chord P1-P2
+      function chordMidOutward(p1, p2, refInside, distOut = 20) {
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        let nx = -dy / len, ny = dx / len;
+        if ((refInside.x - mx) * nx + (refInside.y - my) * ny > 0) {
+          nx = -nx; ny = -ny;
+        }
+        return { x: mx + nx * distOut, y: my + ny * distOut };
+      }
+
+      // ============================================================
+      // 7. Main Canvas Render
+      // ============================================================
+      function drawScene(now = performance.now()) {
+        ctx.clearRect(0, 0, W, H);
+        const g = getCircleGeom();
+        const tri = computeTri(g);
+
+        // Determine active focus & auxiliary triangle rules
+        const isGuide = state.mode === 'guide';
+        const s = state.step;
+
+        let activeFocus = 'A';
+        if (isGuide && s === 4) activeFocus = ['A', 'B', 'C'][state.step5CycleIdx];
+        else if (!isGuide || s === 6) activeFocus = state.focusV;
+
+        const fi = getFocusInfo(tri, activeFocus);
+        const kind = classifyAngle(fi.angV);
+        const thDiamOpp = normAng(fi.thP1 + Math.PI); // A' opposite P1 so P1-A' is diameter 2R!
+
+        // 1) Circumcircle base
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(g.cx, g.cy, g.rPx, 0, TAU);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.stroke();
+        ctx.restore();
+
+        // 2) Subtended arc highlight in Step 2, 3, 4, 6 & Sandbox
+        const showSubtendedArc = (isGuide && (s === 1 || s === 2 || s === 3 || s === 5)) || (!isGuide && state.showAuxInSandbox);
+        if (showSubtendedArc && kind !== 'right') {
+          drawSubtendedArc(g, fi.thP1, fi.thP2, fi.thV, '#f59e0b');
+        }
+
+        // 3) Compute sliding point A' position when needed
+        let showAp = false;
+        let slideT = 1;
+        let thAp = thDiamOpp;
+        let showRightMark = false;
+        let showDiameter = false;
+        let showCyclicQuad = false;
+
+        if (isGuide) {
+          if (s === 0) {
+            // Step 1: Just triangle + center O + one radius R
+          } else if (s === 1) {
+            // Step 2: Glide A' along the same arc as A!
+            showAp = true;
+            if (state.step2Manual) {
+              slideT = state.step2SlideT;
+            } else {
+              // Gentle sinusoidal wave along the major arc so students immediately SEE angle staying constant!
+              const wave = 0.5 - 0.5 * Math.cos(((now - state.animStart) / 2600) * Math.PI);
+              slideT = 0.15 + 0.72 * wave;
+              document.getElementById('sl-slide').value = slideT.toFixed(3);
+              document.getElementById('slide-float-val').textContent = `${Math.round(slideT * 100)}%`;
+            }
+            const dArc = arcDeltaAvoiding(fi.thV, thDiamOpp, fi.thP1, fi.thP2);
+            // Allow sweeping slightly beyond diameter to show full major arc freedom
+            thAp = fi.thV + dArc * slideT;
+          } else if (s === 2) {
+            // Step 3: Smooth one-way glide from A to exact diameter opposite B
+            showAp = true;
+            slideT = easeOutCubic(Math.min(1, (now - state.animStart) / 1100));
+            const dArc = arcDeltaAvoiding(fi.thV, thDiamOpp, fi.thP1, fi.thP2);
+            thAp = fi.thV + dArc * slideT;
+            showDiameter = slideT > 0.85;
+          } else if (s === 3) {
+            // Step 4: Locked at diameter + Right angle pops in!
+            showAp = true;
+            thAp = thDiamOpp;
+            showDiameter = true;
+            showRightMark = true;
+          } else if (s === 4) {
+            // Step 5: Cycle A -> B -> C symmetric proof
+            showAp = kind !== 'right';
+            thAp = thDiamOpp;
+            showDiameter = true;
+            showRightMark = true;
+          } else if (s === 5) {
+            // Step 6: Obtuse (cyclic quadrilateral) or Right angle!
+            if (kind === 'obtuse') {
+              showAp = true;
+              thAp = thDiamOpp;
+              showDiameter = true;
+              showRightMark = true;
+              showCyclicQuad = true;
+            } else if (kind === 'right') {
+              showDiameter = true;
+              showRightMark = true;
+            } else {
+              showAp = true; thAp = thDiamOpp; showDiameter = true; showRightMark = true;
+            }
+          } else if (s === 6) {
+            // Step 7: Full live summary
+            showAp = kind !== 'right';
+            thAp = thDiamOpp;
+            showDiameter = true;
+            showRightMark = true;
+            showCyclicQuad = kind === 'obtuse';
+          }
+        } else {
+          // Sandbox mode
+          if (state.showAuxInSandbox) {
+            if (kind === 'acute') {
+              showAp = true;
+              const dArc = arcDeltaAvoiding(fi.thV, thDiamOpp, fi.thP1, fi.thP2);
+              thAp = fi.thV + dArc * state.sandboxSlideT;
+              showDiameter = state.sandboxSlideT > 0.96;
+              showRightMark = state.sandboxSlideT > 0.96;
+            } else if (kind === 'obtuse') {
+              showAp = true;
+              thAp = thDiamOpp;
+              showDiameter = true;
+              showRightMark = true;
+              showCyclicQuad = true;
+            } else {
+              showDiameter = true;
+              showRightMark = true;
+            }
+          }
+        }
+
+        const Ap = ptAt(thAp, g);
+
+        // 4) Cyclic quadrilateral highlight (Step 6 obtuse or sandbox obtuse)
+        if (showCyclicQuad) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(fi.V.x, fi.V.y);
+          ctx.lineTo(fi.P1.x, fi.P1.y);
+          ctx.lineTo(Ap.x, Ap.y);
+          ctx.lineTo(fi.P2.x, fi.P2.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.09)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 5) Base Triangle △ABC
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(tri.A.x, tri.A.y);
+        ctx.lineTo(tri.B.x, tri.B.y);
+        ctx.lineTo(tri.C.x, tri.C.y);
+        ctx.closePath();
+        ctx.fillStyle = (showAp && (s === 3 || s === 2)) ? 'rgba(79, 70, 229, 0.04)' : 'rgba(79, 70, 229, 0.09)';
+        ctx.fill();
+        ctx.lineWidth = (showAp && (s === 3)) ? 1.8 : 2.6;
+        if (showAp && (s === 2 || s === 3)) ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = (showAp && (s === 2 || s === 3)) ? 'rgba(79, 70, 229, 0.45)' : '#4f46e5';
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 6) Auxiliary Right/Sliding Triangle △A' P1 P2
+        if (showAp) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(Ap.x, Ap.y);
+          ctx.lineTo(fi.P1.x, fi.P1.y);
+          ctx.lineTo(fi.P2.x, fi.P2.y);
+          ctx.closePath();
+          ctx.fillStyle = showRightMark ? 'rgba(5, 150, 105, 0.13)' : 'rgba(5, 150, 105, 0.09)';
+          ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = '#059669';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 7) Highlighted Opposite Side a (Rose Red)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(fi.P1.x, fi.P1.y);
+        ctx.lineTo(fi.P2.x, fi.P2.y);
+        ctx.lineWidth = 4.2;
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        // 8) Highlighted Diameter 2R (Amber Gold)
+        if (showDiameter) {
+          const dEnd1 = fi.P1;
+          const dEnd2 = kind === 'right' ? fi.P2 : Ap;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(dEnd1.x, dEnd1.y);
+          ctx.lineTo(dEnd2.x, dEnd2.y);
+          ctx.lineWidth = 3.8;
+          ctx.strokeStyle = '#d97706';
+          ctx.stroke();
+          ctx.restore();
+
+          const mid1 = { x: (dEnd1.x + g.cx) / 2, y: (dEnd1.y + g.cy) / 2 };
+          const mid2 = { x: (dEnd2.x + g.cx) / 2, y: (dEnd2.y + g.cy) / 2 };
+          const dx = dEnd2.x - dEnd1.x, dy = dEnd2.y - dEnd1.y;
+          const dlen = Math.hypot(dx, dy) || 1;
+          const nx = -dy / dlen, ny = dx / dlen;
+          const refPt = kind === 'right' ? fi.V : fi.P2;
+          const sign = ((refPt.x - g.cx) * nx + (refPt.y - g.cy) * ny) > 0 ? -1 : 1;
+          const off = 17 * sign;
+
+          if (kind !== 'right') {
+            drawPillLabel(
+              state.poeVisible ? `2R = ${fmt(tri.D, 1)}` : '2R',
+              g.cx + nx * (22 * sign),
+              g.cy + ny * (22 * sign),
+              '#fffbeb', '#b45309', '#f59e0b', true
+            );
+          }
+
+          ctx.save();
+          ctx.font = 'italic 700 12.5px "Cambria Math", "Times New Roman", serif';
+          ctx.fillStyle = '#b45309';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const rSign = kind === 'right' ? -sign : sign;
+          ctx.fillText('R', mid1.x + nx * (15 * rSign), mid1.y + ny * (15 * rSign));
+          ctx.fillText('R', mid2.x + nx * (15 * rSign), mid2.y + ny * (15 * rSign));
+          ctx.restore();
+        } else if (isGuide && s === 0) {
+          // Step 1: draw a gentle dashed radius O -> A labeled R
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(g.cx, g.cy);
+          ctx.lineTo(tri.A.x, tri.A.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          const mx = (g.cx + tri.A.x) / 2 + 12, my = (g.cy + tri.A.y) / 2 - 4;
+          drawPillLabel(`R = ${fmt(state.R, 1)}`, mx, my, '#fffbeb', '#b45309', '#fcd34d', true);
+        }
+
+        // 9) Right Angle Symbol
+        if (showRightMark) {
+          const popScale = (isGuide && s === 3) ? easeOutBack(Math.min(1, (now - state.animStart) / 550)) : 1;
+          if (kind === 'right') {
+            drawRightAngleMark(fi.V, fi.P1, fi.P2, 15 * popScale, '#d97706');
+          } else {
+            drawRightAngleMark(fi.P2, fi.P1, Ap, 15 * popScale, '#d97706');
+          }
+        }
+
+        // 10) Angle Sectors & Degree Readouts
+        const showAngleDeg = isRevealed('s2') || !(isGuide && s === 1);
+        drawAngleSector(
+          fi.V, fi.P1, fi.P2, 30,
+          'rgba(79, 70, 229, 0.16)', '#4f46e5',
+          `${fmtDeg(fi.angV)}`, 22
+        );
+
+        if (showAp) {
+          const angAp = interiorAngle(Ap, fi.P1, fi.P2);
+          const lblAp = showAngleDeg ? fmtDeg(angAp) : '?';
+          drawAngleSector(
+            Ap, fi.P1, fi.P2, 30,
+            'rgba(5, 150, 105, 0.18)', '#059669',
+            lblAp, 22
+          );
+        }
+
+        // 11) Side length pill for opposite side (a / b / c)
+        const oppMid = chordMidOutward(fi.P1, fi.P2, fi.V, 24);
+        const oppTxt = (kind === 'right' && showDiameter)
+          ? (state.poeVisible ? `${fi.nameOpp} = 2R = ${fmt(tri.D, 1)}` : `${fi.nameOpp} = 2R`)
+          : `${fi.nameOpp} = ${fmt(fi.oppLen, 2)}`;
+        drawPillLabel(oppTxt, oppMid.x, oppMid.y, '#fff1f2', '#be123c', '#fda4af', true);
+
+        // In Step 5, Step 7, or Sandbox, also show subtle b and c labels
+        if (!isGuide || s === 4 || s === 6) {
+          const others = [
+            { k: 'A', p1: tri.B, p2: tri.C, v: tri.A, name: 'a', len: tri.a },
+            { k: 'B', p1: tri.C, p2: tri.A, v: tri.B, name: 'b', len: tri.b },
+            { k: 'C', p1: tri.A, p2: tri.B, v: tri.C, name: 'c', len: tri.c },
+          ];
+          for (const o of others) {
+            if (o.k === activeFocus) continue;
+            const mp = chordMidOutward(o.p1, o.p2, o.v, 16);
+            ctx.save();
+            ctx.font = 'italic 700 13px "Cambria Math", "Times New Roman", serif';
+            ctx.fillStyle = '#64748b';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${o.name} = ${fmt(o.len, 1)}`, mp.x, mp.y);
+            ctx.restore();
+          }
+        }
+
+        // 12) Center O
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(g.cx, g.cy, 4.5, 0, TAU);
+        ctx.fillStyle = '#d97706';
+        ctx.fill();
+        ctx.font = 'italic 800 15px "Cambria Math", "Times New Roman", serif';
+        ctx.fillStyle = '#b45309';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('O', g.cx + 8, g.cy + 6);
+        ctx.restore();
+
+        // 13) Vertices A, B, C and A'
+        const canDragTri = (!isGuide) || s === 0 || s === 6;
+        const canDragAp = (isGuide && s === 1) || (!isGuide && state.showAuxInSandbox && kind === 'acute');
+
+        drawPoint(tri.A, 'A', activeFocus === 'A' ? '#4f46e5' : '#475569', activeFocus === 'A' ? 7.5 : 6.5, canDragTri);
+        drawPoint(tri.B, 'B', activeFocus === 'B' ? '#059669' : '#475569', activeFocus === 'B' ? 7.5 : 6.5, canDragTri);
+        drawPoint(tri.C, 'C', activeFocus === 'C' ? '#d97706' : '#475569', activeFocus === 'C' ? 7.5 : 6.5, canDragTri);
+
+        if (showAp) {
+          drawPoint(Ap, `${fi.nameV}'`, '#059669', 8, canDragAp);
+        }
+
+        // Keep animating smoothly when needed
+        if (isGuide) {
+          if (s === 1 && !state.step2Manual) {
+            requestAnimationFrame(drawScene);
+          } else if (s === 2 && now - state.animStart < 1200) {
+            requestAnimationFrame(drawScene);
+          } else if (s === 3 && now - state.animStart < 650) {
+            requestAnimationFrame(drawScene);
+          } else if (s === 4 && state.step5Auto) {
+            if (now - state.step5LastSwitch > 2400) {
+              state.step5LastSwitch = now;
+              state.step5CycleIdx = (state.step5CycleIdx + 1) % 3;
+              renderSidePanel();
+            }
+            requestAnimationFrame(drawScene);
+          }
+        }
+      }
+
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function easeOutBack(t) {
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      // ============================================================
+      // 8. Side Panel Rendering (Natural 7-Step Walkthrough & Sandbox)
+      // ============================================================
+      function isRevealed(stepKey) {
+        return state.poeVisible || Boolean(state.stepPoeRevealed[stepKey]);
+      }
+
+      function renderPoeBlock(stepKey, questionHtml, answerHtml) {
+        if (isRevealed(stepKey)) {
+          return `
+            <div class="poe-box">
+              <div class="poe-q"><span>🤔</span><span>${questionHtml}</span></div>
+              <div class="poe-ans">${answerHtml}</div>
+            </div>`;
+        }
+        return `
+          <div class="poe-box">
+            <div class="poe-q"><span>🤔</span><span>${questionHtml}</span></div>
+            <button class="poe-reveal-btn" data-reveal="${stepKey}" type="button">💡 討論好了，揭曉關鍵結論</button>
+          </div>`;
+      }
+
+      function renderSidePanel() {
+        const body = document.getElementById('panel-body');
+        const footer = document.getElementById('panel-footer');
+        const chipText = document.getElementById('canvas-chip-text');
+        const slideFloat = document.getElementById('slide-float');
+        const tri = computeTri();
+
+        // Update top step pills
+        document.querySelectorAll('#hud-steps .step-dot-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === state.step);
+          btn.classList.toggle('done', idx < state.maxStepVisited && idx !== state.step);
+        });
+
+        if (state.mode === 'sandbox') {
+          renderSandboxPanel(body, footer, chipText, slideFloat, tri);
+          return;
+        }
+
+        // Guided Mode (7 natural steps)
+        const s = state.step;
+        slideFloat.classList.toggle('hidden', s !== 1);
+
+        if (s === 0) {
+          chipText.textContent = '可試著拖曳圓上頂點 A、B、C 觀察外接圓';
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag">步驟 1 / 7 · 起手觀察</span>
+            </div>
+            <h2 class="step-title">任意三角形與它的外接圓</h2>
+            <p class="narration">
+              任何一個 <span class="m">△${mv('ABC')}</span> 都有唯一一個<strong>外接圓</strong>（圓心 <span class="hl-diam mv">O</span>、半徑 <span class="hl-diam mv">R</span>）。
+              先聚焦一組「邊與對角」：<span class="hl-a">頂角 ∠${mv('A')}</span> 與它的<span class="hl-side">對邊 ${mv('a')} = ${mbar('BC')}</span>。
+            </p>
+            <p class="narration">
+              我們即將解開正弦定理的秘密：<strong>為什麼 ${mf(mv('a'), `sin ${mv('A')}`)} 恰好等於外接圓直徑 <span class="hl-diam m">2${mv('R')}</span>？</strong>
+            </p>
+            <div class="math-card">
+              <div class="math-card-label">目前畫面實測</div>
+              <div class="math-eq-main m">
+                <span class="hl-a">∠${mv('A')} = ${fmtDeg(tri.angA)}</span>，&nbsp;
+                <span class="hl-side">${mv('a')} = ${fmt(tri.a, 2)}</span>，&nbsp;
+                <span class="hl-diam">${mv('R')} = ${fmt(state.R, 1)}</span>
+              </div>
+              <div class="math-eq-sub">
+                提示：直接計算斜三角形的 <span class="m">sin ${mv('A')}</span> 不容易——下一步我們用一個幾何魔術，把它變成<strong>直角三角形</strong>！
+              </div>
+            </div>
+          `;
+        } else if (s === 1) {
+          chipText.textContent = '可直接在圓弧上拖曳綠點 A\' 或拉動下方滑桿';
+          document.getElementById('slide-float-lbl').textContent = "滑動圓周角 A'";
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag emerald">步驟 2 / 7 · 圓周角魔術</span>
+            </div>
+            <h2 class="step-title">滑動頂點 <span class="hl-ap mv">A'</span>，角度竟然不變？</h2>
+            <p class="narration">
+              固定<span class="hl-side">弦 ${mbar('BC')}（長 ${mv('a')}）</span>不動，讓頂點 <span class="hl-ap mv">A'</span> 沿著外接圓上方的圓弧自由滑動。
+            </p>
+            ${renderPoeBlock(
+              's2',
+              `當 <span class="mv">A'</span> 沿著同一段圓弧滑動時，對著同一段<span class="hl-diam">琥珀色圓弧 ${mv('BC')}</span> 的 <span class="mv">∠A'</span> 會變大、變小，還是不變？`,
+              `<strong>完全不變！</strong>由<strong>圓周角定理</strong>，同弧所對的圓周角恆等於圓心角的一半，所以無論 <span class="mv">A'</span> 滑到哪裡，都有 <span class="m">∠${mv("A'")} = ∠${mv('A')} = ${fmtDeg(tri.angA)}</span>！`
+            )}
+            <div class="math-card">
+              <div class="math-card-label">幾何不變量</div>
+              <div class="math-eq-main m">
+                <span class="hl-ap">∠${mv("A'")}</span> = <span class="hl-a">∠${mv('A')}</span> = ${fmtDeg(tri.angA)}
+                &nbsp;&nbsp;⇒&nbsp;&nbsp;
+                <span class="hl-ap">sin ${mv("A'")}</span> = <span class="hl-a">sin ${mv('A')}</span>
+              </div>
+            </div>
+          `;
+        } else if (s === 2) {
+          chipText.textContent = '動畫示範：把 A\' 滑到讓 A\'B 穿過圓心 O';
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag emerald">步驟 3 / 7 · 鎖定最佳位置</span>
+            </div>
+            <h2 class="step-title">一路滑到穿過圓心 <span class="hl-diam mv">O</span> 的直徑！</h2>
+            <p class="narration">
+              既然滑動 <span class="hl-ap mv">A'</span> 不會改變角度，我們就故意把它滑到一個<strong>最特別的位置</strong>：
+              讓邊 <span class="hl-diam">${mbar("A'B")}</span> 恰好穿過圓心 <span class="hl-diam mv">O</span>，成為一條<strong>外接圓直徑</strong>！
+            </p>
+            <div class="math-card">
+              <div class="math-card-label">構造關鍵線段</div>
+              <div class="math-eq-main m">
+                <span class="hl-diam">${mbar("A'B")} = 2${mv('R')}</span>（直徑），&nbsp;
+                <span class="hl-side">${mbar('BC')} = ${mv('a')}</span>
+              </div>
+              <div class="math-eq-sub">
+                此時新三角形 <span class="m">△${mv("A'BC")}</span> 裡，<span class="hl-ap m">∠${mv("A'")} = ∠${mv('A')}</span> 沒變，卻多出了一條長度為 <span class="hl-diam m">2${mv('R')}</span> 的直徑！
+              </div>
+            </div>
+          `;
+        } else if (s === 3) {
+          chipText.textContent = '半圓所對的圓周角必為 90°';
+          const sinVal = Math.sin(tri.angA);
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag">步驟 4 / 7 · 核心推導</span>
+            </div>
+            <h2 class="step-title">直角現身！一秒寫出 <span class="m">sin ${mv('A')}</span></h2>
+            <p class="narration">
+              因為 <span class="hl-diam">${mbar("A'B")}</span> 是直徑，半圓所對的圓周角必為直角 <span class="hl-diam m">∠${mv("A'CB")} = 90°</span>！
+              現在 <span class="hl-ap m">△${mv("A'BC")}</span> 是貨真價實的<strong>直角三角形</strong>。
+            </p>
+            ${renderPoeBlock(
+              's4',
+              `在直角 <span class="m">△${mv("A'BC")}</span> 中，斜邊 <span class="m">2${mv('R')}</span>、∠${mv("A'")} 對邊 <span class="mv">a</span>，請問 <span class="m">sin ${mv("A'")}</span> 為何？`,
+              `由定義 <span class="m">sin ${mv("A'")} = ${mf('對邊', '斜邊')} = ${mf(mv('a'), `2${mv('R')}`)}</span>，再以 <span class="m">∠${mv('A')} = ∠${mv("A'")}</span> 代回即得！`
+            )}
+            <div class="math-card">
+              <div class="math-card-label">正弦定理誕生</div>
+              <div class="math-eq-main m">
+                <span class="hl-a">sin ${mv('A')}</span> = <span class="hl-ap">sin ${mv("A'")}</span> = ${mf(`<span class="hl-side">${mv('a')}</span>`, `<span class="hl-diam">2${mv('R')}</span>`)}
+                &nbsp;⇒&nbsp;
+                ${mf(`<span class="hl-side">${mv('a')}</span>`, `<span class="hl-a">sin ${mv('A')}</span>`)} = <span class="hl-diam">2${mv('R')}</span>
+              </div>
+              ${state.poeVisible ? `
+                <div class="math-eq-sub m">
+                  現場驗算：${mf(fmt(tri.a, 2), `sin ${fmtDeg(tri.angA)}`)} = ${mf(fmt(tri.a, 2), fmt(sinVal, 3))} = <strong style="color:var(--amber);">${fmt(tri.D, 1)}</strong> = 2${mv('R')}
+                </div>` : ''}
+            </div>
+          `;
+        } else if (s === 4) {
+          chipText.textContent = '點擊下方三組「邊與對角」卡片可手動切換輪播';
+          const focusKeys = ['A', 'B', 'C'];
+          const curK = focusKeys[state.step5CycleIdx];
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag">步驟 5 / 7 · 對稱推廣</span>
+            </div>
+            <h2 class="step-title">三組「邊與對角」共享同一個 <span class="hl-diam m">2${mv('R')}</span></h2>
+            <p class="narration">
+              剛剛對 <span class="hl-a m">∠${mv('A')}</span> 做的直徑滑動證明，完全可以原封不動套用在 <span class="hl-ap m">∠${mv('B')}</span> 與 <span class="hl-diam m">∠${mv('C')}</span> 上——因為三組都內接於<strong>同一個外接圓</strong>！
+            </p>
+            <div class="live-grid">
+              <button class="live-cell ${curK === 'A' ? 'focus-a' : ''}" data-s5="0" type="button">
+                <span class="lbl m">${mf(mv('a'), `sin ${mv('A')}`)}</span>
+                <span class="val m">${state.poeVisible ? fmt(tri.a / Math.sin(tri.angA), 1) : '?'}</span>
+                <span class="sub m">a=${fmt(tri.a, 1)}, ${fmtDeg(tri.angA)}</span>
+              </button>
+              <button class="live-cell ${curK === 'B' ? 'focus-b' : ''}" data-s5="1" type="button">
+                <span class="lbl m">${mf(mv('b'), `sin ${mv('B')}`)}</span>
+                <span class="val m">${state.poeVisible ? fmt(tri.b / Math.sin(tri.angB), 1) : '?'}</span>
+                <span class="sub m">b=${fmt(tri.b, 1)}, ${fmtDeg(tri.angB)}</span>
+              </button>
+              <button class="live-cell ${curK === 'C' ? 'focus-c' : ''}" data-s5="2" type="button">
+                <span class="lbl m">${mf(mv('c'), `sin ${mv('C')}`)}</span>
+                <span class="val m">${state.poeVisible ? fmt(tri.c / Math.sin(tri.angC), 1) : '?'}</span>
+                <span class="sub m">c=${fmt(tri.c, 1)}, ${fmtDeg(tri.angC)}</span>
+              </button>
+            </div>
+            <div class="math-card">
+              <div class="math-card-label">完整正弦定理與黃金連比</div>
+              <div class="math-eq-main m">
+                ${mf(mv('a'), `sin ${mv('A')}`)} = ${mf(mv('b'), `sin ${mv('B')}`)} = ${mf(mv('c'), `sin ${mv('C')}`)} = <span class="hl-diam">2${mv('R')}</span>
+              </div>
+              <div class="math-eq-sub m">
+                移項立即得連比：<strong>${mv('a')} : ${mv('b')} : ${mv('c')} = sin ${mv('A')} : sin ${mv('B')} : sin ${mv('C')}</strong>
+              </div>
+            </div>
+          `;
+        } else if (s === 5) {
+          const isObtuse = state.step6Case === 'obtuse';
+          chipText.textContent = isObtuse
+            ? '鈍角情況：圓心 O 在三角形外，改用圓內接四邊形對角互補！'
+            : '直角情況：對邊 a 本身就是直徑 2R！';
+          const angApRad = Math.PI - tri.angA;
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag obtuse">步驟 6 / 7 · 必考盲點突破</span>
+            </div>
+            <h2 class="step-title">如果 <span class="hl-a m">∠${mv('A')}</span> 是鈍角或直角，還成立嗎？</h2>
+            <div class="sub-pills">
+              <button class="sub-pill ${isObtuse ? 'active' : ''}" data-s6="obtuse" type="button">看鈍角情形（∠A &gt; 90°）</button>
+              <button class="sub-pill ${!isObtuse ? 'active' : ''}" data-s6="right" type="button">看直角情形（∠A = 90°）</button>
+            </div>
+            ${isObtuse ? `
+              <p class="narration">
+                當 <span class="hl-a m">∠${mv('A')} = ${fmtDeg(tri.angA)}</span> 是鈍角時，圓心 <span class="hl-diam mv">O</span> 落在三角形外部。
+                我們過 <span class="mv">B</span> 與 <span class="mv">O</span> 作直徑 <span class="hl-diam">${mbar("BA'")} = 2${mv('R')}</span>，此時 <span class="m">${mv("ABA'C")}</span> 形成<strong>圓內接四邊形</strong>！
+              </p>
+              ${renderPoeBlock(
+                's6',
+                `圓內接四邊形中，<span class="hl-a m">∠${mv('A')}</span> 與對角 <span class="hl-ap m">∠${mv("A'")}</span> 有什麼關係？它們的正弦值相等嗎？`,
+                `對角互補 <span class="m">∠${mv('A')} + ∠${mv("A'")} = 180°</span>，由廣義角補角性質得 <span class="m">sin ${mv('A')} = sin(180° − ${mv('A')}) = sin ${mv("A'")}</span>！`
+              )}
+              <div class="math-card">
+                <div class="math-card-label">鈍角證明（完全統一）</div>
+                <div class="math-eq-main m">
+                  <span class="hl-a">sin ${mv('A')}</span> = <span class="hl-ap">sin ${mv("A'")}</span> = ${mf(`<span class="hl-side">${mv('a')}</span>`, `<span class="hl-diam">2${mv('R')}</span>`)}
+                  &nbsp;⇒&nbsp;
+                  ${mf(mv('a'), `sin ${mv('A')}`)} = <span class="hl-diam">2${mv('R')}</span>
+                </div>
+                ${state.poeVisible ? `
+                  <div class="math-eq-sub m">
+                    ∠${mv('A')} = ${fmtDeg(tri.angA)}，∠${mv("A'")} = ${fmtDeg(angApRad)}，sin(${fmtDeg(tri.angA)}) = sin(${fmtDeg(angApRad)}) = ${fmt(Math.sin(tri.angA), 3)}
+                  </div>` : ''}
+              </div>
+            ` : `
+              <p class="narration">
+                當 <span class="hl-a m">∠${mv('A')} = 90°</span> 時，半圓圓周角的逆定理告訴我們：<span class="hl-side">對邊 ${mv('a')} = ${mbar('BC')}</span> <strong>本身就通過圓心 <span class="hl-diam mv">O</span>，直接就是直徑 <span class="hl-diam m">2${mv('R')}</span></strong>！
+              </p>
+              <div class="math-card">
+                <div class="math-card-label">直角情形（天然成立）</div>
+                <div class="math-eq-main m">
+                  <span class="hl-side">${mv('a')}</span> = <span class="hl-diam">2${mv('R')}</span>，&nbsp;
+                  sin 90° = 1
+                  &nbsp;⇒&nbsp;
+                  ${mf(mv('a'), 'sin 90°')} = <span class="hl-diam">2${mv('R')}</span>
+                </div>
+                <div class="math-eq-sub">
+                  至此，<strong>銳角、直角、鈍角</strong>三種三角形全部證明完畢！
+                </div>
+              </div>
+            `}
+          `;
+        } else if (s === 6) {
+          chipText.textContent = '已解鎖畫布！試著拖動 A、B、C 跨越銳角、直角與鈍角';
+          const kindLbl = classifyAngle(tri.angA) === 'acute' ? '銳角' : classifyAngle(tri.angA) === 'right' ? '直角' : '鈍角';
+          body.innerHTML = `
+            <div class="step-header">
+              <span class="step-tag emerald">步驟 7 / 7 · 證明完成</span>
+            </div>
+            <h2 class="step-title">正弦定理全景總整理</h2>
+            <div class="math-card">
+              <div class="math-card-label">定理核心（適用所有三角形）</div>
+              <div class="math-eq-main m">
+                ${mf(mv('a'), `sin ${mv('A')}`)} = ${mf(mv('b'), `sin ${mv('B')}`)} = ${mf(mv('c'), `sin ${mv('C')}`)} = <span class="hl-diam">2${mv('R')}</span>
+              </div>
+              <div class="math-eq-sub m">
+                目前 ∠${mv('A')} = ${fmtDeg(tri.angA)}（<strong>${kindLbl}</strong>）｜${mf(fmt(tri.a, 2), `sin ${fmtDeg(tri.angA)}`)} = <strong style="color:var(--amber);">${fmt(tri.D, 1)}</strong>
+              </div>
+            </div>
+            <ul class="summary-list">
+              <li><strong>幾何心法</strong>：利用同弧圓周角相等（銳角）或內接四邊形對角互補（鈍角），把斜三角形轉成以<strong>直徑 <span class="m">2${mv('R')}</span></strong> 為斜邊的直角三角形。</li>
+              <li><strong>連比神招</strong>：<span class="m">${mv('a')} : ${mv('b')} : ${mv('c')} = sin ${mv('A')} : sin ${mv('B')} : sin ${mv('C')}</span>，邊長與對角正弦值成正比。</li>
+              <li><strong>解題時機</strong>：已知「兩角一邊（AAS/ASA）」或涉及「外接圓半徑 <span class="mv">R</span>」時優先使用！</li>
+            </ul>
+          `;
+        }
+
+        // Render footer buttons for Guided Mode
+        const isLast = s === 6;
+        footer.innerHTML = `
+          <button id="btn-prev" class="nav-btn" type="button" ${s === 0 ? 'disabled' : ''}>← 上一步</button>
+          <button id="btn-replay" class="nav-btn" type="button" title="重播本步驟動畫">↺ 重播</button>
+          ${isLast
+            ? `<button id="btn-go-sandbox" class="nav-btn emerald" type="button">🧭 自由探索 →</button>`
+            : `<button id="btn-next" class="nav-btn primary" type="button">下一步 →</button>`
+          }
+        `;
+
+        // Wire panel interactive hooks
+        body.querySelectorAll('[data-reveal]').forEach((b) => {
+          b.onclick = () => {
+            state.stepPoeRevealed[b.dataset.reveal] = true;
+            SFX.reveal();
+            renderSidePanel();
+            drawScene();
+          };
+        });
+        body.querySelectorAll('[data-s5]').forEach((b) => {
+          b.onclick = () => {
+            state.step5Auto = false;
+            state.step5CycleIdx = Number(b.dataset.s5);
+            SFX.step();
+            renderSidePanel();
+            drawScene();
+          };
+        });
+        body.querySelectorAll('[data-s6]').forEach((b) => {
+          b.onclick = () => {
+            state.step6Case = b.dataset.s6;
+            applyPreset(b.dataset.s6 === 'obtuse' ? 'obtuse' : 'right', false);
+            SFX.step();
+            renderSidePanel();
+            drawScene();
+          };
+        });
+
+        const btnPrev = document.getElementById('btn-prev');
+        const btnReplay = document.getElementById('btn-replay');
+        const btnNext = document.getElementById('btn-next');
+        const btnGoSandbox = document.getElementById('btn-go-sandbox');
+
+        if (btnPrev) btnPrev.onclick = () => goStep(state.step - 1);
+        if (btnNext) btnNext.onclick = () => goStep(state.step + 1);
+        if (btnReplay) btnReplay.onclick = () => goStep(state.step, true);
+        if (btnGoSandbox) btnGoSandbox.onclick = () => setMode('sandbox');
+      }
+
+      function renderSandboxPanel(body, footer, chipText, slideFloat, tri) {
+        const fi = getFocusInfo(tri, state.focusV);
+        const kind = classifyAngle(fi.angV);
+        const kindTxt = kind === 'acute' ? '銳角（同弧滑動）' : kind === 'right' ? '直角（對邊即直徑）' : '鈍角（圓內接四邊形互補）';
+        const showSlider = state.showAuxInSandbox && kind === 'acute';
+
+        slideFloat.classList.toggle('hidden', !showSlider);
+        document.getElementById('slide-float-lbl').textContent = `滑動 ${fi.nameV}' 至直徑`;
+        document.getElementById('sl-slide').value = state.sandboxSlideT.toFixed(3);
+        document.getElementById('slide-float-val').textContent = `${Math.round(state.sandboxSlideT * 100)}%`;
+
+        chipText.textContent = '拖曳圓上 A、B、C（自動磁吸 90°）或綠點驗證定理';
+
+        const rA = tri.a / Math.sin(tri.angA);
+        const rB = tri.b / Math.sin(tri.angB);
+        const rC = tri.c / Math.sin(tri.angC);
+
+        body.innerHTML = `
+          <div class="step-header">
+            <span class="step-tag emerald">🧭 自由探索模式</span>
+            <span style="font-size:12px;font-weight:700;color:var(--ink-muted);">${kindTxt}</span>
+          </div>
+          <h2 class="step-title">即時驗證正弦定理</h2>
+
+          <div class="ctrl-box">
+            <div class="sl-row">
+              <span>外接圓半徑 <span class="mv">R</span></span>
+              <input id="sl-radius" type="range" min="2" max="8" step="0.5" value="${state.R}" />
+              <span class="sl-val">R = ${fmt(state.R, 1)}</span>
+            </div>
+            <div class="sl-row" style="justify-content:space-between;">
+              <span>聚焦輔助直徑</span>
+              <div class="sub-pills">
+                <button class="sub-pill ${state.focusV === 'A' ? 'active' : ''}" data-fv="A" type="button">∠A</button>
+                <button class="sub-pill ${state.focusV === 'B' ? 'active' : ''}" data-fv="B" type="button">∠B</button>
+                <button class="sub-pill ${state.focusV === 'C' ? 'active' : ''}" data-fv="C" type="button">∠C</button>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink-sub);cursor:pointer;">
+              <input id="chk-aux" type="checkbox" ${state.showAuxInSandbox ? 'checked' : ''} style="accent-color:var(--emerald);width:16px;height:16px;" />
+              顯示直徑 <span class="m">2${mv('R')}</span> 證明輔助直角三角形
+            </label>
+          </div>
+
+          <div class="live-grid">
+            <button class="live-cell ${state.focusV === 'A' ? 'focus-a' : ''}" data-fv="A" type="button">
+              <span class="lbl m">${mf(mv('a'), `sin ${mv('A')}`)}</span>
+              <span class="val m">${state.poeVisible ? fmt(rA, 2) : '?'}</span>
+              <span class="sub m">a=${fmt(tri.a, 2)}<br/>∠A=${fmtDeg(tri.angA)}</span>
+            </button>
+            <button class="live-cell ${state.focusV === 'B' ? 'focus-b' : ''}" data-fv="B" type="button">
+              <span class="lbl m">${mf(mv('b'), `sin ${mv('B')}`)}</span>
+              <span class="val m">${state.poeVisible ? fmt(rB, 2) : '?'}</span>
+              <span class="sub m">b=${fmt(tri.b, 2)}<br/>∠B=${fmtDeg(tri.angB)}</span>
+            </button>
+            <button class="live-cell ${state.focusV === 'C' ? 'focus-c' : ''}" data-fv="C" type="button">
+              <span class="lbl m">${mf(mv('c'), `sin ${mv('C')}`)}</span>
+              <span class="val m">${state.poeVisible ? fmt(rC, 2) : '?'}</span>
+              <span class="sub m">c=${fmt(tri.c, 2)}<br/>∠C=${fmtDeg(tri.angC)}</span>
+            </button>
+          </div>
+
+          <div class="math-card">
+            <div class="math-card-label">等式與連比即時同步</div>
+            <div class="math-eq-main m">
+              ${mf(fmt(fi.oppLen, 2), `sin ${fmtDeg(fi.angV)}`)} = <span class="hl-diam">${state.poeVisible ? fmt(tri.D, 1) : '?'}</span> = <span class="hl-diam">2${mv('R')}</span>
+            </div>
+            <div class="math-eq-sub m">
+              ${mv('a')} : ${mv('b')} : ${mv('c')} = ${fmt(tri.a, 1)} : ${fmt(tri.b, 1)} : ${fmt(tri.c, 1)}<br/>
+              sin ${mv('A')} : sin ${mv('B')} : sin ${mv('C')} = ${fmt(Math.sin(tri.angA), 2)} : ${fmt(Math.sin(tri.angB), 2)} : ${fmt(Math.sin(tri.angC), 2)}
+            </div>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <button id="btn-back-guide" class="nav-btn" type="button">← 回到逐步示範</button>
+          <button id="btn-reset-sb" class="nav-btn" type="button">↺ 重置圖形</button>
+        `;
+
+        const slR = document.getElementById('sl-radius');
+        slR.oninput = (e) => {
+          state.R = Number(e.target.value);
+          renderSidePanel();
+          drawScene();
+        };
+        document.getElementById('chk-aux').onchange = (e) => {
+          state.showAuxInSandbox = e.target.checked;
+          renderSidePanel();
+          drawScene();
+        };
+        body.querySelectorAll('[data-fv]').forEach((b) => {
+          b.onclick = () => {
+            state.focusV = b.dataset.fv;
+            state.sandboxSlideT = 1.0;
+            SFX.step();
+            renderSidePanel();
+            drawScene();
+          };
+        });
+        document.getElementById('btn-back-guide').onclick = () => setMode('guide');
+        document.getElementById('btn-reset-sb').onclick = () => {
+          applyPreset('acute', true);
+          state.focusV = 'A';
+          state.sandboxSlideT = 1.0;
+          renderSidePanel();
+          drawScene();
+        };
+      }
+
+      // ============================================================
+      // 9. Mode & Step Transitions
+      // ============================================================
+      function applyPreset(key, resetR = true) {
+        const p = PRESETS[key] || PRESETS.acute;
+        state.presetKey = key;
+        state.thA = p.thA;
+        state.thB = p.thB;
+        state.thC = p.thC;
+        if (resetR) state.R = p.R;
+        document.querySelectorAll('#hud-presets .preset-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.preset === key);
+        });
+      }
+
+      function goStep(idx, isReplay = false) {
+        const next = Math.max(0, Math.min(6, idx));
+        state.step = next;
+        state.maxStepVisited = Math.max(state.maxStepVisited, next);
+        state.animStart = performance.now();
+
+        if (next <= 4) {
+          applyPreset('acute', true);
+          state.focusV = 'A';
+        }
+        if (next === 1) {
+          state.step2Manual = false;
+        }
+        if (next === 4) {
+          state.step5CycleIdx = 0;
+          state.step5Auto = true;
+          state.step5LastSwitch = performance.now();
+        }
+        if (next === 5) {
+          if (!isReplay) state.step6Case = 'obtuse';
+          applyPreset(state.step6Case === 'obtuse' ? 'obtuse' : 'right', true);
+          state.focusV = 'A';
+        }
+        if (next === 6) {
+          applyPreset('acute', true);
+          state.focusV = 'A';
+        }
+
+        if (next === 3 || next === 6) SFX.lock();
+        else SFX.step();
+
+        renderSidePanel();
+        drawScene();
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('tab-guide').classList.toggle('active', m === 'guide');
+        document.getElementById('tab-sandbox').classList.toggle('active', m === 'sandbox');
+        document.getElementById('hud-steps').classList.toggle('hidden', m !== 'guide');
+        document.getElementById('hud-presets').classList.toggle('hidden', m !== 'sandbox');
+        SFX.step();
+        if (m === 'guide') {
+          goStep(state.step, true);
+        } else {
+          state.sandboxSlideT = 1.0;
+          renderSidePanel();
+          drawScene();
+        }
+      }
+
+      // ============================================================
+      // 10. Pointer Dragging (44px Touch Hitbox + 90° Smart Snap)
+      // ============================================================
+      function getCanvasPos(e) {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const p = getCanvasPos(e);
+        const g = getCircleGeom();
+        const tri = computeTri(g);
+        const isGuide = state.mode === 'guide';
+        const s = state.step;
+
+        const activeFocus = (isGuide && s === 4) ? ['A', 'B', 'C'][state.step5CycleIdx] : ((!isGuide || s === 6) ? state.focusV : 'A');
+        const fi = getFocusInfo(tri, activeFocus);
+        const kind = classifyAngle(fi.angV);
+        const thDiamOpp = normAng(fi.thP1 + Math.PI);
+
+        // Check dragging green sliding point A' first (Step 2 or Sandbox acute)
+        const canDragAp = (isGuide && s === 1) || (!isGuide && state.showAuxInSandbox && kind === 'acute');
+        if (canDragAp) {
+          const curT = isGuide ? state.step2SlideT : state.sandboxSlideT;
+          const dArc = arcDeltaAvoiding(fi.thV, thDiamOpp, fi.thP1, fi.thP2);
+          const curAp = ptAt(fi.thV + dArc * curT, g);
+          if (dist(p, curAp) < 28) {
+            state.dragging = 'Ap';
+            if (isGuide) state.step2Manual = true;
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+
+        // Check dragging A, B, C (Sandbox, Step 1, or Step 7)
+        const canDragTri = (!isGuide) || s === 0 || s === 6;
+        if (canDragTri) {
+          const verts = [
+            { k: 'A', pt: tri.A },
+            { k: 'B', pt: tri.B },
+            { k: 'C', pt: tri.C },
+          ];
+          let best = null, bestD = 28;
+          for (const v of verts) {
+            const d = dist(p, v.pt);
+            if (d < bestD) { bestD = d; best = v.k; }
+          }
+          if (best) {
+            state.dragging = best;
+            canvas.setPointerCapture(e.pointerId);
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = getCanvasPos(e);
+        const g = getCircleGeom();
+
+        if (!state.dragging) {
+          // Hover cursor feedback
+          const tri = computeTri(g);
+          const isGuide = state.mode === 'guide';
+          const canDragTri = (!isGuide) || state.step === 0 || state.step === 6;
+          let over = false;
+          if (canDragTri && (dist(p, tri.A) < 24 || dist(p, tri.B) < 24 || dist(p, tri.C) < 24)) over = true;
+          if (isGuide && state.step === 1) over = true;
+          canvas.style.cursor = over ? 'grab' : 'default';
+          return;
+        }
+
+        canvas.style.cursor = 'grabbing';
+        let rawTh = Math.atan2(p.y - g.cy, p.x - g.cx);
+
+        if (state.dragging === 'Ap') {
+          const tri = computeTri(g);
+          const fi = getFocusInfo(tri, state.mode === 'guide' ? 'A' : state.focusV);
+          const thDiamOpp = normAng(fi.thP1 + Math.PI);
+          const dArc = arcDeltaAvoiding(fi.thV, thDiamOpp, fi.thP1, fi.thP2);
+          // Project rawTh onto arc from thV to thDiamOpp
+          const dRaw = arcDeltaAvoiding(fi.thV, rawTh, fi.thP1, fi.thP2);
+          let t = Math.abs(dArc) > 1e-4 ? dRaw / dArc : 0;
+          t = Math.max(0, Math.min(1, t));
+          if (t > 0.96) { t = 1; SFX.snap(); }
+          if (state.mode === 'guide') {
+            state.step2Manual = true;
+            state.step2SlideT = t;
+          } else {
+            state.sandboxSlideT = t;
+          }
+          document.getElementById('sl-slide').value = t.toFixed(3);
+          document.getElementById('slide-float-val').textContent = `${Math.round(t * 100)}%`;
+          drawScene();
+          return;
+        }
+
+        // Prevent vertex overlap (keep min 16 deg separation)
+        const minSep = 0.28;
+        const others = {
+          A: [state.thB, state.thC],
+          B: [state.thA, state.thC],
+          C: [state.thA, state.thB],
+        }[state.dragging];
+
+        if (Math.abs(shortestAngDiff(rawTh, others[0])) < minSep || Math.abs(shortestAngDiff(rawTh, others[1])) < minSep) {
+          return;
+        }
+
+        // Smart snap when opposite chord becomes diameter (makes angle = 90 deg!)
+        for (const oth of others) {
+          const opp = oth + Math.PI;
+          if (Math.abs(shortestAngDiff(rawTh, opp)) < 0.045) {
+            rawTh = opp;
+            SFX.snap();
+            break;
+          }
+        }
+
+        if (state.dragging === 'A') state.thA = rawTh;
+        else if (state.dragging === 'B') state.thB = rawTh;
+        else if (state.dragging === 'C') state.thC = rawTh;
+
+        renderSidePanel();
+        drawScene();
+      });
+
+      canvas.addEventListener('pointerup', () => { state.dragging = null; });
+      canvas.addEventListener('pointercancel', () => { state.dragging = null; });
+
+      // ============================================================
+      // 11. Top Bar, Slider & Keyboard Controls
+      // ============================================================
+      document.getElementById('tab-guide').onclick = () => setMode('guide');
+      document.getElementById('tab-sandbox').onclick = () => setMode('sandbox');
+
+      document.querySelectorAll('#hud-steps .step-dot-btn').forEach((b) => {
+        b.onclick = () => goStep(Number(b.dataset.step));
+      });
+
+      document.querySelectorAll('#hud-presets .preset-btn').forEach((b) => {
+        b.onclick = () => {
+          applyPreset(b.dataset.preset, false);
+          state.focusV = 'A';
+          state.sandboxSlideT = 1.0;
+          SFX.step();
+          renderSidePanel();
+          drawScene();
+        };
+      });
+
+      document.getElementById('sl-slide').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        document.getElementById('slide-float-val').textContent = `${Math.round(v * 100)}%`;
+        if (state.mode === 'guide') {
+          state.step2Manual = true;
+          state.step2SlideT = v;
+        } else {
+          state.sandboxSlideT = v;
+        }
+        drawScene();
+      });
+
+      document.getElementById('btn-poe').onclick = () => {
+        state.poeVisible = !state.poeVisible;
+        if (!state.poeVisible) state.stepPoeRevealed = {};
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        document.getElementById('poe-lbl').textContent = state.poeVisible ? '結論顯示' : '結論隱藏';
+        SFX.step();
+        renderSidePanel();
+        drawScene();
+      };
+
+      document.getElementById('btn-sound').onclick = () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.step();
+      };
+
+      // Keyboard navigation for classroom presentation clickers!
+      window.addEventListener('keydown', (e) => {
+        if (state.mode !== 'guide') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          if (state.step < 6) goStep(state.step + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (state.step > 0) goStep(state.step - 1);
+        }
+      });
+
+      // Resize handling
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(100, r.width);
+        H = Math.max(100, r.height);
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        drawScene();
+      }
+      window.addEventListener('resize', resize);
+
+      // Boot at Step 1 (Guided Walkthrough!)
+      goStep(0, true);
+      resize();
+    })();
+  </script>
+</body>
+</html>

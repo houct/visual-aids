@@ -60,7 +60,7 @@
 
     .preset-btn {
       border: 0; background: transparent; color: var(--ink-muted);
-      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
       cursor: pointer; transition: all 0.15s;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
@@ -69,13 +69,23 @@
     .preset-btn.active { background: var(--ink); color: #fff; }
     .preset-btn.solved::after { content: "★"; color: var(--amber); font-size: 11px; }
 
+    .mf { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; font-size:0.86em; margin:0 0.14em; }
+    .mf-n { padding:0 0.18em 0.05em; border-bottom:1.3px solid currentColor; text-align:center; }
+    .mf-d { padding:0.05em 0.18em 0; text-align:center; }
+    .msq { display:inline-flex; align-items:stretch; white-space:nowrap; vertical-align:baseline; margin:0 0.06em; }
+    .msq-s { display:inline-block; font-size:1.06em; line-height:1; transform:scaleY(1.05); transform-origin:bottom; margin-right:-0.04em; }
+    .msq-b { display:inline-flex; align-items:center; border-top:1.3px solid currentColor; padding:0.04em 0.15em 0 0.1em; line-height:1.1; }
+
     .frac-inputs {
-      display: inline-flex; align-items: center; gap: 3px;
-      padding: 0 6px; border-left: 1px solid var(--border); margin-left: 2px;
+      display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 0 7px; border-left: 1px solid var(--border); margin-left: 2px;
+    }
+    .frac-inputs .frac-bar {
+      width: 34px; height: 1.5px; background: #64748b; border-radius: 1px;
     }
     .frac-inputs input {
-      width: 36px; height: 26px; text-align: center; border: 1px solid #cbd5e1;
-      border-radius: 8px; font-size: 13px; font-weight: 700;
+      width: 34px; height: 19px; text-align: center; border: 1px solid #cbd5e1;
+      border-radius: 6px; font-size: 11.5px; font-weight: 700;
       font-family: ui-monospace, Menlo, monospace; color: var(--ink); background: #fff; outline: none;
     }
     .frac-inputs input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79,70,229,0.15); }
@@ -205,12 +215,12 @@
 
       <!-- Demo Presets -->
       <div id="demo-presets" class="pill-group">
-        <button class="preset-btn active" data-frac="3/5" type="button">3/5</button>
-        <button class="preset-btn" data-frac="5/3" type="button">5/3</button>
-        <button class="preset-btn" data-frac="-2/3" type="button">-2/3</button>
+        <button class="preset-btn active" data-frac="3/5" type="button"><span class="mf"><span class="mf-n">3</span><span class="mf-d">5</span></span></button>
+        <button class="preset-btn" data-frac="5/3" type="button"><span class="mf"><span class="mf-n">5</span><span class="mf-d">3</span></span></button>
+        <button class="preset-btn" data-frac="-2/3" type="button">−<span class="mf"><span class="mf-n">2</span><span class="mf-d">3</span></span></button>
         <div class="frac-inputs">
           <input id="inp-num" type="number" value="3" min="-9" max="9" title="分子 m" />
-          <span style="color:#94a3b8;font-weight:700;">/</span>
+          <span class="frac-bar"></span>
           <input id="inp-den" type="number" value="5" min="2" max="9" title="分母 n" />
         </div>
       </div>
@@ -218,14 +228,14 @@
       <!-- Euclidea 5 Main Levels (1:1 -> 5 Stars!) + Free Sandbox -->
       <div id="euclidea-levels" class="pill-group hidden">
         <button class="preset-btn active" data-lvl="0" type="button">① 等角平行</button>
-        <button class="preset-btn" data-lvl="1" type="button">② 1/3</button>
-        <button class="preset-btn" data-lvl="2" type="button">③ 3/5</button>
-        <button class="preset-btn" data-lvl="3" type="button">④ 5/3</button>
-        <button class="preset-btn" data-lvl="4" type="button">⑤ -2/3</button>
+        <button class="preset-btn" data-lvl="1" type="button">② <span class="mf"><span class="mf-n">1</span><span class="mf-d">3</span></span></button>
+        <button class="preset-btn" data-lvl="2" type="button">③ <span class="mf"><span class="mf-n">3</span><span class="mf-d">5</span></span></button>
+        <button class="preset-btn" data-lvl="3" type="button">④ <span class="mf"><span class="mf-n">5</span><span class="mf-d">3</span></span></button>
+        <button class="preset-btn" data-lvl="4" type="button">⑤ −<span class="mf"><span class="mf-n">2</span><span class="mf-d">3</span></span></button>
         <button class="preset-btn" data-lvl="5" type="button">自由</button>
         <div id="free-frac-wrap" class="frac-inputs hidden">
           <input id="free-num" type="number" value="2" min="-9" max="9" />
-          <span style="color:#94a3b8;font-weight:700;">/</span>
+          <span class="frac-bar"></span>
           <input id="free-den" type="number" value="7" min="2" max="9" />
         </div>
       </div>
@@ -399,14 +409,17 @@
       // =========================================================
       // 2. MODE 1: DEMO (7-Stage Equal-Angle Construction)
       // =========================================================
+      function mf(n, d) { return `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`; }
+      function mFrac(num, den) { return (num < 0 ? '−' : '') + mf(Math.abs(num), den); }
+
       const DEMO_STAGES = [
         { label: '0. 數線基準：拖曳藍色端點可調整輔助線角度' },
         { label: '1. 從原點 0 畫出一條輔助射線' },
         { label: '2. 用圓規在射線上依序截取等長分點' },
-        { label: '3. 連接基準點 Pₙ 與數線上的基準單位' },
-        { label: '4. 等角作圖①：以 Pₙ 與 Pₘ 為圓心畫等半徑圓弧' },
+        { label: '3. 連接基準點 P<sub>n</sub> 與數線上的基準單位' },
+        { label: '4. 等角作圖①：以 P<sub>n</sub> 與 P<sub>m</sub> 為圓心畫等半徑圓弧' },
         { label: '5. 等角作圖②：以圓規量取弦長並複製交點 Q' },
-        { label: '6. 過 Pₘ 與 Q 畫平行線，與數線交點即為目標有理數！' },
+        { label: '6. 過 P<sub>m</sub> 與 Q 畫平行線，與數線交點即為目標有理數！' },
       ];
 
       const demo = {
@@ -563,7 +576,7 @@
           ctx.save(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.moveTo(g.Pm.x, g.Pm.y); ctx.lineTo(g.Pm.x + (g.T.x - g.Pm.x) * prog, g.Pm.y + (g.T.y - g.Pm.y) * prog); ctx.stroke(); ctx.restore();
           if (prog > 0.92) {
-            drawTargetBadge(g.T.x, g.T.y, `${demo.num}/${demo.den}`);
+            drawTargetBadge(g.T.x, g.T.y, demo.num, demo.den);
             if (demo.poeVisible) {
               drawArrowTicks(g.Pn, g.U, '#334155'); drawArrowTicks(g.Pm, g.T, '#10b981');
               drawAngleArc(g.Pn.x, g.Pn.y, g.copyR * 0.65, g.angRayBack, g.angBase, '#4f46e5', 2.4);
@@ -580,37 +593,37 @@
         {
           id: 0, type: 'cert-parallel', num: 2, den: 3, par: 4,
           name: '① 等角平行認證',
-          goal: '只用純尺規，過 P₂ 作出平行於 P₃–1 的直線（切出 2/3）→ 解鎖平行線快捷！',
-          hint: '等角作圖 4 步：① 以 P₃ 為圓心畫弧交射線與基準線；② 用搬移圓規以 P₂ 為圓心畫等半徑圓；③ 用搬移圓規量取基準弧弦長並搬至 P₂ 弧上得交點；④ 過 P₂ 與交點畫線！',
+          goal: `只用純尺規，過 P<sub>2</sub> 作出平行於 P<sub>3</sub>–1 的直線（切出 ${mf(2, 3)}）→ 解鎖平行線快捷！`,
+          hint: '等角作圖 4 步：① 以 P<sub>3</sub> 為圓心畫弧交射線與基準線；② 用搬移圓規以 P<sub>2</sub> 為圓心畫等半徑圓；③ 用搬移圓規量取基準弧弦長並搬至 P<sub>2</sub> 弧上得交點；④ 過 P<sub>2</sub> 與交點畫線！',
         },
         {
           id: 1, type: 'rational', num: 1, den: 3, par: 6,
-          name: '② 作 1/3',
-          goal: '在數線上作出 1/3（可使用已解鎖的平行線快捷，或手刻等角作圖！）',
-          hint: '從 0 拉一條輔助線段，用圓與搬移圓規在線上截出 3 段等長（P₁、P₂、P₃），連接 P₃ 與 1，再過 P₁ 作平行線交數線即得 1/3！',
+          name: `② 作 ${mf(1, 3)}`,
+          goal: `在數線上作出 ${mf(1, 3)}（可使用已解鎖的平行線快捷，或手刻等角作圖！）`,
+          hint: `從 0 拉一條輔助線段，用圓與搬移圓規在線上截出 3 段等長（P<sub>1</sub>、P<sub>2</sub>、P<sub>3</sub>），連接 P<sub>3</sub> 與 1，再過 P<sub>1</sub> 作平行線交數線即得 ${mf(1, 3)}！`,
         },
         {
           id: 2, type: 'rational', num: 3, den: 5, par: 8,
-          name: '③ 作 3/5',
-          goal: '在數線上作出 3/5',
-          hint: '在輔助射線上用搬移圓規依序截出 P₁～P₅，連接 P₅ 與 1，過 P₃ 作平行線交數線！',
+          name: `③ 作 ${mf(3, 5)}`,
+          goal: `在數線上作出 ${mf(3, 5)}`,
+          hint: '在輔助射線上用搬移圓規依序截出 P<sub>1</sub>～P<sub>5</sub>，連接 P<sub>5</sub> 與 1，過 P<sub>3</sub> 作平行線交數線！',
         },
         {
           id: 3, type: 'rational', num: 5, den: 3, par: 8,
-          name: '④ 作 5/3',
-          goal: '假分數挑戰：在數線上作出 5/3',
-          hint: '在輔助射線截出 5 段等長（P₁～P₅），將第 3 點 P₃ 連到 1，過第 5 點 P₅ 作平行線交數線！',
+          name: `④ 作 ${mf(5, 3)}`,
+          goal: `假分數挑戰：在數線上作出 ${mf(5, 3)}`,
+          hint: '在輔助射線截出 5 段等長（P<sub>1</sub>～P<sub>5</sub>），將第 3 點 P<sub>3</sub> 連到 1，過第 5 點 P<sub>5</sub> 作平行線交數線！',
         },
         {
           id: 4, type: 'rational', num: -2, den: 3, par: 6,
-          name: '⑤ 作 -2/3',
-          goal: '負有理數挑戰：在數線上作出 -2/3',
-          hint: '兩種解法：① 輔助線截 3 段連到 -1，過 P₂ 作平行線；② 先作出 2/3 再以 0 為圓心畫圓對稱翻轉到左邊！',
+          name: `⑤ 作 ${mFrac(-2, 3)}`,
+          goal: `負有理數挑戰：在數線上作出 ${mFrac(-2, 3)}`,
+          hint: `兩種解法：① 輔助線截 3 段連到 −1，過 P<sub>2</sub> 作平行線；② 先作出 ${mf(2, 3)} 再以 0 為圓心畫圓對稱翻轉到左邊！`,
         },
         {
           id: 5, type: 'free', num: 2, den: 7, par: 10,
           name: '自由挑戰',
-          goal: '自由指定任意有理數 p/q 進行動態尺規作圖',
+          goal: `自由指定任意有理數 ${mf('p', 'q')} 進行動態尺規作圖`,
           hint: '試著拖動手型工具移動你的輔助線自由點，驗證作出來的有理數永遠紋絲不動！',
         },
       ];
@@ -849,10 +862,10 @@
               const lv = LEVELS[eu.levelIdx];
               const stars = eu.moves <= lv.par ? '★★★' : eu.moves <= lv.par + 2 ? '★★☆' : '★☆☆';
               document.getElementById('victory-stars').textContent = stars;
-              document.getElementById('victory-title').textContent =
+              document.getElementById('victory-title').innerHTML =
                 eu.levelIdx === 0
                   ? '等角作平行認證通過！已解鎖「平行線」快捷工具！'
-                  : `作圖成功！精準作出 ${eu.targetNum}/${eu.targetDen}`;
+                  : `作圖成功！精準作出 ${mFrac(eu.targetNum, eu.targetDen)}`;
               document.getElementById('victory-sub').textContent = `使用 ${eu.moves} 步（Par ${lv.par}L）· 可切手型拖曳自由點驗算！`;
               document.getElementById('btn-next-level').classList.toggle('hidden', eu.levelIdx >= LEVELS.length - 1);
               document.getElementById('victory-banner').classList.add('show');
@@ -1316,7 +1329,7 @@
         // 6. Victory Point Highlight
         if (eu.solved && eu.winPoint) {
           const sp = w2s(eu.winPoint.x, eu.winPoint.y);
-          drawTargetBadge(sp.x, sp.y, `${eu.targetNum}/${eu.targetDen}`);
+          drawTargetBadge(sp.x, sp.y, eu.targetNum, eu.targetDen);
         }
       }
 
@@ -1329,17 +1342,42 @@
         if (sw > 0) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
         ctx.restore();
       }
-      function drawTargetBadge(x, y, label) {
+      function drawTargetBadge(x, y, num, den) {
         ctx.save();
         ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(16, 185, 129, 0.2)'; ctx.fill();
         ctx.restore();
         drawDot(x, y, 6.5, '#10b981', '#fff');
-        ctx.save(); ctx.font = '800 15px ui-monospace, monospace';
-        const tw = ctx.measureText(label).width, bx = x - tw / 2 - 9, by = y + 30;
-        ctx.beginPath(); ctx.roundRect(bx, by, tw + 18, 26, 8);
+        ctx.save();
+        const isNeg = num < 0;
+        const nStr = String(Math.abs(num)), dStr = String(den);
+        ctx.font = '800 13px ui-monospace, Menlo, monospace';
+        const nw = ctx.measureText(nStr).width, dw = ctx.measureText(dStr).width;
+        const fw = Math.max(nw, dw) + 6;
+        const signW = isNeg ? 10 : 0;
+        const totalW = signW + fw;
+        const boxW = Math.max(32, totalW + 18), boxH = 38;
+        const bx = x - boxW / 2, by = y + 28;
+        ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 9);
         ctx.fillStyle = '#10b981'; ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, x, by + 18);
+        ctx.fillStyle = '#fff';
+        ctx.textBaseline = 'middle';
+        const midY = by + boxH / 2;
+        const contentLeft = x - totalW / 2;
+        if (isNeg) {
+          ctx.textAlign = 'center';
+          ctx.fillText('−', contentLeft + signW / 2 - 1, midY);
+        }
+        const fracCX = contentLeft + signW + fw / 2;
+        ctx.textAlign = 'center';
+        ctx.fillText(nStr, fracCX, midY - 9);
+        ctx.fillText(dStr, fracCX, midY + 10);
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(fracCX - fw / 2, midY);
+        ctx.lineTo(fracCX + fw / 2, midY);
+        ctx.stroke();
         ctx.restore();
       }
       function toSub(n) { const s = '₀₁₂₃₄₅₆₇₈₉'; return String(n).split('').map((c) => s[Number(c)] || c).join(''); }
@@ -1379,7 +1417,7 @@
       }
 
       function updateDemoHUD() {
-        document.getElementById('cue-chip').textContent = DEMO_STAGES[demo.stage].label;
+        document.getElementById('cue-chip').innerHTML = DEMO_STAGES[demo.stage].label;
         document.getElementById('btn-prev-stage').disabled = demo.stage === 0;
         document.getElementById('btn-next-stage').disabled = demo.stage === 6;
         document.getElementById('icon-play').classList.toggle('hidden', demo.playing);
@@ -1410,7 +1448,7 @@
           compass: eu.pending.length === 0 ? '搬移圓規：點第 1 點量距' : eu.pending.length === 1 ? '搬移圓規：點第 2 點鎖定半徑' : '搬移圓規：點新圓心畫圓',
           parallel: eu.pending.length === 0 ? '平行線：先點參考線' : '平行線：再點要通過的點',
         };
-        document.getElementById('cue-chip').textContent = `${lv.goal}　｜　${toolHints[eu.tool]}`;
+        document.getElementById('cue-chip').innerHTML = `${lv.goal}　｜　${toolHints[eu.tool]}`;
 
         document.querySelectorAll('#euclidea-levels .preset-btn').forEach((b) => {
           const i = Number(b.dataset.lvl);
@@ -1574,7 +1612,7 @@
         render();
       });
       document.getElementById('btn-hint').addEventListener('click', () => {
-        document.getElementById('hint-text').textContent = LEVELS[eu.levelIdx].hint;
+        document.getElementById('hint-text').innerHTML = LEVELS[eu.levelIdx].hint;
         document.getElementById('hint-box').classList.toggle('show');
       });
 

@@ -11,6 +11,66 @@
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    /* Textbook-grade math typography */
+    .math-expr {
+      font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.1;
+    }
+    .math-var {
+      font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+      font-style: italic;
+    }
+    .mf {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 0.14em;
+      font-size: 0.92em;
+    }
+    .mf-n {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0.25em 0.12em;
+      border-bottom: 1.5px solid #94a3b8;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .mf-d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.12em 0.25em 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .msq {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .msq-svg {
+      width: 0.62em;
+      height: auto;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+    .msq-b {
+      border-top: 1.5px solid currentColor;
+      padding: 0.08em 0.14em 0 0.06em;
+      margin-left: -0.5px;
+      line-height: 1.05;
+      display: inline-flex;
+      align-items: baseline;
+    }
+  </style>
 </head>
 <body>
   <div id="root"></div>
@@ -24,6 +84,24 @@
     );
     const MousePointer2Icon = ({ className }) => (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"></path></svg>
+    );
+
+    const MathSqrt = ({ children }) => (
+      <span className="math-expr">
+        <span className="msq">
+          <svg className="msq-svg" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0.5 11.5 L3.2 10.5 L6.2 18.8 L11.4 0.8 L12 0.8" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="msq-b">{children}</span>
+        </span>
+      </span>
+    );
+
+    const MathFrac = ({ num, den }) => (
+      <span className="mf math-expr">
+        <span className="mf-n">{num}</span>
+        <span className="mf-d">{den}</span>
+      </span>
     );
 
     const App = () => {
@@ -104,7 +182,7 @@
       
       const isRInteger = Number.isInteger(r);
       const rDisplay = isRInteger ? r : Math.sqrt(rSq);
-      const rText = isRInteger ? `${r}` : `√${rSq}`;
+      const rNode = isRInteger ? <span className="math-expr">{r}</span> : <MathSqrt>{rSq}</MathSqrt>;
 
       // 計算角度 (用於畫弧)
       let angleRad = Math.atan2(y, x);
@@ -138,7 +216,7 @@
               <p className="text-slate-600 text-xs md:text-sm leading-relaxed flex items-start gap-1.5">
                 <InfoIcon className="w-4 h-4 text-indigo-500 shrink-0 mt-px" />
                 <span>
-                  <strong>操作：</strong>在坐標平面上隨意拖曳點 <strong>P(x, y)</strong>，觀察點落入不同象限時正負號的變化，以及三角比如何被重新定義。
+                  <strong>操作：</strong>在坐標平面上隨意拖曳點 <strong className="math-var">P</strong>(<em className="math-var">x</em>, <em className="math-var">y</em>)，觀察點落入不同象限時正負號的變化，以及三角比如何被重新定義。
                 </span>
               </p>
             </header>
@@ -176,9 +254,9 @@
                     <line x1={0} y1={origin.cy} x2={width} y2={origin.cy} stroke="#94a3b8" strokeWidth="2.5" />
                     <line x1={origin.cx} y1={0} x2={origin.cx} y2={height} stroke="#94a3b8" strokeWidth="2.5" />
                     
-                    <text x={width - 20} y={origin.cy - 10} fill="#64748b" fontSize="16" fontWeight="bold">x</text>
-                    <text x={origin.cx + 10} y={20} fill="#64748b" fontSize="16" fontWeight="bold">y</text>
-                    <text x={origin.cx - 15} y={origin.cy + 18} fill="#64748b" fontSize="14" fontWeight="bold">O</text>
+                    <text x={width - 20} y={origin.cy - 10} fill="#64748b" fontSize="16" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic">x</text>
+                    <text x={origin.cx + 10} y={20} fill="#64748b" fontSize="16" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic">y</text>
+                    <text x={origin.cx - 15} y={origin.cy + 18} fill="#64748b" fontSize="14" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic">O</text>
 
                     <circle cx={origin.cx} cy={origin.cy} r={r * scale} fill="none" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="5 5" />
 
@@ -186,7 +264,7 @@
                     <text 
                       x={origin.cx + 50 * Math.cos(angleRad / 2)} 
                       y={origin.cy - 50 * Math.sin(angleRad / 2)} 
-                      fill="#d97706" fontSize="14" fontWeight="bold" textAnchor="middle" dominantBaseline="middle"
+                      fill="#d97706" fontSize="15" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic" textAnchor="middle" dominantBaseline="middle"
                     >
                       θ
                     </text>
@@ -205,21 +283,21 @@
 
                     <line x1={origin.cx} y1={origin.cy} x2={origin.cx + x * scale} y2={origin.cy} stroke="#22c55e" strokeWidth="5" strokeLinecap="round" />
                     <rect x={origin.cx + (x * scale) / 2 - 12} y={origin.cy + (y > 0 ? 8 : -28)} width="24" height="20" fill="white" fillOpacity="0.8" rx="4" />
-                    <text x={origin.cx + (x * scale) / 2} y={origin.cy + (y > 0 ? 22 : -14)} fill="#15803d" fontSize="14" fontWeight="bold" textAnchor="middle">x</text>
+                    <text x={origin.cx + (x * scale) / 2} y={origin.cy + (y > 0 ? 22 : -14)} fill="#15803d" fontSize="15" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic" textAnchor="middle">x</text>
 
                     <line x1={origin.cx + x * scale} y1={origin.cy} x2={origin.cx + x * scale} y2={origin.cy - y * scale} stroke="#ef4444" strokeWidth="5" strokeLinecap="round" />
                     <rect x={origin.cx + x * scale + (x > 0 ? 8 : -32)} y={origin.cy - (y * scale) / 2 - 10} width="24" height="20" fill="white" fillOpacity="0.8" rx="4" />
-                    <text x={origin.cx + x * scale + (x > 0 ? 20 : -20)} y={origin.cy - (y * scale) / 2 + 4} fill="#b91c1c" fontSize="14" fontWeight="bold" textAnchor="middle">y</text>
+                    <text x={origin.cx + x * scale + (x > 0 ? 20 : -20)} y={origin.cy - (y * scale) / 2 + 4} fill="#b91c1c" fontSize="15" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic" textAnchor="middle">y</text>
 
                     <line x1={origin.cx} y1={origin.cy} x2={origin.cx + x * scale} y2={origin.cy - y * scale} stroke="#3b82f6" strokeWidth="5" strokeLinecap="round" />
                     <g transform={`translate(${origin.cx + (x * scale)/2 - 14 * Math.sin(angleRad)}, ${origin.cy - (y * scale)/2 - 14 * Math.cos(angleRad)})`}>
                       <rect x="-12" y="-10" width="24" height="20" fill="white" fillOpacity="0.8" rx="4" />
-                      <text x="0" y="4" fill="#1d4ed8" fontSize="14" fontWeight="bold" textAnchor="middle">r</text>
+                      <text x="0" y="4" fill="#1d4ed8" fontSize="15" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic" textAnchor="middle">r</text>
                     </g>
 
                     <rect x={origin.cx + x * scale + (x >= 0 ? 10 : -75)} y={origin.cy - y * scale - 25} width="65" height="24" fill="white" fillOpacity="0.85" rx="4" />
-                    <text x={origin.cx + x * scale + (x >= 0 ? 15 : -70)} y={origin.cy - y * scale - 8} fill="#1e293b" fontSize="14" fontWeight="bold">
-                      P({x}, {y})
+                    <text x={origin.cx + x * scale + (x >= 0 ? 15 : -70)} y={origin.cy - y * scale - 8} fill="#1e293b" fontSize="14" fontWeight="bold" fontFamily="Georgia, 'Times New Roman', serif">
+                      <tspan fontStyle="italic">P</tspan>({x}, {y})
                     </text>
 
                     <g transform={`translate(${origin.cx + x * scale}, ${origin.cy - y * scale})`}>
@@ -244,29 +322,32 @@
                    
                    <div className="grid grid-cols-3 divide-x divide-slate-600 text-center">
                      <div className="space-y-0.5">
-                       <div className="text-slate-400 text-[10px] md:text-xs font-bold uppercase tracking-wider">x 坐標</div>
+                       <div className="text-slate-400 text-[10px] md:text-xs font-bold tracking-wider"><span className="math-var">x</span> 坐標</div>
                        <div className="text-xl md:text-2xl font-mono font-bold text-green-400">{x}</div>
                      </div>
                      <div className="space-y-0.5">
-                       <div className="text-slate-400 text-[10px] md:text-xs font-bold uppercase tracking-wider">y 坐標</div>
+                       <div className="text-slate-400 text-[10px] md:text-xs font-bold tracking-wider"><span className="math-var">y</span> 坐標</div>
                        <div className="text-xl md:text-2xl font-mono font-bold text-red-400">{y}</div>
                      </div>
                      <div className="space-y-0.5">
-                       <div className="text-slate-400 text-[10px] md:text-xs font-bold uppercase tracking-wider">半徑 r</div>
-                       <div className="text-xl md:text-2xl font-mono font-bold text-blue-400 flex justify-center items-center h-[32px]">{rText}</div>
+                       <div className="text-slate-400 text-[10px] md:text-xs font-bold tracking-wider">半徑 <span className="math-var">r</span></div>
+                       <div className="text-xl md:text-2xl font-bold text-blue-400 flex justify-center items-center h-[32px]">{rNode}</div>
                      </div>
                    </div>
 
                    <div className="bg-slate-700 p-2.5 md:p-3 rounded-xl border border-slate-600 text-xs md:text-sm flex flex-col justify-between">
                      <div className="text-slate-300 font-bold mb-1 md:mb-1.5">計算距離 (畢氏定理)：</div>
-                     <div className="font-mono tracking-wide text-slate-100 flex flex-wrap gap-x-2 items-center content-start min-h-[24px]">
-                        <span className="whitespace-nowrap">r² = <span className="text-green-300">x</span>² + <span className="text-red-300">y</span>²</span>
-                        <span className="whitespace-nowrap">= ({x})² + ({y})²</span>
+                     <div className="tracking-wide text-slate-100 flex flex-wrap gap-x-2 items-center content-start min-h-[24px] font-serif text-sm md:text-base">
+                        <span className="whitespace-nowrap"><span className="math-var">r</span><sup>2</sup> = <span className="text-green-300 math-var">x</span><sup>2</sup> + <span className="text-red-300 math-var">y</span><sup>2</sup></span>
+                        <span className="whitespace-nowrap">= ({x})<sup>2</sup> + ({y})<sup>2</sup></span>
                         <span className="whitespace-nowrap">= {x*x} + {y*y}</span>
                         <span className="whitespace-nowrap">= {rSq}</span>
                      </div>
-                     <div className="font-mono tracking-wide font-bold text-blue-300 mt-1 md:mt-1.5 pt-1.5 md:pt-2 border-t border-slate-500/80 text-sm md:text-base flex items-center gap-1">
-                        <span>r = √{rSq} {isRInteger ? `= ${r}` : ''}</span>
+                     <div className="tracking-wide font-bold text-blue-300 mt-1 md:mt-1.5 pt-1.5 md:pt-2 border-t border-slate-500/80 text-sm md:text-base flex items-center gap-1.5 font-serif">
+                        <span className="math-var">r</span>
+                        <span>=</span>
+                        <MathSqrt>{rSq}</MathSqrt>
+                        {isRInteger && <span>= {r}</span>}
                      </div>
                    </div>
                 </div>
@@ -282,17 +363,17 @@
                     
                     {/* Sine */}
                     <div className="flex items-center justify-between bg-slate-50 p-2 md:p-2.5 rounded-lg border border-slate-100">
-                      <div className="flex items-center gap-2 md:gap-3 font-mono text-[11px] md:text-sm">
-                        <span className="font-bold text-slate-700 w-8 md:w-10">sinθ</span> = 
-                        <div className="flex flex-col items-center">
-                          <span className="text-red-500 font-bold border-b border-slate-300 px-1.5 md:px-2 pb-0.5">y</span>
-                          <span className="text-blue-500 font-bold px-1.5 md:px-2 pt-0.5">r</span>
-                        </div>
+                      <div className="flex items-center gap-2 md:gap-3 text-xs md:text-base font-serif">
+                        <span className="font-bold text-slate-700 w-10 md:w-12">sin <span className="math-var">θ</span></span> = 
+                        <MathFrac
+                          num={<span className="text-red-500 font-bold math-var">y</span>}
+                          den={<span className="text-blue-500 font-bold math-var">r</span>}
+                        />
                         <span className="text-slate-400">=</span>
-                        <div className="flex flex-col items-center">
-                          <span className="text-red-500 border-b border-slate-300 px-1.5 md:px-2 pb-0.5">{y}</span>
-                          <span className="text-blue-500 px-1.5 md:px-2 pt-0.5">{rText}</span>
-                        </div>
+                        <MathFrac
+                          num={<span className="text-red-500">{y}</span>}
+                          den={<span className="text-blue-500">{rNode}</span>}
+                        />
                       </div>
                       <div className="font-mono font-bold text-slate-800 text-sm md:text-lg flex items-center">
                         <span className="text-slate-400 text-xs md:text-sm mr-2 font-normal hidden md:inline-block">≈</span>
@@ -302,17 +383,17 @@
 
                     {/* Cosine */}
                     <div className="flex items-center justify-between bg-slate-50 p-2 md:p-2.5 rounded-lg border border-slate-100">
-                      <div className="flex items-center gap-2 md:gap-3 font-mono text-[11px] md:text-sm">
-                        <span className="font-bold text-slate-700 w-8 md:w-10">cosθ</span> = 
-                        <div className="flex flex-col items-center">
-                          <span className="text-green-500 font-bold border-b border-slate-300 px-1.5 md:px-2 pb-0.5">x</span>
-                          <span className="text-blue-500 font-bold px-1.5 md:px-2 pt-0.5">r</span>
-                        </div>
+                      <div className="flex items-center gap-2 md:gap-3 text-xs md:text-base font-serif">
+                        <span className="font-bold text-slate-700 w-10 md:w-12">cos <span className="math-var">θ</span></span> = 
+                        <MathFrac
+                          num={<span className="text-green-500 font-bold math-var">x</span>}
+                          den={<span className="text-blue-500 font-bold math-var">r</span>}
+                        />
                         <span className="text-slate-400">=</span>
-                        <div className="flex flex-col items-center">
-                          <span className="text-green-500 border-b border-slate-300 px-1.5 md:px-2 pb-0.5">{x}</span>
-                          <span className="text-blue-500 px-1.5 md:px-2 pt-0.5">{rText}</span>
-                        </div>
+                        <MathFrac
+                          num={<span className="text-green-500">{x}</span>}
+                          den={<span className="text-blue-500">{rNode}</span>}
+                        />
                       </div>
                       <div className="font-mono font-bold text-slate-800 text-sm md:text-lg flex items-center">
                         <span className="text-slate-400 text-xs md:text-sm mr-2 font-normal hidden md:inline-block">≈</span>
@@ -322,17 +403,17 @@
 
                     {/* Tangent */}
                     <div className="flex items-center justify-between bg-slate-50 p-2 md:p-2.5 rounded-lg border border-slate-100">
-                      <div className="flex items-center gap-2 md:gap-3 font-mono text-[11px] md:text-sm">
-                        <span className="font-bold text-slate-700 w-8 md:w-10">tanθ</span> = 
-                        <div className="flex flex-col items-center">
-                          <span className="text-red-500 font-bold border-b border-slate-300 px-1.5 md:px-2 pb-0.5">y</span>
-                          <span className="text-green-500 font-bold px-1.5 md:px-2 pt-0.5">x</span>
-                        </div>
+                      <div className="flex items-center gap-2 md:gap-3 text-xs md:text-base font-serif">
+                        <span className="font-bold text-slate-700 w-10 md:w-12">tan <span className="math-var">θ</span></span> = 
+                        <MathFrac
+                          num={<span className="text-red-500 font-bold math-var">y</span>}
+                          den={<span className="text-green-500 font-bold math-var">x</span>}
+                        />
                         <span className="text-slate-400">=</span>
-                        <div className="flex flex-col items-center">
-                          <span className="text-red-500 border-b border-slate-300 px-1.5 md:px-2 pb-0.5">{y}</span>
-                          <span className="text-green-500 px-1.5 md:px-2 pt-0.5">{x}</span>
-                        </div>
+                        <MathFrac
+                          num={<span className="text-red-500">{y}</span>}
+                          den={<span className="text-green-500">{x}</span>}
+                        />
                       </div>
                       <div className="font-mono font-bold text-slate-800 text-sm md:text-lg flex items-center">
                         {x === 0 ? (

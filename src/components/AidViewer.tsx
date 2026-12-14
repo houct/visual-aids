@@ -19,6 +19,7 @@ import {
 import type { AidItem } from '../types/aid';
 import { AID_TYPE_META, DEVICE_META, VOLUMES } from '../types/aid';
 import { QrModal } from './QrModal';
+import { MathText } from './MathText';
 
 interface AidViewerProps {
   aid: AidItem;
@@ -90,7 +91,9 @@ export function AidViewer({ aid, allAids, earnedStars = 0, onBack, onSelectAid }
             <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 shrink-0">
               {aid.unit} · {aid.subUnit}
             </span>
-            <h1 className="text-sm font-bold text-slate-900 truncate">{aid.title}</h1>
+            <h1 className="text-sm font-bold text-slate-900 truncate">
+              <MathText text={aid.title} />
+            </h1>
           </div>
         </div>
 
@@ -243,7 +246,9 @@ export function AidViewer({ aid, allAids, earnedStars = 0, onBack, onSelectAid }
                   <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                     教具簡介
                   </p>
-                  <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">{aid.summary}</p>
+                  <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">
+                    <MathText text={aid.summary} />
+                  </p>
                 </div>
 
                 {/* Audience & Devices */}
@@ -292,7 +297,7 @@ export function AidViewer({ aid, allAids, earnedStars = 0, onBack, onSelectAid }
                       老師演示建議
                     </h3>
                     <p className="mt-1.5 text-xs text-indigo-950/80 leading-relaxed">
-                      {aid.teacherGuide}
+                      <MathText text={aid.teacherGuide} />
                     </p>
                   </div>
 
@@ -302,7 +307,7 @@ export function AidViewer({ aid, allAids, earnedStars = 0, onBack, onSelectAid }
                       學生自學引導
                     </h3>
                     <p className="mt-1.5 text-xs text-emerald-950/80 leading-relaxed">
-                      {aid.studentGuide}
+                      <MathText text={aid.studentGuide} />
                     </p>
                   </div>
                 </div>
@@ -330,7 +335,7 @@ export function AidViewer({ aid, allAids, earnedStars = 0, onBack, onSelectAid }
                                 : 'text-slate-700 hover:bg-slate-100'
                             }`}
                           >
-                            {other.title}
+                            <MathText text={other.title} />
                           </button>
                         );
                       })}

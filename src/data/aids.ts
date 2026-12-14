@@ -1607,6 +1607,76 @@ export const AIDS: AidItem[] = [
     "thumbnailPath": "thumbnails/special-trig-lights-challenge.jpg"
   },
   {
+    "slug": "law-of-sines-circumcircle",
+    "title": "正弦定理：外接圓滑動證明劇場",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "正弦與餘弦定理",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "proof",
+      "demo",
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "7 步自然邏輯逐步示範！透過同弧圓周角不變滑動至直徑 2R、半圓直角 90° 與鈍角圓內接四邊形互補，讓師生親眼看懂正弦定理為何恆等於外接圓直徑 2R。",
+    "teacherGuide": "開頁即進入「逐步示範」，可直接用鍵盤左右鍵或簡報筆依序推進 7 步；在步驟 2、4、6 可先點擊右上「結論顯示」切為 POE 隱藏，讓全班先猜測再點揭曉。",
+    "studentGuide": "先跟著「逐步示範」走完 7 步推導（特別留意步驟 6 的鈍角圓內接四邊形！），再切到「自由探索」任意拖動圓上頂點 A、B、C 驗證連比與 2R 恆成立。",
+    "techs": [
+      "HTML5 Canvas",
+      "Zero-CDN"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": false,
+    "entryPath": "aids/law-of-sines-circumcircle/index.html",
+    "thumbnailPath": "thumbnails/law-of-sines-circumcircle.jpg"
+  },
+  {
+    "slug": "law-of-cosines-area",
+    "title": "餘弦定理：畢氏變形與面積拼補劇場",
+    "volume": "vol-2",
+    "grade": "10",
+    "unit": "三角比",
+    "subUnit": "正弦與餘弦定理",
+    "curriculumCode": "G-10-7",
+    "types": [
+      "proof",
+      "demo",
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "自然 9 步逐步示範！從直角畢氏出發，依序演示三高線切割、剪力→旋轉 90°→剪力等積連續形變、雙橘塊 ab cos C 尺寸推導、課本高線證明到 120° 鈍角統一！",
+    "teacherGuide": "開頁即進入 9 步「逐步示範」（支援簡報筆左右鍵）：步驟 2 鎖定銳角並無縫承接至步驟 3～5；步驟 4 可手動拖曳「剪力→旋轉 90°→剪力」證明翠綠與靛藍等積；步驟 5 點色卡啟動呼吸發光對照。",
+    "studentGuide": "跟著 9 步推導親手拖曳步驟 4 的等積形變進度條，看懂兩塊琥珀橘為何皆為 ab cos C，再切到「自由探索」驗證 3-4-5、5-7-8 與 3-5-7 經典三角形。",
+    "techs": [
+      "HTML5 Canvas",
+      "Zero-CDN"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": false,
+    "entryPath": "aids/law-of-cosines-area/index.html",
+    "thumbnailPath": "thumbnails/law-of-cosines-area.jpg"
+  },
+  {
     "slug": "radian-unroller",
     "title": "弧度量動態展開器",
     "volume": "vol-3a",

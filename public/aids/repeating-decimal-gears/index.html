@@ -210,6 +210,9 @@
     .win-badge p { margin: 0 0 14px; font-size: 13px; color: #334155; line-height: 1.55; }
 
     .hidden { display: none !important; }
+    .mf { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: 0.86em; margin: 0 0.14em; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; }
+    .mf-n { padding: 0 0.18em 0.05em; border-bottom: 1.3px solid currentColor; text-align: center; }
+    .mf-d { padding: 0.05em 0.18em 0; text-align: center; }
   </style>
 </head>
 <body>
@@ -309,12 +312,16 @@
   // --- Math Helpers ---
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a || 1; }
 
+  const mf = (n, d) => `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`;
+  const SUP_D = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+  const toSup = (n) => String(n).split('').map(c => SUP_D[c] || c).join('');
+
   function factorizeStr(n) {
     let x = n, parts = [];
     for (let f = 2; f * f <= x; f++) {
       let c = 0;
       while (x % f === 0) { x /= f; c++; }
-      if (c) parts.push(c === 1 ? `${f}` : `${f}^${c}`);
+      if (c) parts.push(c === 1 ? `${f}` : `${f}${toSup(c)}`);
     }
     if (x > 1) parts.push(`${x}`);
     return parts.join(' × ') || '1';
@@ -383,7 +390,7 @@
   let toastTimer = null;
   function showToast(msg, kind = '') {
     const el = document.getElementById('toast');
-    el.textContent = msg;
+    el.innerHTML = msg;
     el.className = 'toast show' + (kind ? ' ' + kind : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
@@ -394,7 +401,7 @@
     reportStars();
     sfxWin();
     document.getElementById('win-title').textContent = title;
-    document.getElementById('win-desc').textContent = desc;
+    document.getElementById('win-desc').innerHTML = desc;
     document.getElementById('btn-win-next').textContent = lvlIdx < 4 ? '下一關 →' : '🎉 5★ 全滿貫！重玩';
     document.getElementById('win-card').classList.add('show');
   }
@@ -610,10 +617,23 @@
 
       // Prime factorization & pigeonhole stat
       const pf = factorizeStr(info.q);
-      ctx.font = '700 12.5px ui-monospace, "Noto Sans TC", monospace';
+      ctx.font = '700 12.5px "Noto Sans TC", sans-serif';
       ctx.fillStyle = '#475569';
-      ctx.fillText(`最簡分數：${info.p} / ${info.q}`, rx + 16, ry + 44);
-      ctx.fillText(showPOE ? `分母質因數：${info.q} = ${pf}` : '分母質因數：???（POE 隱藏）', rx + 16, ry + 66);
+      ctx.fillText('最簡分數：', rx + 16, ry + 44);
+      const fx = rx + 86, fy = ry + 40;
+      ctx.save();
+      ctx.fillStyle = '#4f46e5';
+      ctx.strokeStyle = '#4f46e5';
+      ctx.font = '800 12px "Cambria Math", "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(info.p), fx, fy - 8);
+      const fw = Math.max(ctx.measureText(String(info.p)).width, ctx.measureText(String(info.q)).width, 14) + 6;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(fx - fw / 2, fy); ctx.lineTo(fx + fw / 2, fy); ctx.stroke();
+      ctx.fillText(String(info.q), fx, fy + 9);
+      ctx.restore();
+      ctx.fillText(showPOE ? `分母質因數：${info.q} = ${pf}` : '分母質因數：???（POE 隱藏）', rx + 16, ry + 68);
       ctx.fillText(`非零餘數抽屜：共 ${info.q - 1} 格`, rx + 16, ry + 88);
 
       // Divider
@@ -801,7 +821,7 @@
         b.onclick = () => {
           if (b.dataset.ans === '1') {
             b.classList.add('right');
-            showWin('★★ 關卡 ② 通關！', '除以 17 的非零餘數只有 1～16 共 16 個抽屜！最晚在第 17 步一定會撞到重複餘數開始循環，因此循環節最多 16 位（而 1/17 剛好滿載 16 位！）。');
+            showWin('★★ 關卡 ② 通關！', `除以 17 的非零餘數只有 1～16 共 16 個抽屜！最晚在第 17 步一定會撞到重複餘數開始循環，因此循環節最多 16 位（而 ${mf(1, 17)} 剛好滿載 16 位！）。`);
           } else {
             b.classList.add('wrong');
             sfxWrong();
@@ -835,12 +855,12 @@
           <div style="display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px;">
             <label style="font-size:13px;font-weight:700;">上方倍率：
               <select id="sel-a" style="padding:5px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-weight:800;">
-                ${[1, 2, 3, 4].map(p => `<option value="${p}" ${lv2PowA === p ? 'selected' : ''}>10^${p} (${Math.pow(10, p)}x)</option>`).join('')}
+                ${[1, 2, 3, 4].map(p => `<option value="${p}" ${lv2PowA === p ? 'selected' : ''}>10${toSup(p)} (${Math.pow(10, p)}x)</option>`).join('')}
               </select>
             </label>
             <label style="font-size:13px;font-weight:700;">下方倍率：
               <select id="sel-b" style="padding:5px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-weight:800;">
-                ${[0, 1, 2].map(p => `<option value="${p}" ${lv2PowB === p ? 'selected' : ''}>10^${p} (${Math.pow(10, p)}x)</option>`).join('')}
+                ${[0, 1, 2].map(p => `<option value="${p}" ${lv2PowB === p ? 'selected' : ''}>10${toSup(p)} (${Math.pow(10, p)}x)</option>`).join('')}
               </select>
             </label>
             <button id="ch2-verify" class="cta-btn ${aligned ? 'success' : ''}" type="button">執行對齊相減！</button>
@@ -851,7 +871,7 @@
       document.getElementById('sel-b').onchange = (e) => { lv2PowB = Number(e.target.value); sfxTick(4); render(); };
       document.getElementById('ch2-verify').onclick = () => {
         if (aligned) {
-          showWin('★★★ 關卡 ③ 通關！', `完美對齊！${Math.pow(10, lv2PowA)}x − ${Math.pow(10, lv2PowB)}x 讓小數點後方同為 .232323…，相減立刻得到 990x = 122 ⇒ x = 61/495！`);
+          showWin('★★★ 關卡 ③ 通關！', `完美對齊！${Math.pow(10, lv2PowA)}x − ${Math.pow(10, lv2PowB)}x 讓小數點後方同為 .232323…，相減立刻得到 990x = 122 ⇒ x = ${mf(61, 495)}！`);
         } else {
           sfxWrong();
           showToast('小數點後面還沒對齊喔！把「非循環的 1」先推過小數點，再多推一個循環節「23」', 'warn');
@@ -864,7 +884,7 @@
           <div style="font-family:ui-monospace,Menlo,monospace;font-size:28px;font-weight:900;color:#4f46e5;margin:10px 0;">
             0.<span style="text-decoration:overline">27</span> = ?
           </div>
-          <p style="font-size:13px;color:#64748b;margin:0 0 14px;">提示：先寫成 27 / 99，記得約分到最簡分數喔！</p>
+          <p style="font-size:13px;color:#64748b;margin:0 0 14px;">提示：先寫成 ${mf(27, 99)}，記得約分到最簡分數喔！</p>
           <div style="display:inline-flex;align-items:center;gap:10px;justify-content:center;">
             <div class="frac-inp">
               <input id="lv3-n" type="number" placeholder="分子" min="1" max="999" />
@@ -879,13 +899,13 @@
         const n = Number(document.getElementById('lv3-n').value);
         const d = Number(document.getElementById('lv3-d').value);
         if (n === 3 && d === 11) {
-          showWin('★★★★ 關卡 ④ 通關！', '0.27̄ = 27/99 = 3/11！循環節 2 位 → 分母 2 個 9，分子分母同除以 9 得最簡分數。');
+          showWin('★★★★ 關卡 ④ 通關！', `0.<span style="text-decoration:overline">27</span> = ${mf(27, 99)} = ${mf(3, 11)}！循環節 2 位 → 分母 2 個 9，分子分母同除以 9 得最簡分數。`);
         } else if (n === 27 && d === 99) {
           sfxWrong();
-          showToast('27/99 數值對了，但還沒約分到「最簡分數」喔！（同除以 9）', 'warn');
+          showToast(`${mf(27, 99)} 數值對了，但還沒約分到「最簡分數」喔！（同除以 9）`, 'warn');
         } else {
           sfxWrong();
-          showToast('再想想：100x − x = 27 ⇒ x = 27/99，約分後是多少？', 'warn');
+          showToast(`再想想：100x − x = 27 ⇒ x = ${mf(27, 99)}，約分後是多少？`, 'warn');
         }
       };
     } else if (lvlIdx === 4) {
@@ -910,10 +930,10 @@
         const n = Number(document.getElementById('lv4-n').value);
         const d = Number(document.getElementById('lv4-d').value);
         if (n === 27 && d === 110) {
-          showWin('★★★★★ 5★ 完美通關！', '太強了！0.245̄ = (245 − 2) / 990 = 243 / 990，分子分母同除以 9 得最簡分數 27 / 110！');
+          showWin('★★★★★ 5★ 完美通關！', `太強了！0.2<span style="text-decoration:overline">45</span> = ${mf('245 − 2', 990)} = ${mf(243, 990)}，分子分母同除以 9 得最簡分數 ${mf(27, 110)}！`);
         } else if (n === 243 && d === 990) {
           sfxWrong();
-          showToast('243/990 算對了！再同除以 9 約成最簡分數就過關！', 'warn');
+          showToast(`${mf(243, 990)} 算對了！再同除以 9 約成最簡分數就過關！`, 'warn');
         } else {
           sfxWrong();
           showToast('提醒：分子是「全部 245 減去不循環的 2」，分母是「兩個 9 補一個 0 = 990」，記得約分！', 'warn');
@@ -936,7 +956,7 @@
 
       // Build decimal ribbon up to visibleSteps
       const shown = info.steps.slice(0, visibleSteps);
-      let decHtml = `<span style="color:#4f46e5">${info.p}/${info.q}</span> = <span>${info.intPart}.</span>`;
+      let decHtml = `<span style="color:#4f46e5">${mf(info.p, info.q)}</span> = <span>${info.intPart}.</span>`;
       shown.forEach((st, idx) => {
         const isCycle = info.cycleStart !== -1 && idx >= info.cycleStart;
         const isTail = info.cycleStart !== -1 && idx < info.cycleStart;
@@ -950,11 +970,11 @@
       ribbon.innerHTML = decHtml;
 
       dock.innerHTML = `
-        <button class="mini-btn ${fracP===1&&fracQ===8?'active':''}" data-f="1/8">1/8 有限</button>
-        <button class="mini-btn ${fracP===1&&fracQ===7?'active':''}" data-f="1/7">1/7 滿載星形</button>
-        <button class="mini-btn ${fracP===1&&fracQ===6?'active':''}" data-f="1/6">1/6 混循環</button>
-        <button class="mini-btn ${fracP===5&&fracQ===12?'active':''}" data-f="5/12">5/12 混循環</button>
-        <button class="mini-btn ${fracP===1&&fracQ===13?'active':''}" data-f="1/13">1/13 雙星</button>
+        <button class="mini-btn ${fracP===1&&fracQ===8?'active':''}" data-f="1/8">${mf(1, 8)} 有限</button>
+        <button class="mini-btn ${fracP===1&&fracQ===7?'active':''}" data-f="1/7">${mf(1, 7)} 滿載星形</button>
+        <button class="mini-btn ${fracP===1&&fracQ===6?'active':''}" data-f="1/6">${mf(1, 6)} 混循環</button>
+        <button class="mini-btn ${fracP===5&&fracQ===12?'active':''}" data-f="5/12">${mf(5, 12)} 混循環</button>
+        <button class="mini-btn ${fracP===1&&fracQ===13?'active':''}" data-f="1/13">${mf(1, 13)} 雙星</button>
         <span class="frac-inp">
           <input id="inp-p" type="number" min="1" max="99" value="${fracP}" />
           <span>/</span>

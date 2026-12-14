@@ -15,3 +15,80 @@ body,
 #root {
   height: 100%;
 }
+
+/* Standard zero-CDN textbook mathematical typography */
+.math-inline {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1.05;
+  font-size: 0.86em;
+  margin: 0 0.14em;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+}
+
+.math-frac > .math-num {
+  padding: 0 0.2em 0.06em;
+  border-bottom: 1.25px solid currentColor;
+  text-align: center;
+}
+
+.math-frac > .math-den {
+  padding: 0.06em 0.2em 0;
+  text-align: center;
+}
+
+.math-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: baseline;
+  white-space: nowrap;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+  margin: 0 0.06em;
+}
+
+.math-sqrt-idx {
+  font-size: 0.62em;
+  line-height: 1;
+  align-self: flex-start;
+  margin-right: -0.22em;
+  margin-top: -0.1em;
+}
+
+.math-sqrt-sign {
+  display: inline-block;
+  font-size: 1.08em;
+  line-height: 1;
+  transform: scaleY(1.06);
+  transform-origin: bottom;
+  margin-right: -0.04em;
+}
+
+.math-sqrt-body {
+  display: inline-flex;
+  align-items: center;
+  border-top: 1.3px solid currentColor;
+  padding: 0.04em 0.16em 0 0.12em;
+  line-height: 1.1;
+}
+
+.math-sup {
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+  margin-left: 0.04em;
+}
+
+.math-sub {
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: sub;
+  margin-left: 0.03em;
+}

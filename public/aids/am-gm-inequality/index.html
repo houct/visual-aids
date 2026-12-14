@@ -70,6 +70,13 @@
     .preset-btn.active { background: var(--ink); color: #fff; }
     .preset-btn.solved::after { content: " ★"; color: var(--amber); }
 
+    .mf { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; font-size:0.86em; margin:0 0.14em; }
+    .mf-n { padding:0 0.18em 0.05em; border-bottom:1.3px solid currentColor; text-align:center; }
+    .mf-d { padding:0.05em 0.18em 0; text-align:center; }
+    .msq { display:inline-flex; align-items:stretch; white-space:nowrap; vertical-align:baseline; margin:0 0.06em; }
+    .msq-s { display:inline-block; font-size:1.06em; line-height:1; transform:scaleY(1.05); transform-origin:bottom; margin-right:-0.04em; }
+    .msq-b { display:inline-flex; align-items:center; border-top:1.3px solid currentColor; padding:0.04em 0.15em 0 0.1em; line-height:1.1; }
+
     .icon-btn {
       border: 0; background: transparent; color: var(--ink-muted);
       height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
@@ -336,10 +343,13 @@
   let W = 900, H = 560, dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   // Toast timer
+  function mf(n, d) { return `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`; }
+  function msq(x) { return `<span class="msq"><span class="msq-s">√</span><span class="msq-b">${x}</span></span>`; }
+
   let toastTimer = null;
   function showToast(msg, kind = '') {
     const el = document.getElementById('toast');
-    el.textContent = msg;
+    el.innerHTML = msg;
     el.className = 'toast show' + (kind ? ' ' + kind : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
@@ -351,7 +361,7 @@
     reportStars();
     sfxWin();
     document.getElementById('win-title').textContent = title;
-    document.getElementById('win-desc').textContent = desc;
+    document.getElementById('win-desc').innerHTML = desc;
     const nextBtn = document.getElementById('btn-win-next');
     nextBtn.textContent = lvlIdx < 4 ? '下一關 →' : '🎉 5★ 全通關！重玩';
     document.getElementById('win-card').classList.add('show');
@@ -427,6 +437,116 @@
     ctx.restore();
   }
 
+  // --- Rich Textbook Math Canvas Helpers ---
+  function measureMathRuns(runs, fontSize = 12.5, fontFamily = 'ui-monospace, "Noto Sans TC", monospace') {
+    ctx.save();
+    let totalW = 0, hasFrac = false;
+    const items = runs.map((r) => {
+      if (r.t === 'frac') {
+        hasFrac = true;
+        const fs = fontSize * 0.8;
+        ctx.font = `800 ${fs}px ${fontFamily}`;
+        const nw = ctx.measureText(r.n).width;
+        const dw = ctx.measureText(r.d).width;
+        const w = Math.max(nw, dw) + 6;
+        totalW += w + 4;
+        return { ...r, w, fs };
+      }
+      if (r.t === 'sqrt') {
+        ctx.font = `800 ${fontSize}px ${fontFamily}`;
+        const tw = ctx.measureText(r.v).width;
+        const cw = fontSize * 0.62, pr = fontSize * 0.18;
+        const w = cw + tw + pr;
+        totalW += w + 2;
+        return { ...r, w, cw, tw, pr };
+      }
+      if (r.t === 'sup') {
+        const fs = fontSize * 0.72;
+        ctx.font = `800 ${fs}px ${fontFamily}`;
+        const w = ctx.measureText(r.v).width;
+        totalW += w;
+        return { ...r, w, fs };
+      }
+      ctx.font = `800 ${fontSize}px ${fontFamily}`;
+      const w = ctx.measureText(r.v).width;
+      totalW += w;
+      return { ...r, w };
+    });
+    ctx.restore();
+    return { totalW, hasFrac, items };
+  }
+
+  function drawMathRuns(runs, x, y, fontSize, color, align = 'center', fontFamily = 'ui-monospace, "Noto Sans TC", monospace') {
+    const m = measureMathRuns(runs, fontSize, fontFamily);
+    let curX = align === 'center' ? x - m.totalW / 2 : align === 'right' ? x - m.totalW : x;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.textBaseline = 'middle';
+    for (const item of m.items) {
+      if (item.t === 'frac') {
+        const cx = curX + 2 + item.w / 2;
+        ctx.font = `800 ${item.fs}px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(item.n, cx, y - item.fs * 0.72);
+        ctx.fillText(item.d, cx, y + item.fs * 0.78);
+        ctx.lineWidth = Math.max(1.2, fontSize * 0.1);
+        ctx.beginPath();
+        ctx.moveTo(cx - item.w / 2, y);
+        ctx.lineTo(cx + item.w / 2, y);
+        ctx.stroke();
+        curX += item.w + 4;
+      } else if (item.t === 'sqrt') {
+        const sx = curX + 1;
+        const topY = y - fontSize * 0.56, botY = y + fontSize * 0.42;
+        ctx.lineWidth = Math.max(1.3, fontSize * 0.105);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, y + fontSize * 0.04);
+        ctx.lineTo(sx + item.cw * 0.24, y - fontSize * 0.06);
+        ctx.lineTo(sx + item.cw * 0.48, botY);
+        ctx.lineTo(sx + item.cw, topY);
+        ctx.lineTo(sx + item.cw + item.tw + item.pr, topY);
+        ctx.stroke();
+        ctx.font = `800 ${fontSize}px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(item.v, sx + item.cw + item.pr * 0.3, y + fontSize * 0.08);
+        curX += item.w + 2;
+      } else if (item.t === 'sup') {
+        ctx.font = `800 ${item.fs}px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(item.v, curX, y - fontSize * 0.36);
+        curX += item.w;
+      } else {
+        ctx.font = `800 ${fontSize}px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(item.v, curX, y + 0.5);
+        curX += item.w;
+      }
+    }
+    ctx.restore();
+    return m;
+  }
+
+  function drawMathPill(runs, x, y, bg, fg, border = null, fontSize = 12.5) {
+    const m = measureMathRuns(runs, fontSize);
+    const padX = 10, h = m.hasFrac ? Math.max(32, fontSize * 2.55) : 25;
+    const w = m.totalW + padX * 2;
+    const rx = x - w / 2, ry = y - h / 2;
+    ctx.save();
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, w, h, 8);
+    ctx.fill();
+    if (border) {
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.restore();
+    drawMathRuns(runs, x, y, fontSize, fg, 'center');
+  }
+
   function drawPillTag(text, x, y, bg, fg, border = null) {
     ctx.save();
     ctx.font = '800 12.5px ui-monospace, "Noto Sans TC", monospace';
@@ -492,12 +612,16 @@
     drawSemicircleBox.last = { Ax, Bx, Px, cx, baseY, pxPerUnit, sum, a, b };
 
     if (title) {
-      ctx.save();
-      ctx.fillStyle = '#475569';
-      ctx.font = '800 13px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(title, cx, by + 18);
-      ctx.restore();
+      if (Array.isArray(title)) {
+        drawMathRuns(title, cx, by + 16, 13, '#475569', 'center', '"Noto Sans TC", sans-serif');
+      } else {
+        ctx.save();
+        ctx.fillStyle = '#475569';
+        ctx.font = '800 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, cx, by + 18);
+        ctx.restore();
+      }
     }
 
     // Subtle baseline extension
@@ -569,7 +693,7 @@
       ctx.stroke();
 
       if (showLabels) {
-        drawPillTag('△APQ ~ △QPB ⇒ h² = a·b', cx, by + bh - 12, '#eef2ff', '#3730a3', '#c7d2fe');
+        drawMathPill([{ t: 'txt', v: '△APQ ~ △QPB ⇒ h' }, { t: 'sup', v: '2' }, { t: 'txt', v: ' = a·b' }], cx, by + bh - 12, '#eef2ff', '#3730a3', '#c7d2fe');
       }
     }
 
@@ -660,8 +784,8 @@
       } else {
         const gmSide = Px <= cx ? -1 : 1;
         const amSide = -gmSide;
-        drawPillTag(`√ab = ${fmt(gm, 2)}`, Px + gmSide * Math.max(54, sep < 40 ? 64 : 52), (baseY + Qy) / 2 + 8, '#f5f3ff', '#6d28d9', '#ddd6fe');
-        drawPillTag(`(a+b)/2 = ${fmt(am, 2)}`, (cx + Px) / 2 + amSide * 58, (baseY + Qy) / 2 - 14, '#fff1f2', '#be123c', '#fecdd3');
+        drawMathPill([{ t: 'sqrt', v: 'ab' }, { t: 'txt', v: ` = ${fmt(gm, 2)}` }], Px + gmSide * Math.max(56, sep < 40 ? 66 : 54), (baseY + Qy) / 2 + 10, '#f5f3ff', '#6d28d9', '#ddd6fe');
+        drawMathPill([{ t: 'frac', n: 'a + b', d: '2' }, { t: 'txt', v: ` = ${fmt(am, 2)}` }], (cx + Px) / 2 + amSide * 62, (baseY + Qy) / 2 - 16, '#fff1f2', '#be123c', '#fecdd3');
       }
     } else if (blindP) {
       drawPillTag('拖動 P 使紫線 PQ 最長', cx, by + bh - 12, '#fffbeb', '#92400e', '#fde68a');
@@ -737,10 +861,10 @@
         : `半周長 a+b = ${fmt(a + b, 2)}`;
       drawPillTag(centerText, cx, cy, '#ffffff', isEq ? '#047857' : '#0f172a', isEq ? '#6ee7b7' : '#cbd5e1');
 
-      const capText = modeType === 'const-sum'
-        ? `最大上限 ((a+b)/2)² = ${fmt(am * am, 2)}`
-        : `最小下限 2√(ab) = ${fmt(2 * gm, 2)}`;
-      drawPillTag(capText, cx, by + bh - 14, isEq ? '#ecfdf5' : '#fff1f2', isEq ? '#047857' : '#be123c', isEq ? '#6ee7b7' : '#fecdd3');
+      const capRuns = modeType === 'const-sum'
+        ? [{ t: 'txt', v: '最大上限 (' }, { t: 'frac', n: 'a + b', d: '2' }, { t: 'txt', v: ')' }, { t: 'sup', v: '2' }, { t: 'txt', v: ` = ${fmt(am * am, 2)}` }]
+        : [{ t: 'txt', v: '最小下限 2' }, { t: 'sqrt', v: 'ab' }, { t: 'txt', v: ` = ${fmt(2 * gm, 2)}` }];
+      drawMathPill(capRuns, cx, by + bh - 16, isEq ? '#ecfdf5' : '#fff1f2', isEq ? '#047857' : '#be123c', isEq ? '#6ee7b7' : '#fecdd3');
     }
     ctx.restore();
   }
@@ -814,7 +938,7 @@
     ctx.lineTo(gx + gw, wallY);
     ctx.stroke();
 
-    drawPillTag(`面積 = ${fmt(area, 1)} m²`, cx, wallY + gh / 2, '#ffffff', isOpt ? '#047857' : '#0f172a', isOpt ? '#6ee7b7' : '#cbd5e1');
+    drawMathPill([{ t: 'txt', v: `面積 = ${fmt(area, 1)} m` }, { t: 'sup', v: '2' }], cx, wallY + gh / 2, '#ffffff', isOpt ? '#047857' : '#0f172a', isOpt ? '#6ee7b7' : '#cbd5e1');
     drawPillTag(`寬 y = ${fmt(y, 1)}m`, gx - 42, wallY + gh / 2, '#ecfdf5', '#065f46');
     drawPillTag(`寬 y = ${fmt(y, 1)}m`, gx + gw + 42, wallY + gh / 2, '#ecfdf5', '#065f46');
     drawPillTag(`長 x = ${fmt(x, 1)}m`, cx, wallY + gh + 22, '#eef2ff', '#3730a3');
@@ -846,10 +970,14 @@
     ctx.roundRect(bx, by, bw, bh, 18);
     ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#334155';
-    ctx.font = '800 13px "Noto Sans TC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(title, bx + bw / 2, by + 26);
+    if (Array.isArray(title)) {
+      drawMathRuns(title, bx + bw / 2, by + 26, 13, '#334155', 'center', '"Noto Sans TC", sans-serif');
+    } else {
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, bx + bw / 2, by + 26);
+    }
 
     const chartTop = by + 56;
     const chartBot = by + bh - 62;
@@ -877,9 +1005,13 @@
       ctx.textAlign = 'center';
       ctx.fillText(fmt(item.val, 2), x0 + barW / 2, y0 - 10);
 
-      ctx.fillStyle = '#334155';
-      ctx.font = '700 12.5px "Noto Sans TC", sans-serif';
-      ctx.fillText(item.label, x0 + barW / 2, chartBot + 20);
+      if (Array.isArray(item.label)) {
+        drawMathRuns(item.label, x0 + barW / 2, chartBot + 22, 12.5, '#334155', 'center', '"Noto Sans TC", sans-serif');
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 12.5px "Noto Sans TC", sans-serif';
+        ctx.fillText(item.label, x0 + barW / 2, chartBot + 20);
+      }
     });
 
     // Baseline
@@ -1064,10 +1196,12 @@
       const rw = W - rx - 32;
       drawBalanceBars(
         rx, gy, rw, gh,
-        isTrap ? `兩項大小（x ≥ 4 時無法相等！）` : `算幾兩項平衡（x 與 ${k}/x）`,
+        isTrap
+          ? '兩項大小（x ≥ 4 時無法相等！）'
+          : [{ t: 'txt', v: '算幾兩項平衡（x 與 ' }, { t: 'frac', n: String(k), d: 'x' }, { t: 'txt', v: '）' }],
         [
           { label: '第一項 x', val: curX, max: isTrap ? 9 : 10, color: '#4f46e5' },
-          { label: `第二項 ${k}/x`, val: k / curX, max: isTrap ? 9 : 10, color: '#10b981' }
+          { label: [{ t: 'txt', v: '第二項 ' }, { t: 'frac', n: String(k), d: 'x' }], val: k / curX, max: isTrap ? 9 : 10, color: '#10b981' }
         ],
         !isTrap && isOpt
       );
@@ -1110,7 +1244,7 @@
             allowDragA: false, allowDragB: false, allowDragP: true,
             showLabels: showPOE, showSimilar: showSim,
             unitPx: Math.min((W * 0.44) / 14, (usableH * 0.56) / 7),
-            title: '半弦高度固定（√ab = 4）'
+            title: [{ t: 'txt', v: '半弦高度固定（' }, { t: 'sqrt', v: 'ab' }, { t: 'txt', v: ' = 4）' }]
           });
           drawRectCompareBox(W * 0.52 + 8, topPad, W * 0.48 - 28, usableH, aVal, bCur, 'const-prod');
         } else {
@@ -1137,7 +1271,7 @@
             allowDragA: false, allowDragB: false, allowDragP: true,
             showLabels: true, showSimilar: false,
             unitPx: Math.min((W * 0.42) / 18, (usableH * 0.55) / 9),
-            title: '半弦 √ab = 6 固定，拖動 P 縮小半圓！'
+            title: [{ t: 'txt', v: '半弦 ' }, { t: 'sqrt', v: 'ab' }, { t: 'txt', v: ' = 6 固定，拖動 P 縮小半圓！' }]
           });
           drawRectCompareBox(W * 0.50 + 8, topPad, W * 0.50 - 28, usableH, a2, b2, 'const-prod');
         } else {
@@ -1176,9 +1310,9 @@
       } else {
         const cmp = isEq ? '<span style="color:#059669;font-size:16px">＝</span>' : '<span style="color:#0f172a;font-size:16px">＞</span>';
         fPill.innerHTML = `
-          <span style="color:#be123c">(a+b)/2 = ${fmt(am, 2)}</span>
+          <span style="color:#be123c">${mf('a + b', '2')} = ${fmt(am, 2)}</span>
           ${cmp}
-          <span style="color:#6d28d9">√ab = ${fmt(gm, 2)}</span>
+          <span style="color:#6d28d9">${msq('ab')} = ${fmt(gm, 2)}</span>
           ${isEq ? '<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px">等號成立 a = b</span>' : ''}
         `;
       }
@@ -1234,7 +1368,7 @@
         document.getElementById('ch-verify').onclick = () => {
           if (Math.abs(chState.a0 - 5) <= 0.25) {
             chState.a0 = 5; render();
-            showWin('★ 關卡 ① 通關！', '當 P 與圓心 O 重合（a = b = 5）時，半弦 PQ 追上半徑 (a+b)/2 = 5，這就是算幾不等式「等號成立」的幾何真諦！');
+            showWin('★ 關卡 ① 通關！', `當 P 與圓心 O 重合（a = b = 5）時，半弦 PQ 追上半徑 ${mf('a + b', '2')} = 5，這就是算幾不等式「等號成立」的幾何真諦！`);
           } else {
             sfxWrong();
             showToast('還不是最長喔！試著觀察紫線何時跟紅色圓心對齊', 'warn');
@@ -1257,16 +1391,16 @@
         document.getElementById('ch-verify').onclick = () => {
           if (Math.abs(chState.y1 - 6) <= 0.2) {
             chState.y1 = 6; render();
-            showWin('★★ 關卡 ② 通關！', '關鍵悟道：套用算幾不等式的是「x 與 2y」，因此等號成立在 x = 2y = 12（即 y = 6），最大面積 12 × 6 = 72 m²！');
+            showWin('★★ 關卡 ② 通關！', '關鍵悟道：套用算幾不等式的是「x 與 2y」，因此等號成立在 x = 2y = 12（即 y = 6），最大面積 12 × 6 = 72 m<sup>2</sup>！');
           } else {
             sfxWrong();
-            showToast(`目前面積 ${fmt(x * y, 1)} m²，還可以圍得更大！看右邊柱狀圖何時齊平`, 'warn');
+            showToast(`目前面積 ${fmt(x * y, 1)} m<sup>2</sup>，還可以圍得更大！看右邊柱狀圖何時齊平`, 'warn');
           }
         };
       } else if (lvlIdx === 2) {
         const a2 = chState.a2, b2 = 36 / a2;
         fPill.innerHTML = `<span>定面積花圃：ab = 36</span><span style="color:#94a3b8">｜</span><span>目前周長 2(a+b) = <b>${fmt(2 * (a2 + b2), 2)} m</b></span>`;
-        cueChip.textContent = '關卡 ③：花圃面積固定為 36 m²，調整邊長讓周長（所需圍欄）達到最短！';
+        cueChip.innerHTML = '關卡 ③：花圃面積固定為 36 m<sup>2</sup>，調整邊長讓周長（所需圍欄）達到最短！';
         dock.innerHTML = `
           <div class="slider-wrap">
             <span>調整 a</span>
@@ -1280,7 +1414,7 @@
         document.getElementById('ch-verify').onclick = () => {
           if (Math.abs(chState.a2 - 6) <= 0.25) {
             chState.a2 = 6; render();
-            showWin('★★★ 關卡 ③ 通關！', '面積固定 ab = 36 時，(a+b)/2 ≥ √36 = 6 ⇒ a+b ≥ 12，當圍成 6×6 正方形時周長最小為 24 m！');
+            showWin('★★★ 關卡 ③ 通關！', `面積固定 ab = 36 時，${mf('a + b', '2')} ≥ ${msq(36)} = 6 ⇒ a + b ≥ 12，當圍成 6 × 6 正方形時周長最小為 24 m！`);
           } else {
             sfxWrong();
             showToast('周長還可以更短！讓半圓縮到最小、矩形趨近正方形', 'warn');
@@ -1288,31 +1422,31 @@
         };
       } else if (lvlIdx === 3) {
         const x3 = chState.x3;
-        fPill.innerHTML = `<span>f(x) = </span><span style="color:#4f46e5">x</span> + <span style="color:#10b981">9/x</span> (x > 0)<span style="color:#94a3b8">｜</span><span>目前值 = <b>${fmt(x3 + 9 / x3, 2)}</b></span>`;
-        cueChip.textContent = '關卡 ④：拖動曲線上的 P 點，讓兩項 x 與 9/x 平衡，找出最小值！';
+        fPill.innerHTML = `<span>f(x) = </span><span style="color:#4f46e5">x</span> + <span style="color:#10b981">${mf(9, 'x')}</span> (x > 0)<span style="color:#94a3b8">｜</span><span>目前值 = <b>${fmt(x3 + 9 / x3, 2)}</b></span>`;
+        cueChip.innerHTML = `關卡 ④：拖動曲線上的 P 點，讓兩項 x 與 ${mf(9, 'x')} 平衡，找出最小值！`;
         dock.innerHTML = `
           <div class="slider-wrap">
             <span>拖曳 x</span>
             <input id="ch-sl-3" type="range" min="0.8" max="9.2" step="0.1" value="${x3.toFixed(1)}" />
           </div>
           <span class="stat-chip a">x = ${fmt(x3, 1)}</span>
-          <span class="stat-chip b">9/x = ${fmt(9 / x3, 2)}</span>
+          <span class="stat-chip b">${mf(9, 'x')} = ${fmt(9 / x3, 2)}</span>
           <button class="cta-btn" id="ch-verify">鎖定最小值</button>
         `;
         document.getElementById('ch-sl-3').oninput = (e) => { chState.x3 = parseFloat(e.target.value); render(); };
         document.getElementById('ch-verify').onclick = () => {
           if (Math.abs(chState.x3 - 3) <= 0.18) {
             chState.x3 = 3; render();
-            showWin('★★★★ 關卡 ④ 通關！', '兩項乘積為定值 x·(9/x) = 9！因此 x + 9/x ≥ 2√9 = 6，等號成立在 x = 9/x ⇒ x = 3。');
+            showWin('★★★★ 關卡 ④ 通關！', `兩項乘積為定值 x · ${mf(9, 'x')} = 9！因此 x + ${mf(9, 'x')} ≥ 2${msq(9)} = 6，等號成立在 x = ${mf(9, 'x')} ⇒ x = 3。`);
           } else {
             sfxWrong();
-            showToast('還沒到底部！試著讓 x 與 9/x 兩根柱子一樣高', 'warn');
+            showToast(`還沒到底部！試著讓 x 與 ${mf(9, 'x')} 兩根柱子一樣高`, 'warn');
           }
         };
       } else if (lvlIdx === 4) {
         const x4 = chState.x4;
-        fPill.innerHTML = `<span>段考大魔王：f(x) = x + 4/x，但限制 </span><span style="color:#be123c">x ≥ 4</span>`;
-        cueChip.textContent = '關卡 ⑤：算幾不等式算出 x + 4/x ≥ 2√4 = 4，但這題真正的最小值是多少？先拖動曲線再作答！';
+        fPill.innerHTML = `<span>段考大魔王：f(x) = x + ${mf(4, 'x')}，但限制 </span><span style="color:#be123c">x ≥ 4</span>`;
+        cueChip.innerHTML = `關卡 ⑤：算幾不等式算出 x + ${mf(4, 'x')} ≥ 2${msq(4)} = 4，但這題真正的最小值是多少？先拖動曲線再作答！`;
         dock.innerHTML = `
           <div class="slider-wrap">
             <span>合法區 x ≥ 4</span>
@@ -1334,7 +1468,7 @@
             } else if (ans === '4') {
               btn.classList.add('wrong');
               sfxWrong();
-              showToast('中陷阱啦！x + 4/x = 4 發生在 x = 2，但題目規定 x ≥ 4（紅色禁區不能踩！）', 'warn');
+              showToast(`中陷阱啦！x + ${mf(4, 'x')} = 4 發生在 x = 2，但題目規定 x ≥ 4（紅色禁區不能踩！）`, 'warn');
             } else {
               btn.classList.add('wrong');
               sfxWrong();

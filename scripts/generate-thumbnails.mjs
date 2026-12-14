@@ -5,8 +5,15 @@ import { chromium } from 'playwright-core';
 const ROOT = 'd:/GitHub/visual-aids';
 const AIDS_TS = path.join(ROOT, 'src/data/aids.ts');
 const OUT_DIR = path.join(ROOT, 'public/thumbnails');
-const BASE_URL = 'http://127.0.0.1:5173';
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const BASE_URL = 'http://localhost:5173';
+const CHROME_CANDIDATES = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+];
+const CHROME_PATH = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
+if (!CHROME_PATH) throw new Error('No Chrome/Edge executable found for thumbnail generation.');
 
 const rawTs = fs.readFileSync(AIDS_TS, 'utf8');
 const aids = JSON.parse(rawTs.replace(/^[\s\S]*?=\s*(\[[\s\S]*\]);\s*$/, '$1'));
@@ -29,6 +36,18 @@ async function captureOne(context, aid, index, total) {
       if (count > 0) {
         await dots.nth(count - 1).click();
         await page.waitForTimeout(850);
+      }
+    } else if (aid.slug === 'law-of-sines-circumcircle') {
+      const step4 = page.locator('#hud-steps .step-dot-btn[data-step="3"]');
+      if (await step4.count()) {
+        await step4.click();
+        await page.waitForTimeout(700);
+      }
+    } else if (aid.slug === 'law-of-cosines-area') {
+      const step5 = page.locator('#hud-steps .step-dot-btn[data-step="4"]');
+      if (await step5.count()) {
+        await step5.click();
+        await page.waitForTimeout(750);
       }
     }
 
@@ -62,16 +81,22 @@ async function main() {
     deviceScaleFactor: 1,
   });
 
+  const filterSlugs = new Set(process.argv.slice(2).filter(Boolean));
+  const targets = filterSlugs.size > 0
+    ? aids.map((a, i) => ({ aid: a, origIdx: i })).filter(({ aid }) => filterSlugs.has(aid.slug))
+    : aids.map((a, i) => ({ aid: a, origIdx: i }));
+
   let idx = 0;
   let okCount = 0;
-  const CONCURRENCY = 4;
+  const CONCURRENCY = Math.min(4, Math.max(1, targets.length));
 
   async function worker() {
-    while (idx < aids.length) {
+    while (idx < targets.length) {
       const cur = idx++;
-      const ok = await captureOne(context, aids[cur], cur, aids.length);
+      const { aid, origIdx } = targets[cur];
+      const ok = await captureOne(context, aid, cur, targets.length);
       if (ok) {
-        aids[cur].thumbnailPath = `thumbnails/${aids[cur].slug}.jpg`;
+        aids[origIdx].thumbnailPath = `thumbnails/${aid.slug}.jpg`;
         okCount++;
       }
     }
@@ -86,7 +111,7 @@ async function main() {
     'utf8'
   );
 
-  console.log(`\nDone! Generated ${okCount}/${aids.length} thumbnails in public/thumbnails/ and updated src/data/aids.ts.`);
+  console.log(`\nDone! Generated ${okCount}/${targets.length} thumbnails in public/thumbnails/ and updated src/data/aids.ts.`);
 }
 
 main();

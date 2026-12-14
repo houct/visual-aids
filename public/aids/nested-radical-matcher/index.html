@@ -154,6 +154,13 @@
       border-radius: 2px;
     }
 
+    .mf { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; font-size:0.86em; margin:0 0.14em; }
+    .mf-n { padding:0 0.18em 0.05em; border-bottom:1.3px solid currentColor; text-align:center; }
+    .mf-d { padding:0.05em 0.18em 0; text-align:center; }
+    .msq { display:inline-flex; align-items:stretch; white-space:nowrap; vertical-align:baseline; margin:0 0.06em; }
+    .msq-s { display:inline-block; font-size:1.06em; line-height:1; transform:scaleY(1.05); transform-origin:bottom; margin-right:-0.04em; }
+    .msq-b { display:inline-flex; align-items:center; border-top:1.3px solid currentColor; padding:0.04em 0.15em 0 0.1em; line-height:1.1; }
+
     .eq-display {
       display: flex;
       align-items: center;
@@ -360,7 +367,7 @@
         </div>
 
         <div id="minus-guard" class="note-pill" style="background:#fff1f2; border-color:#fecdd3; color:#be123c; display:none;">
-          注意！平方根開出來必須 ≥ 0，所以相減時一定要寫 <strong>√大 − √小</strong>！
+          注意！平方根開出來必須 ≥ 0，所以相減時一定要寫 <strong><span class="msq"><span class="msq-s">√</span><span class="msq-b">大</span></span> − <span class="msq"><span class="msq-s">√</span><span class="msq-b">小</span></span></strong>！
         </div>
       </div>
 
@@ -376,7 +383,7 @@
           <div class="action-row">
             <button id="btn-push-in" class="mech-btn" type="button">塞進根號（外÷2，內×4）</button>
             <button id="btn-pull-out" class="mech-btn" type="button">抽出因數（外×2，內÷4）</button>
-            <button id="btn-mul-2" class="mech-btn hidden" type="button">上下同乘 √2 / √2</button>
+            <button id="btn-mul-2" class="mech-btn hidden" type="button">上下同乘 <span class="mf"><span class="mf-n"><span class="msq"><span class="msq-s">√</span><span class="msq-b">2</span></span></span><span class="mf-d"><span class="msq"><span class="msq-s">√</span><span class="msq-b">2</span></span></span></span></button>
           </div>
         </div>
 
@@ -410,11 +417,11 @@
           <div class="meter-row">
             <div id="meter-sum" class="meter miss">
               <span>a + b</span>
-              <span id="meter-sum-val">5 / 7</span>
+              <span id="meter-sum-val">5（目標 7）</span>
             </div>
             <div id="meter-prod" class="meter miss">
               <span>a × b</span>
-              <span id="meter-prod-val">4 / 10</span>
+              <span id="meter-prod-val">4（目標 10）</span>
             </div>
           </div>
         </div>
@@ -500,10 +507,13 @@
         ].slice(0, 3),
       };
 
+      function mf(n, d) { return `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`; }
+      function msq(x) { return `<span class="msq"><span class="msq-s">√</span><span class="msq-b">${x}</span></span>`; }
+
       function fmtSqrt(n) {
         const r = Math.sqrt(n);
         if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
-        return `√${n}`;
+        return msq(n);
       }
 
       function buildRadicalHTML(sum, coef, rad, sign, denomSqrt2 = false) {
@@ -525,9 +535,30 @@
             <div class="rad-frac">
               <div>${inner}</div>
               <div class="rad-frac-bar"></div>
-              <div style="font-size:0.82em; color:#64748b;">√2</div>
+              <div style="font-size:0.82em; color:#64748b;">${msq(2)}</div>
             </div>
           </div>`;
+      }
+
+      function svgSqrt(x, y, prefix, inner, fontSize, color, align = 'middle') {
+        const innerStr = String(inner);
+        const prefW = prefix ? fontSize * 0.65 : 0;
+        const cw = fontSize * 0.62;
+        const textW = innerStr.length * fontSize * 0.62;
+        const pr = fontSize * 0.18;
+        const totalW = prefW + cw + textW + pr;
+        let sx = x;
+        if (align === 'middle') sx = x - totalW / 2;
+        else if (align === 'end') sx = x - totalW;
+        const rx = sx + prefW;
+        const topY = y - fontSize * 0.54;
+        const botY = y + fontSize * 0.42;
+        const sw = Math.max(1.4, fontSize * 0.11);
+        const prefEl = prefix
+          ? `<text x="${sx + prefW * 0.45}" y="${y + fontSize * 0.08}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}" font-weight="800" fill="${color}" font-family="ui-monospace,monospace">${prefix}</text>`
+          : '';
+        const pathD = `M ${rx} ${y + fontSize * 0.04} L ${rx + cw * 0.24} ${y - fontSize * 0.06} L ${rx + cw * 0.48} ${botY} L ${rx + cw} ${topY} L ${rx + cw + textW + pr} ${topY}`;
+        return `${prefEl}<path d="${pathD}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" /><text x="${rx + cw + textW / 2 + pr * 0.2}" y="${y + fontSize * 0.08}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}" font-weight="800" fill="${color}" font-family="ui-monospace,monospace">${innerStr}</text>`;
       }
 
       // Draw Geometric Area Square for (√a + √b)^2
@@ -535,16 +566,17 @@
         const svg = document.getElementById('area-svg');
         const big = Math.max(a, b), small = Math.min(a, b);
         const sa = Math.sqrt(big), sb = Math.sqrt(small);
-        const pad = 42, size = 256;
+        const pad = 44, size = 252;
         const wA = (sa / (sa + sb)) * size;
         const wB = size - wA;
         const x0 = pad, y0 = pad;
-        const abText = `√${big * small}`;
+        const abVal = big * small;
 
         const opacity = isMatched ? 1 : 0.48;
         const rectColor = sign > 0 ? '#f59e0b' : '#f43f5e';
         const rectFill = sign > 0 ? '#fef3c7' : '#ffe4e6';
-        const rectText = sign > 0 ? `+${abText}` : `−${abText}`;
+        const rectTextColor = sign > 0 ? '#b45309' : '#be123c';
+        const rectPref = sign > 0 ? '+' : '−';
 
         svg.innerHTML = `
           <g opacity="${opacity}">
@@ -554,28 +586,28 @@
 
             <!-- Top-right rect: √ab -->
             <rect x="${x0 + wA}" y="${y0}" width="${wB}" height="${wA}" rx="6" fill="${rectFill}" stroke="${rectColor}" stroke-width="2.2" />
-            <text x="${x0 + wA + wB / 2}" y="${y0 + wA / 2 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${sign > 0 ? '#b45309' : '#be123c'}" font-family="ui-monospace,monospace">${rectText}</text>
+            ${svgSqrt(x0 + wA + wB / 2, y0 + wA / 2, rectPref, abVal, 12.5, rectTextColor, 'middle')}
 
             <!-- Bottom-left rect: √ab -->
             <rect x="${x0}" y="${y0 + wA}" width="${wA}" height="${wB}" rx="6" fill="${rectFill}" stroke="${rectColor}" stroke-width="2.2" />
-            <text x="${x0 + wA / 2}" y="${y0 + wA + wB / 2 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${sign > 0 ? '#b45309' : '#be123c'}" font-family="ui-monospace,monospace">${rectText}</text>
+            ${svgSqrt(x0 + wA / 2, y0 + wA + wB / 2, rectPref, abVal, 12.5, rectTextColor, 'middle')}
 
             <!-- Bottom-right square: b -->
             <rect x="${x0 + wA}" y="${y0 + wA}" width="${wB}" height="${wB}" rx="6" fill="#d1fae5" stroke="#10b981" stroke-width="2.4" />
             <text x="${x0 + wA + wB / 2}" y="${y0 + wA + wB / 2 + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="#047857" font-family="ui-monospace,monospace">${small}</text>
 
             <!-- Side length labels -->
-            <text x="${x0 + wA / 2}" y="${y0 - 12}" text-anchor="middle" font-size="15" font-weight="800" fill="#4f46e5" font-family="ui-monospace,monospace">√${big}</text>
-            <text x="${x0 + wA + wB / 2}" y="${y0 - 12}" text-anchor="middle" font-size="15" font-weight="800" fill="#10b981" font-family="ui-monospace,monospace">√${small}</text>
-            <text x="${x0 - 14}" y="${y0 + wA / 2 + 5}" text-anchor="end" font-size="15" font-weight="800" fill="#4f46e5" font-family="ui-monospace,monospace">√${big}</text>
-            <text x="${x0 - 14}" y="${y0 + wA + wB / 2 + 5}" text-anchor="end" font-size="15" font-weight="800" fill="#10b981" font-family="ui-monospace,monospace">√${small}</text>
+            ${svgSqrt(x0 + wA / 2, y0 - 16, '', big, 14.5, '#4f46e5', 'middle')}
+            ${svgSqrt(x0 + wA + wB / 2, y0 - 16, '', small, 14.5, '#10b981', 'middle')}
+            ${svgSqrt(x0 - 10, y0 + wA / 2, '', big, 14.5, '#4f46e5', 'end')}
+            ${svgSqrt(x0 - 10, y0 + wA + wB / 2, '', small, 14.5, '#10b981', 'end')}
           </g>
         `;
 
         document.getElementById('area-caption').innerHTML =
           sign > 0
-            ? `大正方形面積 = <strong style="color:#4f46e5">${big}</strong> + <strong style="color:#10b981">${small}</strong> + <strong style="color:#d97706">2 塊 √${big * small}</strong> = (√${big} + √${small})²`
-            : `展開 (√${big} − √${small})² = <strong style="color:#4f46e5">${big}</strong> + <strong style="color:#10b981">${small}</strong> − <strong style="color:#e11d48">2 塊 √${big * small}</strong>，開根號後必取正值 √${big} − √${small}`;
+            ? `大正方形面積 = <strong style="color:#4f46e5">${big}</strong> + <strong style="color:#10b981">${small}</strong> + <strong style="color:#d97706">2 塊 ${msq(abVal)}</strong> = (${msq(big)} + ${msq(small)})<sup>2</sup>`
+            : `展開 (${msq(big)} − ${msq(small)})<sup>2</sup> = <strong style="color:#4f46e5">${big}</strong> + <strong style="color:#10b981">${small}</strong> − <strong style="color:#e11d48">2 塊 ${msq(abVal)}</strong>，開根號後必取正值 ${msq(big)} − ${msq(small)}`;
       }
 
       // =========================================================
@@ -679,8 +711,8 @@
         const mProd = document.getElementById('meter-prod');
         mSum.className = 'meter ' + (sumOk ? 'match' : 'miss');
         mProd.className = 'meter ' + (prodOk ? 'match' : 'miss');
-        document.getElementById('meter-sum-val').textContent = `${state.guessA + state.guessB} / ${q.curSum}`;
-        document.getElementById('meter-prod-val').textContent = `${state.guessA * state.guessB} / ${q.curRad}`;
+        document.getElementById('meter-sum-val').textContent = `${state.guessA + state.guessB}（目標 ${q.curSum}）`;
+        document.getElementById('meter-prod-val').textContent = `${state.guessA * state.guessB}（目標 ${q.curRad}）`;
 
         // Update visual square live!
         renderAreaSVG(state.guessA, state.guessB, q.sign, allOk);
@@ -701,8 +733,8 @@
         if (q.solved) {
           const sChar = q.sign > 0 ? '+' : '−';
           const rawAns = `${fmtSqrt(state.guessA)} ${sChar} ${fmtSqrt(state.guessB)}`;
-          document.getElementById('ch-win-ans').textContent = q.denomSqrt2
-            ? `化簡結果 = (${rawAns}) / √2`
+          document.getElementById('ch-win-ans').innerHTML = q.denomSqrt2
+            ? `化簡結果 = ${mf(rawAns, msq(2))}`
             : `化簡結果 = ${rawAns}`;
         }
       }

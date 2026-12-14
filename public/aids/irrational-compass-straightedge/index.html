@@ -68,6 +68,13 @@
     .preset-btn.active { background: var(--ink); color: #fff; }
     .preset-btn.solved::after { content: "★"; color: var(--amber); font-size: 11px; }
 
+    .mf { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; font-size:0.86em; margin:0 0.14em; }
+    .mf-n { padding:0 0.18em 0.05em; border-bottom:1.3px solid currentColor; text-align:center; }
+    .mf-d { padding:0.05em 0.18em 0; text-align:center; }
+    .msq { display:inline-flex; align-items:stretch; white-space:nowrap; vertical-align:baseline; margin:0 0.06em; }
+    .msq-s { display:inline-block; font-size:1.06em; line-height:1; transform:scaleY(1.05); transform-origin:bottom; margin-right:-0.04em; }
+    .msq-b { display:inline-flex; align-items:center; border-top:1.3px solid currentColor; padding:0.04em 0.15em 0 0.1em; line-height:1.1; }
+
     .method-pill {
       border: 0; background: transparent; color: var(--ink-muted);
       font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
@@ -204,25 +211,23 @@
 
       <!-- Demo controls -->
       <div id="demo-controls" class="pill-group">
-        <button class="method-pill active" data-method="semi" type="button">半圓子母相似 √ab</button>
-        <button class="method-pill" data-method="spiral" type="button">畢氏螺旋 √n</button>
+        <button class="method-pill active" data-method="semi" type="button">半圓子母相似 <span class="msq"><span class="msq-s">√</span><span class="msq-b">ab</span></span></button>
+        <button class="method-pill" data-method="spiral" type="button">畢氏螺旋 <span class="msq"><span class="msq-s">√</span><span class="msq-b">n</span></span></button>
         <div class="num-inp">
-          <span>√</span>
-          <input id="inp-n" type="number" min="2" max="12" value="5" />
+          <span class="msq"><span class="msq-s" style="font-size:1.25em;">√</span><span class="msq-b" style="padding:2px 3px 0 3px;"><input id="inp-n" type="number" min="2" max="12" value="5" /></span></span>
         </div>
       </div>
 
       <!-- Euclidea v2 levels (5 main levels = 5 stars + Free sandbox) -->
       <div id="euclidea-levels" class="pill-group hidden">
         <button class="preset-btn active" data-lvl="0" type="button">① 垂線認證</button>
-        <button class="preset-btn" data-lvl="1" type="button">② √2</button>
-        <button class="preset-btn" data-lvl="2" type="button">③ √5</button>
-        <button class="preset-btn" data-lvl="3" type="button">④ √3</button>
+        <button class="preset-btn" data-lvl="1" type="button">② <span class="msq"><span class="msq-s">√</span><span class="msq-b">2</span></span></button>
+        <button class="preset-btn" data-lvl="2" type="button">③ <span class="msq"><span class="msq-s">√</span><span class="msq-b">5</span></span></button>
+        <button class="preset-btn" data-lvl="3" type="button">④ <span class="msq"><span class="msq-s">√</span><span class="msq-b">3</span></span></button>
         <button class="preset-btn" data-lvl="4" type="button">⑤ 黃金比例 φ</button>
         <button class="preset-btn" data-lvl="5" type="button">自由</button>
         <span id="free-n-wrap" class="num-inp hidden">
-          <span>√</span>
-          <input id="free-n" type="number" min="2" max="15" value="6" />
+          <span class="msq"><span class="msq-s" style="font-size:1.25em;">√</span><span class="msq-b" style="padding:2px 3px 0 3px;"><input id="free-n" type="number" min="2" max="15" value="6" /></span></span>
         </span>
       </div>
 
@@ -390,23 +395,28 @@
       // =========================================================
       // 2. MODE 1: DEMO (Semicircle √ab & Pythagorean Spiral √n)
       // =========================================================
-      const SEMI_STAGES = [
-        '0. 準備數線：標定 -1、0 與 n（總長 1 + n）',
-        '1. 找直徑中點 M = (n - 1) / 2',
-        '2. 以 M 為圓心，過 -1 與 n 畫出直徑為 (1 + n) 的半圓',
-        '3. 過原點 0 作數線的垂線，交半圓於點 P',
-        '4. 由子母相似（直角三角形斜邊上的高）：OP = √(1 × n) = √n',
-        '5. 以 0 為圓心、OP 為半徑畫弧落回數線於正向 √n！',
-      ];
+      function mf(n, d) { return `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`; }
+      function msq(x) { return `<span class="msq"><span class="msq-s">√</span><span class="msq-b">${x}</span></span>`; }
 
       const demo = { method: 'semi', n: 5, stage: 0, t: 1, playing: false, poeVisible: true, lastTime: 0 };
 
       function getDemoMaxStage() { return demo.method === 'semi' ? 5 : demo.n; }
       function getDemoStageLabel() {
-        if (demo.method === 'semi') return SEMI_STAGES[demo.stage].replace(/\bn\b/g, String(demo.n));
-        if (demo.stage === 0) return '0. 從原點 0 到 1 畫出單位長線段（斜邊長 √1 = 1）';
-        if (demo.stage < demo.n) return `${demo.stage}. 過端點作長度 1 的垂線，由畢氏定理得新斜邊 √${demo.stage + 1}`;
-        return `${demo.n}. 以原點 0 為圓心、斜邊 √${demo.n} 為半徑畫弧落回數線！`;
+        const n = demo.n;
+        if (demo.method === 'semi') {
+          const semiLabels = [
+            `0. 準備數線：標定 −1、0 與 ${n}（總長 1 + ${n}）`,
+            `1. 找直徑中點 M = ${mf(`${n} − 1`, '2')}`,
+            `2. 以 M 為圓心，過 −1 與 ${n} 畫出直徑為 (1 + ${n}) 的半圓`,
+            '3. 過原點 0 作數線的垂線，交半圓於點 P',
+            `4. 由子母相似（直角三角形斜邊上的高）：OP = ${msq(`1 × ${n}`)} = ${msq(n)}`,
+            `5. 以 0 為圓心、OP 為半徑畫弧落回數線於正向 ${msq(n)}！`,
+          ];
+          return semiLabels[demo.stage];
+        }
+        if (demo.stage === 0) return `0. 從原點 0 到 1 畫出單位長線段（斜邊長 ${msq(1)} = 1）`;
+        if (demo.stage < n) return `${demo.stage}. 過端點作長度 1 的垂線，由畢氏定理得新斜邊 ${msq(demo.stage + 1)}`;
+        return `${n}. 以原點 0 為圓心、斜邊 ${msq(n)} 為半徑畫弧落回數線！`;
       }
 
       function drawNumberLine(axisY, ox, unitPx, minInt, maxInt, keyInts) {
@@ -500,8 +510,7 @@
           ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(P.x, P.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.setLineDash([]);
           if (demo.poeVisible) {
             drawRightAngleBox(P.x, P.y, 13, Math.atan2(A.y - P.y, A.x - P.x), Math.atan2(B.y - P.y, B.x - P.x), '#4f46e5');
-            ctx.fillStyle = '#047857'; ctx.font = '800 15px ui-monospace, monospace'; ctx.textAlign = 'left';
-            ctx.fillText(`√${n}`, O.x + 8, (O.y + P.y) / 2 + 5);
+            drawCanvasSqrt(String(n), O.x + 10, (O.y + P.y) / 2, 15, '#047857', 'left');
           }
           ctx.restore();
         }
@@ -551,9 +560,7 @@
             if (pHyp > 0.85) {
               drawDot(curr.x, curr.y, 4.5, k === n - 1 ? '#10b981' : '#4f46e5', '#fff');
               if (demo.poeVisible) {
-                ctx.fillStyle = k === n - 1 ? '#047857' : '#4338ca';
-                ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'center';
-                ctx.fillText(`√${k + 1}`, (ox + curr.x) / 2, (axisY + curr.y) / 2 - 8);
+                drawCanvasSqrt(String(k + 1), (ox + curr.x) / 2, (axisY + curr.y) / 2 - 12, 12, k === n - 1 ? '#047857' : '#4338ca', 'center');
               }
             }
           }
@@ -575,40 +582,40 @@
       const PHI = (1 + Math.sqrt(5)) / 2;
       const LEVELS = [
         {
-          id: 0, type: 'cert-perp', target: 0.55, label: '⊥', par: 4,
+          id: 0, type: 'cert-perp', target: 0.55, label: '⊥', labelHTML: '⊥', par: 4,
           name: '① 垂線認證',
           goal: '只用純尺規，過數線上動點 P 作數線的垂線 → 解鎖「垂線」快捷工具！',
           hint: '垂線基本功 4 步：① 以 P 為圓心畫圓（半徑過 0 或 1），在數線上得左右等距兩點 A、B；② 以 A 為圓心過 B 畫圓；③ 以 B 為圓心過 A 畫圓；④ 連接交點與 P 即得垂線！（還可切手型拖動 P 驗算！）',
         },
         {
-          id: 1, type: 'irrational', target: Math.SQRT2, label: '√2', par: 4,
-          name: '② 作 √2',
-          goal: '在數線上作出 √2（可用已解鎖的垂線快捷：畢氏 1²+1²=2 或半圓法！）',
-          hint: '最精簡解法：① 過 1 作數線垂線；② 以 1 為圓心過 0 畫圓，在垂線上截出高 1 的點 Q(1,1)；③ 以 0 為圓心過 Q 畫圓交數線正向即得 √2！',
+          id: 1, type: 'irrational', target: Math.SQRT2, label: '√2', labelHTML: msq(2), par: 4,
+          name: `② 作 ${msq(2)}`,
+          goal: `在數線上作出 ${msq(2)}（可用已解鎖的垂線快捷：畢氏 1<sup>2</sup> + 1<sup>2</sup> = 2 或半圓法！）`,
+          hint: `最精簡解法：① 過 1 作數線垂線；② 以 1 為圓心過 0 畫圓，在垂線上截出高 1 的點 Q(1, 1)；③ 以 0 為圓心過 Q 畫圓交數線正向即得 ${msq(2)}！`,
         },
         {
-          id: 2, type: 'irrational', target: Math.sqrt(5), label: '√5', par: 5,
-          name: '③ 作 √5',
-          goal: '在數線上作出 √5（2² + 1² = 5）',
-          hint: '① 用圓規在數線上截出點 2（以 1 為圓心過 0 畫圓）；② 過 2 作垂線，用搬移圓規截高 1 得點 (2,1)；③ 以 0 為圓心過 (2,1) 畫圓交數線即得 √5！',
+          id: 2, type: 'irrational', target: Math.sqrt(5), label: '√5', labelHTML: msq(5), par: 5,
+          name: `③ 作 ${msq(5)}`,
+          goal: `在數線上作出 ${msq(5)}（2<sup>2</sup> + 1<sup>2</sup> = 5）`,
+          hint: `① 用圓規在數線上截出點 2（以 1 為圓心過 0 畫圓）；② 過 2 作垂線，用搬移圓規截高 1 得點 (2, 1)；③ 以 0 為圓心過 (2, 1) 畫圓交數線即得 ${msq(5)}！`,
         },
         {
-          id: 3, type: 'irrational', target: Math.sqrt(3), label: '√3', par: 5,
-          name: '④ 作 √3',
-          goal: '在數線上作出 √3（半圓子母相似法超快！）',
-          hint: '妙招（半圓法）：先做出 -1 與 3，中點正好是已有的「1」！① 以 1 為圓心過 -1（半徑 2）畫半圓；② 過 0 作數線垂線交圓於 P（OP = √3）；③ 以 0 為圓心過 P 畫圓交數線得 √3！',
+          id: 3, type: 'irrational', target: Math.sqrt(3), label: '√3', labelHTML: msq(3), par: 5,
+          name: `④ 作 ${msq(3)}`,
+          goal: `在數線上作出 ${msq(3)}（半圓子母相似法超快！）`,
+          hint: `妙招（半圓法）：先做出 −1 與 3，中點正好是已有的「1」！① 以 1 為圓心過 −1（半徑 2）畫半圓；② 過 0 作數線垂線交圓於 P（OP = ${msq(3)}）；③ 以 0 為圓心過 P 畫圓交數線得 ${msq(3)}！`,
         },
         {
-          id: 4, type: 'irrational', target: PHI, label: 'φ', par: 6,
+          id: 4, type: 'irrational', target: PHI, label: 'φ', labelHTML: 'φ', par: 6,
           name: '⑤ 黃金比例 φ',
-          goal: '終極挑戰：作出黃金比例 φ = (1 + √5) / 2 ≈ 1.618',
-          hint: '先找 0 與 1 的中點 M(1/2)（做 0、1 兩圓交點連線），再過 1 作垂線截高 1 得 Q(1,1)，距離 MQ = √((1/2)² + 1²) = √5/2！最後以 M 為圓心過 Q 畫圓交數線右方即得 1/2 + √5/2 = φ！',
+          goal: `終極挑戰：作出黃金比例 φ = ${mf(`1 + ${msq(5)}`, '2')} ≈ 1.618`,
+          hint: `先找 0 與 1 的中點 M(${mf(1, 2)})（做 0、1 兩圓交點連線），再過 1 作垂線截高 1 得 Q(1, 1)，距離 MQ = ${msq(`(${mf(1, 2)})<sup>2</sup> + 1<sup>2</sup>`)} = ${mf(msq(5), 2)}！最後以 M 為圓心過 Q 畫圓交數線右方即得 ${mf(1, 2)} + ${mf(msq(5), 2)} = φ！`,
         },
         {
-          id: 5, type: 'free', target: Math.sqrt(6), label: '√6', par: 7,
+          id: 5, type: 'free', target: Math.sqrt(6), label: '√6', labelHTML: msq(6), par: 7,
           name: '自由挑戰',
-          goal: '自由指定任意 √n 進行動態尺規作圖',
-          hint: '試試半圓法（直徑從 -1 到 n）或畢氏定理湊出兩平方和（如 √10 = √(3²+1²)、√6 = √(1×6)）！',
+          goal: `自由指定任意 ${msq('n')} 進行動態尺規作圖`,
+          hint: `試試半圓法（直徑從 −1 到 n）或畢氏定理湊出兩平方和（如 ${msq(10)} = ${msq('3<sup>2</sup> + 1<sup>2</sup>')}、${msq(6)} = ${msq('1 × 6')}）！`,
         },
       ];
 
@@ -632,6 +639,7 @@
         levelIdx: 0,
         targetVal: Math.SQRT2,
         targetLabel: '√2',
+        targetLabelHTML: msq(2),
         tool: 'line', // move | point | line | circle | compass | perp
         ox: 0, oy: 0, scale: 180, hasCustomView: false,
         dimCircles: false,
@@ -844,7 +852,7 @@
               const pPts = computePairIntersections(pEv, pertAxis);
               const stillValid = pPts.some((pp) => Math.abs(pp.y) < 2e-3 && Math.abs(pp.x - target) < 2e-3);
               if (!stillValid) continue;
-              triggerWin({ x: target, y: 0 }, `作圖成功！精準作出 ${eu.targetLabel}`);
+              triggerWin({ x: target, y: 0 }, `作圖成功！精準作出 ${eu.targetLabelHTML}`);
               return;
             }
           }
@@ -862,7 +870,7 @@
         const lv = LEVELS[eu.levelIdx];
         const stars = eu.moves <= lv.par ? '★★★' : eu.moves <= lv.par + 2 ? '★★☆' : '★☆☆';
         document.getElementById('victory-stars').textContent = stars;
-        document.getElementById('victory-title').textContent = titleText;
+        document.getElementById('victory-title').innerHTML = titleText;
         document.getElementById('victory-sub').textContent = `使用 ${eu.moves} 步（Par ${lv.par}L）· 可切手型拖動天藍動點動態驗算！`;
         document.getElementById('btn-next-level').classList.toggle('hidden', eu.levelIdx >= LEVELS.length - 1);
         document.getElementById('victory-banner').classList.add('show');
@@ -892,9 +900,11 @@
           const fn = clampInt(document.getElementById('free-n').value, 2, 15, 6);
           eu.targetVal = Math.sqrt(fn);
           eu.targetLabel = `√${fn}`;
+          eu.targetLabelHTML = msq(fn);
         } else {
           eu.targetVal = lv.target;
           eu.targetLabel = lv.label;
+          eu.targetLabelHTML = lv.labelHTML;
         }
 
         eu.nextId = 10;
@@ -1218,15 +1228,62 @@
         if (sw > 0) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
         ctx.restore();
       }
+      function measureCanvasSqrt(innerText, fontSize) {
+        ctx.save();
+        ctx.font = `800 ${fontSize}px ui-monospace, Menlo, monospace`;
+        const tw = ctx.measureText(innerText).width;
+        ctx.restore();
+        const cw = fontSize * 0.62, pr = fontSize * 0.2;
+        return { totalW: cw + tw + pr, cw, tw, pr };
+      }
+      function drawCanvasSqrt(innerText, x, y, fontSize, color, align = 'center') {
+        const m = measureCanvasSqrt(innerText, fontSize);
+        let sx = x;
+        if (align === 'center') sx = x - m.totalW / 2;
+        else if (align === 'right') sx = x - m.totalW;
+        const topY = y - fontSize * 0.56, botY = y + fontSize * 0.44;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(1.4, fontSize * 0.105);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, y + fontSize * 0.04);
+        ctx.lineTo(sx + m.cw * 0.24, y - fontSize * 0.06);
+        ctx.lineTo(sx + m.cw * 0.48, botY);
+        ctx.lineTo(sx + m.cw, topY);
+        ctx.lineTo(sx + m.cw + m.tw + m.pr, topY);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = `800 ${fontSize}px ui-monospace, Menlo, monospace`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(innerText, sx + m.cw + m.pr * 0.35, y + fontSize * 0.08);
+        ctx.restore();
+      }
       function drawTargetBadge(x, y, label) {
         ctx.save(); ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(16, 185, 129, 0.2)'; ctx.fill(); ctx.restore();
         drawDot(x, y, 6.5, '#10b981', '#fff');
-        ctx.save(); ctx.font = '800 15px ui-monospace, monospace';
-        const tw = ctx.measureText(label).width, bx = x - tw / 2 - 9, by = y + 30;
-        ctx.beginPath(); ctx.roundRect(bx, by, tw + 18, 26, 8);
+        ctx.save();
+        const isSqrt = label.startsWith('√');
+        const fontSize = 15;
+        let tw;
+        if (isSqrt) {
+          tw = measureCanvasSqrt(label.slice(1), fontSize).totalW;
+        } else {
+          ctx.font = `800 ${fontSize}px ui-monospace, Menlo, monospace`;
+          tw = ctx.measureText(label).width;
+        }
+        const boxW = Math.max(32, tw + 20), boxH = 28;
+        const bx = x - boxW / 2, by = y + 30;
+        ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 8);
         ctx.fillStyle = '#10b981'; ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, x, by + 18);
+        if (isSqrt) {
+          drawCanvasSqrt(label.slice(1), x, by + boxH / 2 + 1, fontSize, '#fff', 'center');
+        } else {
+          ctx.fillStyle = '#fff'; ctx.font = `800 ${fontSize}px ui-monospace, Menlo, monospace`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(label, x, by + boxH / 2);
+        }
         ctx.restore();
       }
       function clampInt(v, min, max, fb) { const n = parseInt(v, 10); return Number.isNaN(n) ? fb : Math.max(min, Math.min(max, n)); }
@@ -1272,7 +1329,7 @@
 
       function updateDemoHUD() {
         const maxS = getDemoMaxStage();
-        document.getElementById('cue-chip').textContent = getDemoStageLabel();
+        document.getElementById('cue-chip').innerHTML = getDemoStageLabel();
         document.getElementById('btn-prev-stage').disabled = demo.stage === 0;
         document.getElementById('btn-next-stage').disabled = demo.stage === maxS;
         document.getElementById('icon-play').classList.toggle('hidden', demo.playing);
@@ -1303,7 +1360,7 @@
           compass: eu.pending.length === 0 ? '搬移圓規：點第 1 點量距' : eu.pending.length === 1 ? '搬移圓規：點第 2 點鎖定半徑' : '搬移圓規：點新圓心畫圓',
           perp: eu.pending.length === 0 ? '垂線：先點參考直線' : '垂線：再點要通過的點',
         };
-        document.getElementById('cue-chip').textContent = `${lv.goal}　｜　${toolHints[eu.tool]}`;
+        document.getElementById('cue-chip').innerHTML = `${lv.goal}　｜　${toolHints[eu.tool]}`;
 
         document.querySelectorAll('#euclidea-levels .preset-btn').forEach((b) => {
           const i = Number(b.dataset.lvl);
@@ -1446,7 +1503,7 @@
         render();
       });
       document.getElementById('btn-hint').addEventListener('click', () => {
-        document.getElementById('hint-text').textContent = LEVELS[eu.levelIdx].hint;
+        document.getElementById('hint-text').innerHTML = LEVELS[eu.levelIdx].hint;
         document.getElementById('hint-box').classList.toggle('show');
       });
       document.getElementById('btn-sound').addEventListener('click', () => {

@@ -18,6 +18,64 @@
     <style>
         /* 避免在某些 iframe 環境中的滾動問題 */
         body { margin: 0; overflow-x: hidden; }
+
+        /* Textbook-grade math typography */
+        .math-expr {
+            font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+            display: inline-flex;
+            align-items: baseline;
+            line-height: 1.1;
+        }
+        .math-var {
+            font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+            font-style: italic;
+        }
+        .mf {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            line-height: 1.05;
+            margin: 0 0.12em;
+            font-size: 0.88em;
+        }
+        .mf-n {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.18em 0.08em;
+            border-bottom: 1.5px solid currentColor;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .mf-d {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.08em 0.18em 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .msq {
+            display: inline-flex;
+            align-items: stretch;
+            vertical-align: middle;
+            line-height: 1;
+        }
+        .msq-svg {
+            width: 0.62em;
+            height: auto;
+            flex-shrink: 0;
+            overflow: visible;
+        }
+        .msq-b {
+            border-top: 1.5px solid currentColor;
+            padding: 0.08em 0.14em 0 0.06em;
+            margin-left: -0.5px;
+            line-height: 1.05;
+            display: inline-flex;
+            align-items: baseline;
+        }
     </style>
 </head>
 <body class="bg-slate-50">
@@ -43,6 +101,15 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="14"></line><line x1="12" y1="14" x2="12" y2="14"></line><line x1="8" y1="14" x2="8" y2="14"></line><line x1="16" y1="18" x2="16" y2="18"></line><line x1="12" y1="18" x2="12" y2="18"></line><line x1="8" y1="18" x2="8" y2="18"></line></svg>
         );
 
+        const MathSqrt = ({ children }) => (
+            <span className="msq">
+                <svg className="msq-svg" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0.5 11.5 L3.2 10.5 L6.2 18.8 L11.4 0.8 L12 0.8" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="msq-b">{children}</span>
+            </span>
+        );
+
         const RiemannSums = () => {
           // --- 狀態管理 ---
           const [funcType, setFuncType] = useState('x2'); // 當前選擇的函數
@@ -55,31 +122,51 @@
           // --- 數學函數定義 ---
           const functions = useMemo(() => ({
             'linear': {
-              label: 'f(x) = x + 1',
+              labelNode: (
+                <span className="math-expr">
+                  <span className="math-var">f</span>(<span className="math-var">x</span>) =&nbsp;<span className="math-var">x</span>&nbsp;+ 1
+                </span>
+              ),
               fn: (x) => x + 1,
               integral: (x) => 0.5 * x * x + x,
               defaultDomain: [0, 4]
             },
             'x2': {
-              label: 'f(x) = x²',
+              labelNode: (
+                <span className="math-expr">
+                  <span className="math-var">f</span>(<span className="math-var">x</span>) =&nbsp;<span className="math-var">x</span><sup>2</sup>
+                </span>
+              ),
               fn: (x) => x * x,
               integral: (x) => (1/3) * Math.pow(x, 3), // 反導函數
               defaultDomain: [0, 2]
             },
             'x3': {
-              label: 'f(x) = x³',
+              labelNode: (
+                <span className="math-expr">
+                  <span className="math-var">f</span>(<span className="math-var">x</span>) =&nbsp;<span className="math-var">x</span><sup>3</sup>
+                </span>
+              ),
               fn: (x) => x * x * x,
               integral: (x) => (1/4) * Math.pow(x, 4),
               defaultDomain: [0, 2]
             },
             'sqrt': {
-              label: 'f(x) = √x',
+              labelNode: (
+                <span className="math-expr items-center">
+                  <span className="math-var">f</span>(<span className="math-var">x</span>) =&nbsp;<MathSqrt><span className="math-var">x</span></MathSqrt>
+                </span>
+              ),
               fn: (x) => Math.sqrt(x),
               integral: (x) => (2/3) * Math.pow(x, 1.5),
               defaultDomain: [0, 4]
             },
             'sin': {
-              label: 'f(x) = sin(x) + 1.5', // 移位以保持正值，方便教學
+              labelNode: (
+                <span className="math-expr">
+                  <span className="math-var">f</span>(<span className="math-var">x</span>) = sin(<span className="math-var">x</span>) + 1.5
+                </span>
+              ),
               fn: (x) => Math.sin(x) + 1.5,
               integral: (x) => -Math.cos(x) + 1.5 * x,
               defaultDomain: [0, Math.PI]
@@ -216,28 +303,41 @@
                       <Calculator className="w-5 h-5 mr-2" /> 參數設定
                     </h2>
                     
-                    {/* 函數選擇 */}
+                    {/* 函數選擇 (按鈕膠囊，支援教科書級數學排版) */}
                     <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">選擇函數 f(x)</label>
-                      <select 
-                        value={funcType} 
-                        onChange={(e) => {
-                          setFuncType(e.target.value);
-                          setA(functions[e.target.value].defaultDomain[0]);
-                          setB(functions[e.target.value].defaultDomain[1]);
-                        }}
-                        className="w-full p-2 border border-slate-300 rounded-md bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {Object.entries(functions).map(([key, obj]) => (
-                          <option key={key} value={key}>{obj.label}</option>
-                        ))}
-                      </select>
+                      <label className="block text-sm font-medium text-slate-600 mb-2">
+                        選擇函數 <span className="math-expr"><span className="math-var">f</span>(<span className="math-var">x</span>)</span>
+                      </label>
+                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="選擇函數">
+                        {Object.entries(functions).map(([key, obj]) => {
+                          const isActive = funcType === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => {
+                                setFuncType(key);
+                                setA(obj.defaultDomain[0]);
+                                setB(obj.defaultDomain[1]);
+                              }}
+                              aria-pressed={isActive}
+                              className={`px-3 py-1.5 rounded-lg border text-sm transition-all flex items-center justify-center ${
+                                isActive
+                                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm font-semibold'
+                                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100 hover:border-slate-400'
+                              }`}
+                            >
+                              {obj.labelNode}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* 區間設定 */}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-slate-600 mb-1">起點 a (≥0)</label>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">起點 <span className="math-var">a</span> (≥0)</label>
                         <input 
                           type="number" 
                           min="0"
@@ -255,7 +355,7 @@
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-slate-600 mb-1">終點 b (≥0)</label>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">終點 <span className="math-var">b</span> (≥0)</label>
                         <input 
                           type="number" 
                           min="0"
@@ -277,7 +377,7 @@
                     {/* 分割數 Slider */}
                     <div>
                       <div className="flex justify-between items-center mb-1">
-                        <label className="block text-sm font-medium text-slate-600">分割數 n = {n}</label>
+                        <label className="block text-sm font-medium text-slate-600">分割數 <span className="math-var">n</span> = {n}</label>
                         <span className="text-xs text-slate-400">Max: 500</span>
                       </div>
                       <input 
@@ -338,11 +438,11 @@
                       </div>
                     </div>
                      <div className="flex justify-between items-center text-slate-500 text-xs mt-2">
-                      <span>寬度 Δx:</span>
+                      <span>寬度 <span className="math-expr">Δ<span className="math-var">x</span></span>:</span>
                       <span className="font-mono">{calculations.dx.toFixed(4)}</span>
                     </div>
                      <div className="flex justify-between items-center text-slate-500 text-xs">
-                      <span>夾擠誤差 (U - L):</span>
+                      <span>夾擠誤差 (<span className="math-expr"><span className="math-var">U</span><sub>{n}</sub> &minus; <span className="math-var">L</span><sub>{n}</sub></span>):</span>
                       <span className="font-mono">{(calculations.upperSum - calculations.lowerSum).toFixed(4)}</span>
                     </div>
                   </div>
@@ -467,7 +567,7 @@
                     </div>
                     <div className="flex items-center">
                       <div className="w-4 h-1 bg-green-600 mr-2 rounded"></div>
-                      <span className="font-serif ml-1">函數 y=f(x)</span>
+                      <span className="font-serif ml-1">函數 <span className="math-var">y</span> = <span className="math-var">f</span>(<span className="math-var">x</span>)</span>
                     </div>
                   </div>
 

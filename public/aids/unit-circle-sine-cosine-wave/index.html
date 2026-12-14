@@ -86,6 +86,16 @@
             font-size: 16px;
             color: #aaa;
         }
+        /* Textbook-grade math typography */
+        .math-expr {
+            font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+            display: inline-flex;
+            align-items: baseline;
+        }
+        .math-var {
+            font-family: "Times New Roman", "Cambria Math", "STIX Two Math", Georgia, serif;
+            font-style: italic;
+        }
     </style>
 </head>
 <body>
@@ -100,12 +110,12 @@
             <label class="legend-label">
                 <input type="checkbox" id="chkShowSin" checked>
                 <div class="color-box" style="background-color: #ff4d4d;"></div>
-                <span>顯示 sin(x)</span>
+                <span>顯示 <span class="math-expr">sin(<i class="math-var">x</i>)</span></span>
             </label>
             <label class="legend-label">
                 <input type="checkbox" id="chkShowCos" checked>
                 <div class="color-box" style="background-color: #4d94ff;"></div>
-                <span>顯示 cos(x)</span>
+                <span>顯示 <span class="math-expr">cos(<i class="math-var">x</i>)</span></span>
             </label>
         </div>
     </div>
@@ -115,7 +125,7 @@
     </div>
 
     <div class="info-panel" id="infoPanel">
-        角度 θ: 0.00 rad (0°) | sin(θ): 0.00 | cos(θ): 1.00
+        角度 <span class="math-var">θ</span>: 0.00 rad (0°) | <span class="math-expr">sin(<i class="math-var">θ</i>)</span>: 0.00 | <span class="math-expr">cos(<i class="math-var">θ</i>)</span>: 1.00
     </div>
 
     <script>
@@ -144,6 +154,37 @@
         // 顯示開關
         let showSin = true;
         let showCos = true;
+
+        // Textbook-grade stacked fraction helper for Canvas
+        function drawCanvasFraction(ctx, num, den, x, y, opts = {}) {
+            const fontSize = opts.fontSize || 12;
+            const color = opts.color || ctx.fillStyle;
+            const fontFamily = opts.fontFamily || 'Georgia, "Times New Roman", serif';
+            const fontWeight = opts.fontWeight || 'normal';
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.strokeStyle = color;
+            ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+            ctx.textAlign = 'center';
+
+            const numW = ctx.measureText(num).width;
+            const denW = ctx.measureText(den).width;
+            const barW = Math.max(numW, denW) + 6;
+
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(num, x, y - 2);
+
+            ctx.beginPath();
+            ctx.lineWidth = opts.barWidth || 1.25;
+            ctx.setLineDash([]);
+            ctx.moveTo(x - barW / 2, y);
+            ctx.lineTo(x + barW / 2, y);
+            ctx.stroke();
+
+            ctx.textBaseline = 'top';
+            ctx.fillText(den, x, y + 2);
+            ctx.restore();
+        }
 
         function init() {
             // 綁定 checkbox 事件
@@ -211,16 +252,16 @@
 
             // 標記 (Y軸上下)
             ctx.fillStyle = '#888';
-            ctx.font = '12px Arial';
+            ctx.font = '12px Georgia, "Times New Roman", serif';
             ctx.textAlign = 'center';
             ctx.fillText('1', circleCenter.x + 10, circleCenter.y - radius - 5);
-            ctx.fillText('-1', circleCenter.x + 15, circleCenter.y + radius + 15);
+            ctx.fillText('−1', circleCenter.x + 15, circleCenter.y + radius + 15);
 
             // 標記 (X軸左右) - NEW
             ctx.textAlign = 'left';
             ctx.fillText('1', circleCenter.x + radius + 5, circleCenter.y + 5);
             ctx.textAlign = 'right';
-            ctx.fillText('-1', circleCenter.x - radius - 5, circleCenter.y + 5);
+            ctx.fillText('−1', circleCenter.x - radius - 5, circleCenter.y + 5);
 
             ctx.restore();
         }
@@ -259,50 +300,64 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // 關鍵刻度
-            ctx.fillStyle = '#aaa';
-            ctx.font = '14px Consolas';
-            ctx.textAlign = 'center';
-
+            // 關鍵刻度 (教科書堆疊分數與襯線字體)
             const ticks = [
-                { val: Math.PI / 2, label: 'π/2' },
+                { val: Math.PI / 2, num: 'π', den: '2' },
                 { val: Math.PI, label: 'π' },
-                { val: 3 * Math.PI / 2, label: '3π/2' },
+                { val: 3 * Math.PI / 2, num: '3π', den: '2' },
                 { val: 2 * Math.PI, label: '2π' },
-                { val: 5 * Math.PI / 2, label: '5π/2' },
+                { val: 5 * Math.PI / 2, num: '5π', den: '2' },
                 { val: 3 * Math.PI, label: '3π' }
             ];
 
             ticks.forEach(tick => {
                 const xPos = graphOrigin.x + tick.val * scaleX;
                 if (xPos < canvas.width) {
-                    ctx.beginPath();
-                    ctx.moveTo(xPos, graphOrigin.y - 5);
-                    ctx.lineTo(xPos, graphOrigin.y + 5);
-                    ctx.strokeStyle = '#555';
-                    ctx.stroke();
-                    ctx.fillText(tick.label, xPos, graphOrigin.y + 25);
-                    
-                    // 垂直格線
+                    // 垂直格線 (先畫格線以免蓋住刻度與標籤)
                     ctx.beginPath();
                     ctx.moveTo(xPos, 50);
                     ctx.lineTo(xPos, 350);
                     ctx.strokeStyle = '#222';
                     ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(xPos, graphOrigin.y - 5);
+                    ctx.lineTo(xPos, graphOrigin.y + 5);
+                    ctx.strokeStyle = '#555';
+                    ctx.stroke();
+
+                    if (tick.num && tick.den) {
+                        drawCanvasFraction(ctx, tick.num, tick.den, xPos, graphOrigin.y + 22, {
+                            color: '#aaa',
+                            fontSize: 12
+                        });
+                    } else {
+                        ctx.save();
+                        ctx.fillStyle = '#aaa';
+                        ctx.font = '14px Georgia, "Times New Roman", serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(tick.label, xPos, graphOrigin.y + 22);
+                        ctx.restore();
+                    }
                 }
             });
 
             // Y軸刻度 Label
             ctx.textAlign = 'right';
             ctx.fillStyle = '#aaa';
-            ctx.font = '12px Arial';
+            ctx.font = '12px Georgia, "Times New Roman", serif';
             ctx.fillText('1', graphOrigin.x - 10, y1 + 4);
-            ctx.fillText('-1', graphOrigin.x - 10, yMinus1 + 4);
+            ctx.fillText('−1', graphOrigin.x - 10, yMinus1 + 4);
             
             // 水平線標籤
             ctx.fillStyle = '#666';
-            ctx.fillText('y=1', canvas.width - 30, y1 - 5);
-            ctx.fillText('y=-1', canvas.width - 30, yMinus1 + 15);
+            ctx.font = 'italic 12px Georgia, "Times New Roman", serif';
+            ctx.fillText('y', canvas.width - 48, y1 - 5);
+            ctx.fillText('y', canvas.width - 52, yMinus1 + 15);
+            ctx.font = '12px Georgia, "Times New Roman", serif';
+            ctx.fillText('= 1', canvas.width - 28, y1 - 5);
+            ctx.fillText('= −1', canvas.width - 28, yMinus1 + 15);
 
             ctx.restore();
         }
@@ -498,7 +553,7 @@
             ctx.fillStyle = '#fff';
             ctx.fill();
             ctx.fillStyle = '#fff';
-            ctx.font = 'bold 14px Arial';
+            ctx.font = 'bold italic 14px Georgia, "Times New Roman", serif';
             ctx.textAlign = 'left';
             ctx.fillText('P', px + 10, py - 10);
 
@@ -554,14 +609,14 @@
             
             const degrees = (displayAngle * 180 / Math.PI).toFixed(1);
             const rad = displayAngle.toFixed(2);
-            const sinVal = Math.sin(angle).toFixed(2);
-            const cosVal = Math.cos(angle).toFixed(2);
+            const sinVal = Math.sin(angle).toFixed(2).replace('-', '−');
+            const cosVal = Math.cos(angle).toFixed(2).replace('-', '−');
 
-            let infoText = `角度 θ: ${rad} rad (${degrees}°)`;
-            if (showSin) infoText += ` | sin(θ): ${sinVal}`;
-            if (showCos) infoText += ` | cos(θ): ${cosVal}`;
+            let infoHtml = `角度 <span class="math-var">θ</span>: ${rad} rad (${degrees}°)`;
+            if (showSin) infoHtml += ` | <span class="math-expr">sin(<i class="math-var">θ</i>)</span>: ${sinVal}`;
+            if (showCos) infoHtml += ` | <span class="math-expr">cos(<i class="math-var">θ</i>)</span>: ${cosVal}`;
 
-            infoPanel.innerText = infoText;
+            infoPanel.innerHTML = infoHtml;
         }
 
         function update() {
