@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Eye, HelpCircle, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Eye, HelpCircle, X } from 'lucide-react';
 
 // ============================================================================
-// 1. InlineDropdown — Authentic Mathigon "???" Hover/Tap Inline Menu (<x-blank-mc>)
-// Pure inline baseline lock + Portal z-[999] so sticky figures never overlap!
+// 1. InlineDropdown — Authentic Mathigon "???" Flush-Left Origami Dropdown
+//    (Exact Fidelity to Screenshots 4 & 5!)
+// - Grows smoothly downward from top-left edge & shrinks back in on leave.
+// - Options are left-aligned inside vibrant Mathigon blue (#0f82f2) with hairlines.
+// - Picking a WRONG option does NOT strike it out; instead it fills into the blue
+//   pill with a magenta [✕] cap attached on the left: [ ✕ | wrongChoice ]!
 // ============================================================================
 export interface InlineDropdownOption {
   value: string;
   label: ReactNode;
-  wrongHint?: ReactNode;
+  wrongHint?: string;
 }
 
 export function InlineDropdown({
@@ -23,41 +27,89 @@ export function InlineDropdown({
   answer: string;
   solved: boolean;
   onSolved: () => void;
-  onWrong?: () => void;
+  onWrong?: (hint?: string) => void;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-  const [wrongSet, setWrongSet] = useState<Set<string>>(new Set());
-  const [lastWrongHint, setLastWrongHint] = useState<ReactNode>(null);
-  const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+  const [wrongOpt, setWrongOpt] = useState<InlineDropdownOption | null>(null);
+  const [shaking, setShaking] = useState(false);
+  const [coords, setCoords] = useState<{ left: number; top: number; minW: number; placeAbove: boolean }>({
+    left: 0,
+    top: 0,
+    minW: 136,
+    placeAbove: false,
+  });
   const triggerRef = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
+  const unmountTimer = useRef<number | null>(null);
   const hoverOpenedAt = useRef<number>(0);
+  const justClosedAt = useRef<number>(0);
 
-  const updatePos = () => {
+  const computePos = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const menuW = 216;
-    const center = rect.left + rect.width / 2;
-    const clampedLeft = Math.max(12, Math.min(window.innerWidth - menuW - 12, center - menuW / 2));
-    setCoords({ left: clampedLeft, top: rect.bottom + 7 });
+    const minW = Math.max(148, Math.round(rect.width + 26));
+    const left = Math.max(12, Math.min(window.innerWidth - minW - 12, rect.left));
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const placeAbove = spaceBelow < 180 && rect.top > 180;
+    setCoords({
+      left,
+      top: placeAbove ? rect.top - 1 : rect.bottom - 1,
+      minW,
+      placeAbove,
+    });
+  };
+
+  const openMenu = () => {
+    if (performance.now() - justClosedAt.current < 380) return;
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    if (unmountTimer.current) window.clearTimeout(unmountTimer.current);
+    computePos();
+    if (!open) hoverOpenedAt.current = performance.now();
+    setMounted(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setOpen(true));
+    });
+  };
+
+  const closeMenuSoon = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      unmountTimer.current = window.setTimeout(() => setMounted(false), 220);
+    }, 150);
+  };
+
+  const closeMenuNow = (lockHover = false) => {
+    if (lockHover) justClosedAt.current = performance.now();
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    setOpen(false);
+    unmountTimer.current = window.setTimeout(() => setMounted(false), 210);
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!mounted) return;
     const onDocDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
-      setOpen(false);
+      closeMenuNow();
     };
-    const onScroll = () => setOpen(false);
+    const onScroll = () => closeMenuNow();
     document.addEventListener('pointerdown', onDocDown);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       document.removeEventListener('pointerdown', onDocDown);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [open]);
+  }, [mounted]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      if (unmountTimer.current) window.clearTimeout(unmountTimer.current);
+    };
+  }, []);
 
   const solvedOpt = options.find((o) => o.value === answer);
 
@@ -69,17 +121,6 @@ export function InlineDropdown({
     );
   }
 
-  const handleOpen = () => {
-    if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    updatePos();
-    if (!open) hoverOpenedAt.current = performance.now();
-    setOpen(true);
-  };
-
-  const handleCloseSoon = () => {
-    closeTimer.current = window.setTimeout(() => setOpen(false), 180);
-  };
-
   return (
     <>
       <span
@@ -88,85 +129,81 @@ export function InlineDropdown({
         tabIndex={0}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onMouseEnter={handleOpen}
-        onMouseLeave={handleCloseSoon}
+        onMouseEnter={openMenu}
+        onMouseLeave={closeMenuSoon}
         onClick={() => {
-          updatePos();
           if (open && performance.now() - hoverOpenedAt.current < 450) return;
-          setOpen((v) => !v);
+          if (open) closeMenuNow();
+          else openMenu();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            updatePos();
-            setOpen((v) => !v);
+            if (open) closeMenuNow();
+            else openMenu();
           }
         }}
-        className={`inline-pill-base whitespace-nowrap px-2 py-[1px] rounded-[4px] font-bold tracking-[0.14em] cursor-pointer select-none transition-colors ${
+        className={`inline-flex items-stretch align-baseline mx-0.5 overflow-hidden cursor-pointer select-none font-bold text-white shadow-sm transition-all ${
           open
-            ? 'bg-indigo-600 text-white'
-            : 'bg-indigo-100/85 text-indigo-700 hover:bg-indigo-200/85'
-        }`}
+            ? coords.placeAbove
+              ? 'rounded-b-[6px] rounded-t-none'
+              : 'rounded-t-[6px] rounded-b-none'
+            : 'rounded-[6px]'
+        } ${shaking ? 'animate-gentle-shake' : ''}`}
       >
-        ???
+        {wrongOpt && (
+          <span className="inline-flex items-center justify-center px-1.5 bg-[#cc0e5e] text-white">
+            <X className="w-3.5 h-3.5 stroke-[3]" />
+          </span>
+        )}
+        <span className="px-2.5 py-[1px] bg-[#0f82f2] hover:bg-[#0b73db] tracking-wide text-[0.95em] leading-[1.48]">
+          {wrongOpt ? wrongOpt.label : '???'}
+        </span>
       </span>
 
-      {open &&
+      {mounted &&
         createPortal(
           <div
             ref={menuRef}
             role="listbox"
-            onMouseEnter={handleOpen}
-            onMouseLeave={handleCloseSoon}
+            onMouseEnter={openMenu}
+            onMouseLeave={closeMenuSoon}
             style={{
               position: 'fixed',
               left: `${coords.left}px`,
-              top: `${coords.top}px`,
-              minWidth: '204px',
-              maxWidth: '256px',
+              top: coords.placeAbove ? undefined : `${coords.top}px`,
+              bottom: coords.placeAbove ? `${window.innerHeight - coords.top}px` : undefined,
+              minWidth: `${coords.minW}px`,
             }}
-            className="z-[999] rounded-xl bg-[#1e222e] text-stone-100 shadow-2xl shadow-stone-950/35 p-1.5 text-left"
+            className={`z-[999] bg-[#0f82f2] text-white shadow-xl shadow-sky-950/25 overflow-hidden border-t border-white/25 text-left ${
+              coords.placeAbove
+                ? 'rounded-xl rounded-bl-none origami-card-up'
+                : 'rounded-xl rounded-tl-none origami-card'
+            } ${open ? 'origami-open' : 'origami-closed'}`}
           >
-            <div className="flex flex-col gap-0.5">
-              {options.map((opt) => {
-                const isEliminated = wrongSet.has(opt.value);
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={isEliminated}
-                    onClick={() => {
-                      if (opt.value === answer) {
-                        setOpen(false);
-                        onSolved();
-                      } else {
-                        setWrongSet((prev) => new Set(prev).add(opt.value));
-                        setLastWrongHint(opt.wrongHint ?? '再想一下喔！');
-                        onWrong?.();
-                      }
-                    }}
-                    className={`w-full text-left px-3 py-1.5 rounded-lg text-[13.5px] font-semibold flex items-center gap-2 transition-colors ${
-                      isEliminated
-                        ? 'text-stone-500 line-through cursor-default'
-                        : 'text-stone-100 hover:bg-indigo-500/30 hover:text-white cursor-pointer'
-                    }`}
-                  >
-                    {isEliminated ? (
-                      <X className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    ) : (
-                      <span className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0" />
-                    )}
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
+            <div className="divide-y divide-white/25">
+              {options.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    closeMenuNow(true);
+                    if (opt.value === answer) {
+                      setWrongOpt(null);
+                      onSolved();
+                    } else {
+                      setWrongOpt(opt);
+                      setShaking(true);
+                      onWrong?.(opt.wrongHint);
+                      window.setTimeout(() => setShaking(false), 320);
+                    }
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-[14.5px] font-semibold text-white hover:bg-white/15 transition-colors cursor-pointer block"
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
-
-            {lastWrongHint && (
-              <div className="mt-1.5 pt-1.5 border-t border-white/10 px-2.5 pb-1 text-[11.5px] leading-snug text-amber-300/95 font-normal">
-                {lastWrongHint}
-              </div>
-            )}
           </div>,
           document.body
         )}
@@ -175,9 +212,127 @@ export function InlineDropdown({
 }
 
 // ============================================================================
-// 2. FigureHelpController — Zero-Clutter On-Demand "?" Corner Help for Figures!
-// Renders ONLY a tiny quiet "?" icon beside the caption; unfolds progressive
-// hints, triggers canvas visual reticle, and offers smooth Auto-Demo on demand.
+// 2. InlineScrubber — Authentic Mathigon "[< 7 >]" Inline Variable Scrubber (Screenshot 3!)
+//    Hovering floats a sleek magenta slider right above the value pill!
+// ============================================================================
+export function InlineScrubber({
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  format = (v) => (v >= 0 ? String(v) : `−${Math.abs(v)}`),
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (v: number) => void;
+  format?: (v: number) => string;
+}) {
+  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const unmountTimer = useRef<number | null>(null);
+
+  const openSlider = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    if (unmountTimer.current) window.clearTimeout(unmountTimer.current);
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) {
+      setCoords({ left: rect.left + rect.width / 2, top: rect.top - 10 });
+    }
+    setMounted(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
+  };
+
+  const closeSliderSoon = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      unmountTimer.current = window.setTimeout(() => setMounted(false), 210);
+    }, 180);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      if (unmountTimer.current) window.clearTimeout(unmountTimer.current);
+    };
+  }, []);
+
+  const clampStep = (next: number) => {
+    const clamped = Math.max(min, Math.min(max, next));
+    return Math.round(clamped * 100) / 100;
+  };
+
+  return (
+    <>
+      <span
+        ref={triggerRef}
+        onMouseEnter={openSlider}
+        onMouseLeave={closeSliderSoon}
+        className="inline-flex items-center gap-0.5 align-baseline mx-0.5 px-1 py-[1px] rounded-[6px] bg-[#cc0e5e] text-white font-bold text-[0.94em] leading-[1.45] select-none shadow-sm"
+      >
+        <button
+          type="button"
+          onClick={() => onChange(clampStep(value - step))}
+          aria-label="減小數值"
+          className="p-0.5 hover:bg-white/20 rounded transition-colors cursor-pointer"
+        >
+          <ChevronLeft className="w-3.5 h-3.5 stroke-[2.8]" />
+        </button>
+        <span className="px-1 tabular-nums min-w-[1.6em] text-center">{format(value)}</span>
+        <button
+          type="button"
+          onClick={() => onChange(clampStep(value + step))}
+          aria-label="增大數值"
+          className="p-0.5 hover:bg-white/20 rounded transition-colors cursor-pointer"
+        >
+          <ChevronRight className="w-3.5 h-3.5 stroke-[2.8]" />
+        </button>
+      </span>
+
+      {mounted &&
+        createPortal(
+          <div
+            onMouseEnter={openSlider}
+            onMouseLeave={closeSliderSoon}
+            style={{
+              position: 'fixed',
+              left: `${coords.left}px`,
+              top: `${coords.top}px`,
+              transform: `translate(-50%, -100%) scale(${open ? 1 : 0.86})`,
+              opacity: open ? 1 : 0,
+              transition: 'transform 190ms cubic-bezier(0.22,1,0.36,1), opacity 160ms ease',
+            }}
+            className="z-[999] bg-[#cc0e5e] px-3 py-1.5 rounded-full shadow-lg flex items-center"
+          >
+            <input
+              type="range"
+              min={min}
+              max={max}
+              step={step}
+              value={value}
+              aria-label="行內數值滑桿"
+              onChange={(e) => onChange(Number(e.target.value))}
+              className="w-32 h-1.5 accent-white cursor-pointer"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-[4px] left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-[#cc0e5e]"
+            />
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
+// ============================================================================
+// 3. FigureHelpController — Zero-Clutter On-Demand "?" Corner Help for Figures
 // ============================================================================
 export function useOnDemandHelp(onVisualHint?: () => void) {
   const [tier, setTier] = useState<0 | 1 | 2>(0);
@@ -272,7 +427,7 @@ export function HelpWhisperPanel({
 }
 
 // ============================================================================
-// 3. PredictCard — POE Predict-Then-Animate Intuition Box (Editorial Marginalia)
+// 4. PredictCard — POE Predict-Then-Animate Intuition Box (Editorial Marginalia)
 // ============================================================================
 export interface PredictOption {
   id: string;
@@ -343,7 +498,7 @@ export function PredictCard({
 }
 
 // ============================================================================
-// 4. DragMatch — Tactile Drag-and-Drop + Tap-to-Place with Discreet "?" Help!
+// 5. DragMatch — Tactile Drag-and-Drop + Tap-to-Place with Discreet "?" Help
 // ============================================================================
 export interface MatchToken {
   id: string;
@@ -426,7 +581,6 @@ export function DragMatch({
         )}
       </div>
 
-      {/* Draggable / Tappable Token Bank */}
       {!allSolved && (
         <div className="flex items-center flex-wrap gap-2">
           {availableTokens.map((tok) => {
@@ -454,7 +608,6 @@ export function DragMatch({
         </div>
       )}
 
-      {/* Target Slots */}
       {layout === 'rows' ? (
         <div className="space-y-2">
           {slots.map((slot) => {
@@ -560,7 +713,6 @@ export function DragMatch({
         </div>
       )}
 
-      {/* Compact inline diagnostic or on-demand help */}
       {!allSolved && diagMsg && (
         <div className="text-[12.5px] leading-relaxed text-amber-900 bg-amber-50/85 border-l-2 border-amber-400 px-3 py-1.5 rounded-r-lg animate-book-reveal">
           {diagMsg}

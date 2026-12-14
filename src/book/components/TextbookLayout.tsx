@@ -177,7 +177,7 @@ export function TextbookLayout({
             </p>
             <div className="mt-6 flex items-center gap-3 text-xs text-stone-400">
               <span className="inline-block w-8 h-px bg-stone-300" />
-              <span>虛線名詞懸停看圖解；彩色詞彙移上去點亮插圖。</span>
+              <span>底線名詞懸停看圖解；彩色詞彙移上去點亮插圖。</span>
             </div>
           </header>
 

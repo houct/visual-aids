@@ -114,6 +114,33 @@ body,
   -webkit-box-decoration-break: clone;
 }
 
+/* Mathigon Origami Grow-Out / Shrink-Back Popover Transition (origin: top left) */
+.origami-card {
+  transform-origin: top left;
+  transition:
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 170ms ease;
+}
+
+.origami-card-up {
+  transform-origin: bottom left;
+  transition:
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 170ms ease;
+}
+
+.origami-closed {
+  opacity: 0;
+  transform: scale(0.84, 0.72);
+  pointer-events: none;
+}
+
+.origami-open {
+  opacity: 1;
+  transform: scale(1, 1);
+  pointer-events: auto;
+}
+
 /* Editorial Mathigon v2.1 Living Textbook Aesthetics */
 .book-paper {
   background-color: #fbfaf6;

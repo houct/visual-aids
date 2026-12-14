@@ -16,9 +16,12 @@ import {
   HelpTriggerDot,
   HelpWhisperPanel,
   InlineDropdown,
+  InlineScrubber,
   PredictCard,
   useOnDemandHelp,
 } from '../components/Interactions';
+import { InlineMathPad } from '../components/InlineMathPad';
+import { FoxTutor, type ActiveStepHelp, type TutorToast } from '../components/FoxTutor';
 import { Term } from '../components/Term';
 import {
   DistAndReflectFigure,
@@ -87,9 +90,24 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
   const [hl, setHl] = useState<string | null>(null);
   const [visHint, setVisHint] = useState<Record<string, boolean>>({});
   const [demoSeq, setDemoSeq] = useState<Record<string, number>>({});
+  const [s4B, setS4B] = useState(-1);
   const [tapFeedback, setTapFeedback] = useState<string>('');
   const [tapWrongMsg, setTapWrongMsg] = useState<string>('');
+  const [toast, setToast] = useState<TutorToast | null>(null);
+  const toastTimer = useRef<number | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
+
+  const PRAISE = ['太準了！✌️', '漂亮！抓到精髓了！', '一針見血！✨', '完全答對！'];
+  const sayFox = useCallback((tone: 'good' | 'try' | 'info', text?: string) => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    const msg =
+      text ?? (tone === 'good' ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : '再試試看喔！');
+    setToast({ id: Date.now(), tone, text: msg });
+    toastTimer.current = window.setTimeout(
+      () => setToast(null),
+      tone === 'try' ? 4600 : 2500
+    );
+  }, []);
 
   // Discreet "?" figure help controllers (invisible noise until user clicks "?")
   const h1 = useOnDemandHelp(() => setVisHint((v) => ({ ...v, f1: true })));
@@ -181,6 +199,105 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
     st.m4Placed.s1 === 'eq1' && st.m4Placed.s2 === 'eq2' && st.m4Placed.s3 === 'eq3';
   const s5TapDone = st.s5Tapped.length >= 3;
   const s6Done = st.b6Num && st.b6Den;
+
+  const activeHelp: ActiveStepHelp | null = (() => {
+    if (!st.f1Drag) {
+      return {
+        hint: '起點 A 在 (−1, 0)，想往右 3 格、往上 2 格，就把右圖藍點 B 拖到 (2, 2) 喔！',
+        demoLabel: '幫我動畫示範移到 (2, 2)',
+        onDemo: () => {
+          setVisHint((v) => ({ ...v, f1: true }));
+          triggerDemo('f1');
+        },
+      };
+    }
+    if (!st.b1Ratio) {
+      return {
+        hint: '每往右 3 格就上升 2 格；往右走 6 格（變 2 倍），高度會爬升 2 × 2 = 4 格。',
+        demoLabel: '自動填入解答 4',
+        onDemo: () => {
+          chime('ok');
+          setSt((p) => ({ ...p, b1Ratio: true }));
+          sayFox('good', '沒錯！相似三角形的高寬比永遠固定！');
+        },
+      };
+    }
+    if (st.step === 1) {
+      return {
+        hint: '水平線沒有爬升，斜率是 0；鉛直線分母 Δx = 0 禁止除以 0，斜率不存在。',
+        demoLabel: '幫我旋轉羅盤並完成本節',
+        onDemo: () => {
+          triggerDemo('f2');
+          setSt((p) => ({ ...p, f2Vert: true, p2Horiz: true, p2Vert: true }));
+          sayFox('good');
+        },
+      };
+    }
+    if (st.step === 2) {
+      return !st.f3Rot
+        ? {
+            hint: '按左圖「轉動 90°」看藍色直角三角形如何翻轉成紅色三角形！',
+            demoLabel: '播放 90° 旋轉動畫',
+            onDemo: () => triggerDemo('f3'),
+          }
+        : {
+            hint: '對照左圖紅色三角形：分子放高 +3、分母放寬 −2，約分相乘得 −1！',
+            demoLabel: '自動完成垂直等式',
+            onDemo: () => {
+              chime('ok');
+              setSt((p) => ({ ...p, m3Placed: { num: 'p3', den: 'm2', prod: 'm1' } }));
+              sayFox('good');
+            },
+          };
+    }
+    if (st.step === 3) {
+      return {
+        hint: 'y = mx + b 中，m 決定平行與垂直（負倒數），b 決定上下平移的 y 截距！',
+        demoLabel: '自動完成三式配對',
+        onDemo: () => {
+          chime('ok');
+          setSt((p) => ({
+            ...p,
+            s4Predict: p.s4Predict ?? 'same',
+            m4Placed: { s1: 'eq1', s2: 'eq2', s3: 'eq3' },
+          }));
+          sayFox('good');
+        },
+      };
+    }
+    if (st.step === 4) {
+      return !st.f5Area
+        ? {
+            hint: '直角三角形面積 ½ ab = 6，只要把端點拉到 (4, 0) 與 (0, 3) 湊出 4×3 = 12！',
+            demoLabel: '幫我圍出面積 6',
+            onDemo: () => {
+              setVisHint((v) => ({ ...v, f5: true }));
+              triggerDemo('f5');
+            },
+          }
+        : {
+            hint: '無法寫成截距式的 3 條特例是：過原點的 L₁、水平線 L₃、鉛直線 L₄！',
+            demoLabel: '標出全部 3 條特例',
+            onDemo: () => {
+              chime('ok');
+              setSt((p) => ({ ...p, s5Tapped: ['origin', 'horiz', 'vert'] }));
+              sayFox('good', '全部找齊！唯有一般式能統一表示所有直線！');
+            },
+          };
+    }
+    if (st.step === 5) {
+      return {
+        hint: '把 P(4, 4) 代入分子 |12 + 16 − 12| = 16，分母 3-4-5 畢氏三角形得 5，答案為 16/5！',
+        demoLabel: '填入距離 16/5 並完讀',
+        onDemo: () => {
+          chime('section');
+          setSt((p) => ({ ...p, b6Num: true, b6Den: true }));
+          sayFox('good', '恭喜完讀 3-1 全章！🎉');
+        },
+      };
+    }
+    return { hint: '你已經完讀本章 3-1！隨時可以點右上角重頭體驗，或到下方教具箱繼續探索。' };
+  })();
 
   // Auto-reveal choreography when multi-part gates finish
   useEffect(() => {
@@ -294,9 +411,13 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
                       }
                       onSolved={() => {
                         chime('ok');
+                        sayFox('good');
                         setSt((p) => ({ ...p, b1Ratio: true }));
                       }}
-                      onWrong={() => chime('gentle')}
+                      onWrong={() => {
+                        chime('gentle');
+                        sayFox('try', '再想一下：水平從 3 格變 6 格（2 倍），爬升高度也會變幾倍呢？');
+                      }}
                     />{' '}
                     格。
                   </p>
@@ -378,9 +499,13 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
                   ]}
                   onSolved={() => {
                     chime('ok');
+                    sayFox('good', '沒錯！水平線完全沒有爬升，斜率為 0 ✌️');
                     setSt((p) => ({ ...p, p2Horiz: true }));
                   }}
-                  onWrong={() => chime('gentle')}
+                  onWrong={(hint) => {
+                    chime('gentle');
+                    sayFox('try', hint || '再看看右圖 0° 水平線喔！');
+                  }}
                 />
                 ；而直挺挺的 <Term id="鉛直線" /> 水平位移 Δx = 0，因數學禁止除以 0，斜率{' '}
                 <InlineDropdown
@@ -393,9 +518,13 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
                   ]}
                   onSolved={() => {
                     chime('ok');
+                    sayFox('good', '答對了！分母歸零所以斜率不存在！✨');
                     setSt((p) => ({ ...p, p2Vert: true }));
                   }}
-                  onWrong={() => chime('gentle')}
+                  onWrong={(hint) => {
+                    chime('gentle');
+                    sayFox('try', hint || '點右圖「90° 鉛直」看看分母變化！');
+                  }}
                 />
                 ，方程式直接寫作 <Var>x</Var> = <Var>c</Var>。
               </p>
@@ -599,7 +728,10 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
                   y 截距 (0, b)
                 </CrossPill>
                 ，就化簡成最俐落的 <Term id="斜截式" /> <Var>y</Var> = <Var>m</Var>
-                <Var>x</Var> + <Var>b</Var>。動手調拉桿前，先猜一題：
+                <Var>x</Var> + <Var>b</Var>。你可以直接滑動這個行內參數{' '}
+                <Var>b</Var> ={' '}
+                <InlineScrubber value={s4B} min={-2} max={2} step={0.5} onChange={setS4B} />{' '}
+                感受直線升降；先回答下面這題直覺預測：
               </p>
 
               <PredictCard
@@ -715,6 +847,8 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
             >
               <PointSlopeFigure
                 animateShiftSeq={demoSeq.f4Shift}
+                bValue={s4B}
+                onBChange={setS4B}
                 highlight={hl}
                 onHighlight={setHl}
               />
@@ -932,37 +1066,20 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
               }
             />{' '}
             ={' '}
-            <Frac
-              num={
-                <InlineBlank
-                  answers={['16']}
-                  solved={st.b6Num}
-                  widthClass="w-11"
-                  hint="分子算式：3×4 + 4×4 − 12 = 12 + 16 − 12 = 16。"
-                  onSolved={() => {
-                    chime('ok');
-                    setSt((p) => ({ ...p, b6Num: true }));
-                  }}
-                  onWrong={() => chime('gentle')}
-                />
-              }
-              den={
-                <InlineBlank
-                  answers={['5']}
-                  solved={st.b6Den}
-                  widthClass="w-10"
-                  hint={
-                    <>
-                      經典 3-4-5 畢氏三角形：<Sqrt>9 + 16</Sqrt> = <Sqrt>25</Sqrt> = 5。
-                    </>
-                  }
-                  onSolved={() => {
-                    chime('ok');
-                    setSt((p) => ({ ...p, b6Den: true }));
-                  }}
-                  onWrong={() => chime('gentle')}
-                />
-              }
+            <InlineMathPad
+              answers={['16/5', '3.2']}
+              display={<Frac num="16" den="5" />}
+              solved={s6Done}
+              hint="分子：12 + 16 − 12 = 16；分母是經典 3-4-5 畢氏三角形得 5，試試用鍵盤的分數鍵輸入！"
+              onSolved={() => {
+                chime('section');
+                sayFox('good', '大功告成！🎉 3-1 全章觀念徹底打通！');
+                setSt((p) => ({ ...p, b6Num: true, b6Den: true }));
+              }}
+              onWrong={(hint) => {
+                chime('gentle');
+                sayFox('try', hint || '分子 12 + 16 − 12，分母 3-4-5 畢氏數，再試一次！');
+              }}
             />
           </EqBlock>
         </div>
@@ -1040,6 +1157,9 @@ export function LinesAndSlopeChapter({ chapter, onBack, onOpenAid }: LinesAndSlo
           </div>
         )}
       </StepReveal>
+
+      {/* Authentic Mathigon Floating Bottom-Right Fox Tutor */}
+      <FoxTutor toast={toast} activeHelp={activeHelp} />
     </TextbookLayout>
   );
 }

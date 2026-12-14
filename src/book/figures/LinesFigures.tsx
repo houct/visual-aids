@@ -854,17 +854,27 @@ export function PerpRotationFigure({
 // ============================================================================
 export function PointSlopeFigure({
   animateShiftSeq,
+  bValue,
+  onBChange,
   highlight,
   onHighlight,
 }: {
   animateShiftSeq?: number;
+  bValue?: number;
+  onBChange?: (v: number) => void;
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [px, setPx] = useState(2);
-  const [bShift, setBShift] = useState(-1);
+  const [internalB, setInternalB] = useState(-1);
   const [dragging, setDragging] = useState(false);
+
+  const bShift = bValue !== undefined ? bValue : internalB;
+  const setBShift = (next: number) => {
+    setInternalB(next);
+    onBChange?.(next);
+  };
 
   // Triggered when the student answers the POE PredictCard: smoothly lifts line up by +3 (b: -1 -> +2)!
   useEffect(() => {
