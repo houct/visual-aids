@@ -1,5 +1,6 @@
 import { ArrowRight, BookOpen, Clock, Layers, Sparkles } from 'lucide-react';
 import { BOOK_CHAPTERS } from '../data/books';
+import { getBookProgressMap, lessonProgressKey } from '../utils/bookProgress';
 import { Navbar } from './Navbar';
 
 interface CoursesPageProps {
@@ -7,6 +8,7 @@ interface CoursesPageProps {
 }
 
 export function CoursesPage({ onNavigate }: CoursesPageProps) {
+  const progress = getBookProgressMap();
   const liveChapters = BOOK_CHAPTERS.filter((c) => c.status === 'live');
   const upcomingChapters = BOOK_CHAPTERS.filter((c) => c.status === 'upcoming');
 
@@ -42,11 +44,22 @@ export function CoursesPage({ onNavigate }: CoursesPageProps) {
             </h2>
           </div>
 
+          <nav aria-label="跳至章節" className="mb-6 flex flex-wrap gap-2">
+            {liveChapters.map(ch => (
+              <button key={ch.slug} type="button"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-50"
+                onClick={() => {
+                  const block = document.getElementById(ch.slug);
+                  block?.focus({ preventScroll: true });
+                  block?.scrollIntoView({ block: 'start' });
+                }}>{ch.code}　{ch.title}</button>
+            ))}
+          </nav>
           <div className="grid grid-cols-1 gap-6">
             {liveChapters.map((ch) => (
               <div
-                key={ch.slug}
-                className="rounded-3xl border-2 border-indigo-200/90 bg-gradient-to-br from-white via-white to-indigo-50/40 p-6 sm:p-7 shadow-sm space-y-5"
+                key={ch.slug} id={ch.slug} tabIndex={-1}
+                className="scroll-mt-24 rounded-3xl border-2 border-indigo-200/90 bg-gradient-to-br from-white via-white to-indigo-50/40 p-6 sm:p-7 shadow-sm space-y-5"
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                   <div className="space-y-2 flex-1">
@@ -97,15 +110,12 @@ export function CoursesPage({ onNavigate }: CoursesPageProps) {
                 {ch.lessons && ch.lessons.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
                     {ch.lessons.map((lesson) => {
+                      const pct = Math.round((progress[lessonProgressKey(ch.slug,lesson.id)] ?? 0)*100);
                       const isLive = lesson.status === 'live';
                       return (
-                        <div
+                        <a
                           key={lesson.id}
-                          onClick={
-                            isLive
-                              ? () => onNavigate(`#/book/${encodeURIComponent(ch.slug)}/${encodeURIComponent(lesson.id)}`)
-                              : undefined
-                          }
+                          href={isLive ? '#/book/'+ch.slug+'/'+lesson.id : undefined}
                           className={`group rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between gap-3 ${
                             isLive
                               ? 'cursor-pointer bg-white border-indigo-200 hover:border-indigo-500 hover:shadow-lg hover:shadow-indigo-900/5'
@@ -121,9 +131,10 @@ export function CoursesPage({ onNavigate }: CoursesPageProps) {
                                     : 'bg-slate-200/80 text-slate-500'
                                 }`}
                               >
-                                {lesson.code}
+                                {lesson.code}{lesson.extension ? '　延伸' : ''}
                               </span>
                               <div className="flex items-center gap-2 text-[11px] font-semibold">
+                                {isLive && pct>0 && <span className="text-emerald-700">{pct===100?'已讀完':'讀到 '+pct+'%'}</span>}
                                 {isLive ? (
                                   <>
                                     <span className="inline-flex items-center gap-1 text-slate-500">
@@ -176,7 +187,7 @@ export function CoursesPage({ onNavigate }: CoursesPageProps) {
                               </span>
                             )}
                           </div>
-                        </div>
+                        </a>
                       );
                     })}
                   </div>

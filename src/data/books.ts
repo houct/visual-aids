@@ -12,6 +12,7 @@ export interface BookLessonMeta {
   tags: string[];
   status: 'live' | 'upcoming';
   relatedAidSlugs?: string[];
+  extension?: boolean;
 }
 
 export interface BookChapterMeta {
@@ -30,6 +31,23 @@ export interface BookChapterMeta {
   summary: string;
   status: 'live' | 'upcoming';
   relatedAidSlugs?: string[];
+}
+
+// Exploration, a second investigation, a worked diagram and a transfer diagram stay on the page.
+function unit(slug: string, code: string, title: string, curriculumCode: string,
+  subtitle: string, summary: string, rows: [title: string, goal: string, minutes: number, tags: string[]][],
+  relatedAidSlugs?: string[]): BookChapterMeta {
+  const lessons = rows.map(([name, goal, readingMinutes, tags], i): BookLessonMeta => ({
+    id: String(i + 1), code: `${code}.${i + 1}`, title: name, subtitle: goal, summary: goal,
+    readingMinutes, figureCount: code === '3-4' && i === 0 ? 5 : 4, tags, status: 'live', sections: [],
+    extension: code === '3-2' && i >= 2,
+    relatedAidSlugs: i === rows.length - 1 ? relatedAidSlugs : undefined,
+  }));
+  return {
+    slug, code, title, subtitle, summary, grade: '10', unit: '直線與圓', subUnit: title,
+    curriculumCode, lessons, relatedAidSlugs, status: 'live', sections: [],
+    figureCount: lessons.reduce((sum, l) => sum + l.figureCount, 0), readingMinutes: lessons.reduce((sum, l) => sum + l.readingMinutes, 0),
+  };
 }
 
 export const BOOK_CHAPTERS: BookChapterMeta[] = [
@@ -122,52 +140,32 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     status: 'live',
     relatedAidSlugs: ['slope-master', 'point-symmetry-challenge'],
   },
-  {
-    slug: 'linear-programming',
-    code: '3-2',
-    title: '二元一次不等式與線性規劃',
-    subtitle: '半平面法向量透視、凸多邊形可行解、平行目標線掃描與格子點整數解',
-    grade: '10',
-    unit: '直線與圓',
-    subUnit: '二元一次不等式與線性規劃',
-    curriculumCode: 'G-10-2',
-    readingMinutes: 15,
-    figureCount: 5,
-    sections: [],
-    summary: '籌備中：以動態半平面疊色與可拖動目標函數掃描線，帶你親眼看懂最佳解何時在一個頂點、何時遍及整條邊。',
-    status: 'upcoming',
-    relatedAidSlugs: ['linear-programming-scanner'],
-  },
-  {
-    slug: 'circle-equations',
-    code: '3-3',
-    title: '圓方程式',
-    subtitle: '標準式、配方法演變、判別式三態奇觀（實圓→點圓→虛圓）與直徑式直角軌跡',
-    grade: '10',
-    unit: '直線與圓',
-    subUnit: '圓方程式',
-    curriculumCode: 'G-10-3',
-    readingMinutes: 12,
-    figureCount: 5,
-    sections: [],
-    summary: '籌備中：滑動常數項見證圓一步步縮成一點再消失成虛圓，並親手拖動直徑式圓周直角軌跡。',
-    status: 'upcoming',
-  },
-  {
-    slug: 'circle-and-line',
-    code: '3-4',
-    title: '圓與直線的關係',
-    subtitle: '圓心距 d 與半徑 r 三態切換、弦長畢氏三角形、切線三大情境與鉛直切線防呆',
-    grade: '10',
-    unit: '直線與圓',
-    subUnit: '圓與直線的關係',
-    curriculumCode: 'G-10-4',
-    readingMinutes: 16,
-    figureCount: 6,
-    sections: [],
-    summary: '籌備中：結合羅驥韡老師的幾何構造視角，動態探索割線弦長、圓外切線輔助圓與最近最遠距離。',
-    status: 'upcoming',
-  },
+  unit('linear-programming', '3-2', '二元一次不等式與線性規劃', 'G-10-2',
+    '從一個測試點，找到所有可行方案，再比較哪個最好。',
+    '前兩堂練習選邊與交集。後兩堂延伸到線性規劃和整數訂單，可依教學進度選讀。', [
+      ['半平面：該塗哪一邊？', '用測試點判斷解在哪一側，說明邊界畫實線或虛線的理由。', 8, ['測試點', '邊界', '半平面']],
+      ['多個限制如何同時成立？', '畫出聯立不等式的交集，檢查交點是否真的可行。', 9, ['交集', '可行域', '頂點']],
+      ['最後碰到的是頂點還是整條邊？', '用平行線比較目標值，找出全部最佳解並說明理由。', 10, ['線性規劃', '等值線', '多重最佳解']],
+      ['甜點店接單：整數限制', '把文字翻成限制式，利用整數範圍證明沒有更好的方案。', 11, ['數學建模', '格子點', '整數解']],
+    ], ['linear-programming-scanner']),
+  unit('circle-equations', '3-3', '圓方程式', 'G-10-3',
+    '從到定點的距離出發，學會由條件決定一個圓。',
+    '從定距軌跡建立圓的標準式。用配方檢驗圓是否存在，再由直徑或三點反推圓心。', [
+      ['固定距離畫出的圓', '由距離公式寫出標準式，判斷點在圓內、圓上或圓外。', 8, ['圓心', '半徑', '標準式']],
+      ['配方後一定有圓嗎？', '從一般式還原圓心，區分圓、單點和空集合。', 10, ['配方法', '一般式', '判別式']],
+      ['直徑兩端點與圓周角', '由直徑求圓，解釋直角軌跡為何要另外處理端點。', 9, ['中點', '直徑式', '直角']],
+      ['給三個點，圓心在哪裡？', '用兩條中垂線求圓心，說明三相異點共線時的例外。', 10, ['中垂線', '外接圓', '三點定圓']],
+    ]),
+  unit('circle-and-line', '3-4', '圓與直線的關係', 'G-10-4',
+    '一條垂線串起交點、弦長、切線與距離。',
+    '從圓心到直線的垂足出發。分辨三種切線條件，最後整合半平面、圓與最短距離。', [
+      ['直線和圓有幾個交點？', '比較圓心到直線的距離與半徑，判別相割、相切與相離。', 8, ['圓心距', '交點', '相切']],
+      ['弦長：為什麼先算一半？', '證明垂足平分弦，從弦長反求直線的位置。', 9, ['垂徑定理', '弦長', '畢氏定理']],
+      ['已知切點：半徑指向哪裡？', '用半徑與切線垂直的條件列式，處理鉛直切線。', 8, ['切點', '半徑', '鉛直切線']],
+      ['指定方向：平移出兩條切線', '固定直線方向，用距離等於半徑求出兩個常數。', 8, ['平行切線', '絕對值', '直線族']],
+      ['從圓外一點看兩條切線', '作輔助圓定位切點，求切線段長，檢查一條切線鉛直的情況。', 11, ['輔助圓', '切線段', '切點']],
+      ['最近與最遠：湖岸選址任務', '區分到圓周與到圓盤的距離，加入半平面限制後找出所有最短路徑。', 12, ['極值', '可行圓弧', '章末整合']],
+    ]),
 ];
 
 export function getBookChapter(slug: string): BookChapterMeta | undefined {

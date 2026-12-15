@@ -1087,14 +1087,13 @@ export function SlopeLesson5({
               <ArrowLeft className="w-4 h-4" />
               回顧 3-1.4 截距式與一般式
             </button>
-            <button
-              type="button"
-              onClick={onBack}
+            <a
+              href="#/book/linear-programming/1"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[13.5px] font-bold text-white transition-colors cursor-pointer"
             >
               <Compass className="w-4 h-4" />
-              回到互動活課本總覽
-            </button>
+              3-2.1　半平面：該塗哪一邊？
+            </a>
           </div>
         </SubReveal>
       </StepReveal>

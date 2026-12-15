@@ -1,10 +1,10 @@
 # 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
 
-> **最後更新**　2026-12-16。3-1 五堂分拍實驗的驗收紀錄見 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
+> **最後更新**　2026-12-16。第三章 19 堂的選課、數學檢核與維護方法見 [第三章交接手冊](CHAPTER3_HANDOFF.md)，測試紀錄見 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
 >
 > **交接用途**：供換電腦或開啟新對話時快速接手。請搭配 [DESIGN_PHILOSOPHY.md](DESIGN_PHILOSOPHY.md) 一起閱讀，所有教育哲學、視覺字階與零位移鐵律皆以該檔為最高準則。
 
-**接手新微課**請先讀 [§6.6 數學教學設計準則](DESIGN_PHILOSOPHY.md#lesson-design)，續讀 [§6.7 逐拍閱讀與圖內分鏡](DESIGN_PHILOSOPHY.md#beat-design)，再用 [本手冊 §5](#lesson-workflow) 的 `3-2.1` 範例填寫設計表。§2 記錄目前功能，§6 列出待辦與構想。
+**接手新微課**請先讀 [§6.6 數學教學設計準則](DESIGN_PHILOSOPHY.md#lesson-design)，續讀 [§6.7 逐拍閱讀與圖內分鏡](DESIGN_PHILOSOPHY.md#beat-design)，和 [§6.8 完課後的回讀](DESIGN_PHILOSOPHY.md#review-design)，再用 [本手冊 §5](#lesson-workflow) 的 `3-2.1` 範例填寫設計表。§2 記錄目前功能，§6 列出待辦與構想。
 
 ---
 
@@ -26,7 +26,7 @@
 
 ---
 
-## 2. 專案現況（以 v2.4.1 為基礎的分拍實驗）
+## 2. 專案現況（第三章 19 堂，77 張互動圖）
 
 ### 2.1 戰略架構：以「互動活課本」為知識骨幹，漸進整合「精選教具實驗室」
 1. **互動活課本（Courses，`#/book`）— 台灣高中版 Mathigon v2.4.1 引擎**：
@@ -45,13 +45,21 @@
      | 3-1.4 截距式與一般式 | 預測負的橫截距 | 直線移到定位後，分開問有號座標與底長。代數變形逐步進行，法向量另供選讀 | `InterceptLessonFigures.tsx` |
      | 3-1.5 距離與對稱 | 選落腳點 | 畫 PH、標直角、移 Q，一起看 PQ 變短。換底推距離，鏡射分成翻摺和拉直，最後分步求垂足和對稱點 | `DistanceLessonFigures.tsx` |
 
+   - **3-2～3-4** 共 14 堂、57 張互動圖。由 [目錄](https://houct.github.io/visual-aids/#/book) 跳至節或課，續讀百分比取自此瀏覽器。開課才載入各課程式。每堂留下多張可分別操作的圖、推導、範例和已做過的變題。教師可全展讀授課提示，學生可先試錯再核對理由。
+
+     | 節次 | 堂數與圖數 | 網址前綴 | 主要概念 |
+     | --- | --- | --- | --- |
+     | 3-2 二元一次不等式與線性規劃 | 4 堂、16 圖 | `#/book/linear-programming/` | 半平面、交集、目標線、整數方案。後兩堂為延伸，3-2.2 可直接前往 3-3.1 |
+     | 3-3 圓方程式 | 4 堂、16 圖 | `#/book/circle-equations/` | 定距、配方、直徑、三點定圓 |
+     | 3-4 圓與直線的關係 | 6 堂、25 圖 | `#/book/circle-and-line/` | 交點與實根、弦長、三種切線、距離與湖岸選址 |
+
 2. **精選教具實驗室（Interactive Aids，`#/grade/...`）**：
    - 共 **69 款**獨立單檔 HTML 互動教具（全部皆含 `960×540` 無頭 Chrome 實機封面圖於 `public/thumbnails/`）。
    - 定位為與活課本互補的高自由度沙盒、Euclidea 尺規挑戰與 3D 證明劇場；微課結尾採「寧缺勿濫」原則，只掛真正互補的教具。
    - **旗艦級教具陣容（19 支，零 CDN、POE、Web Audio）**：
      - **高一・數與式（10 支全旗艦 5★）**：`rational-compass-straightedge`（Euclidea v2）、`irrational-compass-straightedge`（Euclidea v2）、`repeating-decimal-gears`、`sqrt2-infinite-descent`、`abs-radar-interval`、`abs-sum-median-store`、`section-formula-lever`、`cubic-identity-3d`、`nested-radical-matcher`、`am-gm-inequality`
      - **高一・指數與常用對數（4 支全旗艦 5★）**：`cosmic-scale-scientific-notation`、`exponential-growth-bridge`、`log-slide-rule-lab`、`real-world-log-scales`
-     - **高一・直線與圓（3 支 Stage-1-First 旗艦）**：`slope-master`、`point-symmetry-challenge`、`linear-programming-scanner`（線性規劃半平面裁切與平行線掃描器，可作為未來 `3-2` 微課互補沙盒）
+     - **高一・直線與圓（3 支 Stage-1-First 旗艦）**：`slope-master`、`point-symmetry-challenge`、`linear-programming-scanner`（線性規劃半平面裁切與平行線掃描器，由 `3-2.4` 連往自由探索）
      - **高一・三角比（2 支 Stage-1-First 證明劇場）**：`law-of-sines-circumcircle`、`law-of-cosines-area`
 
 3. **5 星進度與微課進度暫存（Phase 1 本機 `localStorage`）**：
@@ -75,7 +83,7 @@
 - **`Term.tsx`**：預設往下長的緊湊琥珀折紙詞典（資料源 `src/data/glossary.ts`）。
 - **`BearTutor.tsx`**：右下角純 SVG 台灣黑熊伴學導師與提示氣泡。
 
-### 3.2 開發鐵律（詳見 `DESIGN_PHILOSOPHY.md` §6.3～§6.7）
+### 3.2 開發鐵律（詳見 `DESIGN_PHILOSOPHY.md` §6.3～§6.8）
 1. **零版面位移**（名詞懸停時相鄰段落 `0px`，切換控制項時滑桿與圖說位移 `≤ 0.5px`）：
    - 所有狀態切換按鈕／徽章一律用 `FixedToggleButton` / `FixedStatusBadge`；條件按鈕用 `cue(visible)` 保留位置。互斥的操作可共用一個格子。
    - `<Term>` 與 `<CrossPill>` 嚴禁互相巢狀，且懸停不改變 `padding` / `border-width` / `font-weight`。
@@ -100,16 +108,19 @@ d:\GitHub\visual-aids\
 │   └── thumbnails/<slug>.jpg          # 69 張 960×540 無頭實機封面圖
 ├── scripts/
 │   ├── generate-thumbnails.mjs        # Playwright 無頭 Chrome 批次封面圖截圖腳本
+│   ├── check-chapter3.mjs             # 3-2～3-4 題庫數值、公式與邊界
+│   ├── verify-chapter3.mjs            # 3-2～3-4 預覽、作答、回讀、續讀
 │   ├── verify-beats.mjs               # 五堂桌機與手機學生流程
 │   └── verify-zero-shift.mjs          # 4-in-1 零位移／辭典／CrossPill／SVG 裁切自動化稽核腳本
 ├── src/
 │   ├── types/aid.ts                   # 年級、單元、子單元、類型、適用對象、裝置型別
 │   ├── data/curriculum.ts             # 台灣 108 課綱完整年級→單元→子單元樹
 │   ├── data/aids.ts                   # 69 個教具的結構化中繼資料與 5 星旗標
-│   ├── data/books.ts                  # 互動活課本章節與微課目錄（3-1 全 5 堂 live；3-2～3-4 upcoming）
+│   ├── data/books.ts                  # 互動活課本章節與微課目錄（3-1 到 3-4 共 19 堂 live）
 │   ├── data/glossary.ts               # 全站共用高中數學名詞小辭典（含 KaTeX）
 │   ├── book/
 │   │   ├── components/                # BearTutor / CrossPill / FigureControls / FigureCues / useLessonSession / InlineBlank / InlineMathPad / Interactions / LessonBlocks / MathFormula / Term / TextbookLayout
+│   │   ├── chapter3/                  # 3-2～3-4 逐拍課文、互動圖、授課提示和習題
 │   │   ├── figures/                   # SlopeLessonFigures / PerpLessonFigures / LineFormLessonFigures / InterceptLessonFigures / DistanceLessonFigures
 │   │   └── chapters/                  # SlopeLesson1..5.tsx
 │   ├── utils/
@@ -141,28 +152,31 @@ d:\GitHub\visual-aids\
 - 測試五堂學生流程（同一個 server）：`node scripts/verify-beats.mjs http://localhost:5173`。網址後加 `2 5` 可只測第二、五堂。
 - 批次重產全部獨立教具縮圖：`node scripts/generate-thumbnails.mjs`
 
+- 檢查 3-2～3-4 的題庫與數學式可單獨執行 `node scripts/check-chapter3.mjs`。
+- 測試 14 堂新課用 `node scripts/verify-chapter3.mjs http://localhost:5173`。網址後可加 `3-3.2 3-4.6` 指定課次，加 `--tablet` 改測平板尺寸與一般動畫。
+
 ### 5.1 動筆前的微課設計表
 
-複製下表，將右欄換成新課內容。先寫「學習目標」和「獨立檢核」，再選最需要動態呈現的一步。下例為 **`3-2.1` 備課草案，尚未上線**。
+複製下表，將右欄換成新課內容。先寫「學習目標」和「獨立檢核」，再選最需要動態呈現的一步。下例為 [3-2.1 目前使用的課文](src/book/chapter3/linear.ts)。
 
 | 欄位 | 範例・二元一次不等式與半平面 |
 | --- | --- |
 | 學習目標 | 給一個新的二元一次不等式，學生能選出解的區域，並解釋邊界是否包含在內。 |
-| 開場問題 | $x-2y \le 2$ 和 $x+2y \le 2$ 都有「小於等於」，解就都在直線下方嗎？先預測，暫不塗色。 |
-| 先備知識 | 回顧 `3-1.3` 代入檢驗、`3-1.4` 直線一般式。法向量可作選讀。 |
-| 唯一核心互動 | 拖動測試點越過 $x-2y=2$，同步看 $x-2y-2$ 的正負。學生選邊後才顯示整個半平面，並標示包含邊界的實線。 |
+| 開場問題 | 看到 $x-2y \le 2$ 中的「小於等於」，就能斷定解在直線下方嗎？ |
+| 先備知識 | 回顧 `3-1.3` 代入檢驗、`3-1.4` 直線一般式。能把不等式中的等號畫成直線。 |
+| 第一張圖 | 固定 $x=0$，移動測試點找 $x-2y=2$ 的位置。停在 $(0,-1)$ 後，往上試原點。原圖留在課文中。 |
 | 迷思與反例 | 第一題解在上方，第二題解在下方。請學生用同一個測試點 $(0,2)$ 比較兩式，說明為何只看不等號會選錯。 |
-| 邊界與提示 | 若測試點在邊界，黑熊問「這一點能幫你分出兩側嗎？」請換一個點。切換嚴格不等號時，同步改變邊界歸屬與虛實線。 |
-| 鷹架漸撤 | 範例示範代入，練習只標出邊界讓學生選點，最後換題讓學生自己決定畫法和驗證方式。 |
+| 邊界與提示 | 第二張圖用同一個點對照三式。嚴格小於時邊界改虛線。若把排除邊界當作換邊，提示先把 $(0,-1)$ 代回。 |
+| 鷹架漸撤 | 範例已整理出 $y>-3$，學生找第一個合格的整數。練習改為自行代入，末題要用線外點說明。 |
 | 獨立檢核與判準 | 請畫出 $-2x>0$ 的解。能指出左半平面、畫出不含在解內的虛線 $x=0$，並用 $(-1,0)$ 等點說明。原點恰在邊界，可檢查是否會另選測試點。 |
 | 銜接下一課 | 加上第二個限制，問哪些點能同時滿足兩式，引入 `3-2.2` 的交集。 |
 
 ### 5.2 實作與交接
 
 1. 對照 [課綱目錄](src/data/curriculum.ts) 與 [微課目錄](src/data/books.ts) 確認課次、先備知識和前後課。用 [設計準則 §6.6](DESIGN_PHILOSOPHY.md#lesson-design) 審稿，先手算範例、變題和特殊值的預期結果。
-2. 先依 [§6.7](DESIGN_PHILOSOPHY.md#beat-design) 為關鍵圖寫一列一拍的分鏡表。每列交代「觸發條件、保留什麼、新增或退場什麼、學生現在能做什麼、如何回看」。在 `src/book/figures/` 建立互動圖組，沿用 §3.1 的控制項與公式元件。先驗證核心互動，再加入標準練習。
-3. 在 `src/book/chapters/` 建立微課，參考 [SlopeLesson4.tsx](src/book/chapters/SlopeLesson4.tsx) 或 [SlopeLesson5.tsx](src/book/chapters/SlopeLesson5.tsx)。首拍靜態呈現，拍內用 `<SubReveal>`。用 `PracticeCard ready={...}` 等範例關鍵步驟完成，再接練習。搭配三組變題與 `InlineMathPad`，非數值答案另選適合的互動。
-4. 在 [App.tsx](src/App.tsx) 接上路由，在微課元件串接前後課與返回目錄。同步更新 `books.ts` 的課名、`figureCount`、`readingMinutes` 和章／課狀態。仍在籌備的內容保留 `upcoming`。
+2. 先依 [§6.7](DESIGN_PHILOSOPHY.md#beat-design) 為關鍵圖寫一列一拍的分鏡表。每列交代「觸發條件、保留什麼、新增或退場什麼、學生現在能做什麼、如何回看」。參考 `src/book/figures/` 或 `src/book/chapter3/` 建立互動圖組，沿用 §3.1 的控制項與公式元件。先驗證核心互動，再加入標準練習。
+3. 3-2～3-4 的結構可參考 [GuidedLesson.tsx](src/book/chapter3/GuidedLesson.tsx) 與 [新增課次檢查表](CHAPTER3_HANDOFF.md#adding)。若教學順序有別，可在 `src/book/chapters/` 建立微課，參考 [SlopeLesson4.tsx](src/book/chapters/SlopeLesson4.tsx) 或 [SlopeLesson5.tsx](src/book/chapters/SlopeLesson5.tsx)。首拍靜態呈現，拍內用 `<SubReveal>`。用 `PracticeCard ready={...}` 等範例關鍵步驟完成，再接練習。搭配三組變題與 `InlineMathPad`，非數值答案另選適合的互動。
+4. 在 [App.tsx](src/App.tsx) 核對路由與切課時的 React key，在微課元件串接前後課與返回目錄。同步更新 `books.ts` 的課名、`figureCount`、`readingMinutes` 和章／課狀態。仍在籌備的內容保留 `upcoming`。
 5. 執行 `npm.cmd run build`，依 §5.3 驗收新課與受影響的舊課。交接時更新 §2 和 §6，附上 §5.4 的實測紀錄。發布沿用 §1 的部署流程。
 
 ### 5.3 交付前檢查清單
@@ -182,6 +196,7 @@ d:\GitHub\visual-aids\
 
 ### 5.4 自動檢查範圍與驗收紀錄
 
+- [3-2～3-4 的驗收與待試教項目](CHAPTER3_HANDOFF.md#verification) 另列。以下兩支腳本專測 3-1。
 - [verify-zero-shift.mjs](scripts/verify-zero-shift.mjs) 以 `1360×860` 檢查五堂老師全展、辭典卡、正文 SVG 可見文字邊界、詞圖高亮和指定控制項的位移。裁切檢查無法判斷文字彼此重疊。
 - [verify-beats.mjs](scripts/verify-beats.mjs) 以 `1360×860` 滑鼠及 `390×844` 模擬觸控走過五堂。檢查舊網址轉向、初始進度、老師全展返回、分段解鎖、練習、完課、重新整理和重設。部分步驟使用黑熊示範與自動填答。
 - 兩支腳本都將 Console error 和 Page Error 列為失敗。仍需另測各變題、自由拖曳、錯答提示和真機瀏覽，另行觀察學生能否獨立說明原因。
@@ -195,21 +210,14 @@ d:\GitHub\visual-aids\
 | 同上 | 學生首屏，360、390、768、1360px 寬 | 量測並抽看無頭 Chrome 截圖 | 標題不拆開關鍵詞，圖說貼近圖形 | 390px 寬時五堂標題皆一行。第五堂在 360px 寬依語意分行 | 平板僅看首屏，未做真機試教 |
 | 3-1.4、3-1.5 | 1360×860、390×844 | 補測中途重整、錯答、重播、拖曳與老師全展 | 可重試，預覽不改動進度 | 第四堂恢復負截距，底長選 −3 可重試。第五堂拖曳後切回學生仍在 17%，390px 偏好減少動態時可直接見結果 | 尚待學生試讀 |
 
-以上為本機瀏覽器驗收。建置 `npm.cmd run build` 通過，Vite 提示主程式經最小化後仍超過 500 kB。
+以上為本機瀏覽器驗收。建置 `npm.cmd run build` 通過，改用分段載入後，這次建置的入口 JS 約 340 kB（壓縮傳輸前）。
 
 ---
 
 ## 6. Next Steps（後續開發路線圖）
 
-1. **開啟高一「直線與圓」第二章：`3-2 二元一次不等式與線性規劃`**（優先推薦）：
-   - 依 `DESIGN_PHILOSOPHY.md` §6.3～§6.7 規劃 3～4 堂自學微課，以下為草案。
-     - `3-2.1` 二元一次不等式與半平面（測試點、邊界是否包含、法向量選讀，見 §5.1）
-     - `3-2.2` 聯立不等式與凸多邊形可行解區域
-     - `3-2.3` 平行掃描目標線。先限定可行域為含邊界的非空有界凸多邊形，說明線性目標函數至少在一個頂點取得最大值。再讓最後接觸的位置從一個頂點變成整條邊，打破「最佳解只有一個」的迷思。
-     - `3-2.4` 格子點整數解與生活應用。可用甜點店生產規劃作章末任務，要求學生列出限制、選擇整數方案並說明為何最佳。延伸探索可連到 `linear-programming-scanner`。
-2. **接續編寫 `3-3 圓方程式` 與 `3-4 圓與直線的關係`**：
-   - `3-3` 亮點：判別式三態奇觀（實圓 → 點圓 → 虛圓）與直徑式直角軌跡。
-   - `3-4` 亮點：圓心距 $d$ 與半徑 $r$ 三態切換、弦長畢氏三角形、圓外切線輔助圓與鉛直切線防呆。
-3. **擴充回歸測試**。依 §5.3 補上變題、錯答、平板完整流程及減少動態效果。新增課次時在兩支腳本加入實際路徑。
-4. **教學功能（待試作）**。先用一組變題試行鷹架漸撤與黑熊錯因提示，再評估哪些規則適合跨題共用。辭典跨課跳轉與返回原處續作另行驗證。這些功能不影響 `3-2` 開始備課。
+1. **先試讀再調分拍**。挑 3-2.1、3-3.2 和 3-4.6，記錄學生第一次停住、回看、試錯和口述理由的地方。用隔天的新題檢查能否遷移。
+2. **請授課教師複核**。先看 3-2 延伸選讀的切入點、3-3 直角軌跡排除端點、3-4 切線漏解與章末評分規準，逐題核對學校採用的版本。
+3. **擴充驗收**。在實體平板與手機檢查觸控、字級放大、讀屏及長課滾動。增加辨識 SVG 文字相互遮擋的測試。
+4. **教學功能**。依學生錯因調整黑熊提示，驗證跨課辭典跳轉與返回原處續作。
 5. **獨立教具細節微調與 Phase 2 雲端集星（待定）**。若日後需要跨裝置同步，再評估 `src/utils/stars.ts`、`src/utils/bookProgress.ts` 與各課作答狀態的整合方式。

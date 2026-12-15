@@ -13,6 +13,57 @@ export interface GlossaryEntry {
  * 隨著各單元互動課本擴充，持續累積全高中三年數學名詞。
  */
 export const GLOSSARY: Record<string, GlossaryEntry> = {
+  半平面: {
+    id: '半平面', term: '半平面', en: 'Half-plane',
+    definition: '一條直線將平面分成兩側。選取其中一側，可依題意包含或排除邊界。',
+    note: '在線外選測試點。含等號畫實線，嚴格不等號畫虛線。',
+  },
+  可行域: {
+    id: '可行域', term: '可行域', en: 'Feasible region',
+    definition: '所有同時滿足每條限制的解組成的集合。要檢查每個條件，也要看邊界是否包含。',
+  },
+  目標函數: {
+    id: '目標函數', term: '目標函數', en: 'Objective function',
+    definition: '用來比較可行方案的量，例如希望最大的利潤，或希望最小的成本。',
+    tex: 'Z=ax+by',
+    note: '固定總分時得到一條等值線。改變分數，直線保持平行。這裡兩個係數不能同時是零。',
+  },
+  格子點: {
+    id: '格子點', term: '格子點', en: 'Lattice point',
+    definition: '平面上橫座標、縱座標都是整數的點。數量代表整盒或整件時，還要檢查非負條件。',
+  },
+  圓的標準式: {
+    id: '圓的標準式', term: '圓的標準式', en: 'Standard form',
+    definition: '以圓心 (h, k) 和正半徑 r 表示圓周上所有點的方程式。',
+    tex: '(x-h)^2+(y-k)^2=r^2',
+  },
+  圓的判別式: {
+    id: '圓的判別式', term: '圓的判別式', en: 'Circle discriminant',
+    definition: '將兩個平方項的係數化為 1，一次項係數為 D、E，常數為 F。配方後右邊等於下式的四分之一。',
+    tex: 'D^2+E^2-4F',
+    note: '正值對應一個圓，零對應單點，負值沒有實數點。',
+  },
+  直徑式: {
+    id: '直徑式', term: '直徑式', en: 'Diameter form',
+    definition: '直接用相異的直徑兩端 (a, b) 與 (c, d) 表示圓。兩端也都滿足方程式。',
+    tex: '(x-a)(x-c)+(y-b)(y-d)=0',
+  },
+  中垂線: {
+    id: '中垂線', term: '中垂線', en: 'Perpendicular bisector',
+    definition: '通過線段中點並與線段垂直的直線。它恰好是到兩端點距離相等的所有點。',
+  },
+  弦: {
+    id: '弦', term: '弦', en: 'Chord',
+    definition: '連接圓周上兩個相異點的線段。通過圓心的弦就是直徑。',
+  },
+  切線: {
+    id: '切線', term: '切線', en: 'Tangent line',
+    definition: '和正半徑的圓恰有一個交點的直線。這一點是切點，連到切點的半徑垂直於切線。',
+  },
+  切線段: {
+    id: '切線段', term: '切線段', en: 'Tangent segment',
+    definition: '從圓外一點沿切線連到切點的線段。同一個圓外點向同一圓引出的兩條切線段等長。',
+  },
   斜率: {
     id: '斜率',
     term: '斜率',

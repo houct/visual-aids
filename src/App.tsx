@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
 import { getBookChapter, getBookLesson } from './data/books';
 import type { GradeId } from './types/aid';
@@ -8,19 +8,15 @@ import { ExplorePage } from './components/ExplorePage';
 import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
 import { CoursesPage } from './components/CoursesPage';
-import { SlopeLesson1 } from './book/chapters/SlopeLesson1';
-import { SlopeLesson2 } from './book/chapters/SlopeLesson2';
-import { SlopeLesson3 } from './book/chapters/SlopeLesson3';
-import { SlopeLesson4 } from './book/chapters/SlopeLesson4';
-import { SlopeLesson5 } from './book/chapters/SlopeLesson5';
-
-const slopeLessons: Record<string, typeof SlopeLesson1> = {
-  '1': SlopeLesson1,
-  '2': SlopeLesson2,
-  '3': SlopeLesson3,
-  '4': SlopeLesson4,
-  '5': SlopeLesson5,
-};
+// Load a book only when opened. Switching lessons must also switch the session key.
+const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
+const slopeLessons = [
+  lazy(() => import('./book/chapters/SlopeLesson1').then(m => ({ default: m.SlopeLesson1 }))),
+  lazy(() => import('./book/chapters/SlopeLesson2').then(m => ({ default: m.SlopeLesson2 }))),
+  lazy(() => import('./book/chapters/SlopeLesson3').then(m => ({ default: m.SlopeLesson3 }))),
+  lazy(() => import('./book/chapters/SlopeLesson4').then(m => ({ default: m.SlopeLesson4 }))),
+  lazy(() => import('./book/chapters/SlopeLesson5').then(m => ({ default: m.SlopeLesson5 }))),
+];
 
 type RouteState =
   | { page: 'home' }
@@ -101,23 +97,20 @@ export function App() {
   };
 
   if (route.page === 'book') {
-    if (route.slug === 'lines-and-slope') {
-      const ch = getBookChapter('lines-and-slope');
-      if (ch) {
-        const targetLessonId = route.lessonId || '1';
-        const lesson = getBookLesson('lines-and-slope', targetLessonId) ?? getBookLesson('lines-and-slope', '1');
-        const Lesson = lesson && slopeLessons[lesson.id];
-        if (Lesson && lesson) {
-          return (
-            <Lesson
-              chapter={ch}
-              lesson={lesson}
-              onBack={() => navigate('#/book')}
-              onOpenAid={openAid}
-              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
-            />
-          );
-        }
+    const chapter = route.slug && getBookChapter(route.slug);
+    if (chapter && chapter.status === 'live') {
+      const lesson = getBookLesson(chapter.slug, route.lessonId ?? '1') ?? chapter.lessons?.[0];
+      if (lesson && lesson.status === 'live') {
+        const Slope = chapter.slug === 'lines-and-slope' ? slopeLessons[Number(lesson.id)-1] : undefined;
+        const props = {
+          chapter, lesson, onBack: () => navigate('#/book'),
+          onSelectLesson: (id:string) => navigate('#/book/' + chapter.slug + '/' + encodeURIComponent(id)),
+        };
+        return (
+          <Suspense key={lesson.code} fallback={<p className="p-10 text-center" role="status">正在翻開課本…</p>}>
+            {Slope ? <Slope {...props} onOpenAid={openAid}/> : <GuidedLesson {...props} onNavigate={navigate}/>}
+          </Suspense>
+        );
       }
     }
     return <CoursesPage onNavigate={navigate} />;
