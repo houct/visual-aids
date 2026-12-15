@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, RotateCcw } from 'lucide-react';
 import { Frac, Sqrt, Var } from '../components/MathFormula';
+import { FigureControlBar, FixedMathSlot, FixedToggleButton } from '../components/FigureControls';
 
 function gcd(a: number, b: number): number {
   let x = Math.abs(Math.round(a));
@@ -467,34 +468,37 @@ export function SlopeStairFigure({
       </svg>
 
       {/* Quiet Inline Book Readout (no boxy card footer) */}
-      <div className="mt-1 flex items-center justify-between flex-wrap gap-2 px-1 text-[13.5px] text-stone-600">
-        <div className="flex items-center gap-2">
-          <span className="text-stone-400">即時斜率</span>
-          {fM.undef ? (
-            <span className="text-rose-600 font-bold">Δx = 0（無意義）</span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-stone-800">
-              <Var>m</Var> ={' '}
-              <Frac
-                num={<span className="text-emerald-700">{fmt(dy, 1)}</span>}
-                den={<span className="text-amber-700">{fmt(dx, 1)}</span>}
-              />{' '}
-              = <FracView n={fM.n} d={fM.d} />
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowSimilar((v) => !v)}
-          className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-            showSimilar
-              ? 'bg-sky-100/90 text-sky-800'
-              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-200/60'
-          }`}
-        >
-          {showSimilar ? '✓ 2 倍相似階梯已開啟' : '+ 疊加 2 倍相似階梯'}
-        </button>
-      </div>
+      {/* Zero-Shift Live Slope Readout + Fixed-Width Toggle */}
+      <FigureControlBar
+        readout={
+          <FixedMathSlot className="gap-2">
+            <span className="text-stone-400">即時斜率</span>
+            {fM.undef ? (
+              <span className="text-rose-600 font-bold">Δx = 0（無意義）</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-stone-800">
+                <Var>m</Var> ={' '}
+                <Frac
+                  num={<span className="text-emerald-700">{fmt(dy, 1)}</span>}
+                  den={<span className="text-amber-700">{fmt(dx, 1)}</span>}
+                />{' '}
+                = <FracView n={fM.n} d={fM.d} />
+              </span>
+            )}
+          </FixedMathSlot>
+        }
+        actions={
+          <FixedToggleButton
+            active={showSimilar}
+            onClick={() => setShowSimilar((v) => !v)}
+            activeContent="✓ 2 倍相似階梯已開啟"
+            inactiveContent="+ 疊加 2 倍相似階梯"
+            className="px-3 py-1 rounded-full text-xs font-semibold"
+            activeClass="bg-sky-100/90 text-sky-800"
+            inactiveClass="text-stone-500 hover:text-stone-900 hover:bg-stone-200/60"
+          />
+        }
+      />
     </div>
   );
 }
@@ -806,12 +810,12 @@ export function PerpRotationFigure({
         <circle cx={w2x(0)} cy={w2y(0)} r="4.5" fill="#fffefb" stroke="#272b33" strokeWidth="2.4" />
       </svg>
 
-      {/* Calm Minimal Slider Controls */}
-      <div className="mt-1 flex items-center justify-center flex-wrap gap-2.5">
+      {/* Zero-Shift Slider Controls: Reset button stays mounted (invisible at 0°) so slider NEVER jumps! */}
+      <div className="mt-1 min-h-[34px] flex items-center justify-center gap-2.5">
         <button
           type="button"
           onClick={() => setPlaying(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#272b33] hover:bg-indigo-700 text-[#fbfaf6] text-xs font-semibold transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#272b33] hover:bg-indigo-700 text-[#fbfaf6] text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
         >
           <Play className="w-3 h-3 fill-current" />
           轉動 90°
@@ -828,22 +832,26 @@ export function PerpRotationFigure({
             setAngle(v);
             if (v >= 89 && !reached90) onReached90();
           }}
-          className="w-32 accent-indigo-600 cursor-pointer"
+          className="w-32 accent-indigo-600 cursor-pointer shrink-0"
         />
-        <span className="text-xs font-bold text-stone-600 tabular-nums w-8">{angle}°</span>
-        {angle > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setPlaying(false);
-              setAngle(0);
-            }}
-            className="p-1 rounded-full text-stone-400 hover:text-stone-700"
-            title="回到 0°"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <span className="text-xs font-bold text-stone-600 tabular-nums w-8 text-right shrink-0">
+          {angle}°
+        </span>
+        <button
+          type="button"
+          tabIndex={angle > 0 ? 0 : -1}
+          aria-hidden={angle <= 0}
+          onClick={() => {
+            setPlaying(false);
+            setAngle(0);
+          }}
+          className={`p-1 rounded-full text-stone-400 hover:text-stone-700 transition-opacity shrink-0 ${
+            angle > 0 ? 'opacity-100 cursor-pointer' : 'opacity-0 pointer-events-none'
+          }`}
+          title="回到 0°"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+        </button>
       </div>
     </div>
   );
@@ -992,28 +1000,40 @@ export function PointSlopeFigure({
         />
       </svg>
 
-      <div className="mt-1 flex items-center justify-between flex-wrap gap-3 px-1 text-[13.5px] text-stone-600">
-        <div>
-          斜截式：
-          <span className="math-inline font-bold text-stone-900 ml-1">
-            <Var>y</Var> = <span className="text-indigo-700">2</span>
-            <Var>x</Var> {Math.abs(bShift) < 0.05 ? '' : bShift > 0 ? `+ ${fmt(bShift, 1)}` : `− ${fmt(-bShift, 1)}`}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-rose-700">平移 y 截距 b</span>
-          <input
-            type="range"
-            min={-2}
-            max={2}
-            step={0.5}
-            value={bShift}
-            onChange={(e) => setBShift(Number(e.target.value))}
-            className="w-28 accent-rose-600 cursor-pointer"
-          />
-          <span className="text-xs font-bold text-rose-700 tabular-nums w-7 text-right">{fmt(bShift, 1)}</span>
-        </div>
-      </div>
+      {/* Zero-Shift Isolated Formula Readout & Slider Control */}
+      <FigureControlBar
+        readout={
+          <FixedMathSlot className="gap-1">
+            <span>斜截式：</span>
+            <span className="math-inline font-bold text-stone-900 ml-1 inline-block min-w-[96px] text-left">
+              <Var>y</Var> = <span className="text-indigo-700">2</span>
+              <Var>x</Var>{' '}
+              {Math.abs(bShift) < 0.05
+                ? ''
+                : bShift > 0
+                  ? `+ ${fmt(bShift, 1)}`
+                  : `− ${fmt(-bShift, 1)}`}
+            </span>
+          </FixedMathSlot>
+        }
+        actions={
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-rose-700 whitespace-nowrap">平移 y 截距 b</span>
+            <input
+              type="range"
+              min={-2}
+              max={2}
+              step={0.5}
+              value={bShift}
+              onChange={(e) => setBShift(Number(e.target.value))}
+              className="w-32 accent-rose-600 cursor-pointer"
+            />
+            <span className="text-xs font-bold text-rose-700 tabular-nums w-9 text-right">
+              {bShift < 0 ? `−${fmt(-bShift, 1)}` : fmt(bShift, 1)}
+            </span>
+          </div>
+        }
+      />
     </div>
   );
 }
@@ -1216,7 +1236,7 @@ export function InterceptAndFormsFigure({
             <Var>y</Var> − {-C} = 0
           </span>
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="min-h-[38px] flex items-center justify-between gap-2">
           <span className="text-stone-500 font-semibold">斜截式</span>
           <span className="math-inline font-bold text-stone-900">
             <Var>y</Var> ={' '}
@@ -1230,15 +1250,15 @@ export function InterceptAndFormsFigure({
         </div>
         <div className="flex items-center justify-between gap-2 pt-1 border-t border-stone-200/70">
           <span className="text-stone-500 font-semibold">法向量彩蛋</span>
-          <button
-            type="button"
+          <FixedToggleButton
+            active={showNormal}
             onClick={() => setShowNormal((v) => !v)}
-            className={`px-2 py-0.5 rounded-full text-[11.5px] font-semibold transition-colors ${
-              showNormal ? 'bg-rose-100 text-rose-800' : 'text-rose-700 hover:bg-rose-50'
-            }`}
-          >
-            {showNormal ? `✓ 已顯示 n = (${A}, ${B})` : '+ 顯示法向量 n'}
-          </button>
+            activeContent={`✓ 法向量 n = (${A}, ${B})`}
+            inactiveContent="+ 顯示法向量 n"
+            className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold"
+            activeClass="bg-rose-100 text-rose-800"
+            inactiveClass="text-rose-700 hover:bg-rose-50"
+          />
         </div>
       </div>
     </div>

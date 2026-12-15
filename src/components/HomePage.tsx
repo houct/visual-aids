@@ -229,7 +229,7 @@ export function HomePage({ aids, starMap, onNavigate, onOpenAid }: HomePageProps
         {/* Dual-Track Flagship Spotlight: Interactive Textbook (Taiwan Mathigon) */}
         <section aria-label="互動活課本">
           <div
-            onClick={() => onNavigate('#/book/lines-and-slope')}
+            onClick={() => onNavigate('#/book/lines-and-slope/1')}
             className="group cursor-pointer relative overflow-hidden rounded-3xl border-2 border-indigo-200/90 bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 p-5 sm:p-6 shadow-sm hover:shadow-xl hover:border-indigo-400 transition-all"
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -237,15 +237,15 @@ export function HomePage({ aids, starMap, onNavigate, onOpenAid }: HomePageProps
                 <div className="flex items-center flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">
                     <BookMarked className="w-3.5 h-3.5" />
-                    全新雙軌・互動活課本
+                    互動活課本
                   </span>
-                  <span className="text-xs font-bold text-indigo-700">台灣高中版 Mathigon 首章上線！</span>
+                  <span className="text-xs font-bold text-indigo-700">高一・直線與圓</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-indigo-700 transition-colors">
-                  3-1 直線方程式與斜率 — 邊讀、邊拉插圖、邊點開名詞小辭典
+                  3-1.1 用一個數字測量陡度：斜率與共線
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-                  單欄清爽閱讀流，將 6 張原生動態可操作插圖自然嵌在內文之間，隨文漸進展開，完整貫通斜率、垂直無字證明、四式轉換、距離公式與光線反射。
+                  從無障礙坡道 1:12 出發，一步步透過可拖動插圖、完整範例與隨堂練習，自然掌握斜率計算、大小比較與三點共線。
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -257,10 +257,10 @@ export function HomePage({ aids, starMap, onNavigate, onOpenAid }: HomePageProps
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-bold transition-colors"
                 >
-                  課本目錄
+                  微課目錄
                 </button>
                 <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 group-hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors">
-                  翻開 3-1 章
+                  開始 3-1.1
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </div>

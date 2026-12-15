@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GLOSSARY } from '../../data/glossary';
 import { MathText } from '../../components/MathText';
+import { Tex } from './MathFormula';
 
 interface TermProps {
   id: keyof typeof GLOSSARY | string;
@@ -14,7 +15,7 @@ interface TermProps {
  */
 function OrigamiTermDiagram({ id }: { id: string }) {
   const wrap = (body: React.ReactNode) => (
-    <svg viewBox="0 0 210 74" className="w-full h-[70px] mt-2 block" aria-hidden="true">
+    <svg viewBox="0 0 210 88" className="w-full h-[80px] mt-2 block" aria-hidden="true">
       {body}
     </svg>
   );
@@ -58,6 +59,27 @@ function OrigamiTermDiagram({ id }: { id: string }) {
         <>
           <polygon points="34,70 176,70 176,14" fill="rgba(255,255,255,0.18)" stroke="#ffffff" strokeWidth="2.2" strokeLinejoin="round" />
           <polygon points="34,70 105,70 105,42" fill="rgba(255,255,255,0.32)" stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" />
+        </>
+      );
+    case '共線':
+      return wrap(
+        <>
+          <line x1="24" y1="62" x2="186" y2="18" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="52" cy="54.4" r="4.2" fill="#d97706" stroke="#ffffff" strokeWidth="2.2" />
+          <circle cx="105" cy="40" r="4.2" fill="#ffffff" />
+          <circle cx="158" cy="25.6" r="4.2" fill="#d97706" stroke="#ffffff" strokeWidth="2.2" />
+          <text x="52" y="72" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">A</text>
+          <text x="105" y="58" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">B</text>
+          <text x="158" y="44" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">C</text>
+        </>
+      );
+    case '傾斜角':
+      return wrap(
+        <>
+          <line x1="24" y1="58" x2="186" y2="58" stroke="rgba(255,255,255,0.45)" strokeWidth="1.8" />
+          <line x1="68" y1="68" x2="154" y2="14" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M 106,58 A 26,26 0 0,0 99,43" fill="none" stroke="#ffffff" strokeWidth="2.2" />
+          <text x="115" y="49" fontSize="12" fontStyle="italic" fontWeight="700" fill="#ffffff" fontFamily="Georgia, serif">θ</text>
         </>
       );
     case '水平線':
@@ -190,14 +212,15 @@ export function Term({ id, children }: TermProps) {
   const computePos = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const cardW = Math.min(280, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left));
+    const cardW = Math.min(324, window.innerWidth - 24);
+    // Align flush with the 3px non-reflow box-shadow amber tab around the word
+    const left = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left - 3));
     const spaceBelow = window.innerHeight - rect.bottom;
     // Prefer growing downward (natural reading eye-flow); flip up ONLY when truly clipped at bottom
-    const placeAbove = spaceBelow < 200 && rect.top > 215;
+    const placeAbove = spaceBelow < 235 && rect.top > 245;
     setCoords({
       left,
-      top: placeAbove ? rect.top - 1 : rect.bottom - 1,
+      top: placeAbove ? rect.top - 3 : rect.bottom + 3,
       placeAbove,
     });
   };
@@ -276,12 +299,19 @@ export function Term({ id, children }: TermProps) {
             else openCard();
           }
         }}
-        className={`inline-pill-base whitespace-nowrap font-bold cursor-help transition-all duration-150 ${
+        style={{
+          boxShadow: open
+            ? coords.placeAbove
+              ? '0 0 0 3px #e68600'
+              : '0 0 0 3px #f4a435'
+            : 'inset 0 -2px 0 0 #f09d2c',
+        }}
+        className={`inline-pill-base whitespace-nowrap font-bold cursor-help transition-colors duration-150 ${
           open
             ? coords.placeAbove
-              ? 'bg-[#e68600] text-white px-1.5 py-[1px] rounded-b-[5px]'
-              : 'bg-[#f4a435] text-[#23272f] px-1.5 py-[1px] rounded-t-[5px]'
-            : 'text-[#23272f] border-b-[2px] border-[#f09d2c] hover:text-[#b45309]'
+              ? 'bg-[#e68600] text-white rounded-b-[4px]'
+              : 'bg-[#f4a435] text-[#23272f] rounded-t-[4px]'
+            : 'text-[#23272f] hover:text-[#b45309]'
         }`}
       >
         {children ?? entry.term}
@@ -299,26 +329,26 @@ export function Term({ id, children }: TermProps) {
               left: `${coords.left}px`,
               top: coords.placeAbove ? undefined : `${coords.top}px`,
               bottom: coords.placeAbove ? `${window.innerHeight - coords.top}px` : undefined,
-              width: `${Math.min(280, window.innerWidth - 24)}px`,
+              width: `${Math.min(324, window.innerWidth - 24)}px`,
             }}
-            className={`z-[999] bg-[#e07b00] text-white shadow-2xl shadow-amber-950/30 px-4 py-3 text-left ${
+            className={`z-[999] bg-[#e07b00] text-white shadow-2xl shadow-amber-950/30 px-5 py-4 text-left ${
               coords.placeAbove
                 ? 'rounded-xl rounded-bl-none origami-card-up'
                 : 'rounded-xl rounded-tl-none origami-card'
             } ${open ? 'origami-open' : 'origami-closed'}`}
           >
-            {/* Word tab itself serves as title; compact prose + subtle italic English */}
-            <div className="text-[13px] leading-[1.64] text-white/95 font-normal">
+            {/* Word tab itself serves as title; readable textbook prose + subtle italic English */}
+            <div className="text-[15.5px] leading-[1.68] text-white/95 font-normal">
               <span className="font-extrabold text-white">{entry.term}</span>
-              <span className="text-[11.5px] font-serif italic text-white/75 mx-1.5">
+              <span className="text-[13px] font-serif italic text-white/80 mx-1.5">
                 ({entry.en})
               </span>
               {entry.definition}
             </div>
 
-            {entry.formula && (
-              <div className="mt-1.5 pt-1.5 border-t border-white/25 text-center text-[12.5px] font-bold text-white">
-                <MathText text={entry.formula} />
+            {(entry.tex || entry.formula) && (
+              <div className="mt-2.5 pt-2.5 border-t border-white/25 text-center text-[16.5px] font-normal text-white">
+                {entry.tex ? <Tex math={entry.tex} /> : <MathText text={entry.formula!} />}
               </div>
             )}
 

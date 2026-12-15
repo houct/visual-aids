@@ -28,21 +28,29 @@ body,
   flex-direction: column;
   align-items: center;
   vertical-align: middle;
-  line-height: 1.05;
-  font-size: 0.86em;
-  margin: 0 0.14em;
-  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+  line-height: 1.08;
+  font-size: 0.9em;
+  margin: 0 0.16em;
+  font-family: 'KaTeX_Main', 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
 }
 
 .math-frac > .math-num {
-  padding: 0 0.2em 0.06em;
-  border-bottom: 1.25px solid currentColor;
+  padding: 0 0.22em 0.16em;
+  border-bottom: 1.15px solid currentColor;
   text-align: center;
 }
 
 .math-frac > .math-den {
-  padding: 0.06em 0.2em 0;
+  padding: 0.12em 0.22em 0;
   text-align: center;
+}
+
+.katex {
+  font-size: 1.08em;
+}
+
+.katex-display {
+  margin: 0.25em 0 !important;
 }
 
 .math-sqrt {
@@ -149,15 +157,15 @@ body,
 }
 
 .book-prose {
-  font-size: 16.5px;
-  line-height: 1.94;
-  color: #323741;
+  font-size: 18px;
+  line-height: 1.9;
+  color: #2d323b;
   letter-spacing: 0.01em;
 }
 
 @media (min-width: 640px) {
   .book-prose {
-    font-size: 17px;
+    font-size: 19px;
   }
 }
 

@@ -441,19 +441,23 @@ export function PredictCard({
   options,
   pickedId,
   onPick,
+  kicker = '先猜猜看',
 }: {
   prompt: ReactNode;
   options: PredictOption[];
   pickedId: string | null;
   onPick: (opt: PredictOption) => void;
+  kicker?: string;
 }) {
   const chosen = options.find((o) => o.id === pickedId);
 
   return (
     <div className="my-4 rounded-r-xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-4 py-3.5 space-y-3">
-      <div className="text-[11px] font-bold tracking-[0.12em] text-indigo-600/90">
-        直覺預測 · 選完看右圖動畫驗證
-      </div>
+      {kicker && (
+        <div className="text-[11px] font-bold tracking-[0.12em] text-indigo-600/90">
+          {kicker}
+        </div>
+      )}
       <div className="text-[15px] leading-relaxed font-semibold text-[#242933]">{prompt}</div>
 
       <div className="flex flex-wrap gap-2">
@@ -466,7 +470,7 @@ export function PredictCard({
               type="button"
               disabled={Boolean(pickedId)}
               onClick={() => onPick(opt)}
-              className={`px-3 py-1.5 rounded-full text-[13px] font-bold border transition-all ${
+              className={`px-3 py-1.5 rounded-full text-[13px] font-bold border transition-colors ${
                 isRevealCorrect
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                   : isPicked
@@ -489,7 +493,7 @@ export function PredictCard({
             chosen.correct ? 'text-emerald-800' : 'text-amber-900'
           }`}
         >
-          <b>{chosen.correct ? '直覺超準！' : '很棒的猜想！看圖形剛剛的平移動畫：'}</b>
+          <b>{chosen.correct ? '答對了！' : '很棒的猜想！'}</b>
           {chosen.feedback}
         </div>
       )}

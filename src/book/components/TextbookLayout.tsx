@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, Eye, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import type { BookChapterMeta } from '../../data/books';
+import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 
 interface TextbookLayoutProps {
   chapter: BookChapterMeta;
+  lesson?: BookLessonMeta;
   currentStep: number;
   totalSteps: number;
   teacherExpand: boolean;
@@ -12,18 +13,20 @@ interface TextbookLayoutProps {
   onToggleSound: () => void;
   onReset: () => void;
   onBack: () => void;
+  onSelectLesson?: (lessonId: string) => void;
   children: ReactNode;
 }
 
 /**
- * Authentic Mathigon Editorial Book Layout (v2.2 — Compact-First, Pure Baseline, Flowing Reveal).
+ * Authentic Mathigon Editorial Book Layout (v2.3 — Micro-Lesson Aware, Compact-First, Flowing Reveal).
  * - Warm paper tone (#fbfaf6) + charcoal ink (#272b33)
  * - Razor-thin top reading ribbon + whisper-quiet running header
- * - Bookmark-style minimal chapter spine on wide desktop (xl:)
- * - Generous bottom paper breath (pb-[42vh]) so gentle eyeline scroll lands naturally
+ * - Bookmark-style minimal chapter/lesson spine on wide desktop (xl:)
+ * - Generous bottom paper breath (pb-[40vh]) so gentle eyeline scroll lands naturally
  */
 export function TextbookLayout({
   chapter,
+  lesson,
   currentStep,
   totalSteps,
   teacherExpand,
@@ -32,11 +35,18 @@ export function TextbookLayout({
   onToggleSound,
   onReset,
   onBack,
+  onSelectLesson,
   children,
 }: TextbookLayoutProps) {
   const pct = teacherExpand
     ? 100
     : Math.min(100, Math.round((currentStep / Math.max(1, totalSteps)) * 100));
+
+  const displayCode = lesson ? lesson.code : chapter.code;
+  const displayTitle = lesson ? lesson.title : chapter.title;
+  const displaySubtitle = lesson ? lesson.subtitle : chapter.subtitle;
+  const displaySections = lesson ? lesson.sections : chapter.sections;
+  const siblingLessons = chapter.lessons ?? [];
 
   return (
     <div className="min-h-screen book-paper flex flex-col">
@@ -50,7 +60,7 @@ export function TextbookLayout({
 
       {/* Whisper-quiet Editorial Running Header */}
       <header className="sticky top-0 z-30 bg-[#fbfaf6]/88 backdrop-blur-md border-b border-stone-200/60">
-        <div className="max-w-[1160px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-3">
+        <div className="max-w-[1260px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -62,8 +72,8 @@ export function TextbookLayout({
             </button>
             <span className="text-stone-300 text-xs">·</span>
             <div className="min-w-0 truncate text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide">
-              <span className="text-indigo-700 font-bold mr-1.5">{chapter.code}</span>
-              {chapter.title}
+              <span className="text-indigo-700 font-bold mr-1.5">{displayCode}</span>
+              {displayTitle}
             </div>
           </div>
 
@@ -74,7 +84,7 @@ export function TextbookLayout({
             <button
               type="button"
               onClick={onToggleTeacherExpand}
-              title="老師投影／速覽模式：一次展開全章所有段落"
+              title="老師投影／速覽模式：一次展開本課所有段落"
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors ${
                 teacherExpand
                   ? 'bg-amber-100/90 text-amber-900'
@@ -82,13 +92,13 @@ export function TextbookLayout({
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
-              <span>{teacherExpand ? '全章已展開' : '老師全展'}</span>
+              <span>{teacherExpand ? '全課已展開' : '老師全展'}</span>
             </button>
 
             <button
               type="button"
               onClick={onReset}
-              title="重新閱讀本章"
+              title="重新閱讀本課"
               className="p-1.5 rounded-lg text-stone-400 hover:text-stone-800 hover:bg-stone-200/50 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -111,74 +121,116 @@ export function TextbookLayout({
       </header>
 
       {/* Main Editorial Book Canvas */}
-      <div className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 flex gap-10">
-        {/* Minimal Bookmark Spine (Wide Desktop Only) */}
-        {chapter.sections.length > 0 && (
-          <aside className="hidden xl:block w-48 shrink-0 pt-16">
-            <nav aria-label="章節書籤" className="sticky top-24">
-              <div className="text-[10.5px] font-bold tracking-[0.16em] text-stone-400 mb-3 pl-3">
-                章節脈絡
-              </div>
-              <div className="relative pl-3 space-y-2.5 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-stone-200">
-                {chapter.sections.map((sec, idx) => {
-                  const unlocked = teacherExpand || idx <= currentStep;
-                  const done = idx < currentStep;
-                  const active = !teacherExpand && idx === currentStep;
-                  return (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      disabled={!unlocked}
-                      onClick={() => {
-                        document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                      className={`group relative w-full text-left pl-3 py-0.5 text-[12px] leading-snug transition-colors block ${
-                        active
-                          ? 'text-indigo-700 font-bold'
-                          : unlocked
-                            ? 'text-stone-500 hover:text-stone-900 font-medium'
-                            : 'text-stone-300 cursor-not-allowed'
-                      }`}
-                    >
-                      <span
-                        className={`absolute -left-[10.5px] top-[6px] w-[7px] h-[7px] rounded-full transition-all ${
-                          done
-                            ? 'bg-emerald-500 ring-2 ring-[#fbfaf6]'
-                            : active
-                              ? 'bg-indigo-600 ring-4 ring-indigo-100'
+      <div className="flex-1 w-full max-w-[1260px] mx-auto px-5 sm:px-8 flex gap-9">
+        {/* Minimal Bookmark Spine (Wide Desktop Only):
+            - Micro-lesson mode: Mathigon-style chapter lesson list (3-1.1 ~ 3-1.4)
+            - Legacy full-chapter mode: section list */}
+        {(lesson ? siblingLessons.length > 0 : displaySections.length > 0) && (
+          <aside className="hidden xl:block w-48 shrink-0 pt-14">
+            <nav aria-label="章節目錄" className="sticky top-24">
+              {lesson ? (
+                <div>
+                  <div className="text-[11px] font-bold tracking-[0.12em] text-stone-400 mb-3 pl-3">
+                    {chapter.code} {chapter.title}
+                  </div>
+                  <div className="relative pl-3 space-y-2.5 before:content-[''] before:absolute before:left-[5px] before:top-2.5 before:bottom-2.5 before:w-px before:bg-stone-200">
+                    {siblingLessons.map((item) => {
+                      const isCurr = item.id === lesson.id;
+                      const isLive = item.status === 'live';
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={!isLive || isCurr}
+                          onClick={() => isLive && onSelectLesson?.(item.id)}
+                          className={`group relative w-full text-left pl-3.5 py-0.5 text-[13.5px] leading-snug transition-colors block ${
+                            isCurr
+                              ? 'text-indigo-700 font-bold'
+                              : isLive
+                                ? 'text-stone-600 hover:text-stone-900 font-medium cursor-pointer'
+                                : 'text-stone-400/75 cursor-not-allowed'
+                          }`}
+                        >
+                          <span
+                            className={`absolute -left-[10.5px] top-[7px] w-[7px] h-[7px] rounded-full transition-colors ${
+                              isCurr
+                                ? 'bg-indigo-600 ring-4 ring-indigo-100'
+                                : isLive
+                                  ? 'bg-stone-400 ring-2 ring-[#fbfaf6]'
+                                  : 'bg-stone-200 ring-2 ring-[#fbfaf6]'
+                            }`}
+                          />
+                          <div className="font-mono text-[10.5px] opacity-75">{item.code}</div>
+                          <div className="line-clamp-2">{item.title}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-[10.5px] font-bold tracking-[0.16em] text-stone-400 mb-3 pl-3">
+                    章節脈絡
+                  </div>
+                  <div className="relative pl-3 space-y-2.5 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-stone-200">
+                    {displaySections.map((sec, idx) => {
+                      const unlocked = teacherExpand || idx <= currentStep;
+                      const done = idx < currentStep;
+                      const active = !teacherExpand && idx === currentStep;
+                      return (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          disabled={!unlocked}
+                          onClick={() => {
+                            document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }}
+                          className={`group relative w-full text-left pl-3 py-0.5 text-[12px] leading-snug transition-colors block ${
+                            active
+                              ? 'text-indigo-700 font-bold'
                               : unlocked
-                                ? 'bg-stone-400 ring-2 ring-[#fbfaf6]'
-                                : 'bg-stone-200 ring-2 ring-[#fbfaf6]'
-                        }`}
-                      />
-                      <span className="line-clamp-2">{sec.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                                ? 'text-stone-500 hover:text-stone-900 font-medium'
+                                : 'text-stone-300 cursor-not-allowed'
+                          }`}
+                        >
+                          <span
+                            className={`absolute -left-[10.5px] top-[6px] w-[7px] h-[7px] rounded-full transition-all ${
+                              done
+                                ? 'bg-emerald-500 ring-2 ring-[#fbfaf6]'
+                                : active
+                                  ? 'bg-indigo-600 ring-4 ring-indigo-100'
+                                  : unlocked
+                                    ? 'bg-stone-400 ring-2 ring-[#fbfaf6]'
+                                    : 'bg-stone-200 ring-2 ring-[#fbfaf6]'
+                            }`}
+                          />
+                          <span className="line-clamp-2">{sec.title}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </nav>
           </aside>
         )}
 
-        {/* Centered Living Book Body with generous bottom paper breath for gentle eyeline scroll */}
-        <article className="flex-1 min-w-0 max-w-[900px] mx-auto pt-10 sm:pt-14 pb-[40vh]">
-          <header className="max-w-[700px] mb-12 sm:mb-14">
-            <div className="text-xs font-semibold tracking-[0.14em] text-stone-400 mb-3">
-              高一數學 · {chapter.unit} · {chapter.curriculumCode}
+        {/* Centered Living Book Body with generous bottom paper breath */}
+        <article className="flex-1 min-w-0 max-w-[980px] mx-auto pt-10 sm:pt-14 pb-[40vh]">
+          <header className="max-w-[740px] mb-10 sm:mb-12">
+            <div className="text-xs font-semibold tracking-[0.12em] text-stone-400 mb-2.5">
+              高一數學 · {chapter.unit}
+              {lesson ? ` · ${chapter.code} ${chapter.title}` : ` · ${chapter.curriculumCode}`}
             </div>
-            <h1 className="text-3xl sm:text-[42px] font-black tracking-tight text-[#1e222a] leading-[1.18]">
+            <h1 className="text-3xl sm:text-[40px] font-black tracking-tight text-[#1e222a] leading-[1.2]">
               <span className="font-serif italic font-bold text-indigo-600/90 mr-3">
-                {chapter.code}
+                {displayCode}
               </span>
-              {chapter.title}
+              {displayTitle}
             </h1>
-            <p className="mt-4 text-base sm:text-[18px] text-stone-500 leading-[1.75] font-normal">
-              {chapter.subtitle}
+            <p className="mt-3.5 text-base sm:text-[17.5px] text-stone-500 leading-[1.75] font-normal">
+              {displaySubtitle}
             </p>
-            <div className="mt-6 flex items-center gap-3 text-xs text-stone-400">
-              <span className="inline-block w-8 h-px bg-stone-300" />
-              <span>底線名詞懸停看圖解；彩色詞彙移上去點亮插圖。</span>
-            </div>
           </header>
 
           <div className="space-y-6">{children}</div>
@@ -287,7 +339,7 @@ export function FramelessFigure({
     <figure className={`my-3 ${className}`}>
       <div className="relative">{children}</div>
       {(caption || helpTrigger) && (
-        <figcaption className="mt-2.5 text-[12.5px] sm:text-[13px] text-stone-500 leading-relaxed text-center max-w-[540px] mx-auto">
+        <figcaption className="mt-3 text-[14px] sm:text-[14.5px] text-stone-500 leading-relaxed text-center max-w-[560px] mx-auto">
           {figNum && (
             <span className="font-bold text-stone-600 tracking-wide mr-1.5">{figNum}</span>
           )}

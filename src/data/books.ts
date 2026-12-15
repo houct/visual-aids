@@ -1,5 +1,19 @@
 import type { GradeId } from '../types/aid';
 
+export interface BookLessonMeta {
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  readingMinutes: number;
+  figureCount: number;
+  sections: { id: string; title: string }[];
+  summary: string;
+  tags: string[];
+  status: 'live' | 'upcoming';
+  relatedAidSlugs?: string[];
+}
+
 export interface BookChapterMeta {
   slug: string;
   code: string;
@@ -12,6 +26,7 @@ export interface BookChapterMeta {
   readingMinutes: number;
   figureCount: number;
   sections: { id: string; title: string }[];
+  lessons?: BookLessonMeta[];
   summary: string;
   status: 'live' | 'upcoming';
   relatedAidSlugs?: string[];
@@ -22,13 +37,13 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     slug: 'lines-and-slope',
     code: '3-1',
     title: '直線方程式與斜率',
-    subtitle: '從登山斜坡直覺出發，一路貫通垂直無字證明、直線四式、距離公式與光線反射',
+    subtitle: '從斜坡直覺出發，分 4 堂微課循序掌握斜率、垂直、直線四式與距離對稱',
     grade: '10',
     unit: '直線與圓',
     subUnit: '直線方程式與斜率',
     curriculumCode: 'G-10-2',
-    readingMinutes: 15,
-    figureCount: 7,
+    readingMinutes: 35,
+    figureCount: 15,
     sections: [
       { id: 'sec-1', title: '1. 如何用一個數描述有多陡？' },
       { id: 'sec-2', title: '2. 躺平與懸崖：0 與無意義' },
@@ -37,8 +52,66 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
       { id: 'sec-5', title: '5. 截距式與一般式大一統' },
       { id: 'sec-6', title: '6. 免向量導出距離公式與鏡像反射' },
     ],
+    lessons: [
+      {
+        id: '1',
+        code: '3-1.1',
+        title: '用一個數字測量陡度：斜率與共線',
+        subtitle: '從無障礙坡道 1:12 出發，一步步學會斜率計算、大小比較、三點共線與旋轉直線。',
+        readingMinutes: 10,
+        figureCount: 4,
+        sections: [],
+        summary:
+          '從生活坡道理解斜率定義，搭配例題與隨堂練習掌握兩點求斜率、正負大小判別、三點共線，最後進階探索旋轉直線跨過鉛直線。',
+        tags: ['斜率與計算', '正負大小', '三點共線', '旋轉直線'],
+        status: 'live',
+        relatedAidSlugs: ['slope-master'],
+      },
+      {
+        id: '2',
+        code: '3-1.2',
+        title: '平行、重合與 90° 旋轉的秘密',
+        subtitle: '同樣斜率為何不一定是平行？用 90° 旋轉直觀理解垂直關係與中垂線。',
+        readingMinutes: 8,
+        figureCount: 3,
+        sections: [],
+        summary:
+          '比較平行與重合的差別，透過 90° 旋轉推導 m₁·m₂\u00A0=\u00A0−1，並延伸至線段中垂線應用。',
+        tags: ['平行與重合', '垂直關係', '中垂線'],
+        status: 'upcoming',
+        relatedAidSlugs: ['slope-master'],
+      },
+      {
+        id: '3',
+        code: '3-1.3',
+        title: '幫直線寫一張身分證：從點斜式到大一統',
+        subtitle: '從點斜式、斜截式與截距式出發，理解為何需要一般式 ax + by + c = 0。',
+        readingMinutes: 9,
+        figureCount: 4,
+        sections: [],
+        summary:
+          '依條件自然推導點斜式、斜截式與截距式，認識截距正負與一般式法向量。',
+        tags: ['點斜與斜截', '截距式', '一般式'],
+        status: 'upcoming',
+        relatedAidSlugs: ['slope-master'],
+      },
+      {
+        id: '4',
+        code: '3-1.4',
+        title: '最短距離與光線的捷徑：距離與對稱',
+        subtitle: '用三角形面積推導點到直線距離，並用鏡像翻摺解出光線最短路徑。',
+        readingMinutes: 10,
+        figureCount: 4,
+        sections: [],
+        summary:
+          '直觀推導點到直線與兩平行線距離公式，並以鏡像對稱法解決折線最短距離問題。',
+        tags: ['點到直線距離', '平行線距離', '對稱反射'],
+        status: 'upcoming',
+        relatedAidSlugs: ['point-symmetry-challenge'],
+      },
+    ],
     summary:
-      '全站首章 Mathigon v2.1 精裝互動活課本！7 張無框融頁動態插圖、文圖雙向色塊聯動、附迷你圖示的懸停小辭典、句中點選／POE 預測動畫／拖曳配對／點圖作答等多元微互動，並內建三階防卡關導師示範機制。',
+      '將 3-1 拆分為 4 堂節奏清晰的自學微課，從直覺發現、完整範例到隨堂練習循序掌握直線幾何。',
     status: 'live',
     relatedAidSlugs: ['slope-master', 'point-symmetry-challenge'],
   },
@@ -56,6 +129,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     sections: [],
     summary: '籌備中：以動態半平面疊色與可拖動目標函數掃描線，帶你親眼看懂為何最佳解總是出現在多邊形頂點。',
     status: 'upcoming',
+    relatedAidSlugs: ['linear-programming-scanner'],
   },
   {
     slug: 'circle-equations',
@@ -91,6 +165,10 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
 
 export function getBookChapter(slug: string): BookChapterMeta | undefined {
   return BOOK_CHAPTERS.find((c) => c.slug === slug);
+}
+
+export function getBookLesson(slug: string, lessonId: string): BookLessonMeta | undefined {
+  return getBookChapter(slug)?.lessons?.find((l) => l.id === lessonId);
 }
 
 export function getLiveChaptersForSubUnit(grade: GradeId, unit: string, subUnit: string): BookChapterMeta[] {

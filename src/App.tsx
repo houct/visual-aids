@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
-import { getBookChapter } from './data/books';
+import { getBookChapter, getBookLesson } from './data/books';
 import type { GradeId } from './types/aid';
 import { useStars } from './utils/stars';
 import { HomePage } from './components/HomePage';
@@ -9,10 +9,11 @@ import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
 import { CoursesPage } from './components/CoursesPage';
 import { LinesAndSlopeChapter } from './book/chapters/LinesAndSlopeChapter';
+import { SlopeLesson1 } from './book/chapters/SlopeLesson1';
 
 type RouteState =
   | { page: 'home' }
-  | { page: 'book'; slug?: string }
+  | { page: 'book'; slug?: string; lessonId?: string }
   | { page: 'grade'; grade: GradeId; unit?: string }
   | { page: 'search'; q: string }
   | { page: 'guide' }
@@ -24,11 +25,12 @@ function parseHash(): RouteState {
   const hash = window.location.hash || '#/';
   const [pathPart, queryPart = ''] = hash.split('?');
 
-  const bookMatch = pathPart.match(/^#\/book(?:\/([^/]+))?/);
+  const bookMatch = pathPart.match(/^#\/book(?:\/([^/]+))?(?:\/([^/]+))?/);
   if (bookMatch) {
     return {
       page: 'book',
       slug: bookMatch[1] ? decodeURIComponent(bookMatch[1]) : undefined,
+      lessonId: bookMatch[2] ? decodeURIComponent(bookMatch[2]) : undefined,
     };
   }
 
@@ -83,13 +85,29 @@ export function App() {
     if (route.slug === 'lines-and-slope') {
       const ch = getBookChapter('lines-and-slope');
       if (ch) {
-        return (
-          <LinesAndSlopeChapter
-            chapter={ch}
-            onBack={() => navigate('#/book')}
-            onOpenAid={openAid}
-          />
-        );
+        if (route.lessonId === 'classic') {
+          return (
+            <LinesAndSlopeChapter
+              chapter={ch}
+              onBack={() => navigate('#/book')}
+              onOpenAid={openAid}
+            />
+          );
+        }
+        const targetLessonId = route.lessonId || '1';
+        const lesson = getBookLesson('lines-and-slope', targetLessonId) ?? getBookLesson('lines-and-slope', '1');
+        if (lesson && lesson.id === '1') {
+          return (
+            <SlopeLesson1
+              chapter={ch}
+              lesson={lesson}
+              onBack={() => navigate('#/book')}
+              onOpenAid={openAid}
+              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
+              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
+            />
+          );
+        }
       }
     }
     return <CoursesPage onNavigate={navigate} />;

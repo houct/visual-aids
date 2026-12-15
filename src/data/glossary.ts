@@ -4,6 +4,7 @@ export interface GlossaryEntry {
   en: string;
   definition: string;
   formula?: string;
+  tex?: string;
   note?: string;
 }
 
@@ -18,6 +19,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     en: 'Slope',
     definition: '描述直線傾斜程度的數值，代表沿直線「每向右移動 1 單位時，高度上升或下降的量」。',
     formula: 'm = (y₂ − y₁)/(x₂ − x₁)（x₁ ≠ x₂）',
+    tex: 'm = \\dfrac{y_2 - y_1}{x_2 - x_1}\\quad (x_1 \\neq x_2)',
     note: '鉛直線因水平位移為 0，斜率無意義（不是 0！）。',
   },
   水平位移: {
@@ -39,12 +41,30 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     definition: '對應角皆相等的三角形；它們的對應邊長度成固定比例。',
     note: '正因同一直線上任意兩點圍出的階梯三角形皆相似，直線的斜率處處恆等。',
   },
+  共線: {
+    id: '共線',
+    term: '共線',
+    en: 'Collinear Points',
+    definition: '三個或以上的點正好落在同一條直線上。任意取兩段連線計算，斜率必完全相等（或皆為鉛直線）。',
+    formula: '(y₂ − y₁)/(x₂ − x₁) = (y₃ − y₂)/(x₃ − x₂)',
+    tex: '\\dfrac{y_2 - y_1}{x_2 - x_1} = \\dfrac{y_3 - y_2}{x_3 - x_2}',
+    note: '只要兩段斜率相等且共用同一點 B，方向完全一致，A、B、C 三點必共線！',
+  },
+  傾斜角: {
+    id: '傾斜角',
+    term: '傾斜角',
+    en: 'Angle of Inclination',
+    definition: '直線與正向 x 軸之間所夾的逆時針角度 θ，範圍規定在 0° ≤ θ < 180°。',
+    formula: '0° ≤ θ < 180°（θ = 90° 時斜率不存在）',
+    note: '銳角對應正斜率、鈍角對應負斜率；越接近 90° 鉛直線，斜率絕對值越衝向無限大。',
+  },
   水平線: {
     id: '水平線',
     term: '水平線',
     en: 'Horizontal Line',
     definition: '平行於 x 軸（或與 x 軸重合）的直線，線上所有點的 y 座標完全相同。',
     formula: 'y = k（斜率 m = 0）',
+    tex: 'y = k\\quad (m = 0)',
   },
   鉛直線: {
     id: '鉛直線',
@@ -52,6 +72,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     en: 'Vertical Line',
     definition: '平行於 y 軸（或與 y 軸重合）的直線，線上所有點的 x 座標完全相同。',
     formula: 'x = c（斜率不存在）',
+    tex: 'x = c\\quad (\\text{斜率不存在})',
     note: '計算斜率時分母 Δx = 0，因此沒有斜率，也無法寫成點斜式或斜截式。',
   },
   平行: {

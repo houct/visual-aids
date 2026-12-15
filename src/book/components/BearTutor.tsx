@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Eye, Sparkles, X } from 'lucide-react';
+import { MathText } from '../../components/MathText';
 
 export interface TutorToast {
   id: number;
@@ -55,7 +56,9 @@ export function BearTutor({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-[13px] leading-relaxed text-stone-200">{activeHelp.hint}</p>
+          <p className="text-[13px] leading-relaxed text-stone-200">
+            <MathText text={activeHelp.hint} />
+          </p>
           {activeHelp.onDemo && (
             <button
               type="button"
@@ -78,7 +81,7 @@ export function BearTutor({
           key={toast.id}
           className={`pointer-events-auto max-w-[260px] sm:max-w-[300px] px-4 py-2 rounded-2xl rounded-tr-sm text-[13.5px] font-bold leading-snug shadow-lg animate-book-reveal ${bubbleTone}`}
         >
-          {toast.text}
+          <MathText text={toast.text} />
         </div>
       )}
 

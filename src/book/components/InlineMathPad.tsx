@@ -205,7 +205,7 @@ export function InlineMathPad({
 
   if (solved) {
     return (
-      <span className="inline-pill-base px-2 py-0.5 rounded-md bg-emerald-100/85 text-emerald-900 font-bold animate-pop-solved">
+      <span className="inline-flex items-center justify-center align-middle mx-1 min-w-[98px] min-h-[44px] px-3.5 py-1 rounded-[8px] bg-emerald-100/85 text-emerald-900 font-bold text-lg animate-pop-solved">
         {display}
       </span>
     );
