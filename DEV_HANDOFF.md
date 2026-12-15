@@ -44,6 +44,7 @@ d:\GitHub\visual-aids\
 │   │   ├── figures/                  # 各章無框融頁互動插圖（LinesFigures.tsx）
 │   │   └── chapters/                 # 互動活課本章節（LinesAndSlopeChapter.tsx）
 │   ├── utils/stars.ts                # 5 星進度 localStorage 與 postMessage 介面
+│   ├── utils/bookProgress.ts         # 互動活課本跨微課即時進度暫存（驅動側欄派餅進度圓）
 │   ├── components/
 │   │   ├── Navbar.tsx                # 精簡頂部導覽列（6 大年級分館色＋搜尋＋指南）
 │   │   ├── HomePage.tsx              # 首頁 6 大年級數學幾何底紋入口與集星進度
