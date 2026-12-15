@@ -6,6 +6,7 @@ import {
   EditorialRow,
   FramelessFigure,
   StepReveal,
+  SubReveal,
   TextbookLayout,
 } from '../components/TextbookLayout';
 import { CrossPill } from '../components/CrossPill';
@@ -600,8 +601,7 @@ export function SlopeLesson2({
                 }}
               />
 
-              {vis(2) && (
-                <div className="space-y-3 pt-1 animate-book-reveal">
+              <SubReveal visible={Boolean(vis(2))} className="space-y-3 pt-1">
                   <p className="book-prose">
                     拖動右圖下方的滑桿，改變兩線的{' '}
                     <CrossPill id="par-gap" activeId={hl} onHover={setHl} color="sky">
@@ -615,8 +615,7 @@ export function SlopeLesson2({
                   {!teacherExpand && st.beat === 2 && (
                     <ContinueButton onClick={() => unlockBeat(3, 80)} />
                   )}
-                </div>
-              )}
+              </SubReveal>
             </>
           }
           figure={
@@ -690,16 +689,14 @@ export function SlopeLesson2({
                   />
                   ：
                 </div>
-                {(st.eg1Step1 || teacherExpand) && (
-                  <div className="pl-6 space-y-2 animate-book-reveal">
+                <SubReveal visible={Boolean((st.eg1Step1 || teacherExpand))} className="pl-6 space-y-2">
                     <div>
                       <Tex math="\frac{k - 1}{6 - 0} = \frac{2}{3} \;\Longrightarrow\; \frac{k - 1}{6} = \frac{2}{3} \;\Longrightarrow\; k - 1 = 4" />
                     </div>
                     <div>
                       故 <b><Tex math="k = 5" /></b>（檢驗：(0, 1) 與 (1, 2) 斜率為 1 ≠ <Tex math="\frac{2}{3}" />，確實不重合）。
                     </div>
-                  </div>
-                )}
+                </SubReveal>
               </>
             }
           />
@@ -736,8 +733,7 @@ export function SlopeLesson2({
                   />
                 </div>
 
-                {(p1Step1Done || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((p1Step1Done || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[68px] shrink-0">② 列式</span>
                     <Tex math={p1.step2Tex} />
                     <InlineMathPad
@@ -760,8 +756,7 @@ export function SlopeLesson2({
                         sayBear('try', h);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
               </div>
             </PracticeWorkArea>
           </PracticeCard>
@@ -798,8 +793,7 @@ export function SlopeLesson2({
                   }}
                 />
 
-                {vis(5) && (
-                  <div className="space-y-4 pt-1 animate-book-reveal">
+                <SubReveal visible={Boolean(vis(5))} className="space-y-4 pt-1">
                     <p className="book-prose">
                       看著右圖轉成{' '}
                       <CrossPill id="rot-new" activeId={hl} onHover={setHl} color="rose">
@@ -866,8 +860,7 @@ export function SlopeLesson2({
                     <p className="text-[15.5px] text-stone-500 leading-relaxed">
                       特例提醒：一條水平線（<Tex math="m = 0" />）與一條鉛直線（斜率不存在）雖然不能相乘，但兩者顯然也互相垂直。
                     </p>
-                  </div>
-                )}
+                </SubReveal>
               </>
             }
             figure={
@@ -938,8 +931,7 @@ export function SlopeLesson2({
                   。
                 </div>
 
-                {(st.eg2Step1 || teacherExpand) && (
-                  <div className="space-y-2 pt-1 animate-book-reveal">
+                <SubReveal visible={Boolean((st.eg2Step1 || teacherExpand))} className="space-y-2 pt-1">
                     <div>(2) 分別計算兩邊斜率：</div>
                     <div className="pl-6 space-y-1.5">
                       <div>
@@ -971,8 +963,7 @@ export function SlopeLesson2({
                         。
                       </div>
                     </div>
-                  </div>
-                )}
+                </SubReveal>
               </>
             }
           />
@@ -1009,8 +1000,7 @@ export function SlopeLesson2({
                   />
                 </div>
 
-                {(p2Step1Done || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((p2Step1Done || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[84px] shrink-0">② 負倒數</span>
                     <Tex math="m_{BC} =" />
                     <InlineMathPad
@@ -1031,11 +1021,9 @@ export function SlopeLesson2({
                         sayBear('try', h);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
 
-                {(p2Step2Done || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((p2Step2Done || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[84px] shrink-0">③ 求 k</span>
                     <Tex math={p2.step3Tex} />
                     <InlineMathPad
@@ -1058,8 +1046,7 @@ export function SlopeLesson2({
                         sayBear('try', h);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
               </div>
             </PracticeWorkArea>
           </PracticeCard>
@@ -1202,8 +1189,7 @@ export function SlopeLesson2({
                   />
                 </div>
 
-                {(p3Step1Done || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((p3Step1Done || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[84px] shrink-0">② 中垂線</span>
                     <Tex math="m_\perp =" />
                     <InlineMathPad
@@ -1226,15 +1212,13 @@ export function SlopeLesson2({
                         sayBear('try', h);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
               </div>
             </PracticeWorkArea>
           </PracticeCard>
 
           {/* 拍 9：重點整理與延伸入口（隨堂 3 完成後才柔和展開） */}
-          {(p3Solved || teacherExpand) && (
-            <div className="space-y-5 pt-2 max-w-[760px] animate-book-reveal">
+          <SubReveal visible={Boolean((p3Solved || teacherExpand))} className="space-y-5 pt-2 max-w-[760px]">
               <div className="rounded-2xl bg-[#f4f1e8]/90 border border-stone-200/80 p-5 sm:p-6 space-y-3">
                 <div className="inline-flex items-center gap-2 text-[13.5px] font-bold tracking-[0.1em] text-emerald-800">
                   <BookOpenCheck className="w-4 h-4 text-emerald-600" />
@@ -1291,8 +1275,7 @@ export function SlopeLesson2({
                   </div>
                 </button>
               </div>
-            </div>
-          )}
+          </SubReveal>
         </div>
       </StepReveal>
 

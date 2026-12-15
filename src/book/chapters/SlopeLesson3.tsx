@@ -5,6 +5,7 @@ import {
   EditorialRow,
   FramelessFigure,
   StepReveal,
+  SubReveal,
   TextbookLayout,
 } from '../components/TextbookLayout';
 import { Term } from '../components/Term';
@@ -227,7 +228,6 @@ export function SlopeLesson3({
   onBack,
   onOpenAid,
   onSelectLesson,
-  onOpenClassic,
 }: SlopeLesson3Props) {
   const [st, setSt] = useState<LessonState>(INITIAL_STATE);
   const [teacherExpand, setTeacherExpand] = useState(false);
@@ -390,16 +390,14 @@ export function SlopeLesson3({
                 。
               </p>
 
-              {vis(2) && (
-                <div className="pt-1 animate-book-reveal">
+              <SubReveal visible={Boolean(vis(2))} className="pt-1">
                   <EqBlock label="點斜式（Point-Slope Form）">
                     <Tex math="y - y_0 = m(x - x_0)" />
                   </EqBlock>
                   <p className="book-prose">
                     只要知道直線經過一點 <Tex math="(x_0, y_0)" /> 與斜率 <Tex math="m" />，立刻就能寫出它的方程式。
                   </p>
-                </div>
-              )}
+              </SubReveal>
             </>
           }
           figure={
@@ -460,14 +458,12 @@ export function SlopeLesson3({
                   <Tex math="y - 3 = -\frac{2}{3}\bigl(x - (-1)\bigr) = -\frac{2}{3}(x + 1)" />
                 </PracticeWorkArea>
 
-                {(st.ex1Drop || teacherExpand) && (
-                  <div className="space-y-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((st.ex1Drop || teacherExpand))} className="space-y-2.5">
                     <div>② 展開右式並把 <Tex math="-3" /> 移項到右邊：</div>
                     <PracticeWorkArea>
                       <Tex math="y = -\frac{2}{3}x - \frac{2}{3} + 3 = -\frac{2}{3}x + \frac{7}{3}" />
                     </PracticeWorkArea>
-                  </div>
-                )}
+                </SubReveal>
               </div>
             }
           />
@@ -614,8 +610,7 @@ export function SlopeLesson3({
                   />
                 </div>
 
-                {(st.p2Step1 || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((st.p2Step1 || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[86px] shrink-0">② 代點斜式</span>
                     <Tex math={`${p2.pointSubTex} \\;\\Longrightarrow\\; y = ${p2.mDisplay}x +`} />
                     <InlineMathPad
@@ -635,8 +630,7 @@ export function SlopeLesson3({
                         if (h) sayBear('try', h);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
               </div>
             </PracticeWorkArea>
           </PracticeCard>
@@ -854,8 +848,7 @@ export function SlopeLesson3({
                   />
                 </div>
 
-                {(st.p3Step1 || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((st.p3Step1 || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[96px] shrink-0">② 讀 y 截距</span>
                     <Tex math="b =" />
                     <InlineMathPad
@@ -873,11 +866,9 @@ export function SlopeLesson3({
                         if (h) sayBear('try', h);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
 
-                {(st.p3Step2 || teacherExpand) && (
-                  <div className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5 animate-book-reveal">
+                <SubReveal visible={Boolean((st.p3Step2 || teacherExpand))} className="pt-3 border-t border-stone-300/60 flex items-center flex-wrap gap-2.5">
                     <span className="text-[15px] font-bold text-stone-500 w-[96px] shrink-0">③ 判別象限</span>
                     <span>此直線不通過</span>
                     <InlineDropdown
@@ -896,8 +887,7 @@ export function SlopeLesson3({
                         sayBear('try', p3.skipHint);
                       }}
                     />
-                  </div>
-                )}
+                </SubReveal>
               </div>
             </PracticeWorkArea>
           </PracticeCard>
@@ -905,8 +895,7 @@ export function SlopeLesson3({
           {/* ============================================================
               拍 7：本課重點整理與下一步
           ============================================================ */}
-          {vis(7) && (
-            <div className="pt-8 space-y-5 animate-book-reveal max-w-[780px]">
+          <SubReveal visible={Boolean(vis(7))} className="pt-8 space-y-5 max-w-[780px]">
               <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-6 py-5 space-y-3">
                 <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-[17px]">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
@@ -951,20 +940,18 @@ export function SlopeLesson3({
                   </div>
                 </button>
 
-                <div className="rounded-xl bg-stone-50/90 border border-dashed border-stone-300/90 px-4 py-4 flex flex-col justify-between gap-1.5">
-                  <div className="text-[14px] font-bold text-stone-700">下一課：3-1.4 截距式與一般式</div>
-                  <button
-                    type="button"
-                    onClick={onOpenClassic}
-                    className="inline-flex items-center gap-1 text-[13px] font-bold text-indigo-600 hover:text-indigo-800 w-fit cursor-pointer"
-                  >
-                    先看原 3-1 合訂版
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onSelectLesson('4')}
+                  className="group text-left rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-4 shadow-sm transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[14px] font-bold">
+                    <span>下一課：3-1.4 截距式與一般式</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  </div>
+                </button>
               </div>
-            </div>
-          )}
+          </SubReveal>
         </div>
       </StepReveal>
 

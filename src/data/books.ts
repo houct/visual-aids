@@ -101,12 +101,12 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         title: '截距式與一般式：直線的大一統',
         subtitle: '掌握兩軸截距式與過原點陷阱，理解為何需要一般式 ax + by + c = 0。',
         readingMinutes: 8,
-        figureCount: 2,
+        figureCount: 4,
         sections: [],
         summary:
-          '從兩軸交點建立截距式與過原點特例，透過鉛直線危機引出一般式大一統、平行垂直快招與法向量預告。',
-        tags: ['截距式', '一般式', '法向量'],
-        status: 'upcoming',
+          '從兩軸交點建立截距式與過原點特例，搭配「把常數拉進分母」代數變形劇場，引出一般式大一統、平行垂直快招與法向量彩蛋。',
+        tags: ['截距式', '一般式', '平行垂直快招', '法向量'],
+        status: 'live',
         relatedAidSlugs: ['slope-master'],
       },
       {
