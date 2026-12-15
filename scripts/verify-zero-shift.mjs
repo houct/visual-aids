@@ -306,7 +306,40 @@ await auditToggleButton(
   check('[3-1.1 圖3-4] 播放/暫停切換時按鈕寬度與鄰居位移', worst, 0.5);
 }
 
-// ==================== 2. Audit Original 3-1 Classic Chapter ====================
+// ==================== 2. Audit New Micro-Lesson 3-1.2 ====================
+await page.goto(`${BASE_URL}/#/book/lines-and-slope/2`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(450);
+await page.getByRole('button', { name: '老師全展' }).click();
+await page.waitForTimeout(450);
+
+await auditTerms(page, '3-1.2');
+await auditCrossPills(page, '3-1.2');
+
+await auditRangeSlider(
+  page,
+  page.locator('#beat-1 figure').first(),
+  page.locator('#beat-1 input[type="range"]').first(),
+  [-2, -1, 0, 1, 2, 3, -1],
+  '[3-1.2 圖3-6] 平行與重合平移滑桿位移'
+);
+
+await auditRangeSlider(
+  page,
+  page.locator('#beat-4 figure').first(),
+  page.locator('#beat-4 input[type="range"]').first(),
+  [0, 1, 45, 90, 0],
+  '[3-1.2 圖3-7] 90° 旋轉證明滑桿（含重置鈕顯隱）位移'
+);
+
+await auditRangeSlider(
+  page,
+  page.locator('#beat-7 figure').first(),
+  page.locator('#beat-7 input[type="range"]').first(),
+  [60, 90, 124, 150, 72],
+  '[3-1.2 圖3-8] 中垂線旋轉滑桿位移'
+);
+
+// ==================== 3. Audit Original 3-1 Classic Chapter ====================
 await page.goto(`${BASE_URL}/#/book/lines-and-slope/classic`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(450);
 await page.getByRole('button', { name: '老師全展' }).click();

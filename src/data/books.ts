@@ -78,7 +78,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         summary:
           '比較平行與重合的差別，透過 90° 旋轉推導 m₁·m₂\u00A0=\u00A0−1，並延伸至線段中垂線應用。',
         tags: ['平行與重合', '垂直關係', '中垂線'],
-        status: 'upcoming',
+        status: 'live',
         relatedAidSlugs: ['slope-master'],
       },
       {

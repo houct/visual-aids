@@ -160,7 +160,7 @@ const PRACTICE_1_PROBLEMS: StepSlopeProblem[] = [
     id: 0,
     prompt: (
       <>
-        求通過 <b>A(1, 3)</b> 與 <b>B(5, 5)</b> 兩點的直線斜率（以 B 減 A 逐步列式並約分）：
+        求通過 <Tex math="A(1, 3)" /> 與 <Tex math="B(5, 5)" /> 兩點的直線斜率（以 B 減 A 逐步列式並約分）：
       </>
     ),
     numExpr: '5 - 3',
@@ -177,7 +177,7 @@ const PRACTICE_1_PROBLEMS: StepSlopeProblem[] = [
     id: 1,
     prompt: (
       <>
-        求通過 <b>A(−1, 4)</b> 與 <b>B(2, −5)</b> 兩點的直線斜率（以 B 減 A 逐步列式）：
+        求通過 <Tex math="A(-1, 4)" /> 與 <Tex math="B(2, -5)" /> 兩點的直線斜率（以 B 減 A 逐步列式）：
       </>
     ),
     numExpr: '-5 - 4',
@@ -194,7 +194,7 @@ const PRACTICE_1_PROBLEMS: StepSlopeProblem[] = [
     id: 2,
     prompt: (
       <>
-        求通過 <b>A(2, −1)</b> 與 <b>B(−1, 3)</b> 兩點的直線斜率（以 B 減 A 逐步列式）：
+        求通過 <Tex math="A(2, -1)" /> 與 <Tex math="B(-1, 3)" /> 兩點的直線斜率（以 B 減 A 逐步列式）：
       </>
     ),
     numExpr: '3 - (-1)',
@@ -227,7 +227,7 @@ const PRACTICE_3_PROBLEMS: StepCollinearProblem[] = [
     id: 0,
     prompt: (
       <>
-        已知 <b>A(1, 2)</b>、<b>B(4, 8)</b>、<b>C(6, <Tex math="k" />)</b> 三點共線，先求{' '}
+        已知 <Tex math="A(1, 2)" />、<Tex math="B(4, 8)" />、<Tex math="C(6, k)" /> 三點共線，先求{' '}
         <Tex math="m_{AB}" /> 再解出 <Tex math="k" />：
       </>
     ),
@@ -244,7 +244,7 @@ const PRACTICE_3_PROBLEMS: StepCollinearProblem[] = [
     id: 1,
     prompt: (
       <>
-        已知 <b>A(−1, 5)</b>、<b>B(2, −1)</b>、<b>C(4, <Tex math="k" />)</b> 三點共線，先求{' '}
+        已知 <Tex math="A(-1, 5)" />、<Tex math="B(2, -1)" />、<Tex math="C(4, k)" /> 三點共線，先求{' '}
         <Tex math="m_{AB}" /> 再解出 <Tex math="k" />：
       </>
     ),
@@ -261,7 +261,7 @@ const PRACTICE_3_PROBLEMS: StepCollinearProblem[] = [
     id: 2,
     prompt: (
       <>
-        已知 <b>A(0, −1)</b>、<b>B(2, 2)</b>、<b>C(4, <Tex math="k" />)</b> 三點共線，先求{' '}
+        已知 <Tex math="A(0, -1)" />、<Tex math="B(2, 2)" />、<Tex math="C(4, k)" /> 三點共線，先求{' '}
         <Tex math="m_{AB}" /> 再解出 <Tex math="k" />：
       </>
     ),
@@ -291,7 +291,6 @@ export function SlopeLesson1({
   onBack,
   onOpenAid,
   onSelectLesson,
-  onOpenClassic,
 }: SlopeLesson1Props) {
   const [st, setSt] = useState<Lesson1State>(() => loadState());
   const [teacherExpand, setTeacherExpand] = useState(false);
@@ -740,7 +739,7 @@ export function SlopeLesson1({
             title="由兩點座標求斜率"
             problem={
               <>
-                求通過 <b>P(1, 2)</b> 與 <b>Q(4, 8)</b> 兩點的直線斜率。
+                求通過 <Tex math="P(1, 2)" /> 與 <Tex math="Q(4, 8)" /> 兩點的直線斜率。
               </>
             }
             solution={
@@ -1194,7 +1193,7 @@ export function SlopeLesson1({
             title="利用斜率求三點共線的未知數"
             problem={
               <>
-                已知 <b>A(−2, −1)</b>、<b>B(1, 1)</b>、<b>D(7, <Tex math="k" />)</b> 三點共線，求{' '}
+                已知 <Tex math="A(-2, -1)" />、<Tex math="B(1, 1)" />、<Tex math="D(7, k)" /> 三點共線，求{' '}
                 <Tex math="k" /> 的值。
               </>
             }
@@ -1329,8 +1328,9 @@ export function SlopeLesson1({
           </p>
 
           <div className="rounded-r-xl border-l-[3px] border-amber-400 bg-[#f4f1e8]/85 px-5 py-3.5 text-[17px] leading-relaxed text-[#242933]">
-            已知 <b>A(−2, 3)</b>、<b>B(3, 2)</b> 連成線段 <b>AB</b>。過定點 <b>P(0, −1)</b> 的直線{' '}
-            <Tex math="L" /> 與線段 <b>AB</b> 相交，求斜率 <Tex math="m" /> 的範圍。
+            已知 <Tex math="A(-2, 3)" />、<Tex math="B(3, 2)" /> 連成線段 <Tex math="\overline{AB}" />。過定點{' '}
+            <Tex math="P(0, -1)" /> 的直線 <Tex math="L" /> 與線段 <Tex math="\overline{AB}" /> 相交，求斜率{' '}
+            <Tex math="m" /> 的範圍。
           </div>
 
           <p className="book-prose">
@@ -1428,7 +1428,7 @@ export function SlopeLesson1({
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
               <div className="md:col-span-7 space-y-3">
                 <p className="book-prose">
-                  右圖過原點 <b>Q(0, 0)</b> 旋轉交線段 <b>CD</b>，兩端點斜率同樣是{' '}
+                  右圖過原點 <Tex math="Q(0, 0)" /> 旋轉交線段 <Tex math="\overline{CD}" />，兩端點斜率同樣是{' '}
                   <Tex math="m_{QD} = -2" /> 與 <Tex math="m_{QC} = 1" />。用水平線{' '}
                   <Tex math="m = 0" /> 檢驗，這題的斜率範圍是？
                 </p>
@@ -1520,24 +1520,24 @@ export function SlopeLesson1({
                   </p>
                 </button>
 
-                <div className="rounded-xl bg-stone-50/90 border border-dashed border-stone-300/90 px-4 py-4 flex flex-col justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectLesson('2')}
+                  className="group text-left rounded-xl bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-200 hover:border-indigo-400 px-4 py-4 flex flex-col justify-between gap-2 transition-colors cursor-pointer"
+                >
                   <div>
-                    <div className="text-[14.5px] font-bold text-stone-700">
+                    <div className="text-[14.5px] font-bold text-indigo-900">
                       下一課：3-1.2 平行、重合與 90° 旋轉
                     </div>
-                    <p className="mt-1 text-[13.5px] text-stone-500 leading-relaxed">
-                      即將推出；想先預習垂直與直線四式可先看原合訂版。
+                    <p className="mt-1 text-[13.5px] text-indigo-700/85 leading-relaxed">
+                      接著探索平行與重合的差別、90° 旋轉無字證明與中垂線。
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onOpenClassic}
-                    className="inline-flex items-center gap-1 text-[13.5px] font-bold text-indigo-600 hover:text-indigo-800 w-fit cursor-pointer"
-                  >
-                    前往原 3-1 合訂版
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                  <span className="inline-flex items-center gap-1 text-[13.5px] font-bold text-indigo-700 group-hover:text-indigo-900 w-fit">
+                    進入 3-1.2
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                </button>
               </div>
             </div>
           )}

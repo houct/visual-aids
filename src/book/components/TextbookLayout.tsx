@@ -60,7 +60,7 @@ export function TextbookLayout({
 
       {/* Whisper-quiet Editorial Running Header */}
       <header className="sticky top-0 z-30 bg-[#fbfaf6]/88 backdrop-blur-md border-b border-stone-200/60">
-        <div className="max-w-[1260px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-3">
+        <div className="max-w-[1340px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -121,19 +121,19 @@ export function TextbookLayout({
       </header>
 
       {/* Main Editorial Book Canvas */}
-      <div className="flex-1 w-full max-w-[1260px] mx-auto px-5 sm:px-8 flex gap-9">
+      <div className="flex-1 w-full max-w-[1340px] mx-auto px-5 sm:px-8 flex xl:gap-14 2xl:gap-16">
         {/* Minimal Bookmark Spine (Wide Desktop Only):
             - Micro-lesson mode: Mathigon-style chapter lesson list (3-1.1 ~ 3-1.4)
             - Legacy full-chapter mode: section list */}
         {(lesson ? siblingLessons.length > 0 : displaySections.length > 0) && (
-          <aside className="hidden xl:block w-48 shrink-0 pt-14">
-            <nav aria-label="章節目錄" className="sticky top-24">
+          <aside className="hidden xl:block w-56 shrink-0 pt-14">
+            <nav aria-label="章節目錄" className="sticky top-24 pr-5 border-r border-stone-200/55">
               {lesson ? (
                 <div>
-                  <div className="text-[11px] font-bold tracking-[0.12em] text-stone-400 mb-3 pl-3">
+                  <div className="text-[13px] font-bold tracking-[0.06em] text-stone-500 mb-4 pl-3">
                     {chapter.code} {chapter.title}
                   </div>
-                  <div className="relative pl-3 space-y-2.5 before:content-[''] before:absolute before:left-[5px] before:top-2.5 before:bottom-2.5 before:w-px before:bg-stone-200">
+                  <div className="relative pl-3 space-y-4 before:content-[''] before:absolute before:left-[5.5px] before:top-2.5 before:bottom-2.5 before:w-px before:bg-stone-200">
                     {siblingLessons.map((item) => {
                       const isCurr = item.id === lesson.id;
                       const isLive = item.status === 'live';
@@ -143,16 +143,16 @@ export function TextbookLayout({
                           type="button"
                           disabled={!isLive || isCurr}
                           onClick={() => isLive && onSelectLesson?.(item.id)}
-                          className={`group relative w-full text-left pl-3.5 py-0.5 text-[13.5px] leading-snug transition-colors block ${
+                          className={`group relative w-full text-left pl-4 py-0.5 text-[15px] leading-[1.45] transition-colors block ${
                             isCurr
                               ? 'text-indigo-700 font-bold'
                               : isLive
                                 ? 'text-stone-600 hover:text-stone-900 font-medium cursor-pointer'
-                                : 'text-stone-400/75 cursor-not-allowed'
+                                : 'text-stone-400/80 cursor-not-allowed'
                           }`}
                         >
                           <span
-                            className={`absolute -left-[10.5px] top-[7px] w-[7px] h-[7px] rounded-full transition-colors ${
+                            className={`absolute -left-[10px] top-[7px] w-[8px] h-[8px] rounded-full transition-colors ${
                               isCurr
                                 ? 'bg-indigo-600 ring-4 ring-indigo-100'
                                 : isLive
@@ -160,7 +160,7 @@ export function TextbookLayout({
                                   : 'bg-stone-200 ring-2 ring-[#fbfaf6]'
                             }`}
                           />
-                          <div className="font-mono text-[10.5px] opacity-75">{item.code}</div>
+                          <div className="font-mono text-[12px] font-semibold opacity-75 mb-0.5">{item.code}</div>
                           <div className="line-clamp-2">{item.title}</div>
                         </button>
                       );
