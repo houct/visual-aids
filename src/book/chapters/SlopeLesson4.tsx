@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookOpenCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpenCheck, CheckCircle2 } from 'lucide-react';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   EditorialRow,
@@ -839,9 +839,14 @@ export function SlopeLesson4({
               <ArrowLeft className="w-4 h-4" />
               回顧 3-1.3 點斜式與斜截式
             </button>
-            <div className="text-[13px] font-semibold text-stone-400">
-              下一課：3-1.5 最短距離與光線的捷徑（籌備中）
-            </div>
+            <button
+              type="button"
+              onClick={() => onSelectLesson('5')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-[13.5px] font-bold text-white transition-colors cursor-pointer"
+            >
+              下一課：3-1.5 最短距離與光線的捷徑
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </SubReveal>
       </StepReveal>

@@ -13,6 +13,7 @@ import { SlopeLesson1 } from './book/chapters/SlopeLesson1';
 import { SlopeLesson2 } from './book/chapters/SlopeLesson2';
 import { SlopeLesson3 } from './book/chapters/SlopeLesson3';
 import { SlopeLesson4 } from './book/chapters/SlopeLesson4';
+import { SlopeLesson5 } from './book/chapters/SlopeLesson5';
 
 type RouteState =
   | { page: 'home' }
@@ -99,6 +100,18 @@ export function App() {
         }
         const targetLessonId = route.lessonId || '1';
         const lesson = getBookLesson('lines-and-slope', targetLessonId) ?? getBookLesson('lines-and-slope', '1');
+        if (lesson && lesson.id === '5') {
+          return (
+            <SlopeLesson5
+              chapter={ch}
+              lesson={lesson}
+              onBack={() => navigate('#/book')}
+              onOpenAid={openAid}
+              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
+              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
+            />
+          );
+        }
         if (lesson && lesson.id === '4') {
           return (
             <SlopeLesson4

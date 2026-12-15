@@ -1,6 +1,6 @@
 # 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
 
-## 1. 專案現況（Release v2.4 — 暖紙地鐵進度骨幹 × 智慧絲滑捲動 × 3-1.1～3-1.4 四堂完整活課本微課）
+## 1. 專案現況（Release v2.4.1 — `3-1` 全章 5 堂活課本微課圓滿收官 × 暖紙地鐵進度骨幹 × 智慧絲滑捲動）
 
 - **專案路徑**：`d:\GitHub\visual-aids`
 - **GitHub 儲存庫**：https://github.com/houct/visual-aids
@@ -11,12 +11,12 @@
      - **暖紙地鐵進度骨幹（Plan B）**：`TextbookLayout.tsx` 內建貫穿側欄的縱向地鐵軌道、即時 `20×20` SVG 派餅進度圓（`0%` 空心圓 → 順時針扇形 → `100%` 翠綠勾勾）、籌備中微課顯示交叉鐵鎚扳手圖示，頂部頁眉採 `3px` 細線書籤進度軌＋襯線體百分比。
      - **優雅動效與智慧捲動**：首拍靜態直接呈現、後續解鎖拍採 840–880ms 緩呼吸方向性漂浮進場；`useSmartSilkScroll` 與 `<SubReveal>` 於拍內子步驟擠出視窗底部時執行最小距離絲滑捲動（使用者介入即刻讓位）。
      - **離線 KaTeX 與零位移標準**：全面改用本機打包 `katex`（`<Tex>`），嚴格遵守 `<= 0.5px` Zero Layout Shift（`FigureControlBar`、`FixedMathSlot`、`FixedStatusBadge`、`FixedToggleButton`、`scripts/verify-zero-shift.mjs`）。
-     - **已上線微課（`3-1 直線方程式與斜率`，4/5 堂已完成）**：
+     - **已上線微課（`3-1 直線方程式與斜率`，5/5 堂全章完稿）**：
        - `3-1.1 斜率：坡度的數學語言`（`SlopeLesson1.tsx`，已全面升級 `<SubReveal>`）
        - `3-1.2 點斜式與斜截式`（`SlopeLesson2.tsx`，已全面升級 `<SubReveal>`）
        - `3-1.3 平行與垂直：斜率的雙人舞`（`SlopeLesson3.tsx`，已全面升級 `<SubReveal>`）
-       - **`3-1.4 截距式與一般式：直線的大一統`**（`SlopeLesson4.tsx` + `InterceptLessonFigures.tsx`，內含 80/20 畫龍點睛亮點「常數 12 拉進分母約分變身截距式」非 GGB 代數變形劇場、`0.00px` 零位移驗證通過）
-       - `3-1.5 最短距離與光線的捷徑`（籌備中）
+       - `3-1.4 截距式與一般式：直線的大一統`（`SlopeLesson4.tsx` + `InterceptLessonFigures.tsx`，內含 80/20 畫龍點睛亮點「常數 12 拉進分母約分變身截距式」代數變形劇場、`0.00px` 零位移驗證通過）
+       - **`3-1.5 最短距離與光線的捷徑：距離與對稱`**（`SlopeLesson5.tsx` + `DistanceLessonFigures.tsx`，含面積法推導、平行線係數對齊、`MirrorFoldTheater` 鏡紙翻摺雷射劇場、斜線求垂足與對稱點三部曲，並於末尾串聯互補教具 `point-symmetry-challenge`，所有互動元素 `0.00px` 位移與 0 SVG 裁切）
   2. **精選教具實驗室（Interactive Aids，`#/grade/...`）**：共 **69 款**獨立互動教具（含 `linear-programming-scanner` 與 960×540 實機封面圖），定位為與活課本互補的高自由度沙盒、尺規遊戲與 3D 證明劇場（微課末尾採「寧缺勿濫」原則，不掛重疊教具）。
 - **零 CDN 教科書級數學排版**：全站外殼（`src/components/MathText.tsx`）、課本引擎（`Tex.tsx` / `MathFormula.tsx`）與旗艦教具皆採離線 KaTeX 或標準分式／頂線根號／上下標，嚴禁 `^`、`/`、裸 `√`。
 - **5 星進度系統（Phase 1 本機暫存）**：
@@ -47,12 +47,12 @@ d:\GitHub\visual-aids\
 │   ├── types/aid.ts                  # 年級、單元、子單元、類型、適用對象、裝置型別
 │   ├── data/curriculum.ts            # 台灣 108 課綱完整年級→單元→子單元樹
 │   ├── data/aids.ts                  # 獨立教具的結構化中繼資料與 5 星旗標
-│   ├── data/books.ts                 # 互動活課本章節與微課目錄（3-1.1～3-1.4 上線、3-1.5 籌備中）
+│   ├── data/books.ts                 # 互動活課本章節與微課目錄（3-1 全 5 堂完稿上線、3-2～3-4 規劃中）
 │   ├── data/glossary.ts              # 全站共用高中數學名詞小辭典
 │   ├── book/
 │   │   ├── components/               # Mathigon v2.4 課本引擎（TextbookLayout / SubReveal / Tex / FigureControls / LessonBlocks / CrossPill / Interactions / Term / InlineBlank / InlineMathPad / BearTutor / MathFormula）
-│   │   ├── figures/                  # 各微課無框融頁互動插圖（SlopeLessonFigures / EquationLessonFigures / ParallelPerpLessonFigures / InterceptLessonFigures）
-│   │   └── chapters/                 # 互動活課本微課（SlopeLesson1..4.tsx）
+│   │   ├── figures/                  # 各微課無框融頁互動插圖（SlopeLessonFigures / EquationLessonFigures / ParallelPerpLessonFigures / InterceptLessonFigures / DistanceLessonFigures）
+│   │   └── chapters/                 # 互動活課本微課（SlopeLesson1..5.tsx）
 │   ├── utils/stars.ts                # 5 星進度 localStorage 與 postMessage 介面
 │   ├── utils/bookProgress.ts         # 互動活課本跨微課即時進度暫存（驅動側欄派餅進度圓）
 │   ├── components/
@@ -96,7 +96,7 @@ d:\GitHub\visual-aids\
 
 1. ~~**自動化實機縮圖**~~：已完成！共 66 張 960×540 實機封面圖存於 `public/thumbnails/<slug>.jpg`，日後新增教具只需再執行 `node scripts/generate-thumbnails.mjs`。
 2. ~~**高一「數與式」全旗艦 5★ 滿貫與雙尺規 Euclidea v2**~~：已完成（10 支全旗艦零舊版）！
-3. **完成 `3-1.5 最短距離與光線的捷徑` 並擴寫後續活課本章節**：完成 `3-1.5`（收官整個 3-1，搭配已完成的 `point-symmetry-challenge` 互補教具），接著依 `DESIGN_PHILOSOPHY.md` §6.3～§6.5 標準編寫 **`3-2 二元一次不等式與線性規劃`**、**`3-3 圓方程式`**、**`3-4 圓與直線的關係`**。
+3. **接續擴寫「直線與圓」後續活課本章節**：`3-1` 全 5 堂微課已完成！下一步依 `DESIGN_PHILOSOPHY.md` §6.3～§6.5 標準編寫 **`3-2 二元一次不等式與線性規劃`**（搭配已完成的 `linear-programming-scanner` 互補教具）、**`3-3 圓方程式`**、**`3-4 圓與直線的關係`**。
 4. **人工校正標籤與教學引導**：可依實際教學經驗微調各教具的「手機直／橫向」與專屬教學提問。
 5. **Phase 2 雲端集星登入（待定）**：未來有需要時只需擴充 `src/utils/stars.ts` 串接 Google 登入與 Firebase/Supabase，66 支教具無需更動。
 6. ~~**GitHub Pages 自動部署**~~：已完成！推送 `main` 即透過 `.github/workflows/deploy.yml` 自動部署至 https://houct.github.io/visual-aids/ 。
