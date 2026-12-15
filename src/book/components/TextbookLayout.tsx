@@ -9,6 +9,61 @@ import {
 } from '../../utils/bookProgress';
 
 const BookMotionContext = createContext<{ teacherExpand: boolean }>({ teacherExpand: false });
+const RevealMotionContext = createContext<{ shouldAnimate: boolean }>({ shouldAnimate: false });
+
+export function useRevealMotion() {
+  return useContext(RevealMotionContext);
+}
+
+/**
+ * Shared Smart Silk Auto-Scroll Hook for BOTH full sections (`StepReveal`)
+ * and inner sub-steps (`SubReveal`).
+ * - Never scrolls on initial mount (Step 0 or already-unlocked saved progress).
+ * - Only scrolls when the newly revealed block is near/below the viewport bottom
+ *   (top > 68% vh OR bottom pushed past vh - 48px), nudging by the gentle minimum
+ *   distance needed to show the new content while keeping prior context above!
+ */
+export function useSmartSilkScroll(ref: React.RefObject<HTMLElement | null>, visible: boolean) {
+  const { teacherExpand } = useContext(BookMotionContext);
+  const prevVisibleRef = useRef<boolean>(visible);
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+  useEffect(() => {
+    const justUnlocked = !prevVisibleRef.current && visible;
+    prevVisibleRef.current = visible;
+    if (!justUnlocked) return;
+
+    if (!teacherExpand) setShouldAnimate(true);
+    if (teacherExpand) return;
+
+    const timer = window.setTimeout(() => {
+      const el = ref.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const bottomMargin = 84;
+
+      if (rect.top > vh * 0.68) {
+        // New beat appeared near/below the fold -> bring its top smoothly to ~34% eyeline
+        const targetY = window.scrollY + rect.top - Math.round(vh * 0.34);
+        silkScrollTo(targetY, 900);
+      } else if (rect.bottom > vh - 48) {
+        // Inner sub-step pushed bottom past fold -> minimal nudge to reveal bottom cleanly
+        // without pushing the block's top above the header (96px guard)
+        const needed = rect.bottom - (vh - bottomMargin);
+        const maxSafe = Math.max(0, rect.top - 96);
+        const nudge = Math.min(needed, maxSafe);
+        if (nudge > 24) {
+          silkScrollTo(window.scrollY + nudge, 820);
+        }
+      }
+    }, 220);
+
+    return () => window.clearTimeout(timer);
+  }, [visible, teacherExpand, ref]);
+
+  return shouldAnimate;
+}
 
 /**
  * Custom 900ms easeInOutCubic silk auto-scroll that yields immediately
@@ -425,9 +480,8 @@ export function TextbookLayout({
 }
 
 /**
- * Progressive Section Wrapper — graceful unhurried reveal + Smart Below-the-Fold Silk Auto-Scroll!
- * Only glides the viewport when the newly revealed beat sits near/below the bottom edge (>68% viewport),
- * leaving diagrams you are actively looking at completely undisturbed!
+ * Progressive Section Wrapper — static & steady on initial load (Step 0 / saved steps),
+ * graceful unhurried reveal + Smart Below-the-Fold Silk Auto-Scroll when dynamically unlocked!
  */
 export function StepReveal({
   id,
@@ -438,34 +492,57 @@ export function StepReveal({
   visible: boolean;
   children: ReactNode;
 }) {
-  const { teacherExpand } = useContext(BookMotionContext);
   const secRef = useRef<HTMLElement>(null);
-  const prevVisibleRef = useRef<boolean>(visible);
-
-  useEffect(() => {
-    const justUnlocked = !prevVisibleRef.current && visible;
-    prevVisibleRef.current = visible;
-    if (!justUnlocked || teacherExpand) return;
-
-    const timer = window.setTimeout(() => {
-      const el = secRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      // Smart condition: ONLY auto-scroll if the new beat appeared near/below the fold
-      if (rect.top > window.innerHeight * 0.68) {
-        const targetY = window.scrollY + rect.top - Math.round(window.innerHeight * 0.34);
-        silkScrollTo(targetY, 900);
-      }
-    }, 220);
-
-    return () => window.clearTimeout(timer);
-  }, [visible, teacherExpand]);
+  const shouldAnimate = useSmartSilkScroll(secRef, visible);
 
   if (!visible) return null;
   return (
-    <section ref={secRef} id={id} className="scroll-mt-20 space-y-5 animate-book-reveal">
+    <RevealMotionContext.Provider value={{ shouldAnimate }}>
+      <section
+        ref={secRef}
+        id={id}
+        className={`scroll-mt-20 space-y-5 ${shouldAnimate ? 'animate-book-reveal' : ''}`}
+      >
+        {children}
+      </section>
+    </RevealMotionContext.Provider>
+  );
+}
+
+/**
+ * Inner Sub-Step Wrapper for multi-interaction beats (e.g. Example/Practice step ② after step ①).
+ * Appends cleanly downward, smoothly fades in ONLY when dynamically unlocked, and gently nudges
+ * scroll by the minimum distance if the bottom was pushed below the fold.
+ */
+export function SubReveal({
+  visible,
+  dir = 'up',
+  children,
+  className = '',
+}: {
+  visible: boolean;
+  dir?: 'up' | 'left' | 'right' | 'scale';
+  children: ReactNode;
+  className?: string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const shouldAnimate = useSmartSilkScroll(boxRef, visible);
+
+  if (!visible) return null;
+  const anim = !shouldAnimate
+    ? ''
+    : dir === 'left'
+      ? 'animate-book-left'
+      : dir === 'right'
+        ? 'animate-book-right'
+        : dir === 'scale'
+          ? 'animate-book-scale'
+          : 'animate-book-reveal';
+
+  return (
+    <div ref={boxRef} className={`${anim} ${className}`}>
       {children}
-    </section>
+    </div>
   );
 }
 
@@ -483,15 +560,17 @@ export function RevealBeat({
   children: ReactNode;
   className?: string;
 }) {
-  const anim =
-    dir === 'left'
+  const { shouldAnimate } = useRevealMotion();
+  const anim = !shouldAnimate
+    ? ''
+    : dir === 'left'
       ? 'animate-book-left'
       : dir === 'right'
         ? 'animate-book-right'
         : dir === 'scale'
           ? 'animate-book-scale'
           : 'animate-book-reveal';
-  const delayCls = stagger === 1 ? 'book-stagger-1' : stagger === 2 ? 'book-stagger-2' : '';
+  const delayCls = !shouldAnimate ? '' : stagger === 1 ? 'book-stagger-1' : stagger === 2 ? 'book-stagger-2' : '';
   return <div className={`${anim} ${delayCls} ${className}`}>{children}</div>;
 }
 
@@ -531,8 +610,17 @@ export function EditorialRow({
   figurePosition?: 'right' | 'left';
   stickyFigure?: boolean;
 }) {
-  const proseAnim = figurePosition === 'left' ? 'animate-book-right book-stagger-1' : 'animate-book-left';
-  const figureAnim = figurePosition === 'left' ? 'animate-book-left' : 'animate-book-right book-stagger-1';
+  const { shouldAnimate } = useRevealMotion();
+  const proseAnim = !shouldAnimate
+    ? ''
+    : figurePosition === 'left'
+      ? 'animate-book-right book-stagger-1'
+      : 'animate-book-left';
+  const figureAnim = !shouldAnimate
+    ? ''
+    : figurePosition === 'left'
+      ? 'animate-book-left'
+      : 'animate-book-right book-stagger-1';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start my-3">

@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import katex from 'katex';
+import { useRevealMotion } from './TextbookLayout';
 
 /**
  * Self-Hosted Offline KaTeX Formula Renderer (Zero External CDN).
@@ -94,6 +95,7 @@ export function EqBlock({
   accent?: 'slate' | 'indigo' | 'emerald' | 'amber';
   align?: 'center' | 'left';
 }) {
+  const { shouldAnimate } = useRevealMotion();
   const styles = {
     slate: 'bg-[#f4f1e8]/75 border-l-[3px] border-stone-400/70',
     indigo: 'bg-indigo-50/45 border-l-[3px] border-indigo-400',
@@ -102,7 +104,7 @@ export function EqBlock({
   }[accent];
 
   return (
-    <div className={`my-6 rounded-r-xl px-5 py-4 animate-book-scale ${align === 'left' ? 'text-left' : 'text-center'} ${styles}`}>
+    <div className={`my-6 rounded-r-xl px-5 py-4 ${shouldAnimate ? 'animate-book-scale' : ''} ${align === 'left' ? 'text-left' : 'text-center'} ${styles}`}>
       {label && (
         <div className="text-[12.5px] font-bold tracking-[0.12em] text-stone-500 mb-2">
           {label}
