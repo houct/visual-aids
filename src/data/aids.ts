@@ -553,6 +553,40 @@ export const AIDS: AidItem[] = [
     "thumbnailPath": "thumbnails/point-symmetry-challenge.jpg"
   },
   {
+    "slug": "linear-programming-scanner",
+    "title": "線性規劃：半平面裁切與平行線掃描器",
+    "volume": "vol-1",
+    "grade": "10",
+    "unit": "直線與圓",
+    "subUnit": "二元一次不等式與線性規劃",
+    "curriculumCode": "G-10-2",
+    "types": [
+      "demo",
+      "experiment"
+    ],
+    "audience": [
+      "teacher",
+      "student"
+    ],
+    "devices": [
+      "desktop",
+      "tablet",
+      "mobile-portrait",
+      "mobile-landscape"
+    ],
+    "summary": "7 步自然邏輯逐步示範！從拖曳測試點判斷半平面、逐條裁切出凸多邊形可行解區域，到平行目標線掃描揭示「為何極值一定在頂點」與「平行邊無窮多解」陷阱。",
+    "teacherGuide": "開頁即進入 7 步「逐步示範」（支援鍵盤左右鍵／簡報筆）：步驟 1 可拖曳測試點 T 跨越直線；步驟 5 播放平行線掃描直覺看懂頂點法；步驟 6 演示目標線平行邊 AB 時整條邊發亮的多解情形。",
+    "studentGuide": "依序走完 7 步推導後，切到「自由探索」自訂目標函數係數 p、q（可設負數！）並直接拖動畫布上的平行線，切換經典四邊形、平行邊多解與五邊形產能案例驗證。",
+    "techs": [
+      "HTML5 Canvas",
+      "Zero-CDN"
+    ],
+    "hasLeaderboard": false,
+    "hasStars": false,
+    "entryPath": "aids/linear-programming-scanner/index.html",
+    "thumbnailPath": "thumbnails/linear-programming-scanner.jpg"
+  },
+  {
     "slug": "long-to-synthetic-division",
     "title": "長除法如何演變成綜合除法",
     "volume": "vol-1",

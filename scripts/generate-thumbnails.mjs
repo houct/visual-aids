@@ -49,6 +49,12 @@ async function captureOne(context, aid, index, total) {
         await step5.click();
         await page.waitForTimeout(750);
       }
+    } else if (aid.slug === 'linear-programming-scanner') {
+      const step7 = page.locator('#hud-steps .step-dot-btn[data-step="6"]');
+      if (await step7.count()) {
+        await step7.click();
+        await page.waitForTimeout(700);
+      }
     }
 
     const outPath = path.join(OUT_DIR, `${aid.slug}.jpg`);

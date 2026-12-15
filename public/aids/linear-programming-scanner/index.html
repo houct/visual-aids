@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>線性規劃：半平面裁切與平行線掃描器｜杰出數材</title>
+  <style>
+    :root {
+      --bg: #fafcff;
+      --grid: #dbe3ee;
+      --ink: #0f172a;
+      --ink-sub: #475569;
+      --ink-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --card: rgba(255, 255, 255, 0.96);
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid) 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+
+    .app { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top HUD Bar */
+    .top-bar {
+      flex-shrink: 0; padding: 9px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; z-index: 20;
+    }
+
+    .pill-group {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: var(--card); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px; box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 6px 13px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .mode-btn:hover { color: var(--ink); background: #f1f5f9; }
+    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28); }
+
+    .step-dot-btn {
+      border: 0; background: transparent; color: var(--ink-muted);
+      width: 28px; height: 28px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      transition: all 0.16s; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .step-dot-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .step-dot-btn.done { background: var(--emerald-soft); color: var(--emerald); }
+    .step-dot-btn.active {
+      background: var(--primary); color: #fff; transform: scale(1.07);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+    }
+
+    .preset-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      font-size: 12.5px; font-weight: 700; padding: 5px 11px;
+      border-radius: 999px; cursor: pointer; transition: all 0.16s; white-space: nowrap;
+    }
+    .preset-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .preset-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    .icon-btn {
+      border: 0; background: transparent; color: var(--ink-sub);
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.16s; white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .icon-btn.sq { width: 30px; padding: 0; justify-content: center; }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: row;
+      gap: 14px; padding: 0 14px 14px;
+    }
+
+    .canvas-zone {
+      flex: 1 1 59%; min-width: 0; min-height: 0;
+      position: relative; border-radius: 22px;
+      background: rgba(255, 255, 255, 0.6);
+      border: 1.5px solid rgba(226, 232, 240, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    canvas#stage { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    .canvas-chip {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--ink-sub);
+      box-shadow: var(--shadow-sm); pointer-events: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      max-width: calc(100% - 24px);
+    }
+    .canvas-chip .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); flex-shrink: 0; }
+
+    /* Smooth Floating Control Bar (Fixed-width buttons & tabular-nums = zero jitter!) */
+    .canvas-float-ctrl {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%) translateY(0);
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; box-shadow: var(--shadow-md);
+      display: inline-flex; align-items: center; gap: 9px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-sub);
+      max-width: calc(100% - 20px);
+      opacity: 1;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .canvas-float-ctrl.float-hidden {
+      opacity: 0; pointer-events: none;
+      transform: translateX(-50%) translateY(10px);
+    }
+    .canvas-float-ctrl input[type="range"] { width: 150px; accent-color: var(--primary); cursor: pointer; }
+
+    .mini-play-btn {
+      border: 0; background: var(--primary); color: #fff;
+      font-size: 12px; font-weight: 800; padding: 5px 0;
+      width: 94px; justify-content: center; flex-shrink: 0;
+      border-radius: 999px; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .mini-play-btn:hover { background: #4338ca; }
+
+    /* Right Panel */
+    .side-panel {
+      flex: 0 0 398px; max-width: 430px; min-height: 0;
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border); border-radius: 22px;
+      box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .panel-scroll {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 13px 16px 10px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+
+    .step-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .step-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 800; color: var(--primary);
+      background: var(--primary-soft); border: 1px solid #c7d2fe;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .step-tag.amber { color: var(--amber); background: var(--amber-soft); border-color: #fde68a; }
+    .step-tag.emerald { color: var(--emerald); background: var(--emerald-soft); border-color: #a7f3d0; }
+
+    .step-title { margin: 0; font-size: 16.5px; font-weight: 900; line-height: 1.32; color: var(--ink); }
+    .narration { margin: 0; font-size: 13.3px; line-height: 1.56; color: #334155; font-weight: 500; }
+    .hl-ind { color: var(--primary); font-weight: 800; }
+    .hl-em { color: var(--emerald); font-weight: 800; }
+    .hl-am { color: var(--amber); font-weight: 800; }
+    .hl-ro { color: var(--rose); font-weight: 800; }
+
+    .poe-box {
+      border-radius: 13px; padding: 9px 12px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .poe-q {
+      font-size: 12.8px; font-weight: 800; color: #92400e; line-height: 1.45;
+      display: flex; align-items: flex-start; gap: 6px;
+    }
+    .poe-ans {
+      font-size: 12.8px; line-height: 1.54; color: #065f46; font-weight: 700;
+      background: rgba(255, 255, 255, 0.9); border-radius: 9px;
+      padding: 6px 10px; border-left: 3.5px solid var(--emerald);
+    }
+    .poe-reveal-btn {
+      align-self: flex-start; border: 0; background: #d97706; color: #fff;
+      font-size: 12px; font-weight: 800; padding: 5px 12px;
+      border-radius: 9px; cursor: pointer; transition: all 0.15s;
+    }
+    .poe-reveal-btn:hover { background: #b45309; }
+
+    .math-card {
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;
+      padding: 9px 12px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .math-card-label { font-size: 11px; font-weight: 800; color: var(--ink-muted); letter-spacing: 0.04em; }
+    .math-eq-main {
+      font-size: 15.2px; font-weight: 700; color: var(--ink);
+      text-align: center; line-height: 1.62; white-space: normal;
+    }
+    .math-eq-sub {
+      font-size: 12.6px; color: var(--ink-sub); text-align: center;
+      line-height: 1.55; border-top: 1px dashed #cbd5e1; padding-top: 6px; white-space: normal;
+    }
+
+    /* Vertex Evaluation Table */
+    .v-table {
+      width: 100%; border-collapse: collapse; font-size: 12.5px;
+      background: #fff; border-radius: 12px; overflow: hidden;
+      border: 1.5px solid #e2e8f0;
+    }
+    .v-table th {
+      background: #f1f5f9; color: var(--ink-sub); font-weight: 800;
+      padding: 5px 8px; text-align: center; border-bottom: 1px solid #e2e8f0;
+    }
+    .v-table td {
+      padding: 5px 8px; text-align: center; border-bottom: 1px solid #f1f5f9;
+      font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .v-table tr:last-child td { border-bottom: 0; }
+    .v-table tr.is-max { background: #ecfdf5; color: #065f46; }
+    .v-table tr.is-min { background: #fff1f2; color: #9f1239; }
+
+    /* Constraint chips */
+    .cond-list { display: flex; flex-direction: column; gap: 5px; }
+    .cond-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 10px; border-radius: 10px; background: #fff;
+      border: 1.5px solid #e2e8f0; font-size: 13px; font-weight: 700;
+    }
+    .cond-item.active { border-color: var(--emerald); background: #ecfdf5; color: #065f46; }
+    .cond-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: #f1f5f9; color: var(--ink-sub);
+    }
+    .cond-item.active .cond-badge { background: var(--emerald); color: #fff; }
+
+    /* Sandbox Sliders */
+    .ctrl-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 13px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .sl-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.8px; font-weight: 700; color: var(--ink-sub);
+    }
+    .sl-row input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .sl-val {
+      width: 58px; flex-shrink: 0; text-align: right; font-weight: 800; color: var(--primary);
+      font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3-Column Panel Footer (Rock-steady center Replay!) */
+    .panel-footer {
+      flex-shrink: 0; padding: 11px 15px;
+      border-top: 1px solid var(--border);
+      background: rgba(248, 250, 252, 0.92);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    }
+    .panel-footer > :first-child { grid-column: 1; justify-self: start; }
+    .panel-footer > :nth-child(2) { grid-column: 2; justify-self: center; }
+    .panel-footer > :last-child { grid-column: 3; justify-self: end; }
+
+    .nav-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink-sub);
+      font-size: 13px; font-weight: 800; padding: 8px 13px;
+      border-radius: 12px; cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: #94a3b8; color: var(--ink); background: #f8fafc; }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-btn.primary {
+      border-color: var(--primary); background: var(--primary); color: #fff;
+      padding: 8px 17px; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+    }
+    .nav-btn.primary:hover:not(:disabled) { background: #4338ca; border-color: #4338ca; }
+    .nav-btn.emerald {
+      border-color: var(--emerald); background: var(--emerald); color: #fff;
+      padding: 8px 15px; box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
+    }
+    .nav-btn.emerald:hover { background: #047857; }
+
+    /* Zero-CDN Textbook Mathematical Typography */
+    .m { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; font-style: normal; white-space: nowrap; }
+    .mv { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif; font-style: italic; }
+    .mf {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; line-height: 1.05; font-size: 0.9em; margin: 0 0.16em;
+      font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+    }
+    .mf-n { padding: 0 0.2em 0.07em; border-bottom: 1.35px solid currentColor; text-align: center; }
+    .mf-d { padding: 0.07em 0.2em 0; text-align: center; }
+    .m-bar { text-decoration: overline; text-decoration-thickness: 1.3px; }
+    sub.msub { font-size: 0.7em; line-height: 0; vertical-align: sub; margin-left: 0.02em; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; gap: 10px; padding: 0 10px 10px; }
+      .canvas-zone { flex: 1 1 48%; min-height: 230px; }
+      .side-panel { flex: 0 0 auto; max-width: none; height: 49%; min-height: 235px; }
+      .top-bar { padding: 8px 10px; gap: 6px; }
+      .panel-scroll { padding: 11px 13px; gap: 8px; }
+      .step-title { font-size: 15.5px; }
+      .narration { font-size: 12.8px; }
+      .canvas-float-ctrl input[type="range"] { width: 105px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="pill-group">
+        <button id="tab-guide" class="mode-btn active" type="button">📖 逐步示範</button>
+        <button id="tab-sandbox" class="mode-btn" type="button">🧭 自由探索</button>
+      </div>
+
+      <div id="hud-steps" class="pill-group" aria-label="示範步驟">
+        <button class="step-dot-btn active" data-step="0" type="button" title="步驟 1：直線分平面與測試點">1</button>
+        <button class="step-dot-btn" data-step="1" type="button" title="步驟 2：半平面裁切 1">2</button>
+        <button class="step-dot-btn" data-step="2" type="button" title="步驟 3：半平面裁切 2 與可行解區域">3</button>
+        <button class="step-dot-btn" data-step="3" type="button" title="步驟 4：目標函數平行線與法向量">4</button>
+        <button class="step-dot-btn" data-step="4" type="button" title="步驟 5：平行線掃描器（為何極值在頂點）">5</button>
+        <button class="step-dot-btn" data-step="5" type="button" title="步驟 6：必考陷阱——平行邊無窮多解">6</button>
+        <button class="step-dot-btn" data-step="6" type="button" title="步驟 7：總整理與頂點代入表">7</button>
+      </div>
+
+      <div id="hud-presets" class="pill-group hidden" aria-label="經典案例">
+        <button class="preset-btn active" data-preset="quad" type="button">經典四邊形</button>
+        <button class="preset-btn" data-preset="parallel" type="button">平行邊多解</button>
+        <button class="preset-btn" data-preset="penta" type="button">五邊形產能</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-poe" class="icon-btn active" type="button" title="POE：顯示／隱藏關鍵推論與數值">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="poe-lbl" style="display:inline-block;width:54px;text-align:center;">結論顯示</span>
+        </button>
+        <button id="btn-sound" class="icon-btn sq" type="button" title="音效開關（預設靜音）" aria-label="音效開關">
+          <svg id="snd-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <svg id="snd-on" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="canvas-zone" aria-label="線性規劃坐標平面">
+        <canvas id="stage"></canvas>
+        <div id="canvas-chip" class="canvas-chip">
+          <span class="dot"></span>
+          <span id="canvas-chip-text">拖動畫布上的測試點 T 跨越直線 L₁，觀察正負號變化！</span>
+        </div>
+
+        <!-- Smooth Floating Parallel Line Scanner Control -->
+        <div id="scan-float" class="canvas-float-ctrl float-hidden">
+          <button id="btn-scan-play" class="mini-play-btn" type="button">▶ 播放掃描</button>
+          <input id="sl-scan" type="range" min="0" max="1" step="0.004" value="0.4" />
+          <span id="val-scan-k" class="m" style="color:var(--primary);width:66px;flex-shrink:0;text-align:right;font-weight:900;font-variant-numeric:tabular-nums;">k = 6.0</span>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div id="panel-body" class="panel-scroll"></div>
+        <footer id="panel-footer" class="panel-footer"></footer>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. Subtle Web Audio Synth (Muted by Default)
+      // ============================================================
+      let soundOn = false, audioCtx = null;
+      function tone(freq, dur = 0.08, type = 'triangle', vol = 0.07, delay = 0) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const t0 = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t0); o.stop(t0 + dur + 0.02);
+        } catch {}
+      }
+      const SFX = {
+        step: () => tone(587.33, 0.07, 'triangle', 0.06),
+        lock: () => { tone(659.25, 0.09, 'triangle', 0.07, 0); tone(880, 0.14, 'triangle', 0.08, 0.07); },
+        reveal: () => { tone(523.25, 0.09, 'sine', 0.06, 0); tone(783.99, 0.14, 'sine', 0.07, 0.08); },
+        snap: () => tone(840, 0.04, 'sine', 0.045),
+      };
+
+      // ============================================================
+      // 2. Textbook Math HTML Helpers (Zero CDN)
+      // ============================================================
+      const mv = (x) => `<span class="mv">${x}</span>`;
+      const msub = (b, s) => `${b}<sub class="msub">${s}</sub>`;
+      const mf = (n, d) => `<span class="mf"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span>`;
+      const mbar = (x) => `<span class="m-bar m">${x}</span>`;
+      const fmt = (v, d = 1) => {
+        const n = Math.abs(v) < 1e-9 ? 0 : v;
+        return d > 0 ? n.toFixed(d).replace(/\.0+$/, '') : String(Math.round(n));
+      };
+
+      function fmtObjExpr(p, q) {
+        const parts = [];
+        if (p !== 0) parts.push(`${p === 1 ? '' : p === -1 ? '−' : p}${mv('x')}`);
+        if (q !== 0) {
+          const sign = q > 0 ? (parts.length ? ' + ' : '') : (parts.length ? ' − ' : '−');
+          const aq = Math.abs(q);
+          parts.push(`${sign}${aq === 1 ? '' : aq}${mv('y')}`);
+        }
+        return parts.length ? parts.join('') : '0';
+      }
+
+      // ============================================================
+      // 3. Sutherland-Hodgman Half-Plane Clipper (Exact Feasible Polygon!)
+      // ============================================================
+      // Each constraint: { a, b, c, label, short } representing a*x + b*y <= c
+      function clipPolygon(poly, a, b, c) {
+        if (!poly.length) return [];
+        const out = [];
+        const n = poly.length;
+        const val = (pt) => a * pt.x + b * pt.y - c;
+        for (let i = 0; i < n; i++) {
+          const cur = poly[i];
+          const nxt = poly[(i + 1) % n];
+          const vc = val(cur);
+          const vn = val(nxt);
+          const inC = vc <= 1e-9;
+          const inN = vn <= 1e-9;
+          if (inC) out.push(cur);
+          if (inC !== inN) {
+            const t = vc / (vc - vn);
+            out.push({ x: cur.x + t * (nxt.x - cur.x), y: cur.y + t * (nxt.y - cur.y) });
+          }
+        }
+        return out;
+      }
+
+      function computeFeasible(constraints) {
+        let poly = [
+          { x: -30, y: -30 },
+          { x: 30, y: -30 },
+          { x: 30, y: 30 },
+          { x: -30, y: 30 },
+        ];
+        for (const con of constraints) {
+          poly = clipPolygon(poly, con.a, con.b, con.c);
+        }
+        // Deduplicate tiny near-identical vertices
+        const clean = [];
+        for (const p of poly) {
+          if (!clean.length || Math.hypot(p.x - clean[clean.length - 1].x, p.y - clean[clean.length - 1].y) > 1e-4) {
+            clean.push(p);
+          }
+        }
+        if (clean.length > 1 && Math.hypot(clean[0].x - clean[clean.length - 1].x, clean[0].y - clean[clean.length - 1].y) < 1e-4) {
+          clean.pop();
+        }
+        // Always start CCW polygon at the vertex closest to origin O(0,0) so O -> A -> B -> C matches textbook order!
+        if (clean.length > 1) {
+          let bestIdx = 0, bestD = Infinity;
+          clean.forEach((p, idx) => {
+            const d = p.x * p.x + p.y * p.y;
+            if (d < bestD) { bestD = d; bestIdx = idx; }
+          });
+          if (bestIdx > 0) {
+            return [...clean.slice(bestIdx), ...clean.slice(0, bestIdx)];
+          }
+        }
+        return clean;
+      }
+
+      // ============================================================
+      // 4. Scenarios & State (7 Natural Steps + Fixed Coordinate Frame!)
+      // ============================================================
+      const TOTAL_STEPS = 7;
+
+      const SCENARIOS = {
+        quad: {
+          name: '經典四邊形',
+          constraints: [
+            { a: -1, b: 0, c: 0, text: 'x ≥ 0', isAxis: true },
+            { a: 0, b: -1, c: 0, text: 'y ≥ 0', isAxis: true },
+            { a: 1, b: 1, c: 6, text: 'x + y ≤ 6', lineText: 'L₁: x + y = 6', color: '#4f46e5' },
+            { a: 1, b: 2, c: 8, text: 'x + 2y ≤ 8', lineText: 'L₂: x + 2y = 8', color: '#059669' },
+          ],
+          p: 2, q: 3,
+          vertexNames: ['O', 'A', 'B', 'C'],
+        },
+        parallel: {
+          name: '平行邊多解',
+          constraints: [
+            { a: -1, b: 0, c: 0, text: 'x ≥ 0', isAxis: true },
+            { a: 0, b: -1, c: 0, text: 'y ≥ 0', isAxis: true },
+            { a: 1, b: 1, c: 6, text: 'x + y ≤ 6', lineText: 'L₁: x + y = 6', color: '#4f46e5' },
+            { a: 1, b: 2, c: 8, text: 'x + 2y ≤ 8', lineText: 'L₂: x + 2y = 8', color: '#059669' },
+          ],
+          p: 2, q: 2,
+          vertexNames: ['O', 'A', 'B', 'C'],
+        },
+        penta: {
+          name: '五邊形產能',
+          constraints: [
+            { a: -1, b: 0, c: 0, text: 'x ≥ 0', isAxis: true },
+            { a: 0, b: -1, c: 0, text: 'y ≥ 0', isAxis: true },
+            { a: 1, b: 0, c: 5, text: 'x ≤ 5', lineText: 'L₁: x = 5', color: '#4f46e5' },
+            { a: 0, b: 1, c: 4, text: 'y ≤ 4', lineText: 'L₂: y = 4', color: '#059669' },
+            { a: 1, b: 1, c: 7, text: 'x + y ≤ 7', lineText: 'L₃: x + y = 7', color: '#d97706' },
+          ],
+          p: 3, q: 2,
+          vertexNames: ['O', 'A', 'B', 'C', 'D'],
+        },
+      };
+
+      const state = {
+        mode: 'guide', // 'guide' | 'sandbox'
+        step: 0,       // 0..6
+        prevStep: 0,
+        stepEnterMs: 0,
+        maxStepVisited: 0,
+        poeVisible: true,
+        stepPoeRevealed: {},
+
+        scenarioKey: 'quad',
+        // Objective P = p*x + q*y (with smooth interpolation for Step 5 -> Step 6!)
+        p: 2, q: 3,
+        fromP: 2, fromQ: 3,
+        pqAnimStart: 0, pqAnimDur: 0,
+
+        // Step 1 draggable test point T
+        testPt: { x: 2, y: 1 },
+
+        // Parallel scan line normalized parameter t in [0, 1] (maps kMin..kMax of feasible region)
+        scanT: 0.42,
+        scanPlaying: false,
+        scanWaitUntil: 0,
+        scanLastMs: 0,
+
+        dragging: null, // 'testPt' | 'scanLine' | null
+      };
+
+      // ============================================================
+      // 5. Fixed World Coordinate Frame (ZERO Camera Jump across ALL 7 Steps!)
+      // ============================================================
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      const WORLD = { xMin: -1.4, xMax: 9.2, yMin: -1.2, yMax: 7.4 };
+
+      function getTransform() {
+        const padL = 36, padR = 22, padT = 50, padB = 66; // Locked consistent clearance!
+        const availW = Math.max(100, W - padL - padR);
+        const availH = Math.max(100, H - padT - padB);
+        const sc = Math.min(availW / (WORLD.xMax - WORLD.xMin), availH / (WORLD.yMax - WORLD.yMin));
+        const cx = (WORLD.xMin + WORLD.xMax) / 2;
+        const cy = (WORLD.yMin + WORLD.yMax) / 2;
+        return {
+          ox: padL + availW / 2 - cx * sc,
+          oy: padT + availH / 2 + cy * sc,
+          sc,
+        };
+      }
+
+      function toS(pt, T) { return { x: T.ox + pt.x * T.sc, y: T.oy - pt.y * T.sc }; }
+      function fromS(sx, sy, T) { return { x: (sx - T.ox) / T.sc, y: (T.oy - sy) / T.sc }; }
+
+      function getCurrentPQ(now) {
+        if (state.pqAnimDur <= 0) return { p: state.p, q: state.q };
+        const u = Math.max(0, Math.min(1, (now - state.pqAnimStart) / state.pqAnimDur));
+        const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        return {
+          p: state.fromP + (state.p - state.fromP) * e,
+          q: state.fromQ + (state.q - state.fromQ) * e,
+        };
+      }
+
+      function getActiveScenario() {
+        return SCENARIOS[state.mode === 'guide' ? 'quad' : state.scenarioKey];
+      }
+
+      function getScanRange(verts, p, q) {
+        if (!verts.length) return { kMin: 0, kMax: 14, maxVerts: [], minVerts: [] };
+        let kMin = Infinity, kMax = -Infinity;
+        for (const v of verts) {
+          const val = p * v.x + q * v.y;
+          if (val < kMin) kMin = val;
+          if (val > kMax) kMax = val;
+        }
+        const maxVerts = verts.filter((v) => Math.abs((p * v.x + q * v.y) - kMax) < 1e-4);
+        const minVerts = verts.filter((v) => Math.abs((p * v.x + q * v.y) - kMin) < 1e-4);
+        return { kMin, kMax, maxVerts, minVerts };
+      }
+
+      // ============================================================
+      // 6. Canvas Drawing Primitives
+      // ============================================================
+      function drawGridAndAxes(T) {
+        ctx.save();
+        // Integer grid lines
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.65)';
+        ctx.lineWidth = 1;
+        for (let x = -1; x <= 9; x++) {
+          const sx = T.ox + x * T.sc;
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+        }
+        for (let y = -1; y <= 7; y++) {
+          const sy = T.oy - y * T.sc;
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+        }
+
+        // Main x and y axes
+        const o = toS({ x: 0, y: 0 }, T);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, o.y); ctx.lineTo(W, o.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(o.x, 0); ctx.lineTo(o.x, H); ctx.stroke();
+
+        // Axis ticks & numbers
+        ctx.font = '700 11.5px "Cambria Math", "Times New Roman", serif';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (let x = 1; x <= 8; x++) {
+          const sx = T.ox + x * T.sc;
+          ctx.fillText(String(x), sx, o.y + 6);
+        }
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        for (let y = 1; y <= 6; y++) {
+          const sy = T.oy - y * T.sc;
+          ctx.fillText(String(y), o.x - 7, sy);
+        }
+        ctx.font = 'italic 800 14px "Cambria Math", "Times New Roman", serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        ctx.fillText('x', W - 12, o.y - 6);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText('y', o.x + 8, 12);
+        ctx.restore();
+      }
+
+      // Shade the REJECTED side (a*x + b*y > c) softly so the student sees half-plane clipping!
+      function drawRejectedHalfPlane(a, b, c, T, alpha = 1, color = 'rgba(225, 29, 72, 0.10)') {
+        if (alpha <= 0.005) return;
+        let big = [
+          { x: -30, y: -30 }, { x: 30, y: -30 }, { x: 30, y: 30 }, { x: -30, y: 30 },
+        ];
+        // Rejected side is -a*x - b*y <= -c
+        const rej = clipPolygon(big, -a, -b, -c);
+        if (rej.length < 3) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        rej.forEach((pt, i) => {
+          const s = toS(pt, T);
+          if (i === 0) ctx.moveTo(s.x, s.y);
+          else ctx.lineTo(s.x, s.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw infinite line a*x + b*y = c across the canvas
+      function drawLineEq(a, b, c, T, color, width = 2.4, dash = [], alpha = 1) {
+        if (alpha <= 0.005) return;
+        const pts = [];
+        const x0 = -20, x1 = 20, y0 = -20, y1 = 20;
+        if (Math.abs(b) > 1e-6) {
+          pts.push({ x: x0, y: (c - a * x0) / b });
+          pts.push({ x: x1, y: (c - a * x1) / b });
+        } else if (Math.abs(a) > 1e-6) {
+          pts.push({ x: c / a, y: y0 });
+          pts.push({ x: c / a, y: y1 });
+        }
+        if (pts.length < 2) return;
+        const s0 = toS(pts[0], T), s1 = toS(pts[1], T);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      function drawPill(text, x, y, bg, fg, border, italic = false, alpha = 1) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = `${italic ? 'italic ' : ''}800 12px "Cambria Math", "Times New Roman", "Noto Sans TC", serif`;
+        const w = ctx.measureText(text).width + 14;
+        const h = 23;
+        ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 999); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawArrow(from, to, color, alpha = 1) {
+        if (alpha <= 0.01) return;
+        const ang = Math.atan2(to.y - from.y, to.x - from.x);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(to.x, to.y);
+        ctx.lineTo(to.x - 10 * Math.cos(ang - 0.42), to.y - 10 * Math.sin(ang - 0.42));
+        ctx.lineTo(to.x - 10 * Math.cos(ang + 0.42), to.y - 10 * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 7. Main Canvas Render (Silky Cross-Fades & Breathing Glow!)
+      // ============================================================
+      function updateScanFloatUI(kVal) {
+        const sl = document.getElementById('sl-scan');
+        const btn = document.getElementById('btn-scan-play');
+        const lbl = document.getElementById('val-scan-k');
+        sl.value = state.scanT.toFixed(3);
+        btn.textContent = state.scanPlaying ? '⏸ 暫停掃描' : (state.scanT >= 0.99 ? '↺ 重播掃描' : '▶ 播放掃描');
+        lbl.textContent = `k = ${fmt(kVal, 1)}`;
+      }
+
+      function drawScene(now = performance.now()) {
+        const T = getTransform();
+        const sc = getActiveScenario();
+        const isGuide = state.mode === 'guide';
+        const s = state.step;
+        const stepAge = Math.max(0, now - state.stepEnterMs);
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const easeOut = (v) => 1 - Math.pow(1 - clamp01(v), 3);
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+
+        const { p, q } = getCurrentPQ(now);
+        const fullVerts = computeFeasible(sc.constraints);
+        const { kMin, kMax, maxVerts } = getScanRange(fullVerts, p, q);
+
+        // Advance parallel line scanner animation smoothly after anticipation beat!
+        if (state.scanPlaying && (s === 4 || s === 5 || !isGuide)) {
+          if (now >= state.scanWaitUntil) {
+            const dt = Math.min(0.05, (now - Math.max(state.scanLastMs, state.scanWaitUntil)) / 1000);
+            state.scanLastMs = now;
+            state.scanT += dt * 0.28; // ~3.5s smooth sweep
+            if (state.scanT >= 1) {
+              state.scanT = 1;
+              state.scanPlaying = false;
+              SFX.lock();
+            }
+          } else {
+            state.scanLastMs = now;
+          }
+        }
+
+        const curK = kMin + (kMax - kMin) * state.scanT;
+        if ((isGuide && (s === 3 || s === 4 || s === 5 || s === 6)) || !isGuide) {
+          updateScanFloatUI(curK);
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        drawGridAndAxes(T);
+
+        // --------------------------------------------------------
+        // A) Half-plane masks & Feasible Polygon (Silky Staggered Fades!)
+        // --------------------------------------------------------
+        if (isGuide && s === 0) {
+          // STEP 1: Single line L1: x + y = 6 + draggable Test Point T!
+          const tVal = state.testPt.x + state.testPt.y;
+          const ok = tVal <= 6 + 1e-6;
+          drawRejectedHalfPlane(1, 1, 6, T, 0.65, 'rgba(225, 29, 72, 0.08)');
+          drawRejectedHalfPlane(-1, -1, -6, T, 0.65, 'rgba(5, 150, 105, 0.08)');
+          drawLineEq(1, 1, 6, T, '#4f46e5', 3);
+          const l1Lbl = toS({ x: 1.5, y: 4.8 }, T);
+          drawPill('L₁: x + y = 6', l1Lbl.x + 28, l1Lbl.y - 14, '#eef2ff', '#3730a3', '#818cf8', true);
+
+          // Draggable test point T
+          const sT = toS(state.testPt, T);
+          const col = ok ? '#059669' : '#e11d48';
+          ctx.save();
+          ctx.beginPath(); ctx.arc(sT.x, sT.y, 14 + 3 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = ok ? 'rgba(5,150,105,0.20)' : 'rgba(225,29,72,0.20)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(sT.x, sT.y, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff'; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+          ctx.restore();
+
+          drawPill(
+            `T(${fmt(state.testPt.x, 1)}, ${fmt(state.testPt.y, 1)})：x+y = ${fmt(tVal, 1)} ${ok ? '≤ 6 ✓' : '> 6 ✗'}`,
+            sT.x, sT.y - 26,
+            ok ? '#ecfdf5' : '#fff1f2', col, ok ? '#6ee7b7' : '#fda4af', false
+          );
+        } else {
+          // Steps 2..7 & Sandbox: Smooth Half-Plane Clipping!
+          const showL2 = !isGuide || s >= 2;
+          const maskQ1Alpha = (isGuide && s === 1 && state.prevStep === 0) ? easeOut(stepAge / 340) : 1;
+          const maskL1Alpha = (isGuide && s === 1 && state.prevStep === 0) ? easeOut((stepAge - 160) / 360) : 1;
+          const maskL2Alpha = (isGuide && s === 2 && state.prevStep === 1) ? easeOut((stepAge - 120) / 380) : 1;
+
+          // Fade out Step 1 test point smoothly when entering Step 2!
+          if (isGuide && s === 1 && state.prevStep === 0 && stepAge < 300) {
+            const fadeT = 1 - easeOut(stepAge / 280);
+            const sT = toS(state.testPt, T);
+            ctx.save(); ctx.globalAlpha = fadeT;
+            ctx.beginPath(); ctx.arc(sT.x, sT.y, 7.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#059669'; ctx.stroke();
+            ctx.restore();
+          }
+
+          // Rejected negative axes (x < 0, y < 0)
+          drawRejectedHalfPlane(-1, 0, 0, T, 0.75 * maskQ1Alpha, 'rgba(148, 163, 184, 0.18)');
+          drawRejectedHalfPlane(0, -1, 0, T, 0.75 * maskQ1Alpha, 'rgba(148, 163, 184, 0.18)');
+
+          // Rejected constraint half-planes
+          const activeCons = (isGuide && s === 1) ? sc.constraints.slice(0, 3) : sc.constraints;
+          for (let i = 2; i < activeCons.length; i++) {
+            const con = activeCons[i];
+            const al = (i === 2) ? maskL1Alpha : maskL2Alpha;
+            drawRejectedHalfPlane(con.a, con.b, con.c, T, 0.85 * al, 'rgba(225, 29, 72, 0.08)');
+          }
+
+          // Active Feasible Polygon Fill (Emerald soft glow!)
+          const poly = computeFeasible(activeCons);
+          if (poly.length >= 3) {
+            ctx.save();
+            ctx.beginPath();
+            poly.forEach((pt, i) => {
+              const sp = toS(pt, T);
+              if (i === 0) ctx.moveTo(sp.x, sp.y);
+              else ctx.lineTo(sp.x, sp.y);
+            });
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.17)';
+            ctx.fill();
+            ctx.lineWidth = 2.6;
+            ctx.strokeStyle = '#059669';
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Constraint boundary lines
+          for (let i = 2; i < activeCons.length; i++) {
+            const con = activeCons[i];
+            const al = (i === 2) ? maskL1Alpha : maskL2Alpha;
+            drawLineEq(con.a, con.b, con.c, T, con.color, 2.2, [], al);
+          }
+
+          // Line labels cleanly positioned
+          if (sc === SCENARIOS.quad || sc === SCENARIOS.parallel) {
+            const pL1 = toS({ x: 1.0, y: 5.1 }, T);
+            drawPill('L₁: x + y = 6', pL1.x + 36, pL1.y - 10, '#eef2ff', '#3730a3', '#818cf8', true, maskL1Alpha);
+            if (showL2) {
+              const pL2 = toS({ x: 6.4, y: 0.9 }, T);
+              drawPill('L₂: x + 2y = 8', pL2.x + 12, pL2.y - 16, '#ecfdf5', '#047857', '#6ee7b7', true, maskL2Alpha);
+            }
+          } else {
+            // Pentagon scenario
+            const p1 = toS({ x: 5.0, y: 5.8 }, T);
+            const p2 = toS({ x: 7.2, y: 4.0 }, T);
+            const p3 = toS({ x: 1.6, y: 5.5 }, T);
+            drawPill('x = 5', p1.x + 26, p1.y, '#eef2ff', '#3730a3', '#818cf8', true);
+            drawPill('y = 4', p2.x, p2.y - 14, '#ecfdf5', '#047857', '#6ee7b7', true);
+            drawPill('x + y = 7', p3.x + 20, p3.y - 10, '#fffbeb', '#b45309', '#fcd34d', true);
+          }
+
+          // --------------------------------------------------------
+          // B) Parallel Objective Scan Line + Normal Vector (Steps 4..7 & Sandbox)
+          // --------------------------------------------------------
+          const showScan = (!isGuide) || s >= 3;
+          if (showScan && (Math.abs(p) + Math.abs(q) > 1e-5)) {
+            const scanAlpha = (isGuide && s === 3 && state.prevStep === 2) ? easeOut(stepAge / 380) : 1;
+
+            // Subtle faint parallel family guides (ghost lines at kMin..kMax)
+            ctx.save();
+            ctx.globalAlpha = 0.22 * scanAlpha;
+            for (let gIdx = 1; gIdx <= 3; gIdx++) {
+              const gk = kMin + (kMax - kMin) * (gIdx / 4);
+              drawLineEq(p, q, gk, T, '#6366f1', 1.2, [5, 5], 0.25 * scanAlpha);
+            }
+            ctx.restore();
+
+            // Main active objective line p*x + q*y = curK
+            const atMax = Math.abs(curK - kMax) < 0.08;
+            const isParallelMaxEdge = atMax && maxVerts.length >= 2;
+            const lineCol = isParallelMaxEdge ? '#d97706' : (atMax ? '#059669' : '#4f46e5');
+            drawLineEq(p, q, curK, T, lineCol, atMax ? 3.5 : 3.0, [], scanAlpha);
+
+            // If parallel edge optimal (Step 6 or Sandbox!), glow the entire optimal edge!
+            if (isParallelMaxEdge) {
+              const s0 = toS(maxVerts[0], T), s1 = toS(maxVerts[1], T);
+              ctx.save();
+              ctx.shadowColor = '#f59e0b';
+              ctx.shadowBlur = 12 + 12 * pulse;
+              ctx.strokeStyle = '#d97706';
+              ctx.lineWidth = 6 + 1.5 * pulse;
+              ctx.lineCap = 'round';
+              ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+              ctx.restore();
+            }
+
+            // Normal vector arrow showing direction of increasing k!
+            const nLen = Math.hypot(p, q) || 1;
+            const ux = p / nLen, uy = q / nLen;
+            // Anchor arrow on the active line near centroid projection
+            const cx = poly.reduce((acc, v) => acc + v.x, 0) / Math.max(1, poly.length);
+            const cy = poly.reduce((acc, v) => acc + v.y, 0) / Math.max(1, poly.length);
+            const projShift = (curK - (p * cx + q * cy)) / (p * p + q * q);
+            const anchor = { x: cx + projShift * p, y: cy + projShift * q };
+            const tip = { x: anchor.x + ux * 1.15, y: anchor.y + uy * 1.15 };
+            drawArrow(toS(anchor, T), toS(tip, T), '#d97706', scanAlpha);
+            const tipS = toS({ x: anchor.x + ux * 1.55, y: anchor.y + uy * 1.55 }, T);
+            drawPill(`k 增大方向`, tipS.x, tipS.y, '#fffbeb', '#b45309', '#f59e0b', false, scanAlpha);
+          }
+
+          // --------------------------------------------------------
+          // C) Feasible Region Vertices (with Breathing Glow on Optimal!)
+          // --------------------------------------------------------
+          if (showL2 && poly.length >= 3) {
+            const vFade = (isGuide && s === 2 && state.prevStep === 1) ? easeOut((stepAge - 240) / 360) : 1;
+            poly.forEach((v, idx) => {
+              const sp = toS(v, T);
+              const val = p * v.x + q * v.y;
+              const isHitMax = showScan && Math.abs(curK - kMax) < 0.12 && Math.abs(val - kMax) < 1e-3;
+              const isNearLine = showScan && Math.abs(val - curK) < 0.22;
+              const vCol = isHitMax ? '#d97706' : (isNearLine ? '#4f46e5' : '#059669');
+              ctx.save();
+              ctx.globalAlpha = vFade;
+              if (isHitMax) {
+                ctx.shadowColor = '#f59e0b';
+                ctx.shadowBlur = 10 + 12 * pulse;
+                ctx.beginPath(); ctx.arc(sp.x, sp.y, 13 + 3.5 * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.28)'; ctx.fill();
+              } else if (isNearLine) {
+                ctx.beginPath(); ctx.arc(sp.x, sp.y, 11, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(79, 70, 229, 0.18)'; ctx.fill();
+              }
+              ctx.beginPath(); ctx.arc(sp.x, sp.y, isHitMax ? 7.5 : 5.5, 0, Math.PI * 2);
+              ctx.fillStyle = '#fff'; ctx.fill();
+              ctx.lineWidth = 2.8; ctx.strokeStyle = vCol; ctx.stroke();
+
+              // Clean non-overlapping coordinate label
+              const name = sc.vertexNames[idx] || `V${idx + 1}`;
+              const offX = v.x < 0.2 ? -30 : (v.y < 0.2 ? 0 : 28);
+              const offY = v.y < 0.2 ? 18 : -16;
+              ctx.font = '800 12px "Cambria Math", "Times New Roman", serif';
+              ctx.fillStyle = isHitMax ? '#b45309' : '#0f172a';
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(`${name}(${fmt(v.x, 1)},${fmt(v.y, 1)})`, sp.x + offX, sp.y + offY);
+              ctx.restore();
+            });
+          }
+        }
+
+        // Keep RAF alive smoothly during transitions, scanning, PQ tween, or optimal breathing glow
+        const hasGlow = (isGuide && (s === 0 || s === 4 || s === 5)) || (!isGuide && Math.abs(curK - kMax) < 0.15);
+        const needAnim = state.scanPlaying
+          || (state.pqAnimDur > 0 && now - state.pqAnimStart < state.pqAnimDur)
+          || (isGuide && stepAge < 700)
+          || hasGlow;
+        if (needAnim) requestAnimationFrame(drawScene);
+      }
+
+      // ============================================================
+      // 8. Right Side Panel (Natural 7-Step Script & Sandbox)
+      // ============================================================
+      function isRevealed(k) { return state.poeVisible || Boolean(state.stepPoeRevealed[k]); }
+
+      function renderPoe(key, qHtml, aHtml) {
+        if (isRevealed(key)) {
+          return `
+            <div class="poe-box">
+              <div class="poe-q"><span>🤔</span><span>${qHtml}</span></div>
+              <div class="poe-ans">${aHtml}</div>
+            </div>`;
+        }
+        return `
+          <div class="poe-box">
+            <div class="poe-q"><span>🤔</span><span>${qHtml}</span></div>
+            <button class="poe-reveal-btn" data-reveal="${key}" type="button">💡 討論好了，揭曉關鍵結論</button>
+          </div>`;
+      }
+
+      function renderVertexTable(verts, names, p, q, showVals) {
+        const { kMin, kMax } = getScanRange(verts, p, q);
+        return `
+          <table class="v-table">
+            <thead>
+              <tr><th>頂點</th><th>代入 <span class="m">${fmtObjExpr(p, q)}</span></th><th>角色</th></tr>
+            </thead>
+            <tbody>
+              ${verts.map((v, i) => {
+                const val = p * v.x + q * v.y;
+                const isMax = Math.abs(val - kMax) < 1e-4;
+                const isMin = Math.abs(val - kMin) < 1e-4;
+                const cls = showVals ? (isMax ? 'is-max' : isMin ? 'is-min' : '') : '';
+                const badge = !showVals ? '—' : isMax ? '🏆 最大值' : isMin ? '⬇ 最小值' : '內部／次佳';
+                return `
+                  <tr class="${cls}">
+                    <td class="m">${names[i] || `V${i + 1}`}(${fmt(v.x, 1)}, ${fmt(v.y, 1)})</td>
+                    <td class="m">${showVals ? fmt(val, 1) : '?'}</td>
+                    <td>${badge}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      function renderSidePanel() {
+        const body = document.getElementById('panel-body');
+        const footer = document.getElementById('panel-footer');
+        const chipText = document.getElementById('canvas-chip-text');
+        const scanFloat = document.getElementById('scan-float');
+        const sc = getActiveScenario();
+        const verts = computeFeasible(sc.constraints);
+
+        document.querySelectorAll('#hud-steps .step-dot-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === state.step);
+          btn.classList.toggle('done', idx < state.maxStepVisited && idx !== state.step);
+        });
+
+        if (state.mode === 'sandbox') {
+          scanFloat.classList.remove('float-hidden');
+          renderSandboxPanel(body, footer, chipText, sc, verts);
+          return;
+        }
+
+        const s = state.step;
+        scanFloat.classList.toggle('float-hidden', s < 3);
+
+        if (s === 0) {
+          const tv = state.testPt.x + state.testPt.y;
+          const ok = tv <= 6 + 1e-6;
+          chipText.textContent = '拖動畫布上的測試點 T 跨越直線 L₁，觀察正負號變化！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag">步驟 1 / 7 · 直線分平面</span></div>
+            <h2 class="step-title">不等式 <span class="hl-ind m">${mv('x')} + ${mv('y')} ≤ 6</span> 代表哪一半？</h2>
+            <p class="narration">
+              直線 <span class="hl-ind m">${msub(mv('L'), 1)}: ${mv('x')} + ${mv('y')} = 6</span> 把整個坐標平面切成兩個半平面：一側全部 <span class="hl-em m">≤ 6</span>，另一側全部 <span class="hl-ro m">&gt; 6</span>。
+            </p>
+            ${renderPoe(
+              's1',
+              `不畫表，怎麼在 3 秒內判斷 <span class="m">${mv('x')} + ${mv('y')} ≤ 6</span> 要取左下側還是右上側？`,
+              `<strong>代入原點測試法！</strong>代 <span class="m">(0, 0)</span>：<span class="m">0 + 0 = 0 ≤ 6</span> 成立，因此包含原點的<strong>整片左下半平面</strong>通通都是解！`
+            )}
+            <div class="math-card">
+              <div class="math-card-label">測試點即時代入（可自由拖曳 T）</div>
+              <div class="math-eq-main">
+                <span class="m">T(${fmt(state.testPt.x, 1)}, ${fmt(state.testPt.y, 1)})</span> ⇒
+                <span class="${ok ? 'hl-em' : 'hl-ro'} m">${fmt(state.testPt.x, 1)} + ${fmt(state.testPt.y, 1)} = ${fmt(tv, 1)} ${ok ? '≤ 6（符合）' : '> 6（超出）'}</span>
+              </div>
+            </div>
+          `;
+        } else if (s === 1) {
+          chipText.textContent = '每加一條不等式，就像一把裁紙刀把不合的半平面裁掉！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag">步驟 2 / 7 · 半平面裁切 1</span></div>
+            <h2 class="step-title">先裁出第一象限與 <span class="hl-ind m">${mv('x')} + ${mv('y')} ≤ 6</span></h2>
+            <p class="narration">
+              現實生活中的產量或數量不能為負，所以先限制在第一象限（<span class="m">${mv('x')} ≥ 0, ${mv('y')} ≥ 0</span>），再裁掉 <span class="hl-ro m">${mv('x')} + ${mv('y')} &gt; 6</span> 的右上區域：
+            </p>
+            <div class="cond-list">
+              <div class="cond-item active"><span class="m">${mv('x')} ≥ 0, ${mv('y')} ≥ 0</span><span class="cond-badge">已套用</span></div>
+              <div class="cond-item active"><span class="m">${mv('x')} + ${mv('y')} ≤ 6</span><span class="cond-badge">已裁切</span></div>
+              <div class="cond-item" style="opacity:0.55;"><span class="m">${mv('x')} + 2${mv('y')} ≤ 8</span><span class="cond-badge">下一步加入</span></div>
+            </div>
+            <div class="math-card">
+              <div class="math-eq-sub" style="border-top:0;padding-top:0;">
+                目前留下的綠色三角形內，每一點都同時滿足前兩條限制。下一步加入第二條斜線繼續裁切！
+              </div>
+            </div>
+          `;
+        } else if (s === 2) {
+          chipText.textContent = '兩條斜線交出 B(4, 2)，封閉凸四邊形 OABC 即為可行解區域！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag emerald">步驟 3 / 7 · 可行解區域</span></div>
+            <h2 class="step-title">疊加 <span class="hl-em m">${mv('x')} + 2${mv('y')} ≤ 8</span>，切出凸四邊形！</h2>
+            <p class="narration">
+              再疊上第二把裁紙刀 <span class="hl-em m">${msub(mv('L'), 2)}: ${mv('x')} + 2${mv('y')} = 8</span>，聯立解出交點 <span class="hl-em m">B(4, 2)</span>，最後留下的綠色區域就是<strong>可行解區域</strong>：
+            </p>
+            <div class="cond-list">
+              <div class="cond-item active"><span class="m">${mv('x')} ≥ 0, ${mv('y')} ≥ 0</span><span class="cond-badge">第一象限</span></div>
+              <div class="cond-item active"><span class="m">${mv('x')} + ${mv('y')} ≤ 6</span><span class="cond-badge">邊界 AB</span></div>
+              <div class="cond-item active"><span class="m">${mv('x')} + 2${mv('y')} ≤ 8</span><span class="cond-badge">邊界 BC</span></div>
+            </div>
+            <div class="math-card">
+              <div class="math-card-label">四個邊界頂點</div>
+              <div class="math-eq-main">
+                <span class="m">O(0,0)、A(6,0)、<strong style="color:var(--emerald);">B(4,2)</strong>、C(0,4)</span>
+              </div>
+            </div>
+          `;
+        } else if (s === 3) {
+          chipText.textContent = '拖動底部滑桿或直接拖曳藍線，感受斜率固定、平行移動！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag">步驟 4 / 7 · 目標平行線族</span></div>
+            <h2 class="step-title">目標函數 <span class="hl-ind m">${mv('P')} = 2${mv('x')} + 3${mv('y')} = ${mv('k')}</span> 是什麼？</h2>
+            <p class="narration">
+              假設我們想在綠色可行解區域內，讓利潤 <span class="hl-ind m">${mv('P')} = 2${mv('x')} + 3${mv('y')}</span> 達到最大！
+              令 <span class="m">2${mv('x')} + 3${mv('y')} = ${mv('k')}</span>，改寫成斜截式：
+            </p>
+            <div class="math-card">
+              <div class="math-eq-main">
+                <span class="m">${mv('y')} = −${mf(2, 3)}${mv('x')} + ${mf(mv('k'), 3)}</span>
+              </div>
+              <div class="math-eq-sub">
+                斜率恆為 <span class="m">−${mf(2, 3)}</span> 不變！調整 <span class="mv">k</span> 就是讓直線沿<span class="hl-am">琥珀色箭頭方向</span>平行推移；推得越遠，<span class="mv">k</span> 就越大！
+              </div>
+            </div>
+          `;
+        } else if (s === 4) {
+          chipText.textContent = '觀察平行線離開綠色區域前的最後接觸點！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag emerald">步驟 5 / 7 · 平行線掃描器</span></div>
+            <h2 class="step-title">為什麼最佳解一定落在「頂點」？</h2>
+            <p class="narration">
+              讓平行線從 <span class="m">O(0,0)</span> 開始沿 <span class="hl-am">k 增大方向</span> 平滑掃過整個凸四邊形——注意它經過 <span class="m">A(6,0)</span> 與 <span class="m">C(0,4)</span>（<span class="m">k=12</span>）後還沒停，最後緊貼著 <span class="hl-am m">B(4, 2)</span> 才離開！
+            </p>
+            ${renderPoe(
+              's5',
+              `區域內部的點（例如 <span class="m">(2, 2)</span>）有可能會是最大值嗎？`,
+              `<strong>不可能！</strong>只要線還穿過區域內部，就能繼續往法向量方向再推一點點讓 <span class="mv">k</span> 更大；直到碰觸<strong>最後一個頂點 <span class="m">B(4, 2)</span></strong> 才無法再推（<span class="m">k = 14</span>）！`
+            )}
+            <div class="math-card">
+              <div class="math-eq-main">
+                最大值落在 <span class="hl-am m">B(4, 2)</span>：<span class="m">P = 2(4) + 3(2) = <strong style="color:var(--emerald);">${state.poeVisible ? '14' : '?'}</strong></span>
+              </div>
+            </div>
+          `;
+        } else if (s === 5) {
+          chipText.textContent = '注意目標線斜率 −1 與邊 AB 完全平行，整條邊同時發亮！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag amber">步驟 6 / 7 · 必考陷阱（平行邊）</span></div>
+            <h2 class="step-title">如果目標線剛好「平行某條邊」呢？</h2>
+            <p class="narration">
+              現在把目標函數改成 <span class="hl-ind m">${mv('P')} = 2${mv('x')} + 2${mv('y')} = ${mv('k')}</span>，它的斜率是 <span class="m">−1</span>，剛好跟邊界 <span class="m">${mbar('AB')}（${mv('x')}+${mv('y')}=6）</span><strong>完全平行</strong>！
+            </p>
+            ${renderPoe(
+              's6',
+              `當平行線掃到最後離開區域時，會碰觸到幾個點？最大值只發生在單一頂點嗎？`,
+              `<strong>整條邊 <span class="m">${mbar('AB')}</span> 都是最佳解！</strong><span class="m">A(6,0)</span>、<span class="m">B(4,2)</span> 與中間任一點（如 <span class="m">(5,1)</span>）代入都是 <span class="m">k = 12</span>，共有<strong>無窮多組解</strong>！`
+            )}
+            <div class="math-card">
+              <div class="math-eq-main">
+                線段 <span class="hl-am m">${mbar('AB')}</span> 上任一點皆得 <span class="m">P = <strong style="color:var(--amber);">${state.poeVisible ? '12' : '?'}</strong></span>
+              </div>
+            </div>
+          `;
+        } else if (s === 6) {
+          chipText.textContent = '可拖動底部掃描桿或直接切入「自由探索」自訂目標係數！';
+          body.innerHTML = `
+            <div class="step-header"><span class="step-tag emerald">步驟 7 / 7 · 總整理與頂點法</span></div>
+            <h2 class="step-title">線性規劃解題三步驟（頂點法）</h2>
+            ${renderVertexTable(verts, sc.vertexNames, state.p, state.q, state.poeVisible)}
+            <div class="math-card">
+              <div class="math-eq-sub" style="border-top:0;padding-top:0;text-align:left;line-height:1.68;">
+                <strong>① 畫邊界、代測試點</strong> → 裁出可行解凸多邊形。<br/>
+                <strong>② 找全部交點頂點</strong> → 列出所有頂點坐標。<br/>
+                <strong>③ 代入目標函數比大小</strong> → 若相鄰兩頂點同為最大，則<strong>該整條邊皆為最佳解</strong>！
+              </div>
+            </div>
+          `;
+        }
+
+        const isLast = s === TOTAL_STEPS - 1;
+        footer.innerHTML = `
+          <button id="btn-prev" class="nav-btn" type="button" ${s === 0 ? 'disabled' : ''}>← 上一步</button>
+          <button id="btn-replay" class="nav-btn" type="button" title="重播本步驟動畫">↺ 重播</button>
+          ${isLast
+            ? `<button id="btn-go-sandbox" class="nav-btn emerald" type="button">🧭 自由探索 →</button>`
+            : `<button id="btn-next" class="nav-btn primary" type="button">下一步 →</button>`
+          }
+        `;
+
+        body.querySelectorAll('[data-reveal]').forEach((b) => {
+          b.onclick = () => { state.stepPoeRevealed[b.dataset.reveal] = true; SFX.reveal(); renderSidePanel(); drawScene(); };
+        });
+        const btnPrev = document.getElementById('btn-prev');
+        const btnReplay = document.getElementById('btn-replay');
+        const btnNext = document.getElementById('btn-next');
+        const btnGoSandbox = document.getElementById('btn-go-sandbox');
+        if (btnPrev) btnPrev.onclick = () => goStep(state.step - 1);
+        if (btnNext) btnNext.onclick = () => goStep(state.step + 1);
+        if (btnReplay) btnReplay.onclick = () => goStep(state.step, true);
+        if (btnGoSandbox) btnGoSandbox.onclick = () => setMode('sandbox');
+      }
+
+      function renderSandboxPanel(body, footer, chipText, sc, verts) {
+        chipText.textContent = '直接拖動畫布上的藍線，或調整右側目標係數 p、q 即時掃描！';
+        body.innerHTML = `
+          <div class="step-header">
+            <span class="step-tag emerald">🧭 自由探索模式</span>
+            <span style="font-size:12px;font-weight:800;color:var(--primary);">${sc.name}</span>
+          </div>
+          <div class="ctrl-box">
+            <div class="math-card-label">自訂目標函數 <span class="m" style="color:var(--primary);font-size:13.5px;">P = ${fmtObjExpr(state.p, state.q)}</span></div>
+            <div class="sl-row">
+              <span>係數 <span class="mv">p</span>（x 權重）</span>
+              <input id="sl-p" type="range" min="-3" max="5" step="1" value="${state.p}" />
+              <span class="sl-val">p = ${state.p}</span>
+            </div>
+            <div class="sl-row">
+              <span>係數 <span class="mv">q</span>（y 權重）</span>
+              <input id="sl-q" type="range" min="-3" max="5" step="1" value="${state.q}" />
+              <span class="sl-val">q = ${state.q}</span>
+            </div>
+          </div>
+          ${renderVertexTable(verts, sc.vertexNames, state.p, state.q, state.poeVisible)}
+        `;
+
+        footer.innerHTML = `
+          <button id="btn-back-guide" class="nav-btn" type="button">← 回到逐步示範</button>
+          <button id="btn-reset-sb" class="nav-btn" type="button">↺ 重置案例</button>
+        `;
+
+        document.getElementById('sl-p').oninput = (e) => {
+          state.p = Number(e.target.value);
+          if (state.p === 0 && state.q === 0) state.p = 1;
+          state.fromP = state.p; state.pqAnimDur = 0;
+          renderSidePanel(); drawScene();
+        };
+        document.getElementById('sl-q').oninput = (e) => {
+          state.q = Number(e.target.value);
+          if (state.p === 0 && state.q === 0) state.q = 1;
+          state.fromQ = state.q; state.pqAnimDur = 0;
+          renderSidePanel(); drawScene();
+        };
+        document.getElementById('btn-back-guide').onclick = () => setMode('guide');
+        document.getElementById('btn-reset-sb').onclick = () => { applyScenario(state.scenarioKey); };
+      }
+
+      // ============================================================
+      // 9. Step & Mode Transitions (Silky Smooth Continuity!)
+      // ============================================================
+      function applyScenario(key) {
+        const sc = SCENARIOS[key] || SCENARIOS.quad;
+        state.scenarioKey = key;
+        state.p = sc.p; state.q = sc.q;
+        state.fromP = sc.p; state.fromQ = sc.q; state.pqAnimDur = 0;
+        state.scanT = 1.0; state.scanPlaying = false;
+        document.querySelectorAll('#hud-presets .preset-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.preset === key);
+        });
+        renderSidePanel(); drawScene();
+      }
+
+      function goStep(idx, isReplay = false) {
+        const now = performance.now();
+        const next = Math.max(0, Math.min(TOTAL_STEPS - 1, idx));
+        const curPQ = getCurrentPQ(now);
+        state.prevStep = state.step;
+        state.step = next;
+        state.stepEnterMs = now;
+        state.maxStepVisited = Math.max(state.maxStepVisited, next);
+        state.scanPlaying = false;
+
+        if (next <= 4 || next === 6) {
+          state.fromP = curPQ.p; state.fromQ = curPQ.q;
+          state.p = 2; state.q = 3;
+          state.pqAnimStart = now;
+          state.pqAnimDur = (Math.abs(curPQ.p - 2) + Math.abs(curPQ.q - 3) > 0.05) ? 550 : 0;
+        }
+        if (next === 3) {
+          state.scanT = 0.42;
+        } else if (next === 4) {
+          state.scanT = 0;
+          state.scanPlaying = true;
+          state.scanWaitUntil = now + 380; // Anticipation beat!
+          state.scanLastMs = now;
+        } else if (next === 5) {
+          // Smoothly rotate objective from 2x+3y to 2x+2y (parallel to edge AB!), then scan to edge!
+          state.fromP = curPQ.p; state.fromQ = curPQ.q;
+          state.p = 2; state.q = 2;
+          state.pqAnimStart = now;
+          state.pqAnimDur = 550;
+          state.scanT = 0.25;
+          state.scanPlaying = true;
+          state.scanWaitUntil = now + 620;
+          state.scanLastMs = now;
+        } else if (next === 6) {
+          state.scanT = 1.0;
+        }
+
+        if (next === 2 || next === 4 || next === 6) SFX.lock();
+        else SFX.step();
+
+        renderSidePanel();
+        drawScene();
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById('tab-guide').classList.toggle('active', m === 'guide');
+        document.getElementById('tab-sandbox').classList.toggle('active', m === 'sandbox');
+        document.getElementById('hud-steps').classList.toggle('hidden', m !== 'guide');
+        document.getElementById('hud-presets').classList.toggle('hidden', m !== 'sandbox');
+        SFX.step();
+        if (m === 'guide') goStep(state.step, true);
+        else applyScenario(state.scenarioKey || 'quad');
+      }
+
+      // ============================================================
+      // 10. Pointer Dragging (Step 1 Test Point T & Parallel Scan Line!)
+      // ============================================================
+      function getCanvasPos(e) {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const p = getCanvasPos(e);
+        const T = getTransform();
+        if (state.mode === 'guide' && state.step === 0) {
+          const sT = toS(state.testPt, T);
+          if (Math.hypot(p.x - sT.x, p.y - sT.y) < 34) {
+            state.dragging = 'testPt';
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+        if (state.mode === 'sandbox' || state.step >= 3) {
+          state.dragging = 'scanLine';
+          state.scanPlaying = false;
+          canvas.setPointerCapture(e.pointerId);
+          updateScanFromPointer(p, T);
+        }
+      });
+
+      function updateScanFromPointer(p, T) {
+        const w = fromS(p.x, p.y, T);
+        const sc = getActiveScenario();
+        const verts = computeFeasible(sc.constraints);
+        const { kMin, kMax } = getScanRange(verts, state.p, state.q);
+        if (kMax - kMin < 1e-5) return;
+        const kHit = state.p * w.x + state.q * w.y;
+        let t = (kHit - kMin) / (kMax - kMin);
+        t = Math.max(0, Math.min(1, t));
+        if (t > 0.97) { t = 1; SFX.snap(); }
+        state.scanT = t;
+        drawScene();
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        const p = getCanvasPos(e);
+        const T = getTransform();
+        if (!state.dragging) {
+          if (state.mode === 'guide' && state.step === 0) {
+            const sT = toS(state.testPt, T);
+            canvas.style.cursor = Math.hypot(p.x - sT.x, p.y - sT.y) < 30 ? 'grab' : 'default';
+          } else if (state.mode === 'sandbox' || state.step >= 3) {
+            canvas.style.cursor = 'grab';
+          } else {
+            canvas.style.cursor = 'default';
+          }
+          return;
+        }
+        canvas.style.cursor = 'grabbing';
+        if (state.dragging === 'testPt') {
+          const w = fromS(p.x, p.y, T);
+          let nx = Math.max(-1, Math.min(8.5, Math.round(w.x * 2) / 2));
+          let ny = Math.max(-1, Math.min(6.8, Math.round(w.y * 2) / 2));
+          state.testPt = { x: nx, y: ny };
+          renderSidePanel(); drawScene();
+        } else if (state.dragging === 'scanLine') {
+          updateScanFromPointer(p, T);
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => { state.dragging = null; });
+      canvas.addEventListener('pointercancel', () => { state.dragging = null; });
+
+      // ============================================================
+      // 11. Controls & Keyboard
+      // ============================================================
+      document.getElementById('tab-guide').onclick = () => setMode('guide');
+      document.getElementById('tab-sandbox').onclick = () => setMode('sandbox');
+
+      document.querySelectorAll('#hud-steps .step-dot-btn').forEach((b) => {
+        b.onclick = () => goStep(Number(b.dataset.step));
+      });
+
+      document.querySelectorAll('#hud-presets .preset-btn').forEach((b) => {
+        b.onclick = () => { SFX.step(); applyScenario(b.dataset.preset); };
+      });
+
+      document.getElementById('sl-scan').addEventListener('input', (e) => {
+        state.scanPlaying = false;
+        state.scanT = Number(e.target.value);
+        drawScene();
+      });
+
+      document.getElementById('btn-scan-play').onclick = () => {
+        if (state.scanPlaying) {
+          state.scanPlaying = false;
+        } else {
+          if (state.scanT >= 0.99) state.scanT = 0;
+          state.scanPlaying = true;
+          state.scanWaitUntil = performance.now();
+          state.scanLastMs = performance.now();
+        }
+        drawScene();
+      };
+
+      document.getElementById('btn-poe').onclick = () => {
+        state.poeVisible = !state.poeVisible;
+        if (!state.poeVisible) state.stepPoeRevealed = {};
+        document.getElementById('btn-poe').classList.toggle('active', state.poeVisible);
+        document.getElementById('poe-lbl').textContent = state.poeVisible ? '結論顯示' : '結論隱藏';
+        SFX.step(); renderSidePanel(); drawScene();
+      };
+
+      document.getElementById('btn-sound').onclick = () => {
+        soundOn = !soundOn;
+        document.getElementById('snd-off').classList.toggle('hidden', soundOn);
+        document.getElementById('snd-on').classList.toggle('hidden', !soundOn);
+        document.getElementById('btn-sound').classList.toggle('active', soundOn);
+        if (soundOn) SFX.step();
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (state.mode !== 'guide') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          if (state.step < TOTAL_STEPS - 1) goStep(state.step + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (state.step > 0) goStep(state.step - 1);
+        }
+      });
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(100, r.width); H = Math.max(100, r.height);
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        drawScene();
+      }
+      window.addEventListener('resize', resize);
+
+      goStep(0, true);
+      resize();
+    })();
+  </script>
+</body>
+</html>
