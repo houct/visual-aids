@@ -339,7 +339,67 @@ await auditRangeSlider(
   '[3-1.2 圖3-8] 中垂線旋轉滑桿位移'
 );
 
-// ==================== 3. Audit Original 3-1 Classic Chapter ====================
+// ==================== 3. Audit New Micro-Lesson 3-1.3 ====================
+await page.goto(`${BASE_URL}/#/book/lines-and-slope/3`, { waitUntil: 'networkidle' });
+await page.waitForTimeout(450);
+await page.getByRole('button', { name: '老師全展' }).click();
+await page.waitForTimeout(450);
+
+await auditTerms(page, '3-1.3');
+await auditCrossPills(page, '3-1.3');
+
+// 圖 3-9: 4 preset jumps (on-line / anchor / off-line) zero shift
+{
+  const fig9 = page.locator('#beat-1 figure').first();
+  await fig9.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  const cap = fig9.locator('figcaption');
+  const beforeCap = await cap.boundingBox();
+  let worst = 0;
+  for (const label of ['線上 (5, 4)', '基準點 A(1, 2)', '線上 (−1, 1)', '線外 (3, 1)']) {
+    await fig9.getByRole('button', { name: label }).click();
+    await page.waitForTimeout(100);
+    const afterCap = await cap.boundingBox();
+    worst = Math.max(worst, Math.abs((afterCap?.y ?? 0) - (beforeCap?.y ?? 0)));
+  }
+  check('[3-1.3 圖3-9] 切換點斜式檢驗點時圖說位移', worst, 0.5);
+}
+
+// 圖 3-10: both m and b sliders zero shift
+await auditRangeSlider(
+  page,
+  page.locator('#beat-4 figure').first(),
+  page.locator('#beat-4 input[type="range"]').nth(0),
+  [-2, -0.5, 0, 1, 2, 0.5],
+  '[3-1.3 圖3-10] 斜截式斜率 m 滑桿位移'
+);
+
+await auditRangeSlider(
+  page,
+  page.locator('#beat-4 figure').first(),
+  page.locator('#beat-4 input[type="range"]').nth(1),
+  [-3, -1.5, 0, 1.5, 3, 1],
+  '[3-1.3 圖3-10] 斜截式 y 截距 b 滑桿位移'
+);
+
+// 圖 3-11: 4 quadrant sign preset buttons zero shift
+{
+  const fig11 = page.locator('#beat-5 figure').first();
+  await fig11.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  const cap = fig11.locator('figcaption');
+  const beforeCap = await cap.boundingBox();
+  let worst = 0;
+  for (const label of ['m > 0, b < 0', 'm < 0, b > 0', 'm < 0, b < 0', 'm > 0, b > 0']) {
+    await fig11.getByRole('button', { name: label }).click();
+    await page.waitForTimeout(120);
+    const afterCap = await cap.boundingBox();
+    worst = Math.max(worst, Math.abs((afterCap?.y ?? 0) - (beforeCap?.y ?? 0)));
+  }
+  check('[3-1.3 圖3-11] 切換四象限正負組合時圖說位移', worst, 0.5);
+}
+
+// ==================== 4. Audit Original 3-1 Classic Chapter ====================
 await page.goto(`${BASE_URL}/#/book/lines-and-slope/classic`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(450);
 await page.getByRole('button', { name: '老師全展' }).click();

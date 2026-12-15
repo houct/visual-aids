@@ -55,9 +55,33 @@ export function InlineMathPad({
   const normalize = (s: string) =>
     s.trim().replace(/\s+/g, '').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/^\+/, '');
 
+  const evalNumeric = (s: string): number | null => {
+    const n = normalize(s);
+    if (!n) return null;
+    if (/^[+-]?\d+(\.\d+)?$/.test(n)) {
+      const v = Number(n);
+      return Number.isFinite(v) ? v : null;
+    }
+    const m = n.match(/^([+-]?\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)$/);
+    if (m) {
+      const num = Number(m[1]);
+      const den = Number(m[2]);
+      if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+        return num / den;
+      }
+    }
+    return null;
+  };
+
   const isMatch = (raw: string) => {
     const n = normalize(raw);
-    return answers.some((a) => normalize(a) === n);
+    if (answers.some((a) => normalize(a) === n)) return true;
+    const rawVal = evalNumeric(n);
+    if (rawVal === null) return false;
+    return answers.some((a) => {
+      const ansVal = evalNumeric(a);
+      return ansVal !== null && Math.abs(rawVal - ansVal) < 1e-9;
+    });
   };
 
   const buildExpr = (m: 'plain' | 'frac', pv: string, nv: string, dv: string) =>

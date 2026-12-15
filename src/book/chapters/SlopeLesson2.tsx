@@ -344,7 +344,6 @@ export function SlopeLesson2({
   onBack,
   onOpenAid,
   onSelectLesson,
-  onOpenClassic,
 }: SlopeLesson2Props) {
   const [st, setSt] = useState<Lesson2State>(() => loadState());
   const [teacherExpand, setTeacherExpand] = useState(false);
@@ -1280,17 +1279,17 @@ export function SlopeLesson2({
                   </div>
                 </button>
 
-                <div className="rounded-xl bg-stone-50/90 border border-dashed border-stone-300/90 px-4 py-4 flex flex-col justify-between gap-1.5">
-                  <div className="text-[14px] font-bold text-stone-700">下一課：3-1.3 直線四式</div>
-                  <button
-                    type="button"
-                    onClick={onOpenClassic}
-                    className="inline-flex items-center gap-1 text-[13px] font-bold text-indigo-600 hover:text-indigo-800 w-fit cursor-pointer"
-                  >
-                    先看原 3-1 合訂版
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onSelectLesson('3')}
+                  className="group text-left rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-4 transition-colors cursor-pointer flex flex-col justify-between gap-1.5 shadow-sm"
+                >
+                  <div className="text-[11.5px] font-semibold text-indigo-100">下一課</div>
+                  <div className="flex items-center justify-between gap-2 text-[14.5px] font-bold">
+                    <span>3-1.3 點斜式與斜截式</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </button>
               </div>
             </div>
           )}
