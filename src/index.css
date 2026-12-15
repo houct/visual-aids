@@ -104,7 +104,7 @@ body,
 @keyframes bookReveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -112,8 +112,80 @@ body,
   }
 }
 
+@keyframes bookFloatLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bookFloatRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bookFloatScale {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-book-reveal {
-  animation: bookReveal 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bookReveal 0.84s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-book-left {
+  animation: bookFloatLeft 0.86s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-book-right {
+  animation: bookFloatRight 0.88s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-book-scale {
+  animation: bookFloatScale 0.84s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.book-stagger-1 {
+  animation-delay: 200ms;
+}
+
+.book-stagger-2 {
+  animation-delay: 360ms;
+}
+
+/* Classroom Teacher Expand-All skips slow stagger for crisp projection */
+.book-instant-expand .animate-book-reveal,
+.book-instant-expand .animate-book-left,
+.book-instant-expand .animate-book-right,
+.book-instant-expand .animate-book-scale {
+  animation-duration: 0.2s !important;
+  animation-delay: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-book-reveal,
+  .animate-book-left,
+  .animate-book-right,
+  .animate-book-scale {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
 }
 
 .inline-pill-base {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, Eye, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
@@ -7,6 +7,56 @@ import {
   saveLessonProgress,
   type BookProgressMap,
 } from '../../utils/bookProgress';
+
+const BookMotionContext = createContext<{ teacherExpand: boolean }>({ teacherExpand: false });
+
+/**
+ * Custom 900ms easeInOutCubic silk auto-scroll that yields immediately
+ * if the reader touches the wheel, touch screen, or keyboard.
+ */
+function silkScrollTo(targetY: number, duration = 900) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const startY = window.scrollY;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const clampedTarget = Math.max(0, Math.min(maxScroll, targetY));
+  const delta = clampedTarget - startY;
+  if (Math.abs(delta) < 24) return;
+
+  let raf = 0;
+  let cancelled = false;
+  const startTime = performance.now();
+
+  const cancel = () => {
+    cancelled = true;
+    if (raf) cancelAnimationFrame(raf);
+    cleanup();
+  };
+
+  const cleanup = () => {
+    window.removeEventListener('wheel', cancel);
+    window.removeEventListener('touchstart', cancel);
+    window.removeEventListener('pointerdown', cancel);
+    window.removeEventListener('keydown', cancel);
+  };
+
+  window.addEventListener('wheel', cancel, { passive: true, once: true });
+  window.addEventListener('touchstart', cancel, { passive: true, once: true });
+  window.addEventListener('pointerdown', cancel, { passive: true, once: true });
+  window.addEventListener('keydown', cancel, { passive: true, once: true });
+
+  const tick = (now: number) => {
+    if (cancelled) return;
+    const t = Math.min(1, (now - startTime) / duration);
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    window.scrollTo(0, startY + delta * ease);
+    if (t < 1) {
+      raf = requestAnimationFrame(tick);
+    } else {
+      cleanup();
+    }
+  };
+  raf = requestAnimationFrame(tick);
+}
 
 interface TextbookLayoutProps {
   chapter: BookChapterMeta;
@@ -144,8 +194,9 @@ export function TextbookLayout({
   const siblingLessons = chapter.lessons ?? [];
 
   return (
-    <div className="min-h-screen book-paper flex flex-col">
-      {/* Whisper-quiet Editorial Running Header with Visual Progress Bar */}
+    <BookMotionContext.Provider value={{ teacherExpand }}>
+    <div className={`min-h-screen book-paper flex flex-col ${teacherExpand ? 'book-instant-expand' : ''}`}>
+      {/* Whisper-quiet Editorial Running Header with Refined 3px Bookmark Progress Track + Serif % */}
       <header className="sticky top-0 z-30 bg-[#fbfaf6]/90 backdrop-blur-md border-b border-stone-200/65">
         <div className="max-w-[1340px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 min-w-0">
@@ -164,21 +215,27 @@ export function TextbookLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Sleek Header Visual Progress Bar (replaces percentage text) */}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            {/* Editorial 3px Hairline Progress Track + Classic Serif Percentage */}
             <div
               role="progressbar"
               aria-label="本課學習進度"
               aria-valuenow={pct}
               aria-valuemin={0}
               aria-valuemax={100}
-              title={`本課進度 ${pct}%`}
-              className="hidden sm:flex items-center w-28 md:w-36 h-[7px] rounded-full bg-stone-200/85 overflow-hidden"
+              className="hidden sm:flex items-center gap-2.5"
             >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500 transition-all duration-500 ease-out"
-                style={{ width: `${pct}%` }}
-              />
+              <div className="w-24 md:w-32 h-[3px] rounded-full bg-[#e5e0d5] overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ease-out ${
+                    pct >= 100 ? 'bg-emerald-600' : 'bg-[#4338ca]'
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <span className="font-serif text-[12px] font-semibold text-stone-500 tabular-nums w-8 text-right">
+                {pct}%
+              </span>
             </div>
 
             <button
@@ -363,11 +420,14 @@ export function TextbookLayout({
         </article>
       </div>
     </div>
+    </BookMotionContext.Provider>
   );
 }
 
 /**
- * Progressive Section Wrapper — unfolds smoothly with gentle fade & slight rise.
+ * Progressive Section Wrapper — graceful unhurried reveal + Smart Below-the-Fold Silk Auto-Scroll!
+ * Only glides the viewport when the newly revealed beat sits near/below the bottom edge (>68% viewport),
+ * leaving diagrams you are actively looking at completely undisturbed!
  */
 export function StepReveal({
   id,
@@ -378,12 +438,61 @@ export function StepReveal({
   visible: boolean;
   children: ReactNode;
 }) {
+  const { teacherExpand } = useContext(BookMotionContext);
+  const secRef = useRef<HTMLElement>(null);
+  const prevVisibleRef = useRef<boolean>(visible);
+
+  useEffect(() => {
+    const justUnlocked = !prevVisibleRef.current && visible;
+    prevVisibleRef.current = visible;
+    if (!justUnlocked || teacherExpand) return;
+
+    const timer = window.setTimeout(() => {
+      const el = secRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      // Smart condition: ONLY auto-scroll if the new beat appeared near/below the fold
+      if (rect.top > window.innerHeight * 0.68) {
+        const targetY = window.scrollY + rect.top - Math.round(window.innerHeight * 0.34);
+        silkScrollTo(targetY, 900);
+      }
+    }, 220);
+
+    return () => window.clearTimeout(timer);
+  }, [visible, teacherExpand]);
+
   if (!visible) return null;
   return (
-    <section id={id} className="scroll-mt-20 space-y-5 animate-book-reveal">
+    <section ref={secRef} id={id} className="scroll-mt-20 space-y-5 animate-book-reveal">
       {children}
     </section>
   );
+}
+
+/**
+ * Optional Fine-Grained Directional Beat Wrapper for choreographed prose/callout entrances.
+ */
+export function RevealBeat({
+  dir = 'up',
+  stagger = 0,
+  children,
+  className = '',
+}: {
+  dir?: 'up' | 'left' | 'right' | 'scale';
+  stagger?: 0 | 1 | 2;
+  children: ReactNode;
+  className?: string;
+}) {
+  const anim =
+    dir === 'left'
+      ? 'animate-book-left'
+      : dir === 'right'
+        ? 'animate-book-right'
+        : dir === 'scale'
+          ? 'animate-book-scale'
+          : 'animate-book-reveal';
+  const delayCls = stagger === 1 ? 'book-stagger-1' : stagger === 2 ? 'book-stagger-2' : '';
+  return <div className={`${anim} ${delayCls} ${className}`}>{children}</div>;
 }
 
 /**
@@ -422,17 +531,20 @@ export function EditorialRow({
   figurePosition?: 'right' | 'left';
   stickyFigure?: boolean;
 }) {
+  const proseAnim = figurePosition === 'left' ? 'animate-book-right book-stagger-1' : 'animate-book-left';
+  const figureAnim = figurePosition === 'left' ? 'animate-book-left' : 'animate-book-right book-stagger-1';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start my-3">
       <div
-        className={`space-y-4 ${
+        className={`space-y-4 ${proseAnim} ${
           figurePosition === 'left' ? 'lg:col-span-6 lg:order-2' : 'lg:col-span-6'
         }`}
       >
         {prose}
       </div>
       <div
-        className={`${
+        className={`${figureAnim} ${
           figurePosition === 'left' ? 'lg:col-span-6 lg:order-1' : 'lg:col-span-6'
         } ${stickyFigure ? 'lg:sticky lg:top-20' : ''}`}
       >

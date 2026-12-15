@@ -20,7 +20,7 @@ export function ExampleCard({
   figure?: ReactNode;
 }) {
   return (
-    <div className="my-5 rounded-r-2xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px]">
+    <div className="my-5 rounded-r-2xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] animate-book-scale">
       <div className="flex items-center gap-2.5 flex-wrap">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-[12.5px] font-extrabold tracking-wide">
           範例 {num}
@@ -63,7 +63,7 @@ export function PracticeCard({
 }) {
   return (
     <div
-      className={`my-5 rounded-2xl border px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] transition-colors ${
+      className={`my-5 rounded-2xl border px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] transition-colors animate-book-scale ${
         solved
           ? 'bg-emerald-50/35 border-emerald-200/90'
           : 'bg-[#fffefb] border-stone-200/90 shadow-sm'

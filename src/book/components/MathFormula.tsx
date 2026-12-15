@@ -102,7 +102,7 @@ export function EqBlock({
   }[accent];
 
   return (
-    <div className={`my-6 rounded-r-xl px-5 py-4 ${align === 'left' ? 'text-left' : 'text-center'} ${styles}`}>
+    <div className={`my-6 rounded-r-xl px-5 py-4 animate-book-scale ${align === 'left' ? 'text-left' : 'text-center'} ${styles}`}>
       {label && (
         <div className="text-[12.5px] font-bold tracking-[0.12em] text-stone-500 mb-2">
           {label}
