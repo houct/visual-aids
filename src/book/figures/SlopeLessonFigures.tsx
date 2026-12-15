@@ -1,3 +1,4 @@
+import { FigureLayer, cue, useFigureEntrance } from '../components/FigureCues';
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { Frac, Var } from '../components/MathFormula';
@@ -457,7 +458,7 @@ export function RampCompareFigure({
   onHighlight?: (id: string | null) => void;
   onGoalReached: () => void;
 }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const { ref: svgRef, visible: comparing } = useFigureEntrance(allowDrag, showCompareGuide);
   // Ramp A is fixed: horizontal 6 m, vertical 2 m (ratio = 1/3)
   // Ramp B starts at horizontal 2 m, vertical 1 m (shorter height 1 < 2, yet STEEPER 1/2 > 1/3!)
   const [runB, setRunB] = useState(2);
@@ -534,7 +535,7 @@ export function RampCompareFigure({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${vbW} ${vbH}`}
-        className="w-full h-auto touch-none overflow-visible"
+        className={`w-full h-auto overflow-visible ${allowDrag ? 'touch-none' : ''}`}
         onPointerMove={onPointerMove}
         onPointerUp={() => setDragging(false)}
         onPointerLeave={() => setDragging(false)}
@@ -605,7 +606,7 @@ export function RampCompareFigure({
           stroke="#6366f1"
           strokeWidth="1.4"
           strokeDasharray="5 5"
-          opacity={showCompareGuide || isMatched ? 0.55 : 0.2}
+          opacity={comparing || isMatched ? 0.55 : 0.2}
         />
 
         {/* Ramp A (Fixed Indigo Blueprint: 6m run, 2m rise) */}
@@ -651,8 +652,7 @@ export function RampCompareFigure({
         </g>
 
         {/* Fair comparison guide: extend Ramp B ray to x = 6m (skip when already at x = 6m to avoid overlap!) */}
-        {showCompareGuide && !isMatched && !isOverlappingA && Math.abs(runB - 6) > 0.4 && projectedYAt6 <= 4.3 && (
-          <g className="animate-book-reveal">
+        <FigureLayer visible={comparing && !isMatched && !isOverlappingA && Math.abs(runB - 6) > 0.4 && projectedYAt6 <= 4.3}>
             <line
               x1={px(runB)}
               y1={py(riseB)}
@@ -660,9 +660,11 @@ export function RampCompareFigure({
               y2={py(projectedYAt6)}
               stroke="#d97706"
               strokeWidth="2"
-              strokeDasharray="4 4"
+              pathLength="1"
+              className="draw-stroke"
               opacity="0.75"
             />
+          <FigureLayer visible={comparing} delay={480}>
             <circle cx={px(6)} cy={py(projectedYAt6)} r="4" fill="#d97706" />
             <SvgPill
               x={px(6) + 76}
@@ -673,8 +675,8 @@ export function RampCompareFigure({
               active={hlRatio}
               text={`同走 6m → 爬 ${fmtSigned(projectedYAt6, 1)}m`}
             />
-          </g>
-        )}
+          </FigureLayer>
+        </FigureLayer>
 
         {/* Target hints for matching steepness: (3, 1) and (9, 3) */}
         {showVisualHint && !goalReached && (
@@ -747,7 +749,7 @@ export function RampCompareFigure({
         </g>
 
         {/* Handle for Ramp B top (static dot before Beat 3; breathing drag handle once unlocked!) */}
-        {allowDrag ? (
+        <FigureLayer visible={allowDrag}>
           <DragHandle
             cx={px(runB)}
             cy={py(riseB)}
@@ -759,9 +761,10 @@ export function RampCompareFigure({
               setDragging(true);
             }}
           />
-        ) : (
+        </FigureLayer>
+        <FigureLayer visible={!allowDrag}>
           <circle cx={px(runB)} cy={py(riseB)} r="5.5" fill="#d97706" stroke="#fffefb" strokeWidth="2" />
-        )}
+        </FigureLayer>
 
         {/* Matching SvgPill for Ramp B so hovering "坡道 B" lights up vibrantly! */}
         <SvgPill
@@ -778,12 +781,7 @@ export function RampCompareFigure({
       </svg>
 
       {/* Zero-Shift Two-Tier Comparison Readout (stays mounted as invisible placeholder in Beat 1 so revealing causes 0px shift!) */}
-      <div
-        aria-hidden={!showReadout}
-        className={`transition-opacity duration-300 ${
-          showReadout ? 'opacity-100' : 'opacity-0 pointer-events-none select-none'
-        }`}
-      >
+      <div {...cue(showReadout && comparing, 760)}>
         <FigureControlBar
           readout={
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-1.5 justify-items-center">
@@ -1615,12 +1613,14 @@ export function RotatingLineSweepFigure({
   demoSeq,
   highlight,
   onCrossVertical,
+  onSweepDone,
 }: {
   demoSeq?: number;
   highlight?: string | null;
   onCrossVertical?: () => void;
+  onSweepDone?: () => void;
 }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const { ref: svgRef, visible: entered } = useFigureEntrance(false, !!demoSeq);
   // Angle theta in [0, 180) measured from +x axis at pivot P(0, -1)
   const [theta, setTheta] = useState(45); // starts right on PB (m = 1)
   const [dragging, setDragging] = useState(false);
@@ -1634,15 +1634,14 @@ export function RotatingLineSweepFigure({
 
   // Auto-play smooth sweep animation across AB whenever demoSeq triggers or user clicks Play
   useEffect(() => {
-    if (!demoSeq) return;
-    setPlaying(true);
-  }, [demoSeq]);
+    if (demoSeq && entered) setPlaying(true);
+  }, [demoSeq, entered]);
 
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
     const t0 = performance.now();
-    const dur = 3400; // deliberate, readable pace across vertical!
+    const dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 3400; // deliberate, readable pace across vertical!
     let firedCross = false;
     const tick = (now: number) => {
       const p = Math.min(1, (now - t0) / dur);
@@ -1664,6 +1663,7 @@ export function RotatingLineSweepFigure({
         setSweptPos(true);
         setSweptNeg(true);
         setPlaying(false);
+        onSweepDone?.();
       }
     };
     raf = requestAnimationFrame(tick);

@@ -1,3 +1,4 @@
+import { cue } from './FigureCues';
 import type { ReactNode } from 'react';
 
 /**
@@ -117,19 +118,23 @@ export function FixedMathSlot({
 export function FigureControlBar({
   readout,
   actions,
+  showReadout = true,
+  showActions = true,
 }: {
   readout?: ReactNode;
   actions?: ReactNode;
+  showReadout?: boolean;
+  showActions?: boolean;
 }) {
   return (
     <div className="mt-2.5 pt-2.5 border-t border-stone-200/75 space-y-2">
       {readout && (
-        <div className="min-h-[46px] flex items-center justify-center gap-x-4 gap-y-1 text-[15px] text-stone-700 tabular-nums">
+        <div {...cue(showReadout, 100)} className="min-h-[46px] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[15px] text-stone-700 tabular-nums">
           {readout}
         </div>
       )}
       {actions && (
-        <div className="min-h-[36px] flex items-center justify-center gap-2">
+        <div {...cue(showActions, 320)} className="min-h-[36px] flex flex-wrap items-center justify-center gap-2">
           {actions}
         </div>
       )}

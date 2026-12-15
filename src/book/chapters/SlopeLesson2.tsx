@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, BookOpenCheck, Wrench } from 'lucide-react';
+import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
-  ContinueButton,
   EditorialRow,
   FramelessFigure,
   StepReveal,
@@ -25,6 +25,9 @@ import {
 const STORAGE_KEY = 'visual-aids-book-v1:lines-and-slope-2';
 
 interface Lesson2State {
+  p1Idx: number;
+  p2Idx: number;
+  p3Idx: number;
   beat: number; // 1..9 unlocked (10 = completed)
   p1Predict: string | null;
   f6Coincident: boolean;
@@ -47,6 +50,9 @@ interface Lesson2State {
 }
 
 const INIT_STATE: Lesson2State = {
+  p1Idx: 0,
+  p2Idx: 0,
+  p3Idx: 0,
   beat: 1,
   p1Predict: null,
   f6Coincident: false,
@@ -67,16 +73,6 @@ const INIT_STATE: Lesson2State = {
   p3SlopeDone: [],
   ex3DoneIds: [],
 };
-
-function loadState(): Lesson2State {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INIT_STATE;
-    return { ...INIT_STATE, ...JSON.parse(raw) };
-  } catch {
-    return INIT_STATE;
-  }
-}
 
 function useBookSound(enabled: boolean) {
   const ctxRef = useRef<AudioContext | null>(null);
@@ -336,7 +332,6 @@ interface SlopeLesson2Props {
   onBack: () => void;
   onOpenAid: (slug: string) => void;
   onSelectLesson: (lessonId: string) => void;
-  onOpenClassic: () => void;
 }
 
 export function SlopeLesson2({
@@ -346,27 +341,16 @@ export function SlopeLesson2({
   onOpenAid,
   onSelectLesson,
 }: SlopeLesson2Props) {
-  const [st, setSt] = useState<Lesson2State>(() => loadState());
-  const [teacherExpand, setTeacherExpand] = useState(false);
+  const { st, setSt, teacherExpand, toggleTeacher, resetSession, revision } = useLessonSession(STORAGE_KEY, INIT_STATE);
   const [soundOn, setSoundOn] = useState(false);
 
   const [hl, setHl] = useState<string | null>(null);
   const [demoSeq, setDemoSeq] = useState<Record<string, number>>({});
   const [toast, setToast] = useState<TutorToast | null>(null);
-  const [p1Idx, setP1Idx] = useState(0);
-  const [p2Idx, setP2Idx] = useState(0);
-  const [p3Idx, setP3Idx] = useState(0);
+  const { p1Idx, p2Idx, p3Idx } = st;
 
   const toastTimer = useRef<number | null>(null);
   const chime = useBookSound(soundOn);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [st]);
 
   const sayBear = useCallback((tone: 'good' | 'try' | 'info', msg?: string) => {
     const defaults = {
@@ -381,15 +365,10 @@ export function SlopeLesson2({
     toastTimer.current = window.setTimeout(() => setToast(null), 4400);
   }, []);
 
-  const unlockBeat = useCallback(
-    (nextBeat: number, delayMs = 320) => {
-      window.setTimeout(() => {
-        setSt((prev) => (prev.beat >= nextBeat ? prev : { ...prev, beat: nextBeat }));
-        chime('section');
-      }, delayMs);
-    },
-    [chime]
-  );
+  const unlockBeat = (nextBeat: number) => {
+    setSt((prev) => (prev.beat >= nextBeat ? prev : { ...prev, beat: nextBeat }));
+    chime('section');
+  };
 
   const triggerDemo = (key: string) => {
     chime('ok');
@@ -398,13 +377,10 @@ export function SlopeLesson2({
 
   const vis = (b: number) => teacherExpand || st.beat >= b;
 
-  useEffect(() => {
-    if (st.d5Swap && st.d5Prod && st.beat === 5) unlockBeat(6);
-  }, [st.d5Swap, st.d5Prod, st.beat, unlockBeat]);
+  useAdvanceWhen(!teacherExpand && st.f6Coincident && st.beat === 2, () => unlockBeat(3), 1300);
+  useAdvanceWhen(!teacherExpand && st.d5Swap && st.d5Prod && st.beat === 5, () => unlockBeat(6));
 
-  useEffect(() => {
-    if (st.f8Perp && st.beat === 7) unlockBeat(8);
-  }, [st.f8Perp, st.beat, unlockBeat]);
+  useAdvanceWhen(!teacherExpand && st.f8Perp && st.beat === 7, () => unlockBeat(8));
 
   const p1 = PRACTICE_1_PROBLEMS[p1Idx];
   const p1Step1Done = st.p1SlopeDone.includes(p1.id);
@@ -437,6 +413,10 @@ export function SlopeLesson2({
         onDemo: () => triggerDemo('f6'),
       };
     }
+    if (st.beat === 2) return { hint: '重合時兩條線共用所有的點。' };
+    if (st.beat === 3 && !st.eg1Step1) return { hint: '先從已知的兩點算出斜率，再比較另一條線。' };
+    if (st.beat === 6 && !st.eg2Step2) return { hint: '把分子分母互換，再變一個符號。比較相乘的結果。' };
+    if (st.beat === 8 && !st.eg3Step1) return { hint: '先算線段的斜率。它和中垂線的斜率相乘等於 −1。' };
     if (st.beat === 3) {
       return {
         hint: p1Step1Done ? p1.hintK : p1.hintM,
@@ -552,17 +532,18 @@ export function SlopeLesson2({
 
   return (
     <TextbookLayout
+      key={revision}
       chapter={chapter}
       lesson={lesson}
-      currentStep={Math.min(9, st.beat - 1)}
-      totalSteps={9}
+      currentStep={st.beat - 1}
+      totalSteps={8}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
-      onToggleTeacherExpand={() => setTeacherExpand((v) => !v)}
+      onToggleTeacherExpand={toggleTeacher}
       onToggleSound={() => setSoundOn((v) => !v)}
       onReset={() => {
-        setSt(INIT_STATE);
-        setTeacherExpand(false);
+        resetSession();
+        setDemoSeq({});
         setToast(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
@@ -576,7 +557,7 @@ export function SlopeLesson2({
           prose={
             <>
               <p className="book-prose">
-                上一課我們學會用 <Term id="斜率" /> 測量單一條直線有多陡。現在把兩條直線同時放進平面：右圖的{' '}
+
                 <CrossPill id="par-l1" activeId={hl} onHover={setHl} color="indigo">
                   藍線 <Tex math="L_1" />
                 </CrossPill>{' '}
@@ -584,7 +565,7 @@ export function SlopeLesson2({
                 <CrossPill id="par-l2" activeId={hl} onHover={setHl} color="amber">
                   橘線 <Tex math="L_2" />
                 </CrossPill>{' '}
-                的斜率都是 <Tex math="\frac{1}{2}" />。
+                的<Term id="斜率" />都是 <Tex math="\frac{1}{2}" />。
               </p>
 
               <PredictCard
@@ -603,27 +584,27 @@ export function SlopeLesson2({
 
               <SubReveal visible={Boolean(vis(2))} className="space-y-3 pt-1">
                   <p className="book-prose">
-                    拖動右圖下方的滑桿，改變兩線的{' '}
+                    拖動橘線的滑桿，讓兩線的{' '}
                     <CrossPill id="par-gap" activeId={hl} onHover={setHl} color="sky">
                       上下高度差
                     </CrossPill>
-                    ：當 <Tex math="b = 1" /> 時，兩條線會徹底疊成同一條——稱為<b>重合</b>。
+                    變成 0。
                   </p>
-                  <p className="book-prose">
-                    因此精準的說法是：兩相異非鉛直直線<b>平行</b> <Tex math="\Longleftrightarrow m_1 = m_2" />（若未註明相異，則可能平行或重合；另外，兩條相異 <Term id="鉛直線" /> 雖無斜率，但彼此也互相平行）。
-                  </p>
-                  {!teacherExpand && st.beat === 2 && (
-                    <ContinueButton onClick={() => unlockBeat(3, 80)} />
-                  )}
+                  <SubReveal visible={st.f6Coincident || vis(3)}>
+                    <p className="book-prose">
+                      當 <Tex math="b=1" />，兩線<b>重合</b>。所以斜率相同的兩條直線要<b>相異</b>才平行。
+                      兩條相異的<Term id="鉛直線" />也平行，但沒有斜率。
+                    </p>
+                  </SubReveal>
               </SubReveal>
             </>
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-6"
+              className="drawing-first" figNum="圖 3-6"
               caption={
                 <>
-                  斜率同為 <Tex dfrac={false} math="\frac{1}{2}" /> 的兩條直線：平移觀察平行與重合。
+                  斜率同為 <Tex dfrac={false} math="\frac{1}{2}" /> 的兩條直線。
                 </>
               }
             >
@@ -703,9 +684,10 @@ export function SlopeLesson2({
 
           <PracticeCard
             num={1}
+            ready={st.eg1Step1 || vis(4)}
             title={`逐步列式 · 第 ${p1Idx + 1} / ${PRACTICE_1_PROBLEMS.length} 組`}
             solved={p1Solved}
-            onSwap={() => setP1Idx((i) => (i + 1) % PRACTICE_1_PROBLEMS.length)}
+            onSwap={() => setSt((p) => ({ ...p, p1Idx: (p.p1Idx + 1) % PRACTICE_1_PROBLEMS.length }))}
           >
             <p className="book-prose">{p1.prompt}</p>
             <PracticeWorkArea solved={p1Solved}>
@@ -764,14 +746,14 @@ export function SlopeLesson2({
       </StepReveal>
 
       {/* ==================== 拍 4 ～ 拍 5：90° 旋轉無字證明（左文右圖：圖 3-7） ==================== */}
-      <StepReveal id="beat-4" visible={vis(4)}>
+      <StepReveal id="beat-4" pause={1000} visible={vis(4)}>
         <div className="pt-12 border-t border-stone-200/70">
           <EditorialRow
             figurePosition="right"
             prose={
               <>
                 <p className="book-prose">
-                  平行時斜率一樣，那如果把一條直線逆時針旋轉 <b>90°</b> 變成互相<b>垂直</b>呢？看看右圖{' '}
+                  看看圖中的{' '}
                   <CrossPill id="rot-orig" activeId={hl} onHover={setHl} color="indigo">
                     藍色三角形（寬 +3、高 +2）
                   </CrossPill>
@@ -779,7 +761,7 @@ export function SlopeLesson2({
                 </p>
 
                 <PredictCard
-                  prompt="把這條斜率為 2/3 的直線逆時針轉 90° 後，新斜率會變成多少？"
+                  prompt="逆時針轉 90° 後，新斜率是多少？"
                   options={p4Options}
                   pickedId={st.p4Predict}
                   onPick={(opt) => {
@@ -793,20 +775,20 @@ export function SlopeLesson2({
                   }}
                 />
 
-                <SubReveal visible={Boolean(vis(5))} className="space-y-4 pt-1">
+                <SubReveal visible={(vis(5) && st.f7Reached90) || vis(6)} pause={350} className="space-y-4 pt-1">
                     <p className="book-prose">
-                      看著右圖轉成{' '}
+                      旋轉後得到{' '}
                       <CrossPill id="rot-new" activeId={hl} onHover={setHl} color="rose">
-                        紅色三角形（寬 −2、高 +3）
+                        紅色三角形（向左 2、向上 3）
                       </CrossPill>
                       與{' '}
                       <CrossPill id="rot-right" activeId={hl} onHover={setHl} color="emerald">
                         直角記號
                       </CrossPill>
-                      ：旋轉 90° 會讓原本的寬與高{' '}
+                      。原本的水平、鉛直位移經過旋轉後會{' '}
                       <InlineDropdown
                         options={[
-                          { value: 'swap', label: '互換且變號' },
+                          { value: 'swap', label: '互換後一項變號' },
                           {
                             value: 'same',
                             label: '保持不變',
@@ -824,7 +806,11 @@ export function SlopeLesson2({
                           sayBear('try', h);
                         }}
                       />
-                      ，因此兩條斜線互相垂直時，斜率相乘永遠等於{' '}
+                      。
+                    </p>
+                    <SubReveal visible={st.d5Swap || vis(6)}>
+                    <p className="book-prose">
+                      把兩條斜線的斜率相乘，<Tex math="\frac{2}{3} \cdot \left(-\frac{3}{2}\right)=" />{' '}
                       <InlineDropdown
                         options={[
                           { value: 'm1', label: '−1' },
@@ -850,22 +836,25 @@ export function SlopeLesson2({
                           sayBear('try', h);
                         }}
                       />
-                      （稱為互為<b>負倒數</b>）：
+                      。
                     </p>
 
-                    <EqBlock label="兩斜線垂直條件" accent="emerald">
+                    </SubReveal>
+                    <SubReveal visible={st.d5Prod || vis(6)} className="space-y-2">
+                    <EqBlock label="兩斜線垂直時，斜率互為負倒數" accent="emerald">
                       <Tex math="L_1 \perp L_2 \;\Longleftrightarrow\; m_1 \cdot m_2 = -1" display />
                     </EqBlock>
 
                     <p className="text-[15.5px] text-stone-500 leading-relaxed">
                       特例提醒：一條水平線（<Tex math="m = 0" />）與一條鉛直線（斜率不存在）雖然不能相乘，但兩者顯然也互相垂直。
                     </p>
+                    </SubReveal>
                 </SubReveal>
               </>
             }
             figure={
               <FramelessFigure
-                figNum="圖 3-7"
+                className="drawing-first" figNum="圖 3-7"
                 caption={
                   <>
                     將斜率 <Tex dfrac={false} math="\frac{2}{3}" /> 的直角三角形逆時針旋轉 90°。
@@ -873,8 +862,9 @@ export function SlopeLesson2({
                 }
               >
                 <PerpRotateProofFigure
-                  reached90={st.f7Reached90}
-                  demoSeq={demoSeq.f7}
+                  reached90={st.f7Reached90 || vis(6)}
+                  showControls={vis(5)}
+                  demoSeq={demoSeq.f7 || (st.p4Predict && !st.f7Reached90 ? 1 : 0)}
                   highlight={hl}
                   onHighlight={setHl}
                   onReached90={() => setSt((p) => ({ ...p, f7Reached90: true }))}
@@ -970,9 +960,10 @@ export function SlopeLesson2({
 
           <PracticeCard
             num={2}
+            ready={st.eg2Step2 || vis(7)}
             title={`三步列式 · 第 ${p2Idx + 1} / ${PRACTICE_2_PROBLEMS.length} 組`}
             solved={p2Solved}
-            onSwap={() => setP2Idx((i) => (i + 1) % PRACTICE_2_PROBLEMS.length)}
+            onSwap={() => setSt((p) => ({ ...p, p2Idx: (p.p2Idx + 1) % PRACTICE_2_PROBLEMS.length }))}
           >
             <p className="book-prose">{p2.prompt}</p>
             <PracticeWorkArea solved={p2Solved}>
@@ -1054,14 +1045,14 @@ export function SlopeLesson2({
       </StepReveal>
 
       {/* ==================== 拍 7：線段中垂線（左文右圖：圖 3-8） ==================== */}
-      <StepReveal id="beat-7" visible={vis(7)}>
+      <StepReveal id="beat-7" pause={1000} visible={vis(7)}>
         <div className="pt-12 border-t border-stone-200/70">
           <EditorialRow
             figurePosition="right"
             prose={
               <>
                 <p className="book-prose">
-                  垂直斜率最常出現的應用，就是線段的<b>垂直平分線（簡稱中垂線）</b>。
+                  一條線怎樣才能把線段<b>垂直平分</b>？
                 </p>
                 <p className="book-prose">
                   想畫出{' '}
@@ -1159,9 +1150,10 @@ export function SlopeLesson2({
 
           <PracticeCard
             num={3}
+            ready={st.eg3Step1 || vis(9)}
             title={`逐步列式 · 第 ${p3Idx + 1} / ${PRACTICE_3_PROBLEMS.length} 組`}
             solved={p3Solved}
-            onSwap={() => setP3Idx((i) => (i + 1) % PRACTICE_3_PROBLEMS.length)}
+            onSwap={() => setSt((p) => ({ ...p, p3Idx: (p.p3Idx + 1) % PRACTICE_3_PROBLEMS.length }))}
           >
             <p className="book-prose">{p3.prompt}</p>
             <PracticeWorkArea solved={p3Solved}>

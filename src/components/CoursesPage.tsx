@@ -38,7 +38,7 @@ export function CoursesPage({ onNavigate }: CoursesPageProps) {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-indigo-600" />
-              已上線互動章節（示範首章）
+              已上線互動章節
             </h2>
           </div>
 
@@ -81,17 +81,7 @@ export function CoursesPage({ onNavigate }: CoursesPageProps) {
                     <p className="text-sm text-slate-600 leading-relaxed max-w-3xl">{ch.summary}</p>
                   </div>
 
-                  {ch.lessons && ch.lessons.length > 0 ? (
-                    <div className="shrink-0 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(`#/book/${encodeURIComponent(ch.slug)}/classic`)}
-                        className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-indigo-700 hover:border-indigo-300 text-xs font-semibold transition-colors"
-                      >
-                        原 3-1 合訂版參考
-                      </button>
-                    </div>
-                  ) : (
+                  {!ch.lessons?.length && (
                     <button
                       type="button"
                       onClick={() => onNavigate(`#/book/${encodeURIComponent(ch.slug)}`)}

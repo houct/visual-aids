@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, BookOpenCheck, Check, Wrench } from 'lucide-react';
+import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   ContinueButton,
@@ -40,6 +41,8 @@ import {
 const STORAGE_KEY = 'visual-aids-book-v3:lines-and-slope-1';
 
 interface Lesson1State {
+  p1Idx: number;
+  p3Idx: number;
   beat: number; // 1..12 unlocked (13 = completed)
   p1Predict: string | null;
   f1Matched: boolean;
@@ -64,12 +67,15 @@ interface Lesson1State {
   p3SlopeDone: number[];
   ex3DoneIds: number[];
   // Beat 11 & 12
+  sweepDone: boolean;
   p4Predict: string | null;
   d4ZeroTest: boolean;
   ex4Picked: string | null;
 }
 
 const INIT_STATE: Lesson1State = {
+  p1Idx: 0,
+  p3Idx: 0,
   beat: 1,
   p1Predict: null,
   f1Matched: false,
@@ -87,20 +93,11 @@ const INIT_STATE: Lesson1State = {
   f2Collinear: false,
   p3SlopeDone: [],
   ex3DoneIds: [],
+  sweepDone: false,
   p4Predict: null,
   d4ZeroTest: false,
   ex4Picked: null,
 };
-
-function loadState(): Lesson1State {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INIT_STATE;
-    return { ...INIT_STATE, ...JSON.parse(raw) };
-  } catch {
-    return INIT_STATE;
-  }
-}
 
 function useBookSound(enabled: boolean) {
   const ctxRef = useRef<AudioContext | null>(null);
@@ -283,7 +280,6 @@ interface SlopeLesson1Props {
   onBack: () => void;
   onOpenAid: (slug: string) => void;
   onSelectLesson: (lessonId: string) => void;
-  onOpenClassic: () => void;
 }
 
 export function SlopeLesson1({
@@ -293,8 +289,7 @@ export function SlopeLesson1({
   onOpenAid,
   onSelectLesson,
 }: SlopeLesson1Props) {
-  const [st, setSt] = useState<Lesson1State>(() => loadState());
-  const [teacherExpand, setTeacherExpand] = useState(false);
+  const { st, setSt, teacherExpand, toggleTeacher, resetSession, revision } = useLessonSession(STORAGE_KEY, INIT_STATE);
   const [soundOn, setSoundOn] = useState(false);
 
   const [hl, setHl] = useState<string | null>(null);
@@ -302,19 +297,10 @@ export function SlopeLesson1({
   const [visHint, setVisHint] = useState<Record<string, boolean>>({});
   const [demoSeq, setDemoSeq] = useState<Record<string, number>>({});
   const [toast, setToast] = useState<TutorToast | null>(null);
-  const [p1Idx, setP1Idx] = useState(0);
-  const [p3Idx, setP3Idx] = useState(0);
+  const { p1Idx, p3Idx } = st;
 
   const toastTimer = useRef<number | null>(null);
   const chime = useBookSound(soundOn);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [st]);
 
   const sayBear = useCallback((tone: 'good' | 'try' | 'info', msg?: string) => {
     const defaults = {
@@ -330,15 +316,10 @@ export function SlopeLesson1({
   }, []);
 
   // Reader-Owned Scroll: gently reveal next beat in place without forcing viewport scroll!
-  const unlockBeat = useCallback(
-    (nextBeat: number, delayMs = 320) => {
-      window.setTimeout(() => {
-        setSt((prev) => (prev.beat >= nextBeat ? prev : { ...prev, beat: nextBeat }));
-        chime('section');
-      }, delayMs);
-    },
-    [chime]
-  );
+  const unlockBeat = (nextBeat: number) => {
+    setSt((prev) => (prev.beat >= nextBeat ? prev : { ...prev, beat: nextBeat }));
+    chime('section');
+  };
 
   const triggerDemo = (key: string) => {
     chime('ok');
@@ -347,17 +328,11 @@ export function SlopeLesson1({
 
   const vis = (b: number) => teacherExpand || st.beat >= b;
 
-  useEffect(() => {
-    if (st.f1Matched && st.beat === 3) unlockBeat(4);
-  }, [st.f1Matched, st.beat, unlockBeat]);
+  useAdvanceWhen(!teacherExpand && st.f1Matched && st.beat === 3, () => unlockBeat(4));
 
-  useEffect(() => {
-    if (st.d3Horiz && st.d3Vert && st.beat === 7) unlockBeat(8);
-  }, [st.d3Horiz, st.d3Vert, st.beat, unlockBeat]);
+  useAdvanceWhen(!teacherExpand && st.d3Horiz && st.d3Vert && st.beat === 7, () => unlockBeat(8));
 
-  useEffect(() => {
-    if (st.f2Collinear && st.beat === 9) unlockBeat(10);
-  }, [st.f2Collinear, st.beat, unlockBeat]);
+  useAdvanceWhen(!teacherExpand && st.f2Collinear && st.beat === 9, () => unlockBeat(10));
 
   const p1Problem = PRACTICE_1_PROBLEMS[p1Idx];
   const p1Step1Done =
@@ -400,6 +375,9 @@ export function SlopeLesson1({
         },
       };
     }
+    if (st.beat === 5 && !st.eg1Step2) return { hint: '先用同一方向相減。把鉛直變化量放在分子，水平變化量放在分母。' };
+    if (st.beat === 8 && !st.eg2Step1) return { hint: '先按斜率的正負分組，再比較同組兩條線的陡度。' };
+    if (st.beat === 10 && !st.eg3Step1) return { hint: '先用已知兩點算出斜率，再把兩段斜率設為相等。' };
     if (st.beat === 5) {
       return {
         hint: p1Problem.hint,
@@ -474,7 +452,7 @@ export function SlopeLesson1({
     }
     if (st.beat >= 12) {
       return {
-        hint: '看過定點的藍色水平線 m = 0 有沒有撞到線段：沒撞到就裂成兩邊，有撞到就夾在中間！',
+        hint: '看過定點的藍色水平線 m = 0 有沒有撞到線段：這兩題的端點斜率一負一正，所以可用 0 測試中間區間。',
       };
     }
     return { hint: '點一下「繼續」就能往下讀囉！' };
@@ -483,13 +461,13 @@ export function SlopeLesson1({
   const p1Options: PredictOption[] = [
     {
       id: 'A',
-      label: '坡道 A（爬了 2 公尺，比較高）',
+      label: '坡道 A',
       correct: false,
       feedback: '把坡道 B 延伸到同樣 6 公尺寬，它會衝上 3 公尺高，比坡道 A 的 2 公尺更陡。',
     },
     {
       id: 'B',
-      label: '坡道 B（只爬 1 公尺，但坡面較陡）',
+      label: '坡道 B',
       correct: true,
       feedback: '走同樣的 6 公尺水平距離，坡道 B 會爬到 3 公尺高，確實比坡道 A 更陡。',
     },
@@ -560,37 +538,33 @@ export function SlopeLesson1({
 
   return (
     <TextbookLayout
+      key={revision}
       chapter={chapter}
       lesson={lesson}
       currentStep={Math.min(12, st.beat - 1)}
       totalSteps={12}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
-      onToggleTeacherExpand={() => setTeacherExpand((v) => !v)}
+      onToggleTeacherExpand={toggleTeacher}
       onToggleSound={() => setSoundOn((v) => !v)}
       onReset={() => {
-        setSt(INIT_STATE);
+        resetSession();
         setVisHint({});
         setAngleDeg(35);
-        setTeacherExpand(false);
+        setDemoSeq({});
         setToast(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       onBack={onBack}
       onSelectLesson={onSelectLesson}
     >
-      {/* ==================== 拍 1 ～ 拍 3：1:12 坡道直覺（共享右側圖 3-1） ==================== */}
+      {/* ==================== 拍 1 ～ 拍 3：坡道直覺（共享右側圖 3-1） ==================== */}
       <StepReveal id="beat-1" visible={true}>
         <EditorialRow
           figurePosition="right"
           prose={
             <>
               <p className="book-prose">
-                台灣建築法規規定，無障礙輪椅坡道的坡度不得陡於 <b>1 : 12</b>（每爬升 1 公尺，水平至少鋪 12 公尺）。為什麼法規不直接限制「高度不能超過 1 公尺」，而要用一個比例來規定？
-              </p>
-
-              <p className="book-prose">
-                看右圖兩座斜坡：
                 <CrossPill id="ramp-a" activeId={hl} onHover={setHl} color="indigo">
                   坡道 A
                 </CrossPill>{' '}
@@ -598,11 +572,11 @@ export function SlopeLesson1({
                 <CrossPill id="ramp-b" activeId={hl} onHover={setHl} color="amber">
                   坡道 B
                 </CrossPill>{' '}
-                水平走 2 公尺、爬高 1 公尺——總高度只有 A 的一半。
+                水平走 2 公尺、爬高 1 公尺。
               </p>
 
               <PredictCard
-                prompt="推輪椅上哪一座坡會比較吃力？"
+                prompt="推輪椅上坡，哪一座坡道比較陡？"
                 options={p1Options}
                 pickedId={st.p1Predict}
                 onPick={(opt) => {
@@ -617,26 +591,26 @@ export function SlopeLesson1({
 
               <SubReveal visible={Boolean(vis(2))} className="space-y-3 pt-1">
                   <p className="book-prose">
-                    光看「爬多高」容易被騙，光看「走多遠」也不準。把兩者相除——計算{' '}
+                    要公平比較，算一算每水平前進 1 公尺會爬升多少。用
                     <CrossPill id="ratio" activeId={hl} onHover={setHl} color="emerald">
                       爬升高度 ÷ 水平距離
                     </CrossPill>{' '}
-                    （每往前 1 公尺爬升多少），才能公平衡量一條路有多陡。
+                    來描述坡度。例如 1 : 12 表示水平走 12 公尺，爬升 1 公尺。
                   </p>
                   {!teacherExpand && st.beat === 2 && (
-                    <ContinueButton onClick={() => unlockBeat(3, 80)} />
+                    <ContinueButton label="試著調出相同坡度" onClick={() => unlockBeat(3)} />
                   )}
               </SubReveal>
 
               <SubReveal visible={Boolean(vis(3))} className="space-y-3 pt-1">
                   <p className="book-prose">
-                    試試看：拖動右圖的橘點，幫<b>坡道 B</b> 調出一座「<b>總長度不同、但和坡道 A 一樣陡</b>」的新坡道。
+                    試試看：拖動圖中的橘點，幫<b>坡道 B</b> 調出一座「<b>總長度不同、但和坡道 A 一樣陡</b>」的新坡道。
                   </p>
               </SubReveal>
             </>
           }
           figure={
-            <FramelessFigure figNum="圖 3-1" caption="兩座斜坡起點對齊比較。">
+            <FramelessFigure className="drawing-first" figNum="圖 3-1" caption="兩座斜坡起點對齊比較。">
               <RampCompareFigure
                 showCompareGuide={vis(2)}
                 showReadout={vis(2)}
@@ -698,7 +672,7 @@ export function SlopeLesson1({
                     </EqBlock>
 
                     {!teacherExpand && st.beat === 4 && (
-                      <ContinueButton onClick={() => unlockBeat(5, 80)} />
+                      <ContinueButton onClick={() => unlockBeat(5)} />
                     )}
                 </SubReveal>
               </>
@@ -802,9 +776,10 @@ export function SlopeLesson1({
 
           <PracticeCard
             num={1}
+            ready={st.eg1Step2 || vis(6)}
             title={`逐步列式 · 第 ${p1Idx + 1} / ${PRACTICE_1_PROBLEMS.length} 組`}
             solved={p1Solved}
-            onSwap={() => setP1Idx((i) => (i + 1) % PRACTICE_1_PROBLEMS.length)}
+            onSwap={() => setSt((p) => ({ ...p, p1Idx: (p.p1Idx + 1) % PRACTICE_1_PROBLEMS.length }))}
           >
             <p className="book-prose">{p1Problem.prompt}</p>
 
@@ -895,7 +870,7 @@ export function SlopeLesson1({
       </StepReveal>
 
       {/* ==================== 拍 6 ～ 拍 7：正負方向、水平與鉛直（左文右圖＋換氣微線） ==================== */}
-      <StepReveal id="beat-6" visible={vis(6)}>
+      <StepReveal id="beat-6" pause={1000} visible={vis(6)}>
         <div className="pt-12 border-t border-stone-200/70">
           <EditorialRow
             figurePosition="right"
@@ -920,7 +895,7 @@ export function SlopeLesson1({
                 </p>
 
                 {!teacherExpand && st.beat === 6 && (
-                  <ContinueButton onClick={() => unlockBeat(7, 80)} />
+                  <ContinueButton onClick={() => unlockBeat(7)} />
                 )}
 
                 <SubReveal visible={Boolean(vis(7))} className="pt-2 space-y-3">
@@ -955,7 +930,11 @@ export function SlopeLesson1({
                           sayBear('try', h);
                         }}
                       />
-                      ；當直線徹底站直成<b>鉛直線</b>（
+                      。
+                    </p>
+                    <SubReveal visible={st.d3Horiz || vis(8)}>
+                    <p className="book-prose">
+                      換成<b>鉛直線</b>（
                       <CrossPill id="vert" activeId={hl} onHover={setHl} color="rose">
                         θ = 90°
                       </CrossPill>
@@ -987,6 +966,7 @@ export function SlopeLesson1({
                       />
                       。
                     </p>
+                    </SubReveal>
                 </SubReveal>
               </>
             }
@@ -1057,6 +1037,7 @@ export function SlopeLesson1({
 
           <PracticeCard
             num={2}
+            ready={st.eg2Step1 || vis(9)}
             title="負斜率與 0 的大小排序"
             solved={st.ex2Picked === 'bac'}
           >
@@ -1123,7 +1104,7 @@ export function SlopeLesson1({
       </StepReveal>
 
       {/* ==================== 拍 9：相似三角形與三點共線（統一左文右圖＋換氣微線） ==================== */}
-      <StepReveal id="beat-9" visible={vis(9)}>
+      <StepReveal id="beat-9" pause={1000} visible={vis(9)}>
         <div className="pt-12 border-t border-stone-200/70">
           <EditorialRow
             figurePosition="right"
@@ -1230,9 +1211,10 @@ export function SlopeLesson1({
 
           <PracticeCard
             num={3}
+            ready={st.eg3Step1 || vis(11)}
             title={`逐步列式 · 第 ${p3Idx + 1} / ${PRACTICE_3_PROBLEMS.length} 組`}
             solved={p3Solved}
-            onSwap={() => setP3Idx((i) => (i + 1) % PRACTICE_3_PROBLEMS.length)}
+            onSwap={() => setSt((p) => ({ ...p, p3Idx: (p.p3Idx + 1) % PRACTICE_3_PROBLEMS.length }))}
           >
             <p className="book-prose">{p3Problem.prompt}</p>
 
@@ -1297,7 +1279,7 @@ export function SlopeLesson1({
       </StepReveal>
 
       {/* ==================== 拍 11：進階探索（🔒 保留旋轉直線 × 同步斜率數線！） ==================== */}
-      <StepReveal id="beat-11" visible={vis(11)}>
+      <StepReveal id="beat-11" pause={1000} visible={vis(11)}>
         <div className="pt-10 max-w-[760px] space-y-4">
           <div className="flex items-center gap-3">
             <span className="px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-900 text-[12.5px] font-extrabold tracking-wide">
@@ -1305,10 +1287,6 @@ export function SlopeLesson1({
             </span>
             <span className="h-px flex-1 bg-gradient-to-r from-stone-300/80 to-transparent" />
           </div>
-
-          <p className="book-prose">
-            還記得剛才直線跨過 90° 時，斜率從正無限大瞬間跳成負數嗎？現在看一個有趣的問題：
-          </p>
 
           <div className="rounded-r-xl border-l-[3px] border-amber-400 bg-[#f4f1e8]/85 px-5 py-3.5 text-[17px] leading-relaxed text-[#242933]">
             已知 <Tex math="A(-2, 3)" />、<Tex math="B(3, 2)" /> 連成線段 <Tex math="\overline{AB}" />。過定點{' '}
@@ -1340,16 +1318,20 @@ export function SlopeLesson1({
           />
         </div>
 
-        {/* 🔒 Locked Favorite: Rotating Line + Synchronized Slope Number Line */}
-        <FramelessFigure
-          figNum="圖 3-5"
-          caption="旋轉直線過定點 P 掃過線段 AB 與同步斜率數線。"
-          className="max-w-[660px] mx-auto"
-        >
-          <RotatingLineSweepFigure demoSeq={demoSeq.f4} highlight={hl} />
-        </FramelessFigure>
-
-        <SubReveal visible={Boolean((st.p4Predict || teacherExpand))} className="max-w-[760px] space-y-4 pt-2">
+        <SubReveal visible={Boolean(st.p4Predict) || vis(12)}>
+          <FramelessFigure
+            figNum="圖 3-5"
+            caption="旋轉直線過定點 P 掃過線段 AB 與同步斜率數線。"
+            className="max-w-[660px] mx-auto"
+          >
+            <RotatingLineSweepFigure
+              demoSeq={demoSeq.f4 || (st.p4Predict && !st.sweepDone ? 1 : 0)}
+              highlight={hl}
+              onSweepDone={() => setSt((p) => ({ ...p, sweepDone: true }))}
+            />
+          </FramelessFigure>
+        </SubReveal>
+        <SubReveal visible={st.sweepDone || vis(12)} className="max-w-[760px] space-y-4 pt-2">
             <p className="book-prose">
               因為線段 <b>AB</b> 橫跨在 <Term id="鉛直線" />（
               <CrossPill id="vert-jump" activeId={hl} onHover={setHl} color="rose">
@@ -1363,7 +1345,7 @@ export function SlopeLesson1({
             </EqBlock>
 
             {!teacherExpand && st.beat === 11 && (
-              <ContinueButton onClick={() => unlockBeat(12, 80)} />
+              <ContinueButton onClick={() => unlockBeat(12)} />
             )}
         </SubReveal>
       </StepReveal>
@@ -1372,7 +1354,7 @@ export function SlopeLesson1({
       <StepReveal id="beat-12" visible={vis(12)}>
         <div className="pt-4 max-w-[760px] space-y-6">
           <p className="book-prose">
-            最簡單的檢驗法：想像過定點 <b>P(0, −1)</b> 畫一條 <Term id="水平線" />（
+            這題的端點斜率一負一正，0 介於兩者之間。過 <Tex math="P(0,-1)" /> 畫一條 <Term id="水平線" />（
             <CrossPill id="test-zero" activeId={hl} onHover={setHl} color="sky">
               <Tex math="m = 0" />
             </CrossPill>
@@ -1398,11 +1380,12 @@ export function SlopeLesson1({
                 sayBear('try', h);
               }}
             />
-            ，因此斜率範圍不能包含 0。
+            。
           </p>
 
           <PracticeCard
             num={4}
+            ready={st.d4ZeroTest || vis(13)}
             title="同是 −2 與 1，這次怎麼選？"
             solved={st.ex4Picked === 'between'}
           >
@@ -1480,7 +1463,7 @@ export function SlopeLesson1({
                     • <b>三點共線</b>：A、B、C 共線 <Tex math="\Longleftrightarrow m_{AB} = m_{BC}" />（或皆在同條鉛直線上）。
                   </li>
                   <li>
-                    • <b>旋轉範圍檢驗</b>：跨過鉛直線會裂成兩段；看過定點的水平線 <Tex math="m = 0" /> 有沒有撞到線段，一眼辨別包不包含中間。
+                    • <b>旋轉範圍檢驗</b>：先找介於兩端點斜率之間的測試值。這兩題一正一負，因此可用 <Tex math="m = 0" /> 檢查是否包含中間區間。
                   </li>
                 </ul>
               </div>

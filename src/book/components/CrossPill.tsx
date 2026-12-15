@@ -45,6 +45,7 @@ export function CrossPill({
 }) {
   const isActive = activeId === id;
   const st = COLOR_STYLES[color];
+  const shortLabel = typeof children === 'string' && children.trim().length <= 10;
 
   return (
     <span
@@ -56,7 +57,7 @@ export function CrossPill({
       onBlur={() => onHover(null)}
       onClick={() => onHover(isActive ? null : id)}
       title="移到這裡可高亮插圖中對應的幾何元素"
-      className={`inline-pill-base px-1.5 py-[1px] rounded-[4px] font-semibold cursor-pointer transition-colors duration-200 ${
+      className={`inline-pill-base ${shortLabel ? 'whitespace-nowrap' : ''} px-1.5 py-[1px] rounded-[4px] font-semibold cursor-pointer transition-colors duration-200 ${
         isActive ? st.active : st.idle
       }`}
     >

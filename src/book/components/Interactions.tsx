@@ -43,7 +43,7 @@ export function InlineDropdown({
   const menuRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
   const unmountTimer = useRef<number | null>(null);
-  const hoverOpenedAt = useRef<number>(0);
+  const pinned = useRef(false);
   const justClosedAt = useRef<number>(0);
 
   const computePos = () => {
@@ -66,7 +66,7 @@ export function InlineDropdown({
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     if (unmountTimer.current) window.clearTimeout(unmountTimer.current);
     computePos();
-    if (!open) hoverOpenedAt.current = performance.now();
+
     setMounted(true);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setOpen(true));
@@ -74,6 +74,7 @@ export function InlineDropdown({
   };
 
   const closeMenuSoon = () => {
+    if (pinned.current) return;
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = window.setTimeout(() => {
       setOpen(false);
@@ -82,6 +83,7 @@ export function InlineDropdown({
   };
 
   const closeMenuNow = (lockHover = false) => {
+    pinned.current = false;
     if (lockHover) justClosedAt.current = performance.now();
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     setOpen(false);
@@ -95,7 +97,12 @@ export function InlineDropdown({
       if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
       closeMenuNow();
     };
-    const onScroll = () => closeMenuNow();
+    const onScroll = () => {
+      // A click pins the menu to its trigger, including during a settling scroll.
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (pinned.current && rect && rect.bottom > 0 && rect.top < window.innerHeight) computePos();
+      else closeMenuNow();
+    };
     document.addEventListener('pointerdown', onDocDown);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
@@ -132,11 +139,12 @@ export function InlineDropdown({
         onMouseEnter={openMenu}
         onMouseLeave={closeMenuSoon}
         onClick={() => {
-          if (open && performance.now() - hoverOpenedAt.current < 450) return;
-          if (open) closeMenuNow();
-          else openMenu();
+          if (open && pinned.current) return closeMenuNow();
+          pinned.current = true;
+          openMenu();
         }}
         onKeyDown={(e) => {
+          if (e.key === 'Escape') closeMenuNow();
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             if (open) closeMenuNow();

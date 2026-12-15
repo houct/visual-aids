@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpenCheck, CheckCircle2 } from 'lucide-react';
+import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   EditorialRow,
@@ -31,7 +32,11 @@ import {
 const STORAGE_KEY = 'visual-aids-book-v1:lines-and-slope-4';
 
 interface Lesson4State {
+  p1Idx: number;
+  p2Idx: number;
   step: number; // 0..6 (6 = completed!)
+  areaReady: boolean;
+  seenVertical: boolean;
   b0Predict: string | null;
   eg1Drop: boolean;
   p1Step1: boolean;
@@ -45,7 +50,11 @@ interface Lesson4State {
 }
 
 const INIT_STATE: Lesson4State = {
+  p1Idx: 0,
+  p2Idx: 0,
   step: 0,
+  areaReady: false,
+  seenVertical: false,
   b0Predict: null,
   eg1Drop: false,
   p1Step1: false,
@@ -145,7 +154,6 @@ interface SlopeLesson4Props {
   onBack: () => void;
   onOpenAid: (slug: string) => void;
   onSelectLesson: (lessonId: string) => void;
-  onOpenClassic?: () => void;
 }
 
 export function SlopeLesson4({
@@ -154,20 +162,10 @@ export function SlopeLesson4({
   onBack,
   onSelectLesson,
 }: SlopeLesson4Props) {
-  const [st, setSt] = useState<Lesson4State>(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      return raw ? { ...INIT_STATE, ...raw } : INIT_STATE;
-    } catch {
-      return INIT_STATE;
-    }
-  });
-
-  const [teacherExpand, setTeacherExpand] = useState(false);
+  const { st, setSt, teacherExpand, toggleTeacher, resetSession, revision } = useLessonSession(STORAGE_KEY, INIT_STATE);
   const [soundOn, setSoundOn] = useState(false);
   const [hl, setHl] = useState<string | null>(null);
-  const [p1Idx, setP1Idx] = useState(0);
-  const [p2Idx, setP2Idx] = useState(0);
+  const { p1Idx, p2Idx } = st;
   const [presetSeq, setPresetSeq] = useState(0);
   const [visHintTap, setVisHintTap] = useState(false);
   const [tapOkMsg, setTapOkMsg] = useState('');
@@ -177,12 +175,6 @@ export function SlopeLesson4({
   const audioRef = useRef<AudioContext | null>(null);
 
   const hTap = useOnDemandHelp(() => setVisHintTap(true));
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-    } catch {}
-  }, [st]);
 
   const chime = useCallback(
     (kind: 'ok' | 'section' | 'gentle') => {
@@ -232,43 +224,27 @@ export function SlopeLesson4({
     toastTimer.current = window.setTimeout(() => setToast(null), tone === 'try' ? 4500 : 2500);
   }, []);
 
-  const scheduleAdvance = useCallback(
-    (nextStep: number) => {
-      window.setTimeout(() => {
-        setSt((prev) => (prev.step >= nextStep ? prev : { ...prev, step: nextStep }));
-        chime('section');
-      }, 360);
-    },
-    [chime]
-  );
+  const advance = (step: number) => {
+    setSt((prev) => (prev.step >= step ? prev : { ...prev, step }));
+    chime('section');
+  };
 
   const p1Done = st.p1Step1 && st.p1Step2;
   const b3Done = st.b3Tapped.length >= 3;
   const p2Done = st.p2Step1 && st.p2Step2;
 
-  useEffect(() => {
-    if (st.b0Predict && st.step === 0) scheduleAdvance(1);
-  }, [st.b0Predict, st.step, scheduleAdvance]);
+  // A restored prediction has no animation to wait for.
+  useAdvanceWhen(!teacherExpand && !!st.b0Predict && !presetSeq && st.step === 0, () => advance(1), 350);
 
-  useEffect(() => {
-    if (p1Done && st.step === 1) scheduleAdvance(2);
-  }, [p1Done, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && p1Done && st.step === 1, () => advance(2));
 
-  useEffect(() => {
-    if (st.b2Drop && st.step === 2) scheduleAdvance(3);
-  }, [st.b2Drop, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && st.b2Drop && st.step === 2, () => advance(3));
 
-  useEffect(() => {
-    if (b3Done && st.step === 3) scheduleAdvance(4);
-  }, [b3Done, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && b3Done && st.step === 3, () => advance(4));
 
-  useEffect(() => {
-    if (st.eg2Drop && st.step === 4) scheduleAdvance(5);
-  }, [st.eg2Drop, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && st.eg2Drop && st.step === 4, () => advance(5));
 
-  useEffect(() => {
-    if (p2Done && st.step === 5) scheduleAdvance(6);
-  }, [p2Done, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && p2Done && st.step === 5, () => advance(6));
 
   const vis = (idx: number) => teacherExpand || st.step >= idx;
   const p1 = P1_VARIANTS[p1Idx];
@@ -304,6 +280,7 @@ export function SlopeLesson4({
         },
       };
     }
+    if (st.step === 4 && !st.seenVertical) return { hint: '選圖下的「鉛直線 (b=0)」，看看 y 項還在不在。' };
     if (st.step === 4) {
       return {
         hint: '與 3x − 2y + 5 = 0 垂直的直線，把係數 3 與 −2 互換並變一個符號，就是 2x + 3y = k！',
@@ -319,21 +296,23 @@ export function SlopeLesson4({
 
   return (
     <TextbookLayout
+      key={revision}
       chapter={chapter}
       lesson={lesson}
       currentStep={st.step}
       totalSteps={6}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
-      onToggleTeacherExpand={() => setTeacherExpand((v) => !v)}
+      onToggleTeacherExpand={toggleTeacher}
       onToggleSound={() => setSoundOn((v) => !v)}
       onReset={() => {
-        setSt(INIT_STATE);
+        resetSession();
+        setPresetSeq(0);
         setVisHintTap(false);
         setTapOkMsg('');
         setTapWrongMsg('');
         hTap.reset();
-        setTeacherExpand(false);
+        setToast(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       onBack={onBack}
@@ -346,7 +325,7 @@ export function SlopeLesson4({
           prose={
             <>
               <p className="book-prose">
-                上一課我們學會用 <Term id="斜截式" /> 從 <Tex math="y" /> 軸出發描述直線。但如果題目剛好給你直線與兩條座標軸的交點——也就是{' '}
+                直線和兩軸相交，留下兩個數：
                 <CrossPill id="x-int" activeId={hl} onHover={setHl} color="indigo">
                   <Tex math="x" /> 截距 <Tex math="a" />
                 </CrossPill>{' '}
@@ -354,17 +333,16 @@ export function SlopeLesson4({
                 <CrossPill id="y-int" activeId={hl} onHover={setHl} color="emerald">
                   <Tex math="y" /> 截距 <Tex math="b" />
                 </CrossPill>
-                ——就能寫出高中最對稱優美的形式，還能一眼算出兩軸圍出的{' '}
+                。這兩個數，能決定直線和兩軸圍成的
                 <CrossPill id="area" activeId={hl} onHover={setHl} color="amber">
-                  直角三角形面積
-                </CrossPill>
-                。
+                  三角形面積
+                </CrossPill>嗎？
               </p>
 
               <PredictCard
                 prompt={
                   <>
-                    試試拖動右圖端點，並先答一題觀念考驗：若直線交 <Tex math="x" /> 軸於{' '}
+                    如果移動直線，讓它交 <Tex math="x" /> 軸於{' '}
                     <Tex math="(-3, 0)" />、交 <Tex math="y" /> 軸於 <Tex math="(0, 2)" />，它的{' '}
                     <Tex math="x" /> 截距 <Tex math="a" /> 是多少？
                   </>
@@ -373,20 +351,19 @@ export function SlopeLesson4({
                 options={[
                   {
                     id: 'neg3',
-                    label: '−3（有正負號的座標值）',
+                    label: '−3',
                     correct: true,
-                    feedback: '完全正確！看右圖滑到 (−3, 0) 與 (0, 2)：截距是座標值（可正可負），算面積時才要加絕對值！',
+                    feedback: '看交點往原點左邊移。它的橫座標是 −3。',
                   },
                   {
                     id: 'pos3',
-                    label: '3（到原點的距離）',
+                    label: '3',
                     correct: false,
-                    feedback: '這是段考第一大陷阱！截距是交點的「座標數值」而非距離，所以交於 (−3, 0) 時 x 截距是 −3！',
+                    feedback: '你找到的是交點到原點的距離。交點在原點左邊，橫座標是 −3。',
                   },
                 ]}
                 onPick={(opt) => {
                   chime(opt.correct ? 'ok' : 'gentle');
-                  sayBear(opt.correct ? 'good' : 'try', opt.correct ? '觀念超穩！截距有正負號！✌️' : '記住喔：截距是座標值，有正負號！');
                   setSt((p) => ({ ...p, b0Predict: opt.id }));
                   setPresetSeq((n) => n + 1);
                 }}
@@ -395,11 +372,14 @@ export function SlopeLesson4({
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-11"
-              caption="拖動兩軸上的端點，觀察截距式與兩軸三角形面積如何即時連動。"
+              className="drawing-first" figNum="圖 3-12"
+              caption="觀察兩個交點在座標軸上的位置。"
             >
               <InterceptAreaFigure
                 targetPresetSeq={presetSeq}
+                positioned={vis(1) || (!!st.b0Predict && !presetSeq)}
+                explored={st.areaReady || st.eg1Drop || vis(2)}
+                onSettled={() => setPresetSeq(0)}
                 highlight={hl}
                 onHighlight={setHl}
               />
@@ -412,17 +392,31 @@ export function SlopeLesson4({
       <StepReveal id="b1" visible={vis(1)}>
         <div className="pt-8 border-t border-stone-200/70 max-w-[760px] space-y-4">
           <p className="book-prose">
-            當直線在兩軸上的交點皆非原點（<Tex math="a \neq 0" /> 且 <Tex math="b \neq 0" />）時，只要把{' '}
-            <Tex math="(a, 0)" /> 與 <Tex math="(0, b)" /> 代入驗算，立刻滿足這條極具對稱美的<b>截距式（Intercept Form）</b>：
+            把 <Tex math="(a,0)" /> 和 <Tex math="(0,b)" /> 分別代入下式，兩次都會得到 <Tex math="1=1" />。這就是直線的<b>截距式</b>。
           </p>
 
-          <EqBlock label="截距式與兩軸三角形面積" accent="indigo">
+          <EqBlock label="截距式" accent="indigo">
             <Tex math="\frac{x}{a} + \frac{y}{b} = 1 \quad (a \neq 0,\; b \neq 0)" />
-            <span className="mx-4 text-stone-300">|</span>
-            <Tex math="\triangle\text{面積} = \frac{1}{2}|ab|" />
           </EqBlock>
+          <p className="book-prose">
+            若截距是 <Tex math="-3" /> 和 <Tex math="2" />，以 x 軸上的線段為底，底長是{' '}
+            <InlineDropdown
+              answer="3"
+              solved={st.areaReady || vis(2)}
+              options={[
+                { value: '-3', label: '−3', wrongHint: '橫座標是負的，但線段長度不會是負的。' },
+                { value: '3', label: '3' },
+              ]}
+              onSolved={() => setSt((p) => ({ ...p, areaReady: true }))}
+              onWrong={(hint) => sayBear('try', hint)}
+            />。
+          </p>
         </div>
 
+        <SubReveal visible={st.areaReady || st.eg1Drop || vis(2)} className="max-w-[760px]">
+          <p className="book-prose">底和高都取長度，所以面積是 <Tex math="\frac{1}{2}|ab|" />。</p>
+        </SubReveal>
+        <SubReveal visible={st.areaReady || st.eg1Drop || vis(2)} pause={1100}>
         <ExampleCard
           num={1}
           title="已知兩軸截距求直線與面積"
@@ -468,13 +462,14 @@ export function SlopeLesson4({
           }
         />
 
+        </SubReveal>
         <PracticeCard
           num={1}
+          ready={st.eg1Drop || vis(2)}
           title="截距式化簡與面積計算"
           solved={p1Done}
           onSwap={() => {
-            setP1Idx((i) => (i + 1) % P1_VARIANTS.length);
-            setSt((p) => ({ ...p, p1Step1: false, p1Step2: false }));
+            setSt((p) => ({ ...p, p1Idx: (p.p1Idx + 1) % P1_VARIANTS.length, p1Step1: false, p1Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -537,6 +532,7 @@ export function SlopeLesson4({
         </div>
 
         <InterceptMorphTheater
+          explored={st.b2Morphed || vis(3)}
           onCompletedMorph={() => {
             if (!st.b2Morphed) {
               chime('ok');
@@ -545,9 +541,9 @@ export function SlopeLesson4({
           }}
         />
 
-        <div className="max-w-[760px]">
+        <SubReveal visible={st.b2Morphed || vis(3)} pause={700} className="max-w-[760px]">
           <p className="book-prose">
-            抓到訣竅了嗎？看到 <Tex math="ax + by = c" />（<Tex math="c \neq 0" />）想讀出兩軸截距，只要把等號右邊透過同除化為{' '}
+            看到 <Tex math="ax + by = c" />（<Tex math="abc \neq 0" />）想讀出兩軸截距，只要把等號右邊透過同除化為{' '}
             <InlineDropdown
               answer="1"
               solved={st.b2Drop}
@@ -568,7 +564,7 @@ export function SlopeLesson4({
             />
             ，再把分子係數約分到分母，兩軸截距瞬間現形！
           </p>
-        </div>
+        </SubReveal>
       </StepReveal>
 
       {/* ==================== BEAT 3：截距式的破綻（直接點圖找 3 條特例！） ==================== */}
@@ -598,7 +594,7 @@ export function SlopeLesson4({
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-12"
+              figNum="圖 3-14"
               caption="直接點擊座標系上的直線，找出 3 條無法寫成截距式的特例。"
               helpTrigger={
                 <HelpTriggerDot active={hTap.tier > 0} solved={b3Done} onClick={hTap.advance} />
@@ -656,7 +652,7 @@ export function SlopeLesson4({
           prose={
             <>
               <p className="book-prose">
-                無論是 <Term id="點斜式" />、<Term id="斜截式" /> 還是截距式，都寫不出 <Term id="鉛直線" />。唯一能把平面上<b>每一條直線一網打盡</b>的，就是<b>一般式（General Form）</b>：
+                <Term id="點斜式" />、<Term id="斜截式" /> 和截距式都無法表示鉛直線。換成<b>一般式</b>呢？
               </p>
 
               <EqBlock label="直線一般式與斜率快讀" accent="emerald">
@@ -667,29 +663,42 @@ export function SlopeLesson4({
               </EqBlock>
 
               <p className="book-prose">
-                切換左圖的 3 個案例，你會發現：一般式的係數 <Tex math="(a, b)" /> 還藏著高二會學的幾何彩蛋——
-                <CrossPill id="normal" activeId={hl} onHover={setHl} color="rose">
-                  向量 <Tex math="(a, b)" /> 天生垂直於直線
-                </CrossPill>
-                ！也因此衍生出段考超實用的<b>平行／垂直快招</b>：與 <Tex math="ax + by + c = 0" />{' '}
-                <Term id="平行" /> 可直接設 <Tex math="ax + by = k" />；互相 <Term id="垂直" /> 則把係數互換並變一個符號，設為{' '}
-                <Tex math="bx - ay = k" />！
+                請切換到<b>鉛直線</b>，看看哪一個係數變成 0。
               </p>
             </>
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-13"
-              caption="切換斜直線、水平線與鉛直線，觀察一般式如何統一全部情況並隱藏垂直向量 (a, b)。"
+              figNum="圖 3-15"
+              caption="比較三條直線的方程式。"
             >
-              <GeneralFormNormalFigure highlight={hl} />
+              <GeneralFormNormalFigure
+                highlight={hl}
+                explored={st.seenVertical || vis(5)}
+                onVertical={() => setSt((p) => ({ ...p, seenVertical: true }))}
+              />
             </FramelessFigure>
           }
         />
 
+        <SubReveal visible={st.seenVertical || vis(5)} className="max-w-[760px] space-y-3">
+          <p className="book-prose">
+            當 <Tex math="b=0" /> 時，方程式剩下 <Tex math="ax+c=0" />，正好是一條<Term id="鉛直線" />。
+          </p>
+          <p className="book-prose">
+            要找<Term id="平行" />線，保留係數，設 <Tex math="ax+by=k" />（若 <Tex math="k=-c" />，兩線重合）。
+            要找<Term id="垂直" />線，交換係數再變一個符號，設 <Tex math="bx-ay=k" />。
+          </p>
+          <details open={teacherExpand} className="text-[15px] leading-relaxed text-stone-600">
+            <summary className="cursor-pointer font-semibold text-indigo-700">為什麼要交換係數再變號？</summary>
+            <p className="pt-2">若 <Tex math="ab\ne0" />，兩斜率相乘為 <Tex math="(-\frac{a}{b})(\frac{b}{a})=-1" />。若其中一項為零，兩線恰為水平與鉛直。</p>
+            <p>也可以觀察圖中與直線垂直的<CrossPill id="normal" activeId={hl} onHover={setHl} color="rose">法向量 <Tex math="(a,b)" /></CrossPill>。</p>
+          </details>
+        </SubReveal>
+        <SubReveal visible={st.seenVertical || vis(5)} pause={1300}>
         <ExampleCard
           num={2}
-          title="平行與垂直快招秒殺"
+          title="利用係數找出垂直線"
           problem={
             <>
               求通過點 <Tex math="(2, 1)" /> 且與直線 <Tex math="3x - 2y + 5 = 0" /> 垂直的直線方程式。
@@ -730,6 +739,7 @@ export function SlopeLesson4({
             </>
           }
         />
+        </SubReveal>
       </StepReveal>
 
       {/* ==================== BEAT 5：隨堂練習 2 ＋ 全課總結 ==================== */}
@@ -737,11 +747,11 @@ export function SlopeLesson4({
         <div className="pt-6" />
         <PracticeCard
           num={2}
+          ready={st.eg2Drop || vis(6)}
           title="一般式讀斜率與平行垂直快招"
           solved={p2Done}
           onSwap={() => {
-            setP2Idx((i) => (i + 1) % P2_VARIANTS.length);
-            setSt((p) => ({ ...p, p2Step1: false, p2Step2: false }));
+            setSt((p) => ({ ...p, p2Idx: (p.p2Idx + 1) % P2_VARIANTS.length, p2Step1: false, p2Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">

@@ -8,12 +8,19 @@ import { ExplorePage } from './components/ExplorePage';
 import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
 import { CoursesPage } from './components/CoursesPage';
-import { LinesAndSlopeChapter } from './book/chapters/LinesAndSlopeChapter';
 import { SlopeLesson1 } from './book/chapters/SlopeLesson1';
 import { SlopeLesson2 } from './book/chapters/SlopeLesson2';
 import { SlopeLesson3 } from './book/chapters/SlopeLesson3';
 import { SlopeLesson4 } from './book/chapters/SlopeLesson4';
 import { SlopeLesson5 } from './book/chapters/SlopeLesson5';
+
+const slopeLessons: Record<string, typeof SlopeLesson1> = {
+  '1': SlopeLesson1,
+  '2': SlopeLesson2,
+  '3': SlopeLesson3,
+  '4': SlopeLesson4,
+  '5': SlopeLesson5,
+};
 
 type RouteState =
   | { page: 'home' }
@@ -77,6 +84,14 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Keep bookmarks and classroom QR codes working without a second history entry.
+  useEffect(() => {
+    if (route.page === 'book' && route.slug === 'lines-and-slope' && route.lessonId === 'classic') {
+      window.history.replaceState(window.history.state, '', '#/book/lines-and-slope/1');
+      setRoute(parseHash());
+    }
+  }, [route]);
+
   const navigate = (hash: string) => {
     window.location.hash = hash;
   };
@@ -89,74 +104,17 @@ export function App() {
     if (route.slug === 'lines-and-slope') {
       const ch = getBookChapter('lines-and-slope');
       if (ch) {
-        if (route.lessonId === 'classic') {
-          return (
-            <LinesAndSlopeChapter
-              chapter={ch}
-              onBack={() => navigate('#/book')}
-              onOpenAid={openAid}
-            />
-          );
-        }
         const targetLessonId = route.lessonId || '1';
         const lesson = getBookLesson('lines-and-slope', targetLessonId) ?? getBookLesson('lines-and-slope', '1');
-        if (lesson && lesson.id === '5') {
+        const Lesson = lesson && slopeLessons[lesson.id];
+        if (Lesson && lesson) {
           return (
-            <SlopeLesson5
+            <Lesson
               chapter={ch}
               lesson={lesson}
               onBack={() => navigate('#/book')}
               onOpenAid={openAid}
               onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
-              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
-            />
-          );
-        }
-        if (lesson && lesson.id === '4') {
-          return (
-            <SlopeLesson4
-              chapter={ch}
-              lesson={lesson}
-              onBack={() => navigate('#/book')}
-              onOpenAid={openAid}
-              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
-              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
-            />
-          );
-        }
-        if (lesson && lesson.id === '3') {
-          return (
-            <SlopeLesson3
-              chapter={ch}
-              lesson={lesson}
-              onBack={() => navigate('#/book')}
-              onOpenAid={openAid}
-              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
-              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
-            />
-          );
-        }
-        if (lesson && lesson.id === '2') {
-          return (
-            <SlopeLesson2
-              chapter={ch}
-              lesson={lesson}
-              onBack={() => navigate('#/book')}
-              onOpenAid={openAid}
-              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
-              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
-            />
-          );
-        }
-        if (lesson && lesson.id === '1') {
-          return (
-            <SlopeLesson1
-              chapter={ch}
-              lesson={lesson}
-              onBack={() => navigate('#/book')}
-              onOpenAid={openAid}
-              onSelectLesson={(id) => navigate(`#/book/lines-and-slope/${encodeURIComponent(id)}`)}
-              onOpenClassic={() => navigate('#/book/lines-and-slope/classic')}
             />
           );
         }

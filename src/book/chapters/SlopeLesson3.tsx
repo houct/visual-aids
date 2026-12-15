@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Wrench } from 'lucide-react';
+import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   EditorialRow,
@@ -31,10 +32,9 @@ interface SlopeLesson3Props {
   onBack: () => void;
   onOpenAid: (slug: string) => void;
   onSelectLesson: (lessonId: string) => void;
-  onOpenClassic: () => void;
 }
 
-const TOTAL_BEATS = 7;
+const STORAGE_KEY = 'visual-aids-book-v1:lines-and-slope-3';
 
 function useBookSound(enabled: boolean) {
   const ctxRef = useRef<AudioContext | null>(null);
@@ -229,8 +229,7 @@ export function SlopeLesson3({
   onOpenAid,
   onSelectLesson,
 }: SlopeLesson3Props) {
-  const [st, setSt] = useState<LessonState>(INITIAL_STATE);
-  const [teacherExpand, setTeacherExpand] = useState(false);
+  const { st, setSt, teacherExpand, toggleTeacher, resetSession, revision } = useLessonSession(STORAGE_KEY, INITIAL_STATE);
   const [soundOn, setSoundOn] = useState(false);
   const [hl, setHl] = useState<string | null>(null);
   const [toast, setToast] = useState<TutorToast | null>(null);
@@ -246,15 +245,16 @@ export function SlopeLesson3({
     toastTimer.current = window.setTimeout(() => setToast(null), 4400);
   }, []);
 
-  const unlockBeat = useCallback((nextBeat: number, delay = 360) => {
-    window.setTimeout(() => {
-      setSt((prev) => ({ ...prev, beat: Math.max(prev.beat, nextBeat) }));
-    }, delay);
-  }, []);
+  const unlockBeat = (beat: number) => {
+    setSt((prev) => ({ ...prev, beat: Math.max(prev.beat, beat) }));
+  };
+
+  useAdvanceWhen(!teacherExpand && st.beat === 1 && st.b1Drop, () => unlockBeat(2), 1500);
+  useAdvanceWhen(!teacherExpand && st.beat === 4 && !!st.b4Predict && st.f10NegReached, () => unlockBeat(5), 1200);
 
   const handleReset = () => {
-    setSt(INITIAL_STATE);
-    setTeacherExpand(false);
+    resetSession();
+    setDemoSeq({ f9: 0, f10: 0 });
     setHl(null);
     setToast(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -265,6 +265,7 @@ export function SlopeLesson3({
   const p3 = P3_VARIANTS[st.p3Variant];
 
   const activeHelp = useMemo<ActiveStepHelp>(() => {
+    if (st.beat === 1 && st.f9Passed) return { hint: '代入基準點，看看 y − 2 與 x − 1 各是多少。' };
     if (st.beat <= 1) {
       return {
         title: '圖 3-9 互動提示',
@@ -276,9 +277,10 @@ export function SlopeLesson3({
     if (st.beat <= 3) {
       return {
         title: '點斜式與兩點求線小提醒',
-        hint: '點斜式 y − y₀ = m(x − x₀) 只需要「一點＋斜率」；如果題目給兩點，先算斜率再任選一點代入就行，不必背兩點式！',
+        hint: '點斜式 y − y₀ = m(x − x₀) 只需要「一點＋斜率」；兩相異點若橫座標相同，直接寫出鉛直線；否則先求斜率。',
       };
     }
+    if (st.beat === 4 && !st.b4Predict) return { hint: '交點在原點下方時，y 座標會是正還是負？' };
     if (st.beat === 4) {
       return {
         title: '圖 3-10 互動提示',
@@ -291,7 +293,7 @@ export function SlopeLesson3({
       title: '斜截式與象限判別小提醒',
       hint: '先移項整理成 y = mx + b：m 決定往右上（正）或往右下（負），b 決定過 y 軸上方（正）或下方（負），兩個條件就能秒判象限！',
     };
-  }, [st.beat]);
+  }, [st.beat, st.f9Passed, st.b4Predict]);
 
   const b4PredictOptions: PredictOption[] = [
     {
@@ -317,13 +319,14 @@ export function SlopeLesson3({
 
   return (
     <TextbookLayout
+      key={revision}
       chapter={chapter}
       lesson={lesson}
-      currentStep={st.beat}
-      totalSteps={TOTAL_BEATS}
+      currentStep={st.beat - 1}
+      totalSteps={6}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
-      onToggleTeacherExpand={() => setTeacherExpand((v) => !v)}
+      onToggleTeacherExpand={toggleTeacher}
       onToggleSound={() => setSoundOn((v) => !v)}
       onReset={handleReset}
       onBack={onBack}
@@ -338,19 +341,35 @@ export function SlopeLesson3({
           prose={
             <>
               <p className="book-prose">
-                座標平面上有無數個點，我們要怎麼幫一條直線寫出專屬的「方程式」？其實方程式就是一道<b>入場檢驗關卡</b>：只有這條線上的點，代入才會成立。
+                藍線通過 <CrossPill id="ps-anchor" activeId={hl} onHover={setHl} color="indigo"><Tex math="A(1,2)" /></CrossPill>，
+                <Term id="斜率" />是 <Tex math="\frac{1}{2}" />。
               </p>
-
               <p className="book-prose">
-                右圖的藍線通過定點{' '}
-                <CrossPill id="ps-anchor" activeId={hl} onHover={setHl} color="indigo">
-                  <Tex math="A(1, 2)" />
-                </CrossPill>
-                ，且 <Term id="斜率" /> 為 <Tex math="m = \frac{1}{2}" />。任取一點{' '}
-                <CrossPill id="ps-point" activeId={hl} onHover={setHl} color="emerald">
-                  <Tex math="P(x, y)" />
-                </CrossPill>
-                ，它必須讓{' '}
+                把 <CrossPill id="ps-point" activeId={hl} onHover={setHl} color="emerald"><Tex math="P(x,y)" /></CrossPill> 拖到藍線上。拖動時，比較圖下的兩個數值。
+              </p>
+            </>
+          }
+          figure={
+            <FramelessFigure
+              className="drawing-first" figNum="圖 3-9"
+              caption="也可以點「線上 (5, 4)」比較兩邊的值。"
+            >
+              <PointSlopeGateFigure
+                highlight={hl}
+                onHighlight={setHl}
+                demoSeq={demoSeq.f9}
+                showExtras={st.f9Passed || vis(2)}
+                onPassedGate={() => {
+                  chime('ok');
+                  setSt((p) => ({ ...p, f9Passed: true }));
+                }}
+              />
+            </FramelessFigure>
+          }
+        />
+        <SubReveal visible={st.f9Passed || vis(2)} className="max-w-[760px] space-y-4">
+              <p className="book-prose">
+                當 <Tex math="x \ne 1" /> 時，從 A 到 P 的斜率就是{' '}
                 <CrossPill id="ps-dy" activeId={hl} onHover={setHl} color="emerald">
                   鉛直差 <Tex math="y - 2" />
                 </CrossPill>{' '}
@@ -366,7 +385,7 @@ export function SlopeLesson3({
               </EqBlock>
 
               <p className="book-prose">
-                把動點 <Tex math="P" /> 拖到藍線上試試看！特別把 <Tex math="P" /> 移到基準點 <Tex math="A(1, 2)" /> 本身：原本的分式分母會變 <Tex math="0" />，但乘開後的{' '}
+                當 P 和 A 重合，左式不能除以 0。改用右式{' '}
                 <Tex math="y - 2 = \frac{1}{2}(x - 1)" /> 代入 <Tex math="(1, 2)" /> 會得到{' '}
                 <InlineDropdown
                   options={[
@@ -380,7 +399,7 @@ export function SlopeLesson3({
                     chime('ok');
                     sayBear('good', '太棒了！乘開之後連基準點 A(1, 2) 自己也一起收進來了。');
                     setSt((p) => ({ ...p, b1Drop: true }));
-                    unlockBeat(2);
+
                   }}
                   onWrong={() => {
                     chime('gentle');
@@ -389,40 +408,17 @@ export function SlopeLesson3({
                 />
                 。
               </p>
-
-              <SubReveal visible={Boolean(vis(2))} className="pt-1">
-                  <EqBlock label="點斜式（Point-Slope Form）">
-                    <Tex math="y - y_0 = m(x - x_0)" />
-                  </EqBlock>
-                  <p className="book-prose">
-                    只要知道直線經過一點 <Tex math="(x_0, y_0)" /> 與斜率 <Tex math="m" />，立刻就能寫出它的方程式。
-                  </p>
-              </SubReveal>
-            </>
-          }
-          figure={
-            <FramelessFigure
-              figNum="圖 3-9"
-              caption="拖動動點 P(x, y)，感受直線方程式就是「讓斜率條件成立的入場關卡」。"
-            >
-              <PointSlopeGateFigure
-                highlight={hl}
-                onHighlight={setHl}
-                demoSeq={demoSeq.f9}
-                onPassedGate={() => {
-                  chime('ok');
-                  setSt((p) => ({ ...p, f9Passed: true }));
-                }}
-              />
-            </FramelessFigure>
-          }
-        />
+        </SubReveal>
+        <SubReveal visible={st.b1Drop || vis(2)} className="max-w-[760px]">
+          <EqBlock label="點斜式"><Tex math="y-y_0=m(x-x_0)" /></EqBlock>
+          <p className="book-prose">只要知道一點 <Tex math="(x_0,y_0)" /> 和斜率 <Tex math="m" />，就能寫出直線方程式。</p>
+        </SubReveal>
       </StepReveal>
 
       {/* ============================================================
           拍 2：範例 1 ＋ 隨堂 1（點斜式實戰）
       ============================================================ */}
-      <StepReveal visible={vis(2)}>
+      <StepReveal id="beat-2" visible={vis(2)}>
         <div className="pt-8 border-t border-stone-200/70 space-y-6">
           <ExampleCard
             num={1}
@@ -470,6 +466,7 @@ export function SlopeLesson3({
 
           <PracticeCard
             num={1}
+            ready={st.ex1Drop || vis(3)}
             solved={st.p1Done}
             swapLabel={`換一組數字（${st.p1Variant + 1}/${P1_VARIANTS.length}）`}
             onSwap={() => {
@@ -525,11 +522,11 @@ export function SlopeLesson3({
       {/* ============================================================
           拍 3：範例 2 ＋ 隨堂 2（兩點求直線：先算斜率，不必背兩點式）
       ============================================================ */}
-      <StepReveal visible={vis(3)}>
+      <StepReveal id="beat-3" pause={950} visible={vis(3)}>
         <div className="pt-8 border-t border-stone-200/70 space-y-6">
           <div className="max-w-[760px] space-y-3">
             <p className="book-prose">
-              如果題目沒有直接給斜率，而是給了<b>兩個點</b>怎麼辦？其實完全不需要多背一條「兩點式」公式——只要<b>先用兩點算出斜率，再任選其中一點套進點斜式</b>，結果保證一模一樣！
+              已知兩相異點，先比較橫座標。若相同，例如 <Tex math="(2,1)" /> 和 <Tex math="(2,5)" />，直線就是 <Tex math="x=2" />。若不同，先求斜率，再選一點代入點斜式。
             </p>
           </div>
 
@@ -574,6 +571,7 @@ export function SlopeLesson3({
 
           <PracticeCard
             num={2}
+            ready={st.ex2Drop || vis(4)}
             solved={st.p2Step2}
             swapLabel={`換一組數字（${st.p2Variant + 1}/${P2_VARIANTS.length}）`}
             onSwap={() => {
@@ -640,7 +638,7 @@ export function SlopeLesson3({
       {/* ============================================================
           拍 4：斜截式 y = mx + b 與 y 截距的真實意義（圖 3-10）
       ============================================================ */}
-      <StepReveal id="beat-4" visible={vis(4)}>
+      <StepReveal id="beat-4" pause={1000} visible={vis(4)}>
         <div className="pt-10 border-t border-stone-200/70">
           <EditorialRow
             figurePosition="right"
@@ -675,27 +673,28 @@ export function SlopeLesson3({
                     setSt((p) => ({
                       ...p,
                       b4Predict: opt.id,
-                      beat: Math.max(p.beat, 5),
                     }));
                   }}
                 />
 
                 {st.b4Predict && (
                   <p className="book-prose pt-1 animate-book-reveal">
-                    拖動右圖的「截距 <Tex math="b" />」滑桿到負數看看：當直線穿過 <Tex math="(0, -2)" /> 時，<Tex math="y" /> 截距就是 <Tex math="-2" />（負號代表交點在 <Tex math="x" /> 軸<b>下方</b>），與原點距離 <Tex math="2" /> 是兩回事！
+                    請把截距 <Tex math="b" /> 拉到負數，看看直線在哪裡穿過 <Tex math="y" /> 軸。
                   </p>
                 )}
               </>
             }
             figure={
               <FramelessFigure
-                figNum="圖 3-10"
-                caption="同時調整斜率 m（轉動）與 y 截距 b（上下平移），把 b 拉到負數感受截距的正負意義。"
+                className="drawing-first" figNum="圖 3-10"
+                caption="截距 b 控制直線上下平移。"
               >
                 <SlopeInterceptLabFigure
                   highlight={hl}
                   onHighlight={setHl}
                   demoSeq={demoSeq.f10}
+                  showControls={!!st.b4Predict || vis(5)}
+                  showSlope={vis(5)}
                   onNegativeInterceptReached={() => {
                     chime('ok');
                     setSt((p) => ({ ...p, f10NegReached: true }));
@@ -717,7 +716,7 @@ export function SlopeLesson3({
             prose={
               <>
                 <p className="book-prose">
-                  斜截式 <Tex math="y = mx + b" /> 有個超強的讀圖威力：<b>不必描點，只要看正負號就能秒判直線經過哪幾個象限！</b>
+                  當 <Tex math="m,b" /> 都不為 0 時，直線只會錯過一個象限。哪一個？
                 </p>
 
                 <p className="book-prose">
@@ -771,7 +770,7 @@ export function SlopeLesson3({
       {/* ============================================================
           拍 6：範例 3 ＋ 隨堂 3（移項成斜截式並判別象限）
       ============================================================ */}
-      <StepReveal visible={vis(6)}>
+      <StepReveal id="beat-6" pause={950} visible={vis(6)}>
         <div className="pt-8 border-t border-stone-200/70 space-y-6">
           <ExampleCard
             num={3}
@@ -811,6 +810,7 @@ export function SlopeLesson3({
 
           <PracticeCard
             num={3}
+            ready={st.ex3Drop || vis(7)}
             solved={st.p3Step3}
             swapLabel={`換一組數字（${st.p3Variant + 1}/${P3_VARIANTS.length}）`}
             onSwap={() => {
@@ -895,7 +895,7 @@ export function SlopeLesson3({
           {/* ============================================================
               拍 7：本課重點整理與下一步
           ============================================================ */}
-          <SubReveal visible={Boolean(vis(7))} className="pt-8 space-y-5 max-w-[780px]">
+          <SubReveal visible={vis(7)} pause={1100} className="pt-8 space-y-5 max-w-[780px]">
               <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-6 py-5 space-y-3">
                 <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-[17px]">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
@@ -903,7 +903,7 @@ export function SlopeLesson3({
                 </div>
                 <ul className="space-y-2 text-[16px] text-stone-700 leading-relaxed">
                   <li>
-                    • <b>點斜式</b>：<Tex math="y - y_0 = m(x - x_0)" />，已知「一點＋斜率」立即可列；已知兩點時，先算斜率再任選一點代入即可。
+                    • <b>點斜式</b>：<Tex math="y - y_0 = m(x - x_0)" />，已知「一點＋斜率」立即可列；兩相異點橫座標相同時，直接寫鉛直線；其餘情況先求斜率。
                   </li>
                   <li>
                     • <b>斜截式</b>：<Tex math="y = mx + b" />，斜率為 <Tex math="m" />、<Tex math="y" /> 截距為 <Tex math="b" />（通過 <Tex math="(0, b)" />）。
@@ -912,7 +912,7 @@ export function SlopeLesson3({
                     • <b>截距有正負</b>：<Tex math="y" /> 截距是交點的 <Tex math="y" /> 座標，可正、可負、可為 <Tex math="0" />，不是距離。
                   </li>
                   <li>
-                    • <b>象限速判</b>：整理成 <Tex math="y = mx + b" /> 後，用 <Tex math="b" /> 定 <Tex math="y" /> 軸上下、用 <Tex math="m" /> 定爬坡或下坡，就能秒判不通過哪一象限。
+                    • <b>象限速判</b>：當 <Tex math="m,b" /> 都非零時，用 <Tex math="b" /> 定 <Tex math="y" /> 軸上下、用 <Tex math="m" /> 定爬坡或下坡，就能秒判不通過哪一象限。
                   </li>
                 </ul>
               </div>

@@ -1,3 +1,4 @@
+import { FigureLayer, useFigureEntrance } from '../components/FigureCues';
 import { useEffect, useRef, useState } from 'react';
 import { Play, RotateCcw } from 'lucide-react';
 import { Frac, Tex, Var } from '../components/MathFormula';
@@ -188,7 +189,7 @@ export function ParallelCoincidentFigure({
   onHighlight?: (id: string | null) => void;
   onCoincidentReached: () => void;
 }) {
-  const [b, setB] = useState(-1);
+  const [b, setB] = useState(coincidentReached ? 1 : -1);
   const animRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -244,7 +245,7 @@ export function ParallelCoincidentFigure({
           <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-4, 6]} yRange={[-2, 4]} />
 
           {/* Vertical gap highlight between L1 and L2 at x = 2 */}
-          {!isCoincident && (
+          {showControls && !isCoincident && (
             <line
               x1={px(2)}
               y1={py(y1(2))}
@@ -351,6 +352,7 @@ export function ParallelCoincidentFigure({
                   step={0.5}
                   value={b}
                   aria-label="平移橘線高度"
+                  disabled={!showControls}
                   onChange={(e) => {
                     const v = Number(e.target.value);
                     setB(v);
@@ -387,18 +389,21 @@ export function ParallelCoincidentFigure({
 // ============================================================================
 export function PerpRotateProofFigure({
   reached90,
+  showControls = true,
   demoSeq,
   highlight,
   onHighlight,
   onReached90,
 }: {
   reached90: boolean;
+  showControls?: boolean;
   demoSeq?: number;
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
   onReached90: () => void;
 }) {
-  const [angle, setAngle] = useState(0);
+  const [angle, setAngle] = useState(reached90 ? 90 : 0);
+  const { ref: rotationRef, visible: entered } = useFigureEntrance(reached90, !!demoSeq);
   const animRef = useRef<number | null>(null);
   const curRef = useRef(0);
   curRef.current = angle;
@@ -419,7 +424,7 @@ export function PerpRotateProofFigure({
       return;
     }
     const t0 = performance.now();
-    const dur = 820;
+    const dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 820;
     const tick = (now: number) => {
       const p = Math.min(1, (now - t0) / dur);
       const ease = 1 - Math.pow(1 - p, 3);
@@ -439,10 +444,10 @@ export function PerpRotateProofFigure({
   useEffect(() => () => cancelAnim(), []);
 
   useEffect(() => {
-    if (!demoSeq) return;
+    if (!demoSeq || !entered) return;
     animateTo(90);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demoSeq]);
+  }, [demoSeq, entered]);
 
   const vbW = 460;
   const vbH = 300;
@@ -476,7 +481,7 @@ export function PerpRotateProofFigure({
   const l2x2 = px(ux * 4.4);
   const l2y2 = py(uy * 4.4);
 
-  const is90 = angle >= 89;
+  const is90 = angle === 90;
   const hlOrig = highlight === 'rot-orig';
   const hlNew = highlight === 'rot-new';
   const hlRight = highlight === 'rot-right';
@@ -490,7 +495,7 @@ export function PerpRotateProofFigure({
 
   return (
     <div className="select-none">
-      <svg viewBox={`0 0 ${vbW} ${vbH}`} className="w-full h-auto block overflow-visible">
+      <svg ref={rotationRef} viewBox={`0 0 ${vbW} ${vbH}`} className="w-full h-auto block overflow-visible">
         <defs>
           <clipPath id="rot-clip">
             <rect x="6" y="6" width={vbW - 12} height={vbH - 12} rx="8" />
@@ -569,8 +574,7 @@ export function PerpRotateProofFigure({
           onLeave={() => onHighlight?.(null)}
         />
 
-        {(is90 || hlNew) && (
-          <>
+        <FigureLayer visible={is90 || hlNew} delay={140}>
             <SvgPill
               x={px(-1.4)}
               y={py(3.45)}
@@ -593,8 +597,7 @@ export function PerpRotateProofFigure({
               onEnter={() => onHighlight?.('rot-new')}
               onLeave={() => onHighlight?.(null)}
             />
-          </>
-        )}
+        </FigureLayer>
 
         {hlRight && (
           <SvgPill
@@ -611,6 +614,8 @@ export function PerpRotateProofFigure({
 
       {/* Zero-Shift Controls: Reset button stays mounted (opacity-0 at 0°) so slider NEVER jumps! */}
       <FigureControlBar
+        showReadout={showControls}
+        showActions={showControls && reached90}
         readout={
           <>
             <FixedMathSlot className="gap-1.5">
@@ -650,7 +655,7 @@ export function PerpRotateProofFigure({
                 cancelAnim();
                 const v = Number(e.target.value);
                 setAngle(v);
-                if (v >= 89 && !reached90) onReached90();
+                if (v === 90 && !reached90) onReached90();
               }}
               className="w-32 accent-indigo-600 cursor-pointer shrink-0"
             />

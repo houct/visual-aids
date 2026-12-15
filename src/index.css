@@ -229,15 +229,16 @@ body,
 }
 
 .book-prose {
-  font-size: 18px;
-  line-height: 1.9;
+  font-size: 1.0625rem;
+  line-height: 1.82;
+  line-break: strict;
   color: #2d323b;
   letter-spacing: 0.01em;
 }
 
 @media (min-width: 640px) {
   .book-prose {
-    font-size: 19px;
+    font-size: 1.125rem;
   }
 }
 
@@ -314,4 +315,57 @@ body,
 
 .animate-pop-solved {
   animation: popSolved 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* In a staged figure, keep its caption against the SVG even while its toolbar is hidden.
+   The figure component renders one wrapper containing the SVG followed by its controls. */
+figure.drawing-first {
+  display: flex;
+  flex-direction: column;
+}
+figure.drawing-first > div.relative,
+figure.drawing-first > div.relative > div {
+  display: contents;
+}
+figure.drawing-first > div.relative > div > svg {
+  order: -2;
+}
+figure.drawing-first > figcaption {
+  order: -1;
+}
+
+/* A cue changes visibility in place. Hidden controls leave the tab order. */
+.book-paper [data-cue] {
+  transition: opacity 360ms ease, visibility 0s linear;
+  transition-delay: var(--cue-delay, 0ms);
+}
+.book-paper [data-cue="out"] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition-delay: 0ms, 360ms;
+}
+.book-paper [data-cue="out"] * {
+  pointer-events: none;
+}
+.book-paper [data-cue] .draw-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 520ms ease-in-out var(--cue-delay, 0ms);
+}
+.book-paper [data-cue="out"] .draw-stroke {
+  stroke-dashoffset: 1;
+  transition-delay: 0ms;
+}
+.book-instant-expand [data-cue],
+.book-instant-expand [data-cue] .draw-stroke {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-paper [data-cue], .book-paper [data-cue] .draw-stroke {
+    transition: none;
+  }
+  .book-paper .svg-handle-halo, .book-paper .svg-target-pulse {
+    animation: none;
+  }
 }

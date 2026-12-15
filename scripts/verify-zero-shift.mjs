@@ -115,7 +115,7 @@ async function auditTerms(page, pageName) {
     }
   }
 
-  check(`[${pageName}] <Term> hover zero-reflow (${count} terms, worst="${worstWord}")`, worstDelta, 0.25);
+  check(`[${pageName}] <Term> hover zero-reflow (${count} terms, worst="${worstWord}")`, worstDelta, 0);
   if (count > 0) {
     if (minPadX < 16) {
       failures.push(`[${pageName}] <Term> card horizontal padding too small: ${minPadX}px (need >= 16px)`);
@@ -144,7 +144,7 @@ async function auditCrossPills(page, pageName) {
       const sec = el.closest('section');
       const svg = sec?.querySelector('figure svg');
       const snap = svg
-        ? Array.from(svg.querySelectorAll('rect, line, polygon, path, text')).map((n) => {
+        ? Array.from(svg.querySelectorAll('rect, circle, line, polygon, path, text')).map((n) => {
             const cs = getComputedStyle(n);
             return `${n.tagName}:${cs.fill}|${cs.stroke}|${cs.strokeWidth}|${cs.opacity}`;
           })
@@ -160,7 +160,7 @@ async function auditCrossPills(page, pageName) {
       const sec = el.closest('section');
       const svg = sec?.querySelector('figure svg');
       if (!svg) return false;
-      const afterSnap = Array.from(svg.querySelectorAll('rect, line, polygon, path, text')).map((n) => {
+      const afterSnap = Array.from(svg.querySelectorAll('rect, circle, line, polygon, path, text')).map((n) => {
         const cs = getComputedStyle(n);
         return `${n.tagName}:${cs.fill}|${cs.stroke}|${cs.strokeWidth}|${cs.opacity}`;
       });
@@ -243,6 +243,25 @@ const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
 
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(String(e)));
+page.on('console', (msg) => {
+  if (msg.type() === 'error') pageErrors.push(msg.text());
+});
+page.setDefaultTimeout(10000);
+
+// Compare SVG text to the actual drawing viewport, including transformed labels.
+async function auditFigureText(name) {
+  const clipped = await page.locator('article svg[viewBox] text').evaluateAll((texts) =>
+    texts.flatMap((t) => {
+      const svg = t.ownerSVGElement;
+      if (!svg || !t.getClientRects().length || getComputedStyle(t).visibility === 'hidden') return [];
+      const box = t.getBoundingClientRect();
+      const frame = svg.getBoundingClientRect();
+      const over = Math.max(frame.left - box.left, box.right - frame.right, frame.top - box.top, box.bottom - frame.bottom);
+      return over > 0.5 ? [t.textContent + ' (' + over.toFixed(1) + 'px)'] : [];
+    }));
+  if (clipped.length) failures.push(name + ' SVG cropped: ' + clipped.join(', '));
+  else passes.push(name + ' SVG text fits');
+}
 
 // ==================== 1. Audit New Micro-Lesson 3-1.1 ====================
 await page.goto(`${BASE_URL}/#/book/lines-and-slope/1`, { waitUntil: 'networkidle' });
@@ -252,13 +271,14 @@ await page.waitForTimeout(450);
 
 await auditTerms(page, '3-1.1');
 await auditCrossPills(page, '3-1.1');
+await auditFigureText('3-1.1');
 
 // Fig 3-2 (Beat 9): Toggle unit step button
 await auditToggleButton(
   page,
   page.locator('#beat-9 figure').first(),
   /單位階梯/,
-  '[3-1.1 圖3-2] 單位階梯切換鈕寬度與圖說位移'
+  '[3-1.1 圖3-4] 單位階梯切換鈕寬度與圖說位移'
 );
 
 // Fig 3-3 (Beat 6): Cycle through all 6 angle presets (0° -> 45° -> 88° -> 90° -> 92° -> 135°)
@@ -303,7 +323,7 @@ await auditToggleButton(
     Math.abs((p2?.x ?? 0) - (b2?.x ?? 0)),
     Math.abs((pc?.y ?? 0) - (bc?.y ?? 0))
   );
-  check('[3-1.1 圖3-4] 播放/暫停切換時按鈕寬度與鄰居位移', worst, 0.5);
+  check('[3-1.1 圖3-5] 播放/暫停切換時按鈕寬度與鄰居位移', worst, 0.5);
 }
 
 // ==================== 2. Audit New Micro-Lesson 3-1.2 ====================
@@ -314,6 +334,7 @@ await page.waitForTimeout(450);
 
 await auditTerms(page, '3-1.2');
 await auditCrossPills(page, '3-1.2');
+await auditFigureText('3-1.2');
 
 await auditRangeSlider(
   page,
@@ -347,6 +368,7 @@ await page.waitForTimeout(450);
 
 await auditTerms(page, '3-1.3');
 await auditCrossPills(page, '3-1.3');
+await auditFigureText('3-1.3');
 
 // 圖 3-9: 4 preset jumps (on-line / anchor / off-line) zero shift
 {
@@ -399,43 +421,35 @@ await auditRangeSlider(
   check('[3-1.3 圖3-11] 切換四象限正負組合時圖說位移', worst, 0.5);
 }
 
-// ==================== 4. Audit Original 3-1 Classic Chapter ====================
-await page.goto(`${BASE_URL}/#/book/lines-and-slope/classic`, { waitUntil: 'networkidle' });
-await page.waitForTimeout(450);
-await page.getByRole('button', { name: '老師全展' }).click();
-await page.waitForTimeout(450);
-
-await auditTerms(page, '3-1 classic');
-
-await auditToggleButton(
-  page,
-  page.locator('#sec-1 figure').first(),
-  /相似階梯/,
-  '[3-1 合訂版 圖3-1] 2倍相似階梯切換鈕寬度與圖說位移'
-);
-
-await auditRangeSlider(
-  page,
-  page.locator('#sec-3 figure').first(),
-  page.locator('#sec-3 input[type="range"]').first(),
-  [0, 1, 30, 60, 90, 0],
-  '[3-1 合訂版 圖3-3] 90° 旋轉滑桿（含重置鈕顯隱）位移'
-);
-
-await auditRangeSlider(
-  page,
-  page.locator('#sec-4 figure').first(),
-  page.locator('#sec-4 input[type="range"]').first(),
-  [0, -2, -1.5, 0.5, 2, 0],
-  '[3-1 合訂版 圖3-4] 平移 y 截距 b 滑桿位移'
-);
-
-await auditToggleButton(
-  page,
-  page.locator('#sec-5 figure').first(),
-  /法向量/,
-  '[3-1 合訂版 圖3-5] 法向量彩蛋切換鈕寬度與圖說位移'
-);
+// The last two lessons use presets instead of range sliders.
+for (const id of [4, 5]) {
+  const name = '3-1.' + id;
+  await page.goto(BASE_URL + '/#/book/lines-and-slope/' + id, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '老師全展' }).click();
+  await page.waitForTimeout(450);
+  await auditTerms(page, name);
+  await auditCrossPills(page, name);
+  await auditFigureText(name);
+  if (id === 4) {
+    await auditToggleButton(page, page.locator('#b0 figure'), /負截距|第一象限/, '[3-1.4] 截距切換');
+    await auditToggleButton(page, page.locator('#b4 figure'), /法向量/, '[3-1.4] 法向量切換');
+  }
+  for (const figure of await page.locator('article figure:has(button)').all()) {
+    await figure.scrollIntoViewIfNeeded();
+    const cap = figure.locator('figcaption');
+    const baseline = await cap.boundingBox();
+    let worst = 0;
+    for (const button of await figure.getByRole('button').all()) {
+      if (!(await button.isVisible())) continue;
+      await button.click();
+      await page.waitForTimeout(100);
+      const box = await cap.boundingBox();
+      worst = Math.max(worst, Math.abs(box.y - baseline.y));
+      await auditFigureText(name + ' / ' + (await button.innerText()).trim());
+    }
+    check('[' + name + '] ' + (await cap.innerText()).slice(0, 9) + ' 預設切換', worst);
+  }
+}
 
 await browser.close();
 
@@ -444,7 +458,7 @@ for (const p of passes) console.log('  PASS:', p);
 if (pageErrors.length > 0) {
   for (const e of pageErrors) console.error('  PAGE_ERROR:', e);
 }
-if (failures.length > 0) {
+if (failures.length > 0 || pageErrors.length > 0) {
   for (const f of failures) console.error('  FAIL:', f);
   process.exit(1);
 }

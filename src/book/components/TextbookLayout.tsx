@@ -8,7 +8,7 @@ import {
   type BookProgressMap,
 } from '../../utils/bookProgress';
 
-const BookMotionContext = createContext<{ teacherExpand: boolean }>({ teacherExpand: false });
+export const BookMotionContext = createContext<{ teacherExpand: boolean }>({ teacherExpand: false });
 const RevealMotionContext = createContext<{ shouldAnimate: boolean }>({ shouldAnimate: false });
 
 export function useRevealMotion() {
@@ -31,35 +31,35 @@ export function useSmartSilkScroll(ref: React.RefObject<HTMLElement | null>, vis
   useEffect(() => {
     const justUnlocked = !prevVisibleRef.current && visible;
     prevVisibleRef.current = visible;
+    if (!visible || teacherExpand) setShouldAnimate(false);
     if (!justUnlocked) return;
 
     if (!teacherExpand) setShouldAnimate(true);
     if (teacherExpand) return;
 
+    // Respect a reader who starts scrolling before the reveal animation settles.
+    const controller = new AbortController();
+    const { signal } = controller;
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      window.addEventListener(event, () => controller.abort(), { passive: true, signal });
+    }
     const timer = window.setTimeout(() => {
+      if (signal.aborted) return;
       const el = ref.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      const bottomMargin = 84;
-
-      if (rect.top > vh * 0.68) {
-        // New beat appeared near/below the fold -> bring its top smoothly to ~34% eyeline
-        const targetY = window.scrollY + rect.top - Math.round(vh * 0.34);
-        silkScrollTo(targetY, 900);
-      } else if (rect.bottom > vh - 48) {
-        // Inner sub-step pushed bottom past fold -> minimal nudge to reveal bottom cleanly
-        // without pushing the block's top above the header (96px guard)
-        const needed = rect.bottom - (vh - bottomMargin);
-        const maxSafe = Math.max(0, rect.top - 96);
-        const nudge = Math.min(needed, maxSafe);
-        if (nudge > 24) {
-          silkScrollTo(window.scrollY + nudge, 820);
-        }
-      }
+      // Show the start of long beats, never skip over feedback to line up the bottom.
+      const revealHeight = Math.min(rect.height, vh * 0.42);
+      const needed = rect.top + revealHeight - (vh - 64);
+      const nudge = Math.min(needed, vh * 0.48, rect.top - 96);
+      if (nudge > 24) silkScrollTo(window.scrollY + nudge, signal);
     }, 220);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [visible, teacherExpand, ref]);
 
   return shouldAnimate;
@@ -69,7 +69,7 @@ export function useSmartSilkScroll(ref: React.RefObject<HTMLElement | null>, vis
  * Custom 900ms easeInOutCubic silk auto-scroll that yields immediately
  * if the reader touches the wheel, touch screen, or keyboard.
  */
-function silkScrollTo(targetY: number, duration = 900) {
+function silkScrollTo(targetY: number, signal: AbortSignal, duration = 900) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const startY = window.scrollY;
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -77,40 +77,15 @@ function silkScrollTo(targetY: number, duration = 900) {
   const delta = clampedTarget - startY;
   if (Math.abs(delta) < 24) return;
 
-  let raf = 0;
-  let cancelled = false;
   const startTime = performance.now();
-
-  const cancel = () => {
-    cancelled = true;
-    if (raf) cancelAnimationFrame(raf);
-    cleanup();
-  };
-
-  const cleanup = () => {
-    window.removeEventListener('wheel', cancel);
-    window.removeEventListener('touchstart', cancel);
-    window.removeEventListener('pointerdown', cancel);
-    window.removeEventListener('keydown', cancel);
-  };
-
-  window.addEventListener('wheel', cancel, { passive: true, once: true });
-  window.addEventListener('touchstart', cancel, { passive: true, once: true });
-  window.addEventListener('pointerdown', cancel, { passive: true, once: true });
-  window.addEventListener('keydown', cancel, { passive: true, once: true });
-
   const tick = (now: number) => {
-    if (cancelled) return;
+    if (signal.aborted) return;
     const t = Math.min(1, (now - startTime) / duration);
     const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     window.scrollTo(0, startY + delta * ease);
-    if (t < 1) {
-      raf = requestAnimationFrame(tick);
-    } else {
-      cleanup();
-    }
+    if (t < 1) requestAnimationFrame(tick);
   };
-  raf = requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
 }
 
 interface TextbookLayoutProps {
@@ -244,7 +219,7 @@ export function TextbookLayout({
 
   const displayCode = lesson ? lesson.code : chapter.code;
   const displayTitle = lesson ? lesson.title : chapter.title;
-  const displaySubtitle = lesson ? lesson.subtitle : chapter.subtitle;
+  const divider = displayTitle.indexOf('：') + 1;
   const displaySections = lesson ? lesson.sections : chapter.sections;
   const siblingLessons = chapter.lessons ?? [];
 
@@ -454,21 +429,24 @@ export function TextbookLayout({
         )}
 
         {/* Centered Living Book Body with generous bottom paper breath */}
-        <article className="flex-1 min-w-0 max-w-[980px] mx-auto pt-10 sm:pt-14 pb-[40vh]">
-          <header className="max-w-[740px] mb-10 sm:mb-12">
+        <article className="flex-1 min-w-0 max-w-[980px] mx-auto pt-6 sm:pt-10 pb-[40vh]">
+          <header className="max-w-[740px] mb-6 sm:mb-9">
             <div className="text-xs font-semibold tracking-[0.12em] text-stone-400 mb-2.5">
-              高一數學 · {chapter.unit}
-              {lesson ? ` · ${chapter.code} ${chapter.title}` : ` · ${chapter.curriculumCode}`}
+              <span className="text-indigo-600 tracking-normal sm:hidden">{displayCode}　</span>
+              <span className="hidden sm:inline">高一數學 · {chapter.unit} · </span>
+              {lesson ? `${chapter.code} ${chapter.title}` : chapter.curriculumCode}
             </div>
-            <h1 className="text-3xl sm:text-[40px] font-black tracking-tight text-[#1e222a] leading-[1.2]">
-              <span className="font-serif italic font-bold text-indigo-600/90 mr-3">
+            <h1 className="text-[clamp(1.3125rem,5.5vw,1.5rem)] sm:text-[32px] font-black tracking-tight text-[#1e222a] leading-[1.3] text-balance">
+              <span className="hidden sm:inline font-serif italic font-bold text-indigo-600/90 mr-3">
                 {displayCode}
               </span>
-              {displayTitle}
+              {divider ? (
+                <>
+                  <span className="inline-block">{displayTitle.slice(0, divider)}</span>
+                  <span className="inline-block">{displayTitle.slice(divider)}</span>
+                </>
+              ) : displayTitle}
             </h1>
-            <p className="mt-3.5 text-base sm:text-[17.5px] text-stone-500 leading-[1.75] font-normal">
-              {displaySubtitle}
-            </p>
           </header>
 
           <div className="space-y-6">{children}</div>
@@ -485,13 +463,16 @@ export function TextbookLayout({
  */
 export function StepReveal({
   id,
-  visible,
+  visible: ready,
+  pause = 0,
   children,
 }: {
   id?: string;
   visible: boolean;
+  pause?: number;
   children: ReactNode;
 }) {
+  const visible = useSettled(ready, pause);
   const secRef = useRef<HTMLElement>(null);
   const shouldAnimate = useSmartSilkScroll(secRef, visible);
 
@@ -509,22 +490,36 @@ export function StepReveal({
   );
 }
 
-/**
- * Inner Sub-Step Wrapper for multi-interaction beats (e.g. Example/Practice step ② after step ①).
- * Appends cleanly downward, smoothly fades in ONLY when dynamically unlocked, and gently nudges
- * scroll by the minimum distance if the bottom was pushed below the fold.
- */
+/** Pause only on a new reveal, never on page load, resuming work, or teacher preview. */
+function useSettled(ready: boolean, pause: number) {
+  const { teacherExpand } = useContext(BookMotionContext);
+  const [settled, setSettled] = useState(ready);
+  useEffect(() => {
+    if (teacherExpand) return;
+    if (!ready || !pause || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setSettled(ready);
+      return;
+    }
+    const timer = window.setTimeout(() => setSettled(true), pause);
+    return () => window.clearTimeout(timer);
+  }, [ready, pause, teacherExpand]);
+  return ready && (settled || !pause || teacherExpand);
+}
+
 export function SubReveal({
-  visible,
+  visible: ready,
+  pause = 0,
   dir = 'up',
   children,
   className = '',
 }: {
   visible: boolean;
+  pause?: number;
   dir?: 'up' | 'left' | 'right' | 'scale';
   children: ReactNode;
   className?: string;
 }) {
+  const visible = useSettled(ready, pause);
   const boxRef = useRef<HTMLDivElement>(null);
   const shouldAnimate = useSmartSilkScroll(boxRef, visible);
 
@@ -586,7 +581,7 @@ export function SectionMark({ num, title }: { num: number; title: string }) {
           <span className="h-px flex-1 bg-gradient-to-r from-stone-200/90 via-stone-200/40 to-transparent" />
         </div>
       )}
-      <h2 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#1f242d] leading-snug max-w-[740px]">
+      <h2 className="text-[20px] sm:text-[24px] font-extrabold tracking-tight text-[#1f242d] leading-snug max-w-[740px]">
         {num === 1 && (
           <span className="font-serif italic text-indigo-600/80 mr-2 font-bold">§ 1</span>
         )}

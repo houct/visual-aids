@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, BookOpenCheck, CheckCircle2, Compass, Wrench } from 'lucide-react';
+import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
+  ContinueButton,
   EditorialRow,
   FramelessFigure,
   StepReveal,
@@ -26,8 +28,15 @@ import {
 const STORAGE_KEY = 'visual-aids-book-v1:lines-and-slope-5';
 
 interface Lesson5State {
+  p1Idx: number;
+  p2Idx: number;
+  p3Idx: number;
+  p4Idx: number;
   step: number; // 0..6 (6 = completed!)
   b0Predict: string | null;
+  areaReady: boolean;
+  parallelMoved: boolean;
+  footFound: boolean;
   eg1Drop: boolean;
   p1Step1: boolean;
   p1Step2: boolean;
@@ -44,8 +53,15 @@ interface Lesson5State {
 }
 
 const INIT_STATE: Lesson5State = {
+  p1Idx: 0,
+  p2Idx: 0,
+  p3Idx: 0,
+  p4Idx: 0,
   step: 0,
   b0Predict: null,
+  areaReady: false,
+  parallelMoved: false,
+  footFound: false,
   eg1Drop: false,
   p1Step1: false,
   p1Step2: false,
@@ -235,7 +251,6 @@ interface SlopeLesson5Props {
   onBack: () => void;
   onOpenAid: (slug: string) => void;
   onSelectLesson: (lessonId: string) => void;
-  onOpenClassic?: () => void;
 }
 
 export function SlopeLesson5({
@@ -245,32 +260,14 @@ export function SlopeLesson5({
   onOpenAid,
   onSelectLesson,
 }: SlopeLesson5Props) {
-  const [st, setSt] = useState<Lesson5State>(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      return raw ? { ...INIT_STATE, ...raw } : INIT_STATE;
-    } catch {
-      return INIT_STATE;
-    }
-  });
-
-  const [teacherExpand, setTeacherExpand] = useState(false);
+  const { st, setSt, teacherExpand, toggleTeacher, resetSession, revision } = useLessonSession(STORAGE_KEY, INIT_STATE);
   const [soundOn, setSoundOn] = useState(false);
   const [hl, setHl] = useState<string | null>(null);
   const [presetSeq, setPresetSeq] = useState(0);
-  const [p1Idx, setP1Idx] = useState(0);
-  const [p2Idx, setP2Idx] = useState(0);
-  const [p3Idx, setP3Idx] = useState(0);
-  const [p4Idx, setP4Idx] = useState(0);
+  const { p1Idx, p2Idx, p3Idx, p4Idx } = st;
   const [toast, setToast] = useState<TutorToast | null>(null);
   const toastTimer = useRef<number | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-    } catch {}
-  }, [st]);
 
   const chime = useCallback(
     (kind: 'ok' | 'section' | 'gentle') => {
@@ -320,44 +317,25 @@ export function SlopeLesson5({
     toastTimer.current = window.setTimeout(() => setToast(null), tone === 'try' ? 4500 : 2600);
   }, []);
 
-  const scheduleAdvance = useCallback(
-    (nextStep: number) => {
-      window.setTimeout(() => {
-        setSt((prev) => (prev.step >= nextStep ? prev : { ...prev, step: nextStep }));
-        chime('section');
-      }, 360);
-    },
-    [chime]
-  );
+  const advance = (step: number) => {
+    setSt((prev) => (prev.step >= step ? prev : { ...prev, step }));
+    chime('section');
+  };
 
   const p1Done = st.p1Step1 && st.p1Step2;
   const p2Done = st.p2Step1 && st.p2Step2;
   const p3Done = st.p3Step1 && st.p3Step2;
   const p4Done = st.p4Step1 && st.p4Step2;
 
-  useEffect(() => {
-    if (st.b0Predict && st.step === 0) scheduleAdvance(1);
-  }, [st.b0Predict, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && p1Done && st.step === 1, () => advance(2));
 
-  useEffect(() => {
-    if (p1Done && st.step === 1) scheduleAdvance(2);
-  }, [p1Done, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && p2Done && st.step === 2, () => advance(3));
 
-  useEffect(() => {
-    if (p2Done && st.step === 2) scheduleAdvance(3);
-  }, [p2Done, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && st.b3Drop && st.step === 3, () => advance(4));
 
-  useEffect(() => {
-    if (st.b3Drop && st.step === 3) scheduleAdvance(4);
-  }, [st.b3Drop, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && p3Done && st.step === 4, () => advance(5));
 
-  useEffect(() => {
-    if (p3Done && st.step === 4) scheduleAdvance(5);
-  }, [p3Done, st.step, scheduleAdvance]);
-
-  useEffect(() => {
-    if (p4Done && st.step === 5) scheduleAdvance(6);
-  }, [p4Done, st.step, scheduleAdvance]);
+  useAdvanceWhen(!teacherExpand && p4Done && st.step === 5, () => advance(6));
 
   const vis = (idx: number) => teacherExpand || st.step >= idx;
   const p1 = P1_VARIANTS[p1Idx];
@@ -371,11 +349,13 @@ export function SlopeLesson5({
         hint: '在直角三角形 △PHQ 中，任意斜線 PQ 都是斜邊，垂距 PH 則是股——所以垂足 H 一定最近！',
       };
     }
+    if (st.step === 1 && !st.areaReady) return { hint: '把 UV 當底，哪條線段從 P 出發而且垂直於 UV？' };
     if (st.step === 1) {
       return {
         hint: '點到直線距離公式：把點座標代入 ax + by + c 取絕對值當分子，分母則是 √(a² + b²)！',
       };
     }
+    if (st.step === 2 && !st.parallelMoved) return { hint: '拖動 P 或點選圖下的 P(4, 0)，看看綠色垂線段的長度。' };
     if (st.step === 2) {
       return {
         hint: '算兩平行線距離前，一定先檢查兩式的 x 與 y 係數是否完全相同（必要時約分或倍乘對齊）！',
@@ -386,6 +366,7 @@ export function SlopeLesson5({
         hint: '點一下「① 鏡紙翻摺出 B′」再按「② 一鍵拉直 A−Q−B′」，當 A−Q−B′ 三點共線時路徑最短！',
       };
     }
+    if (st.step === 4 && !st.footFound) return { hint: '點圖下「求垂足」，找出垂線和鏡面的交點。' };
     if (st.step === 4) {
       return {
         hint: '求一般斜直線的對稱點三部曲：① 垂直快招設 L⊥ → ② 解聯立得垂足 H → ③ 中點公式 P′ = 2H − P！',
@@ -403,18 +384,19 @@ export function SlopeLesson5({
 
   return (
     <TextbookLayout
+      key={revision}
       chapter={chapter}
       lesson={lesson}
       currentStep={st.step}
       totalSteps={6}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
-      onToggleTeacherExpand={() => setTeacherExpand((v) => !v)}
+      onToggleTeacherExpand={toggleTeacher}
       onToggleSound={() => setSoundOn((v) => !v)}
       onReset={() => {
-        setSt(INIT_STATE);
+        resetSession();
         setPresetSeq(0);
-        setTeacherExpand(false);
+        setToast(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       onBack={onBack}
@@ -427,49 +409,27 @@ export function SlopeLesson5({
           prose={
             <>
               <p className="book-prose">
-                如果線外一點 <Tex math="P(4, 4)" /> 想走到直線 <Tex math="L: 3x + 4y - 12 = 0" /> 上，整條直線有無限多個落腳點{' '}
-                <Tex math="Q" />，該往哪裡走才會是{' '}
-                <CrossPill id="ph" activeId={hl} onHover={setHl} color="emerald">
-                  最短距離
-                </CrossPill>
-                ？
+                從 <Tex math="P(4,4)" /> 出發，在直線 <Tex math="L:3x+4y-12=0" /> 上選一個落腳點 <Tex math="Q" />。
               </p>
-              <p className="book-prose">
-                只要連起任意斜線{' '}
-                <CrossPill id="pq" activeId={hl} onHover={setHl} color="indigo">
-                  <Tex math="\overline{PQ}" />
-                </CrossPill>{' '}
-                與直線交會的 <Term id="垂足" /> <Tex math="H" />，立刻圍出直角三角形 <Tex math="\triangle PHQ" />。
-              </p>
-
               <PredictCard
-                prompt={
-                  <>
-                    先做個直覺預測：把右圖的 <Tex math="Q" /> 沿著 <Tex math="L" /> 拖動，你覺得哪個落腳點會讓{' '}
-                    <Tex math="\overline{PQ}" /> 縮到最短？
-                  </>
-                }
+                prompt="走到哪裡，路程 PQ 最短？"
                 pickedId={st.b0Predict}
                 options={[
                   {
                     id: 'foot',
                     label: '垂足 H（垂直落下的位置）',
                     correct: true,
-                    feedback: '沒錯！在直角三角形 △PHQ 中，任意斜線 PQ 都是斜邊，斜邊永遠大於股 PH，直到 Q 重合 H 為止！',
+                    feedback: '看看 Q 滑向 H 時，長度怎麼變。',
                   },
                   {
                     id: 'axis',
                     label: '直線與 x 軸的交點 (4, 0)',
                     correct: false,
-                    feedback: '看右圖滑進垂足 H 的動畫：(4, 0) 到 (4, 4) 長度是 4，但垂直走到 H 只要 3.2，更近喔！',
+                    feedback: '走到 (4, 0) 要走 4 單位。再看 Q 滑向 H 時的長度。',
                   },
                 ]}
                 onPick={(opt) => {
                   chime(opt.correct ? 'ok' : 'gentle');
-                  sayBear(
-                    opt.correct ? 'good' : 'try',
-                    opt.correct ? '直覺超敏銳！垂距就是股，必短於斜邊！✌️' : '看右圖滑進 H：垂直距離 3.2 比 (4, 0) 的 4 更短喔！'
-                  );
                   setSt((p) => ({ ...p, b0Predict: opt.id }));
                   setPresetSeq((n) => n + 1);
                 }}
@@ -478,17 +438,26 @@ export function SlopeLesson5({
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-14"
-              caption="沿直線 L 拖動 Q 點，觀察斜邊 PQ 何時縮短到等於垂足距離 3.2。"
+              className="drawing-first" figNum="圖 3-16"
+              caption="H 是從 P 向直線 L 作垂線得到的交點。"
             >
               <PerpendicularShortestFigure
                 targetPresetSeq={presetSeq}
+                onSettled={() => setPresetSeq(0)}
+                explored={vis(1) || (!!st.b0Predict && !presetSeq)}
                 highlight={hl}
                 onHighlight={setHl}
               />
             </FramelessFigure>
           }
         />
+        <SubReveal visible={vis(1) || (!!st.b0Predict && !presetSeq)} className="max-w-[740px]">
+          <p className="book-prose">
+            當 Q 不在<Term id="垂足" /> H，直角三角形的<CrossPill id="pq" activeId={hl} onHover={setHl} color="indigo">斜邊 PQ</CrossPill>
+            一定比<CrossPill id="ph" activeId={hl} onHover={setHl} color="emerald">垂線段 PH</CrossPill>長。兩點重合時，路程最短，只有 3.2。
+          </p>
+          {!vis(1) && <ContinueButton label="3.2 是怎麼算出來的？" onClick={() => advance(1)} />}
+        </SubReveal>
       </StepReveal>
 
       {/* ==================== BEAT 1：面積法導出點到直線距離公式 ＋ 範例 1 ＋ 隨堂 1 ==================== */}
@@ -499,42 +468,62 @@ export function SlopeLesson5({
           prose={
             <>
               <p className="book-prose">
-                高一還沒學向量，怎麼導出「點到 <Term id="一般式" /> 直線的距離公式」？只要從 <Tex math="P(x_0, y_0)" /> 拉出{' '}
-                <CrossPill id="pv" activeId={hl} onHover={setHl} color="emerald">
-                  鉛直股 <Tex math="PV" />
-                </CrossPill>{' '}
-                與{' '}
-                <CrossPill id="pu" activeId={hl} onHover={setHl} color="amber">
-                  水平股 <Tex math="PU" />
-                </CrossPill>
-                ，利用直角三角形「<b>兩股積 ＝ 斜邊 × 斜邊上的高</b>」，立刻算出{' '}
-                <CrossPill id="alt-d" activeId={hl} onHover={setHl} color="rose">
-                  最短距離 <Tex math="d" />
-                </CrossPill>
-                ！
+                從 P 向直線畫出<CrossPill id="pv" activeId={hl} onHover={setHl} color="emerald">鉛直股 PV</CrossPill>
+                和<CrossPill id="pu" activeId={hl} onHover={setHl} color="amber">水平股 PU</CrossPill>，圍成直角三角形。
               </p>
-
-              <EqBlock label="點到直線距離公式" accent="emerald">
-                <Tex math="d(P, L) = \frac{|ax_0 + by_0 + c|}{\sqrt{a^2 + b^2}}" />
+              <p className="book-prose">
+                若改用斜邊 UV 當底，哪一段是對應的高？
+                看紅線和底邊夾了幾度。
+              </p>
+              <EqBlock label="兩倍三角形面積">
+                <Tex math="PV\cdot PU=UV\cdot" />{' '}
+                <InlineDropdown
+                  answer="d"
+                  solved={st.areaReady || st.eg1Drop || vis(2)}
+                  options={[
+                    { value: 'PV', label: 'PV', wrongHint: 'PV 和 UV 垂直嗎？找找斜邊上的直角記號。' },
+                    { value: 'd', label: 'd' },
+                    { value: 'PU', label: 'PU', wrongHint: 'PU 垂直的是 PV。這次的底是 UV。' },
+                  ]}
+                  onSolved={() => setSt((p) => ({ ...p, areaReady: true }))}
+                  onWrong={(hint) => sayBear('try', hint)}
+                />
               </EqBlock>
             </>
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-15"
-              caption="拖動點 P，對照直角三角形兩股 PV、PU 如何透過面積關係算出高 d。"
+              className="drawing-first" figNum="圖 3-17"
+              caption="同一個直角三角形，換一條邊當底，面積會變嗎？"
             >
-              <AreaProofDistanceFigure highlight={hl} onHighlight={setHl} />
+              <AreaProofDistanceFigure explored={st.areaReady || st.eg1Drop || vis(2)} highlight={hl} onHighlight={setHl} />
             </FramelessFigure>
           }
         />
 
+        <SubReveal visible={st.areaReady || st.eg1Drop || vis(2)} className="max-w-[760px] space-y-3">
+          <p className="book-prose">
+            紅色的<CrossPill id="alt-d" activeId={hl} onHover={setHl} color="rose">垂距 d</CrossPill>就是高。兩股長的乘積除以斜邊長，就得到點 <Tex math="P(x_0,y_0)" /> 到直線 <Tex math="ax+by+c=0" /> 的距離。
+          </p>
+          <EqBlock label="點到直線距離公式" accent="emerald">
+            <Tex math="d=\frac{|ax_0+by_0+c|}{\sqrt{a^2+b^2}}" />
+          </EqBlock>
+          <details open={teacherExpand} className="text-[16px] leading-loose text-stone-700">
+            <summary className="cursor-pointer font-semibold text-indigo-700">從面積到公式，展開計算</summary>
+            <p>令 <Tex math="S=|ax_0+by_0+c|" />。先看 P 在線外且 <Tex math="ab\ne0" /> 的情況。</p>
+            <p>固定橫座標求 V、固定縱座標求 U，得 <Tex math="PV=\frac{S}{|b|}" />、<Tex math="PU=\frac{S}{|a|}" />。</p>
+            <p>用畢氏定理可得 <Tex math="UV=\frac{S\sqrt{a^2+b^2}}{|ab|}" />。</p>
+            <p>所以 <Tex math="d=\frac{PV\cdot PU}{UV}=\frac{S}{\sqrt{a^2+b^2}}" />。</p>
+            <p>若 P 在直線上，距離為 0。水平線看縱座標差的絕對值，鉛直線看橫座標差的絕對值，結果都符合上式。</p>
+          </details>
+        </SubReveal>
+        <SubReveal visible={st.areaReady || st.eg1Drop || vis(2)} pause={1400}>
         <ExampleCard
           num={1}
           title="點到直線距離直接套公式"
           problem={
             <>
-              對應圖 3-15，求點 <Tex math="P(4, 4)" /> 到直線 <Tex math="L: 3x + 4y - 12 = 0" /> 的最短距離。
+              對應圖 3-17，求點 <Tex math="P(4, 4)" /> 到直線 <Tex math="L: 3x + 4y - 12 = 0" /> 的最短距離。
             </>
           }
           solution={
@@ -574,13 +563,14 @@ export function SlopeLesson5({
           }
         />
 
+        </SubReveal>
         <PracticeCard
           num={1}
+          ready={st.eg1Drop || vis(2)}
           title="點到直線距離計算"
           solved={p1Done}
           onSwap={() => {
-            setP1Idx((i) => (i + 1) % P1_VARIANTS.length);
-            setSt((p) => ({ ...p, p1Step1: false, p1Step2: false }));
+            setSt((p) => ({ ...p, p1Idx: (p.p1Idx + 1) % P1_VARIANTS.length, p1Step1: false, p1Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -642,29 +632,34 @@ export function SlopeLesson5({
           prose={
             <>
               <p className="book-prose">
-                兩條 <Term id="平行" /> 直線就像鐵軌一樣處處等寬：隨便在 <Tex math="L_1: ax + by + c_1 = 0" /> 上取一點{' '}
-                <Tex math="(x_0, y_0)" />，因為 <Tex math="ax_0 + by_0 = -c_1" />，代入 <Tex math="L_2: ax + by + c_2 = 0" /> 的距離公式立刻簡化成：
-              </p>
-
-              <EqBlock label="兩平行線距離公式（必先對齊 a, b！）" accent="indigo">
-                <Tex math="d(L_1, L_2) = \frac{|c_1 - c_2|}{\sqrt{a^2 + b^2}}" />
-              </EqBlock>
-
-              <p className="book-prose">
-                <b>段考第一陷阱</b>：套公式前，兩條直線的 <Tex math="x, y" /> 係數 <Tex math="(a, b)" /> 必須<b>完全一模一樣</b>，否則分子會算錯！
+                在兩條<Term id="平行" />線之間，從哪裡量會比較近？
+                沿著 <Tex math="L_1" /> 拖動 P，或選圖下的另一個點，比較兩次垂距。
               </p>
             </>
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-16"
-              caption="沿 L₁ 任意移動 P，兩平行線間的垂距永遠保持固定常數 4。"
+              figNum="圖 3-18"
+              caption="從 P 向另一條線作垂線。"
             >
-              <ParallelDistanceFigure />
+              <ParallelDistanceFigure
+                explored={st.parallelMoved || st.eg2Drop || vis(3)}
+                onMove={() => setSt((p) => ({ ...p, parallelMoved: true }))}
+              />
             </FramelessFigure>
           }
         />
 
+        <SubReveal visible={st.parallelMoved || st.eg2Drop || vis(3)} className="max-w-[760px] space-y-3">
+          <p className="book-prose">
+            移動 P，距離仍是 4。先把兩式的 <Tex math="x,y" /> 係數<b>對齊</b>，寫成 <Tex math="ax+by+c_1=0" /> 和 <Tex math="ax+by+c_2=0" />。
+          </p>
+          <p className="book-prose">第一條線上的點滿足 <Tex math="ax_0+by_0=-c_1" />。代入第二條線的距離公式，分子只剩常數差的絕對值。</p>
+          <EqBlock label="兩平行線的距離">
+            <Tex math="d=\frac{|c_1-c_2|}{\sqrt{a^2+b^2}}" />
+          </EqBlock>
+        </SubReveal>
+        <SubReveal visible={st.parallelMoved || st.eg2Drop || vis(3)} pause={1400}>
         <ExampleCard
           num={2}
           title="係數不同時要先對齊！"
@@ -705,13 +700,14 @@ export function SlopeLesson5({
           }
         />
 
+        </SubReveal>
         <PracticeCard
           num={2}
+          ready={st.eg2Drop || vis(3)}
           title="兩平行線距離（記得先對齊係數！）"
           solved={p2Done}
           onSwap={() => {
-            setP2Idx((i) => (i + 1) % P2_VARIANTS.length);
-            setSt((p) => ({ ...p, p2Step1: false, p2Step2: false }));
+            setSt((p) => ({ ...p, p2Idx: (p.p2Idx + 1) % P2_VARIANTS.length, p2Step1: false, p2Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -773,23 +769,24 @@ export function SlopeLesson5({
       <StepReveal id="b3" visible={vis(3)}>
         <div className="pt-10 border-t border-stone-200/70 max-w-[760px] space-y-3">
           <p className="book-prose">
-            距離不只是垂直！如果兩隻機器人 <Tex math="A(-3, 2)" /> 與 <Tex math="B(1, 1)" /> 在鏡面直線 <Tex math="L" /> 的<b>同一側</b>，一束雷射必須從 <Tex math="A" /> 出發、撞擊鏡面某點 <Tex math="Q" /> 後反彈到 <Tex math="B" />，哪一個 <Tex math="Q" /> 會讓總路程 <Tex math="\overline{AQ} + \overline{QB}" /> 最短？
+            A、B 在鏡面的同一側。光從 A 經鏡面上的 Q 反射到 B。先翻摺出 B 的鏡像，再試著讓這條折線最短。
           </p>
         </div>
 
         <MirrorFoldTheater
+          explored={st.b3Optimum || vis(4)}
           onReachedOptimum={() => {
             if (!st.b3Optimum) {
               chime('ok');
-              sayBear('good', '就是這個瞬間！把折線翻過鏡面就拉成一條直線了！✨');
+              sayBear('good', '注意看，翻摺前後，從 Q 到 B 的路程有變嗎？');
               setSt((p) => ({ ...p, b3Optimum: true }));
             }
           }}
         />
 
-        <div className="max-w-[760px]">
+        <SubReveal visible={st.b3Optimum || vis(4)} pause={350} className="max-w-[760px]">
           <p className="book-prose">
-            看清楚鏡紙翻摺的魔法了嗎？取 <Tex math="B" /> 關於鏡面的 <Term id="對稱點" /> <Tex math="B'" /> 後，恆有{' '}
+            取 <Tex math="B" /> 關於鏡面的 <Term id="對稱點" /> <Tex math="B'" /> 後，恆有{' '}
             <Tex math="\overline{QB} = \overline{QB'}" />；因此當 <Tex math="A, Q, B'" /> 三點恰好{' '}
             <InlineDropdown
               answer="共線"
@@ -811,7 +808,7 @@ export function SlopeLesson5({
             />{' '}
             時，總路徑長會達到最小值 <Tex math="\overline{AB'}" />！
           </p>
-        </div>
+        </SubReveal>
       </StepReveal>
 
       {/* ==================== BEAT 4：一般斜直線求垂足與對稱點 ＋ 範例 3 ＋ 隨堂 3 ==================== */}
@@ -822,40 +819,35 @@ export function SlopeLesson5({
           prose={
             <>
               <p className="book-prose">
-                當鏡面不是 <Tex math="x" /> 軸、而是一般的斜直線 <Tex math="L: ax + by + c = 0" /> 時，千萬別死背冗長公式！結合上一課的{' '}
-                <Term id="垂直" /> 快招，只需<b>穩健三步</b>就能求出垂足 <Tex math="H" /> 與對稱點 <Tex math="P'" />：
+                換成斜鏡面，怎麼找到 <Tex math="P(4,3)" /> 的鏡像？
+                先過 P 作<Term id="垂直" />於鏡面的直線，再找交點 H。
               </p>
-
-              <ol className="space-y-2 text-[17px] leading-[1.85] text-stone-700 pl-5 list-decimal">
-                <li>
-                  <b>作垂線</b>：用係數互換變號設 <Tex math="L_{\perp}: bx - ay = k" />，代入 <Tex math="P" /> 求出 <Tex math="k" />。
-                </li>
-                <li>
-                  <b>求垂足 <Tex math="H" /></b>：解 <Tex math="L" /> 與 <Tex math="L_{\perp}" /> 的聯立方程式。
-                </li>
-                <li>
-                  <b>跳出對稱點 <Tex math="P'" /></b>：因 <Tex math="H" /> 是 <Tex math="\overline{PP'}" /> 中點，故{' '}
-                  <Tex math="P' = 2H - P" />。
-                </li>
-              </ol>
+              <p className="book-prose">
+                對 <Tex math="ax+by+c=0" />，可設垂線 <Tex math="bx-ay=k" />，代入 P 求 k。按圖下「求垂足」看兩線交在哪裡。
+              </p>
             </>
           }
           figure={
             <FramelessFigure
-              figNum="圖 3-18"
-              caption="點選三步驟按鈕，看直線 P(4, 3) 如何先求垂足 H(3, 1) 再跳出對稱點 P′(2, −1)。"
+              figNum="圖 3-20"
+              caption="垂足 H 是 P 與鏡像 P′ 的中點。"
             >
-              <SymmetryStepsFigure />
+              <SymmetryStepsFigure
+                footFound={st.footFound || st.eg3Drop || vis(5)}
+                reflected={st.eg3Drop || vis(5)}
+                onFoot={() => setSt((p) => ({ ...p, footFound: true }))}
+              />
             </FramelessFigure>
           }
         />
 
+        <SubReveal visible={st.footFound || st.eg3Drop || vis(5)}>
         <ExampleCard
           num={3}
           title="斜直線求垂足與對稱點三部曲"
           problem={
             <>
-              對應圖 3-18，求點 <Tex math="P(4, 3)" /> 關於直線 <Tex math="L: x + 2y - 5 = 0" /> 的垂足{' '}
+              對應圖 3-20，求點 <Tex math="P(4, 3)" /> 關於直線 <Tex math="L: x + 2y - 5 = 0" /> 的垂足{' '}
               <Tex math="H" /> 與對稱點 <Tex math="P'" />。
             </>
           }
@@ -896,13 +888,14 @@ export function SlopeLesson5({
           }
         />
 
+        </SubReveal>
         <PracticeCard
           num={3}
+          ready={st.eg3Drop || vis(5)}
           title="對稱點座標實戰"
           solved={p3Done}
           onSwap={() => {
-            setP3Idx((i) => (i + 1) % P3_VARIANTS.length);
-            setSt((p) => ({ ...p, p3Step1: false, p3Step2: false }));
+            setSt((p) => ({ ...p, p3Idx: (p.p3Idx + 1) % P3_VARIANTS.length, p3Step1: false, p3Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -974,8 +967,7 @@ export function SlopeLesson5({
           title="壓軸應用：同側光線反射最短路徑"
           solved={p4Done}
           onSwap={() => {
-            setP4Idx((i) => (i + 1) % P4_VARIANTS.length);
-            setSt((p) => ({ ...p, p4Step1: false, p4Step2: false }));
+            setSt((p) => ({ ...p, p4Idx: (p.p4Idx + 1) % P4_VARIANTS.length, p4Step1: false, p4Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -1032,7 +1024,7 @@ export function SlopeLesson5({
         </PracticeCard>
 
         {/* Lesson 3-1.5 Summary + Chapter 3-1 Graduation + Complementary Sandbox Aid */}
-        <SubReveal visible={Boolean(p4Done || teacherExpand)} className="pt-8 space-y-6 max-w-[760px]">
+        <SubReveal visible={vis(6)} className="pt-8 space-y-6 max-w-[760px]">
           <div className="rounded-2xl bg-[#f4f1e8]/90 border border-stone-200/80 p-5 sm:p-6 space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center gap-2 text-[13px] font-bold tracking-[0.1em] text-emerald-800">

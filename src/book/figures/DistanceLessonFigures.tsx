@@ -1,3 +1,4 @@
+import { cue, FigureLayer, useFigureEntrance } from '../components/FigureCues';
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
@@ -5,7 +6,6 @@ import {
   FigureControlBar,
   FixedMathSlot,
   FixedStatusBadge,
-  FixedToggleButton,
 } from '../components/FigureControls';
 
 function clientToSvg(svg: SVGSVGElement, clientX: number, clientY: number, vbW: number, vbH: number) {
@@ -129,43 +129,62 @@ function rightAnglePath(vx: number, vy: number, u1x: number, u1y: number, u2x: n
 }
 
 // ============================================================================
-// FIGURE 3-14: Why Perpendicular Segment is Shortest (Beat 0, POE-Driven!)
+// FIGURE 3-16: Why Perpendicular Segment is Shortest (Beat 0, POE-Driven!)
 // Line L: 3x + 4y - 12 = 0, Point P(4, 4), Foot H(2.08, 1.44), d = 3.2
 // ============================================================================
 export function PerpendicularShortestFigure({
   targetPresetSeq,
+  explored,
+  onSettled,
   highlight,
   onHighlight,
 }: {
   targetPresetSeq?: number;
+  explored: boolean;
+  onSettled: () => void;
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
 }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const { ref: svgRef, visible: entered } = useFigureEntrance(explored, explored || !!targetPresetSeq);
   const px = 4;
   const py = 4;
   // Foot H of P(4, 4) onto 3x + 4y - 12 = 0
   const hx = 4 - (3 * 16) / 25; // 2.08
   const hy = 4 - (4 * 16) / 25; // 1.44
-  const [qx, setQx] = useState(4.0);
+  const [qx, setQx] = useState(explored ? hx : 4);
   const [drag, setDrag] = useState(false);
 
-  // Smooth glide from current Q directly to foot H when POE prediction is answered
+  const [replay, setReplay] = useState<'idle' | 'clear' | 'play'>('idle');
+  const measuring = entered && replay !== 'clear';
+  const canDrag = explored && replay === 'idle';
   useEffect(() => {
-    if (!targetPresetSeq) return;
+    if (replay !== 'clear') return;
+    const timer = window.setTimeout(() => setReplay('play'), 370);
+    return () => window.clearTimeout(timer);
+  }, [replay]);
+
+  // Show the construction before comparing lengths. Replay stays local to the illustration.
+  useEffect(() => {
+    if ((!targetPresetSeq && replay !== 'play') || !measuring) return;
     let raf = 0;
     const startX = qx;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / 760);
+      // First trace PH and mark the right angle. Only then move the endpoint.
+      const p = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 1 : Math.min(1, Math.max(0, (now - t0 - 940) / 920));
       const ease = 1 - Math.pow(1 - p, 3);
       setQx(startX + (hx - startX) * ease);
       if (p < 1) raf = requestAnimationFrame(tick);
-      else setQx(hx);
+      else {
+        setQx(hx);
+        if (replay === 'play') setReplay('idle');
+        else onSettled();
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [targetPresetSeq]);
+  }, [targetPresetSeq, measuring, replay]);
 
   const vbW = 460;
   const vbH = 305;
@@ -178,7 +197,7 @@ export function PerpendicularShortestFigure({
   const qy = (12 - 3 * qx) / 4;
   const pqLen = Math.hypot(qx - px, qy - py);
   const phLen = 3.2;
-  const isAtFoot = Math.abs(qx - hx) < 0.12;
+  const isAtFoot = Math.abs(qx - hx) < 1e-6;
 
   const handleMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!drag || !svgRef.current) return;
@@ -201,6 +220,7 @@ export function PerpendicularShortestFigure({
   return (
     <div>
       <svg
+        style={{ pointerEvents: canDrag ? undefined : 'none' }}
         ref={svgRef}
         viewBox={`0 0 ${vbW} ${vbH}`}
         className="w-full h-auto block select-none touch-none"
@@ -210,7 +230,7 @@ export function PerpendicularShortestFigure({
       >
         <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-1, 6]} yRange={[-1, 5]} />
 
-        {/* Right triangle PHQ fill */}
+        <FigureLayer visible={measuring} delay={520}>
         {!isAtFoot && (
           <polygon
             points={`${w2x(px)},${w2y(py)} ${w2x(hx)},${w2y(hy)} ${w2x(qx)},${w2y(qy)}`}
@@ -218,6 +238,7 @@ export function PerpendicularShortestFigure({
           />
         )}
 
+        </FigureLayer>
         {/* Line L: 3x + 4y - 12 = 0 */}
         <line
           x1={w2x(-1.4)}
@@ -241,7 +262,7 @@ export function PerpendicularShortestFigure({
           L: 3x + 4y − 12 = 0
         </text>
 
-        {/* Right-angle marker at H */}
+        <FigureLayer visible={measuring} delay={520}>
         <path
           d={rightAnglePath(w2x(hx), w2y(hy), dirHPx, dirHPy, dirHLx, dirHLy, 9.5)}
           fill="none"
@@ -249,7 +270,8 @@ export function PerpendicularShortestFigure({
           strokeWidth="2"
         />
 
-        {/* Altitude PH */}
+        </FigureLayer>
+        <FigureLayer visible={measuring}>
         <line
           x1={w2x(px)}
           y1={w2y(py)}
@@ -257,12 +279,13 @@ export function PerpendicularShortestFigure({
           y2={w2y(hy)}
           stroke="#059669"
           strokeWidth={hlPH || isAtFoot ? 4.2 : 2.6}
-          strokeDasharray={isAtFoot ? undefined : '5 4'}
+          pathLength="1"
           strokeLinecap="round"
           onMouseEnter={() => onHighlight?.('ph')}
           onMouseLeave={() => onHighlight?.(null)}
-          className="cursor-pointer"
+          className="cursor-pointer draw-stroke"
         />
+        </FigureLayer>
 
         {/* Hypotenuse PQ */}
         {!isAtFoot && (
@@ -325,7 +348,7 @@ export function PerpendicularShortestFigure({
             cy={w2y(qy)}
             r={drag ? 16 : 13}
             fill={isAtFoot ? 'rgba(5,150,105,0.24)' : 'rgba(217,119,6,0.22)'}
-            className={drag ? '' : 'svg-handle-halo'}
+            className={!canDrag || drag ? 'invisible' : 'svg-handle-halo'}
           />
           <circle
             cx={w2x(qx)}
@@ -345,12 +368,12 @@ export function PerpendicularShortestFigure({
             stroke="#fbfaf6"
             strokeWidth="4"
           >
-            {isAtFoot ? 'Q = H' : '拖動 Q'}
+            {isAtFoot ? 'Q = H' : canDrag ? '拖動 Q' : qx === 4 ? 'Q(4, 0)' : 'Q'}
           </text>
         </g>
       </svg>
 
-      <FigureControlBar
+      <FigureControlBar showActions={canDrag} showReadout={measuring}
         readout={
           <>
             <FixedMathSlot minWidthClass="min-w-[125px] justify-center">
@@ -358,6 +381,7 @@ export function PerpendicularShortestFigure({
                 <Tex math={`\\overline{PQ} = ${fmt(pqLen, 2)}`} />
               </span>
             </FixedMathSlot>
+            <span {...cue(canDrag)}>
             <FixedStatusBadge
               activeIndex={isAtFoot ? 1 : 0}
               variants={[
@@ -371,23 +395,27 @@ export function PerpendicularShortestFigure({
                 },
               ]}
             />
+            </span>
           </>
         }
         actions={
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setQx(4.0)}
+              onClick={() => {
+                setQx(4);
+                setReplay('clear');
+              }}
               className="px-3 py-1 rounded-full text-[12.5px] font-bold bg-stone-100 text-stone-600 hover:bg-stone-200/70 transition-colors cursor-pointer"
             >
-              移到斜線端點
+              重播比較
             </button>
             <button
               type="button"
-              onClick={() => setQx(hx)}
-              className="px-3 py-1 rounded-full text-[12.5px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
+              onClick={() => setQx(isAtFoot ? 4 : hx)}
+              className="min-w-[112px] px-3 py-1 rounded-full text-[12.5px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
             >
-              對齊垂足 H
+              {isAtFoot ? '移回 (4, 0)' : '對齊垂足 H'}
             </button>
           </div>
         }
@@ -397,17 +425,19 @@ export function PerpendicularShortestFigure({
 }
 
 // ============================================================================
-// FIGURE 3-15: Horizontal/Vertical Right Triangle Area Proof (Beat 1)
+// FIGURE 3-17: Horizontal/Vertical Right Triangle Area Proof (Beat 1)
 // Line L: 3x + 4y - 12 = 0, draggable integer P(px, py)
 // ============================================================================
 export function AreaProofDistanceFigure({
+  explored,
   highlight,
   onHighlight,
 }: {
+  explored: boolean;
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
 }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const { ref: svgRef, visible: entered } = useFigureEntrance(explored);
   const [px, setPx] = useState(4);
   const [py, setPy] = useState(4);
   const [drag, setDrag] = useState(false);
@@ -444,6 +474,7 @@ export function AreaProofDistanceFigure({
   return (
     <div>
       <svg
+        style={{ pointerEvents: explored ? undefined : 'none' }}
         ref={svgRef}
         viewBox={`0 0 ${vbW} ${vbH}`}
         className="w-full h-auto block select-none touch-none"
@@ -466,12 +497,14 @@ export function AreaProofDistanceFigure({
 
         {!onLine && (
           <>
+            <FigureLayer visible={entered} delay={920}>
             <polygon
               points={`${w2x(px)},${w2y(py)} ${w2x(px)},${w2y(yV)} ${w2x(xU)},${w2y(py)}`}
               fill="rgba(79,70,229,0.09)"
             />
 
-            {/* Vertical leg PV */}
+            </FigureLayer>
+            <FigureLayer visible={entered}>
             <line
               x1={w2x(px)}
               y1={w2y(py)}
@@ -482,10 +515,11 @@ export function AreaProofDistanceFigure({
               strokeLinecap="round"
               onMouseEnter={() => onHighlight?.('pv')}
               onMouseLeave={() => onHighlight?.(null)}
-              className="cursor-pointer"
+              pathLength="1" className="draw-stroke cursor-pointer"
             />
 
-            {/* Horizontal leg PU */}
+            </FigureLayer>
+            <FigureLayer visible={entered} delay={480}>
             <line
               x1={w2x(px)}
               y1={w2y(py)}
@@ -496,10 +530,11 @@ export function AreaProofDistanceFigure({
               strokeLinecap="round"
               onMouseEnter={() => onHighlight?.('pu')}
               onMouseLeave={() => onHighlight?.(null)}
-              className="cursor-pointer"
+              pathLength="1" className="draw-stroke cursor-pointer"
             />
 
-            {/* Altitude d = PH */}
+            </FigureLayer>
+            <FigureLayer visible={entered} delay={1250}>
             <line
               x1={w2x(px)}
               y1={w2y(py)}
@@ -510,9 +545,11 @@ export function AreaProofDistanceFigure({
               strokeLinecap="round"
               onMouseEnter={() => onHighlight?.('alt-d')}
               onMouseLeave={() => onHighlight?.(null)}
-              className="cursor-pointer"
+              pathLength="1" className="draw-stroke cursor-pointer"
             />
 
+            <path d={rightAnglePath(w2x(hx), w2y(hy), Math.sign(raw)*0.6, -Math.sign(raw)*0.8, 0.8, 0.6, 8)}
+              fill="none" stroke="#e11d48" strokeWidth="1.6" />
             <circle cx={w2x(hx)} cy={w2y(hy)} r="4.5" fill="#fffefb" stroke="#e11d48" strokeWidth="2.5" />
             <text
               x={w2x(hx) - 10}
@@ -528,7 +565,8 @@ export function AreaProofDistanceFigure({
               H
             </text>
 
-            {/* Right angle at P */}
+            </FigureLayer>
+            <FigureLayer visible={entered} delay={930}>
             <path
               d={rightAnglePath(
                 w2x(px),
@@ -546,6 +584,8 @@ export function AreaProofDistanceFigure({
 
             {/* Labels V and U placed safely along triangle legs */}
             <circle cx={w2x(px)} cy={w2y(yV)} r="4" fill="#059669" />
+            <text x={w2x(px) + 10} y={w2y(yV) - 6} fontSize="14" fontWeight="800"
+              fill="#047857" paintOrder="stroke" stroke="#fbfaf6" strokeWidth="4">V</text>
             <text
               x={px >= 4 ? w2x(px) - 10 : w2x(px) + 10}
               y={(w2y(py) + w2y(yV)) / 2 + 4}
@@ -560,6 +600,8 @@ export function AreaProofDistanceFigure({
               PV={fmt(Math.abs(py - yV), 2)}
             </text>
             <circle cx={w2x(xU)} cy={w2y(py)} r="4" fill="#d97706" />
+            <text x={w2x(xU) - 14} y={w2y(py) - 7} fontSize="14" fontWeight="800"
+              fill="#b45309" paintOrder="stroke" stroke="#fbfaf6" strokeWidth="4">U</text>
             <text
               x={(w2x(px) + w2x(xU)) / 2}
               y={w2y(py) - 10}
@@ -573,6 +615,7 @@ export function AreaProofDistanceFigure({
             >
               PU={fmt(Math.abs(px - xU), 2)}
             </text>
+            </FigureLayer>
           </>
         )}
 
@@ -590,7 +633,7 @@ export function AreaProofDistanceFigure({
             cy={w2y(py)}
             r={drag ? 16 : 13}
             fill="rgba(79,70,229,0.2)"
-            className={drag ? '' : 'svg-handle-halo'}
+            className={!explored || drag ? 'invisible' : 'svg-handle-halo'}
           />
           <circle cx={w2x(px)} cy={w2y(py)} r="7.5" fill="#fffefb" stroke="#4338ca" strokeWidth="3.2" />
           <text
@@ -608,7 +651,7 @@ export function AreaProofDistanceFigure({
         </g>
       </svg>
 
-      <FigureControlBar
+      <FigureControlBar showActions={explored} showReadout={explored}
         readout={
           <FixedMathSlot minWidthClass="min-w-[290px] justify-center">
             <Tex
@@ -647,10 +690,13 @@ export function AreaProofDistanceFigure({
 }
 
 // ============================================================================
-// FIGURE 3-16: Distance Between Two Parallel Lines (Beat 2)
+// FIGURE 3-18: Distance Between Two Parallel Lines (Beat 2)
 // L1: 3x + 4y - 12 = 0, L2: 3x + 4y + 8 = 0  ->  d = 20 / 5 = 4
 // ============================================================================
-export function ParallelDistanceFigure() {
+export function ParallelDistanceFigure({ explored, onMove }: {
+  explored: boolean;
+  onMove: () => void;
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [px, setPx] = useState(0);
   const [drag, setDrag] = useState(false);
@@ -673,6 +719,7 @@ export function ParallelDistanceFigure() {
     if (!drag || !svgRef.current) return;
     const pt = clientToSvg(svgRef.current, e.clientX, e.clientY, vbW, vbH);
     const nx = Math.max(-0.5, Math.min(4.2, Math.round(((pt.x - ox) / scale) * 5) / 5));
+    if (nx !== px && !explored) onMove();
     setPx(nx);
   };
 
@@ -768,7 +815,7 @@ export function ParallelDistanceFigure() {
         </g>
       </svg>
 
-      <FigureControlBar
+      <FigureControlBar showReadout={explored}
         readout={
           <FixedMathSlot minWidthClass="min-w-[270px] justify-center">
             <Tex math={`d(L_1, L_2) = \\dfrac{|-12 - 8|}{\\sqrt{3^2 + 4^2}} = \\dfrac{20}{5} = 4`} />
@@ -783,7 +830,10 @@ export function ParallelDistanceFigure() {
               <button
                 key={p.label}
                 type="button"
-                onClick={() => setPx(p.x)}
+                onClick={() => {
+                  setPx(p.x);
+                  if (!explored && p.x !== px) onMove();
+                }}
                 className={`px-3 py-1 rounded-full text-[12.5px] font-bold transition-colors cursor-pointer ${
                   Math.abs(px - p.x) < 0.05
                     ? 'bg-[#242933] text-[#fbfaf6]'
@@ -801,18 +851,20 @@ export function ParallelDistanceFigure() {
 }
 
 // ============================================================================
-// FIGURE 3-17 (✨ 80/20 Signature Moment): Mirror Paper-Fold Laser Theater
+// FIGURE 3-19 (✨ 80/20 Signature Moment): Mirror Paper-Fold Laser Theater
 // A(-3, 2) & B(1, 1) -> B'(1, -1), collinear optimum Q*(-1/3, 0), min length = 5!
 // ============================================================================
 export function MirrorFoldTheater({
   onReachedOptimum,
+  explored,
 }: {
+  explored: boolean;
   onReachedOptimum?: () => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [qx, setQx] = useState(-2.2);
-  const [folded, setFolded] = useState(false);
-  const [foldProgress, setFoldProgress] = useState(0); // 0 -> 1 mirror sheet flip!
+  const [qx, setQx] = useState(explored ? -1 / 3 : -2.2);
+  const [folded, setFolded] = useState(explored);
+  const [foldProgress, setFoldProgress] = useState(explored ? 1 : 0); // 0 -> 1 mirror sheet flip!
   const [drag, setDrag] = useState(false);
 
   const ax = -3;
@@ -824,7 +876,11 @@ export function MirrorFoldTheater({
   const aqLen = Math.hypot(qx - ax, -ay);
   const qbLen = Math.hypot(bx - qx, by);
   const totalLen = aqLen + qbLen;
-  const isOpt = Math.abs(qx - optX) < 0.14;
+  const isOpt = Math.abs(qx - optX) < 1e-8;
+
+  const canAlign = folded && foldProgress === 1;
+  const [aligning, setAligning] = useState(false);
+  const canDrag = canAlign && !aligning;
 
   // Smooth fold / unfold mirror flap animation
   useEffect(() => {
@@ -837,7 +893,7 @@ export function MirrorFoldTheater({
     }
     const t0 = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / 720);
+      const p = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - t0) / 720);
       const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       setFoldProgress(start + (target - start) * ease);
       if (p < 1) raf = requestAnimationFrame(tick);
@@ -857,18 +913,18 @@ export function MirrorFoldTheater({
 
   // Smooth one-click laser alignment to A - Q* - B'
   const alignCollinear = () => {
-    if (!folded) setFolded(true);
+    setAligning(true);
     if (alignRafRef.current) cancelAnimationFrame(alignRafRef.current);
     const startX = qx;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / 780);
+      const p = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - t0) / 780);
       const ease = 1 - Math.pow(1 - p, 3);
       setQx(startX + (optX - startX) * ease);
       if (p < 1) alignRafRef.current = requestAnimationFrame(tick);
       else {
         setQx(optX);
-        reachedRef.current?.();
+        setAligning(false);
       }
     };
     alignRafRef.current = requestAnimationFrame(tick);
@@ -878,8 +934,8 @@ export function MirrorFoldTheater({
   reachedRef.current = onReachedOptimum;
 
   useEffect(() => {
-    if (folded && isOpt) reachedRef.current?.();
-  }, [folded, isOpt]);
+    if (folded && foldProgress === 1 && isOpt) reachedRef.current?.();
+  }, [folded, foldProgress, isOpt]);
 
   const vbW = 680;
   const vbH = 290;
@@ -905,19 +961,20 @@ export function MirrorFoldTheater({
       <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
         <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold tracking-wide text-indigo-700">
           <Sparkles className="w-3.5 h-3.5" />
-          鏡紙翻摺 × 雷射最短路徑劇場
+          圖 3-19　鏡紙翻摺與最短路徑
         </span>
         <FixedStatusBadge
-          activeIndex={isOpt ? (folded ? 2 : 1) : 0}
+          activeIndex={!canAlign ? 0 : isOpt ? 2 : 1}
           variants={[
-            { content: '試拉鏡面反彈點 Q', toneClass: 'bg-amber-100/80 text-amber-800' },
-            { content: '✓ 已抓到最佳位置 Q', toneClass: 'bg-emerald-100/90 text-emerald-800' },
-            { content: '✓ A−Q−B′ 共線，最短路徑 = 5', toneClass: 'bg-emerald-100/90 text-emerald-800' },
+            { content: '先觀察折線 AQB', toneClass: 'bg-amber-100/80 text-amber-800' },
+            { content: '拖動 Q，試著縮短折線', toneClass: 'bg-sky-100 text-sky-800' },
+            { content: '✓ 最短路徑 = 5', toneClass: 'bg-emerald-100/90 text-emerald-800' },
           ]}
         />
       </div>
 
       <svg
+        style={{ pointerEvents: canDrag ? undefined : 'none' }}
         ref={svgRef}
         viewBox={`0 0 ${vbW} ${vbH}`}
         className="w-full h-auto block select-none touch-none"
@@ -935,7 +992,7 @@ export function MirrorFoldTheater({
         </text>
 
         {/* Unwrapped straight reference A -> B' visible as mirror unfolds */}
-        {foldProgress > 0.15 && (
+        <FigureLayer visible={foldProgress === 1 && !isOpt} delay={170}>
           <line
             x1={w2x(ax)}
             y1={w2y(ay)}
@@ -946,7 +1003,7 @@ export function MirrorFoldTheater({
             strokeWidth="2.2"
             strokeDasharray="6 4"
           />
-        )}
+        </FigureLayer>
 
         {/* Mirror Fold Guide B <-> B' */}
         {foldProgress > 0.05 && (
@@ -1021,7 +1078,7 @@ export function MirrorFoldTheater({
             cy={w2y(0)}
             r={drag ? 17 : 13.5}
             fill={isOpt ? 'rgba(5,150,105,0.24)' : 'rgba(217,119,6,0.22)'}
-            className={drag ? '' : 'svg-handle-halo'}
+            className={!canDrag || drag ? 'invisible' : 'svg-handle-halo'}
           />
           <circle
             cx={w2x(qx)}
@@ -1055,38 +1112,39 @@ export function MirrorFoldTheater({
                 <Tex math={`\\overline{AQ} + \\overline{QB} = ${fmt(totalLen, 2)}`} />
               </span>
             </FixedMathSlot>
-            <span className="text-[13.5px] font-semibold text-stone-500 whitespace-nowrap">
+            <span {...cue(canAlign && isOpt, 240)} className="text-[13.5px] font-semibold text-stone-500 whitespace-nowrap">
               理論最小值 <Tex math="\overline{AB'} = 5" />
             </span>
           </>
         }
         actions={
-          <div className="flex items-center justify-center flex-wrap gap-2">
-            <FixedToggleButton
-              active={folded}
-              activeContent="收起鏡像對稱 B′"
-              inactiveContent="① 鏡紙翻摺出 B′"
-              onClick={() => setFolded((v) => !v)}
-              activeClass="px-3.5 py-1.5 rounded-full text-[13px] font-bold bg-sky-100 text-sky-800"
-              inactiveClass="px-3.5 py-1.5 rounded-full text-[13px] font-bold bg-[#242933] hover:bg-indigo-700 text-[#fbfaf6]"
-            />
+          <div className="grid place-items-center">
             <button
               type="button"
+              {...cue(!folded && foldProgress === 0)}
+              onClick={() => setFolded(true)}
+              className="row-start-1 col-start-1 px-4 py-2 rounded-full text-[13px] font-bold bg-[#242933] hover:bg-indigo-700 text-white"
+            >
+              ① 鏡紙翻摺出 B′
+            </button>
+            <button
+              type="button"
+              {...cue(canDrag && !isOpt, 320)}
               onClick={alignCollinear}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+              className="row-start-1 col-start-1 px-4 py-2 rounded-full text-[13px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white"
             >
               ② 一鍵拉直 A−Q−B′
             </button>
             <button
               type="button"
+              {...cue(canAlign && isOpt, 320)}
               onClick={() => {
                 setFolded(false);
                 setQx(-2.2);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12.5px] font-bold bg-stone-100 hover:bg-stone-200 text-stone-600 transition-colors cursor-pointer"
-              title="重設位置"
+              className="row-start-1 col-start-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-bold bg-stone-100 hover:bg-stone-200 text-stone-700"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" /> 再看一次翻摺
             </button>
           </div>
         }
@@ -1096,7 +1154,7 @@ export function MirrorFoldTheater({
 }
 
 // ============================================================================
-// FIGURE 3-18: 3-Step Foot & Reflection Point on Oblique Line L (Beat 4)
+// FIGURE 3-20: 3-Step Foot & Reflection Point on Oblique Line L (Beat 4)
 // P(4, 3), L: x + 2y - 5 = 0  ->  L⊥: 2x - y = 5  ->  H(3, 1)  ->  P'(2, -1)
 // ============================================================================
 const SYM_STAGES = [
@@ -1105,7 +1163,7 @@ const SYM_STAGES = [
     eqTex: 'L_{\\perp}: 2x - y = 5',
   },
   {
-    btn: '② 解垂足 H',
+    btn: '② 求垂足 H',
     eqTex: 'H(3, 1) = L \\cap L_{\\perp}',
   },
   {
@@ -1114,8 +1172,15 @@ const SYM_STAGES = [
   },
 ];
 
-export function SymmetryStepsFigure() {
-  const [stage, setStage] = useState(2);
+export function SymmetryStepsFigure({ footFound, reflected, onFoot }: {
+  footFound: boolean;
+  reflected: boolean;
+  onFoot: () => void;
+}) {
+  const [stage, setStage] = useState(reflected ? 2 : footFound ? 1 : 0);
+  useEffect(() => {
+    setStage(reflected ? 2 : footFound ? 1 : 0);
+  }, [reflected, footFound]);
 
   const vbW = 450;
   const vbH = 290;
@@ -1156,27 +1221,23 @@ export function SymmetryStepsFigure() {
         />
 
         {/* Stage >= 1: Foot H(3, 1) and right angle */}
-        {stage >= 1 && (
-          <>
+        <FigureLayer visible={stage >= 1}>
             <path d={rightAnglePath(w2x(3), w2y(1), 0.447, -0.894, 0.894, 0.447, 9)} fill="none" stroke="#059669" strokeWidth="1.8" />
             <line x1={w2x(4)} y1={w2y(3)} x2={w2x(3)} y2={w2y(1)} stroke="#059669" strokeWidth="3" />
             <circle cx={w2x(3)} cy={w2y(1)} r="5.5" fill="#fffefb" stroke="#059669" strokeWidth="2.6" />
             <text x={w2x(3) - 14} y={w2y(1) - 6} textAnchor="end" fontSize="13.5" fontWeight="800" fill="#047857" paintOrder="stroke" stroke="#fbfaf6" strokeWidth="4">
               垂足 H(3, 1)
             </text>
-          </>
-        )}
+        </FigureLayer>
 
         {/* Stage >= 2: Reflection P'(2, -1) */}
-        {stage >= 2 && (
-          <>
-            <line x1={w2x(3)} y1={w2y(1)} x2={w2x(2)} y2={w2y(-1)} stroke="#0284c7" strokeWidth="3" />
+        <FigureLayer visible={stage >= 2}>
+            <line pathLength="1" className="draw-stroke" x1={w2x(3)} y1={w2y(1)} x2={w2x(2)} y2={w2y(-1)} stroke="#0284c7" strokeWidth="3" />
             <circle cx={w2x(2)} cy={w2y(-1)} r="6" fill="#fffefb" stroke="#0284c7" strokeWidth="2.8" />
             <text x={w2x(2) - 12} y={w2y(-1) + 6} textAnchor="end" fontSize="13.5" fontWeight="800" fill="#0369a1" paintOrder="stroke" stroke="#fbfaf6" strokeWidth="4">
               P′(2, −1)
             </text>
-          </>
-        )}
+        </FigureLayer>
 
         {/* Fixed Point P(4, 3) */}
         <circle cx={w2x(4)} cy={w2y(3)} r="6" fill="#fffefb" stroke="#4338ca" strokeWidth="2.8" />
@@ -1197,7 +1258,11 @@ export function SymmetryStepsFigure() {
               <button
                 key={s.btn}
                 type="button"
-                onClick={() => setStage(i)}
+                {...cue(i !== 2 || reflected, i === 2 ? 500 : 0)}
+                onClick={() => {
+                  setStage(i);
+                  if (i === 1 && !footFound) onFoot();
+                }}
                 className={`px-3 py-1 rounded-full text-[12.5px] font-bold transition-colors cursor-pointer ${
                   stage === i
                     ? 'bg-[#242933] text-[#fbfaf6]'

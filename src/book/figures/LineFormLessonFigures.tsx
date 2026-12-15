@@ -1,3 +1,4 @@
+import { FigureLayer, cue } from '../components/FigureCues';
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
@@ -194,18 +195,20 @@ export function PointSlopeGateFigure({
   highlight,
   onHighlight,
   onPassedGate,
+  showExtras = true,
   demoSeq = 0,
 }: {
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
+  showExtras?: boolean;
   onPassedGate?: () => void;
   demoSeq?: number;
 }) {
   const vbW = 460;
   const vbH = 310;
-  const scale = 42;
-  const ox = 154; // x = -3..6 -> [-126..+252]
-  const oy = 216; // y = -2..5 -> [+84..-210]
+  const scale = 40;
+  const ox = 154;
+  const oy = 216;
 
   const ax = 1;
   const ay = 2;
@@ -313,8 +316,7 @@ export function PointSlopeGateFigure({
         />
 
         {/* Right triangle legs dx & dy when P != A */}
-        {!isAtAnchor && (
-          <g>
+        <FigureLayer visible={!isAtAnchor && (showExtras || dragging)}>
             {/* Horizontal leg x - 1 */}
             <line
               x1={toX(ax)}
@@ -359,8 +361,7 @@ export function PointSlopeGateFigure({
                 onLeave={() => onHighlight?.(null)}
               />
             )}
-          </g>
-        )}
+        </FigureLayer>
 
         {/* Always-present invisible-or-subtle anchor & dx/dy pills when at anchor so CrossPill audit & hover always have visible targets */}
         {isAtAnchor && (
@@ -451,6 +452,7 @@ export function PointSlopeGateFigure({
       <FigureControlBar
         readout={
           <div className="flex flex-col items-center gap-1.5">
+            <div {...cue(showExtras || dragging, 260)}>
             <FixedMathSlot className="gap-2">
               <span className="text-[14.5px] text-stone-600">
                 左式 <Tex dfrac={false} math={`y - 2 = ${fmtHalfTex(lhs)}`} />
@@ -458,12 +460,13 @@ export function PointSlopeGateFigure({
                 右式 <Tex dfrac={false} math={`\\frac{1}{2}(x - 1) = ${fmtHalfTex(rhs)}`} />
               </span>
             </FixedMathSlot>
+            </div>
             <FixedStatusBadge
               activeIndex={statusIdx}
               variants={[
                 { content: '✓ 通過入場檢驗：P 在直線上', toneClass: 'bg-emerald-100/90 text-emerald-800' },
-                { content: '✓ 基準點 A：分式無意義，但點斜式 0 = 0 通過', toneClass: 'bg-emerald-100/90 text-emerald-800' },
-                { content: '✕ 未通過檢驗：拖動 P 到藍線上試試', toneClass: 'bg-rose-100/90 text-rose-700' },
+                { content: '✓ 基準點 A 也在直線上', toneClass: 'bg-emerald-100/90 text-emerald-800' },
+                { content: '試著讓 P 落在藍線上', toneClass: 'bg-indigo-50 text-indigo-700' },
               ]}
             />
           </div>
@@ -480,6 +483,7 @@ export function PointSlopeGateFigure({
               return (
                 <button
                   key={preset.label}
+                  {...cue(showExtras || preset.x === 5, preset.x === 5 ? 0 : 440)}
                   type="button"
                   onClick={() => setPt({ x: preset.x, y: preset.y })}
                   className={`px-3 py-1 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
@@ -507,10 +511,14 @@ export function SlopeInterceptLabFigure({
   highlight,
   onHighlight,
   onNegativeInterceptReached,
+  showControls = true,
+  showSlope = true,
   demoSeq = 0,
 }: {
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
+  showControls?: boolean;
+  showSlope?: boolean;
   onNegativeInterceptReached?: () => void;
   demoSeq?: number;
 }) {
@@ -659,6 +667,7 @@ export function SlopeInterceptLabFigure({
 
       {/* Fixed-height live equation readout + Dual zero-shift sliders */}
       <FigureControlBar
+        showActions={showControls}
         readout={
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <FixedMathSlot minWidthClass="min-w-[120px] justify-center">
@@ -678,7 +687,7 @@ export function SlopeInterceptLabFigure({
         }
         actions={
           <div className="w-full max-w-[390px] space-y-2">
-            <div className="flex items-center gap-3 w-full">
+            <div {...cue(showSlope)} className="flex items-center gap-3 w-full">
               <span className="text-[13.5px] font-bold text-emerald-700 w-[86px] shrink-0 text-right tabular-nums">
                 斜率 m = {fmtNumLabel(m)}
               </span>

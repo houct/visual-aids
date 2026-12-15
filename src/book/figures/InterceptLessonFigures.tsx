@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { cue, FigureLayer, useFigureEntrance } from '../components/FigureCues';
+import { useEffect, useState } from 'react';
 import { ArrowDown, RotateCcw, Sparkles } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
 import {
@@ -118,32 +119,38 @@ function BookGrid({
 }
 
 // ============================================================================
-// FIGURE 3-11: Signed Intercepts & Right Triangle Area Explorer (Beat 0)
+// FIGURE 3-12: Signed Intercepts & Right Triangle Area Explorer (Beat 0)
 // ============================================================================
 export function InterceptAreaFigure({
   targetPresetSeq,
+  positioned,
+  explored,
+  onSettled,
   highlight,
   onHighlight,
 }: {
   /** Incremented when Beat 0 POE prediction triggers smooth glide to (-3, 0) & (0, 2) */
   targetPresetSeq?: number;
+  positioned: boolean;
+  explored: boolean;
+  onSettled: () => void;
   highlight?: string | null;
   onHighlight?: (id: string | null) => void;
 }) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [aInt, setAInt] = useState(4);
-  const [bInt, setBInt] = useState(3);
+  const { ref: svgRef, visible: glide } = useFigureEntrance(positioned, !!targetPresetSeq);
+  const [aInt, setAInt] = useState(positioned ? -3 : 4);
+  const [bInt, setBInt] = useState(positioned ? 2 : 3);
   const [drag, setDrag] = useState<'a' | 'b' | null>(null);
 
   // Smooth glide to (-3, 0), (0, 2) when POE prediction is answered
   useEffect(() => {
-    if (!targetPresetSeq) return;
+    if (!glide) return;
     let raf = 0;
     const sa = aInt;
     const sb = bInt;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / 760);
+      const p = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - t0) / 760);
       const ease = 1 - Math.pow(1 - p, 3);
       setAInt(sa + (-3 - sa) * ease);
       setBInt(sb + (2 - sb) * ease);
@@ -151,11 +158,12 @@ export function InterceptAreaFigure({
       else {
         setAInt(-3);
         setBInt(2);
+        onSettled();
       }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [targetPresetSeq]);
+  }, [glide]);
 
   const vbW = 460;
   const vbH = 310;
@@ -202,14 +210,14 @@ export function InterceptAreaFigure({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${vbW} ${vbH}`}
-        className="w-full h-auto block select-none touch-none"
+        className={`w-full h-auto block select-none ${explored ? 'touch-none' : ''}`}
         onPointerMove={handleMove}
         onPointerUp={() => setDrag(null)}
         onPointerLeave={() => setDrag(null)}
       >
         <BookGrid ox={ox} oy={oy} scale={scale} vbW={vbW} vbH={vbH} xRange={[-5, 5]} yRange={[-3, 4]} />
 
-        {/* Shaded Right Triangle */}
+        <FigureLayer visible={positioned || hlArea}>
         <polygon
           points={`${w2x(0)},${w2y(0)} ${w2x(aInt)},${w2y(0)} ${w2x(0)},${w2y(bInt)}`}
           fill={hlArea ? 'rgba(217,119,6,0.26)' : 'rgba(79,70,229,0.11)'}
@@ -220,6 +228,7 @@ export function InterceptAreaFigure({
           className="cursor-pointer"
         />
 
+        </FigureLayer>
         {/* Line */}
         <line
           x1={w2x(aInt - ux * 10)}
@@ -231,7 +240,7 @@ export function InterceptAreaFigure({
           strokeLinecap="round"
         />
 
-        {/* Area Label inside triangle */}
+        <FigureLayer visible={explored} delay={260}>
         <text
           x={w2x(aInt / 3)}
           y={w2y(bInt / 3) + 4}
@@ -246,9 +255,10 @@ export function InterceptAreaFigure({
           面積 {fmt(area)}
         </text>
 
+        </FigureLayer>
         {/* Draggable x-intercept (a, 0) */}
         <g
-          className="cursor-grab active:cursor-grabbing"
+          className={explored ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}
           onMouseEnter={() => onHighlight?.('x-int')}
           onMouseLeave={() => onHighlight?.(null)}
           onPointerDown={(e) => {
@@ -262,9 +272,9 @@ export function InterceptAreaFigure({
             cy={w2y(0)}
             r={drag === 'a' || hlA ? 16 : 13}
             fill="rgba(79,70,229,0.2)"
-            className={drag === 'a' ? '' : 'svg-handle-halo'}
+            className={!explored || drag === 'a' ? 'invisible' : 'svg-handle-halo'}
           />
-          <circle cx={w2x(aInt)} cy={w2y(0)} r="7.5" fill="#fffefb" stroke="#4338ca" strokeWidth="3.2" />
+          <circle cx={w2x(aInt)} cy={w2y(0)} r="7.5" fill={hlA ? "#c7d2fe" : "#fffefb"} stroke="#4338ca" strokeWidth={hlA ? 5 : 3.2} />
           <text
             x={w2x(aInt)}
             y={w2y(0) + (bInt > 0 ? 28 : -16)}
@@ -276,13 +286,13 @@ export function InterceptAreaFigure({
             stroke="#fbfaf6"
             strokeWidth="4"
           >
-            ({aR}, 0)
+            ({fmt(aInt)}, 0)
           </text>
         </g>
 
         {/* Draggable y-intercept (0, b) */}
         <g
-          className="cursor-grab active:cursor-grabbing"
+          className={explored ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}
           onMouseEnter={() => onHighlight?.('y-int')}
           onMouseLeave={() => onHighlight?.(null)}
           onPointerDown={(e) => {
@@ -296,9 +306,9 @@ export function InterceptAreaFigure({
             cy={w2y(bInt)}
             r={drag === 'b' || hlB ? 16 : 13}
             fill="rgba(5,150,105,0.2)"
-            className={drag === 'b' ? '' : 'svg-handle-halo'}
+            className={!explored || drag === 'b' ? 'invisible' : 'svg-handle-halo'}
           />
-          <circle cx={w2x(0)} cy={w2y(bInt)} r="7.5" fill="#fffefb" stroke="#059669" strokeWidth="3.2" />
+          <circle cx={w2x(0)} cy={w2y(bInt)} r="7.5" fill={hlB ? "#a7f3d0" : "#fffefb"} stroke="#059669" strokeWidth={hlB ? 5 : 3.2} />
           <text
             x={w2x(0) + (aInt > 0 ? -15 : 15)}
             y={w2y(bInt) + 4}
@@ -310,12 +320,12 @@ export function InterceptAreaFigure({
             stroke="#fbfaf6"
             strokeWidth="4"
           >
-            (0, {bR})
+            (0, {fmt(bInt)})
           </text>
         </g>
       </svg>
 
-      <FigureControlBar
+      <FigureControlBar showActions={explored} showReadout={explored}
         readout={
           <>
             <FixedMathSlot minWidthClass="min-w-[138px] justify-center">
@@ -382,7 +392,9 @@ const MORPH_CASES = [
 
 export function InterceptMorphTheater({
   onCompletedMorph,
+  explored,
 }: {
+  explored: boolean;
   onCompletedMorph?: () => void;
 }) {
   const [caseIdx, setCaseIdx] = useState(0);
@@ -405,9 +417,9 @@ export function InterceptMorphTheater({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold tracking-wider text-indigo-700">
           <Sparkles className="w-3.5 h-3.5" />
-          代數變形劇場 · 把常數項化為 1
+          圖 3-13　代數變形劇場 · 把常數項化為 1
         </div>
-        <div className="flex items-center gap-1.5">
+        <div {...cue(explored, 280)} className="flex items-center gap-1.5">
           {MORPH_CASES.map((c, idx) => (
             <button
               key={c.id}
@@ -473,7 +485,7 @@ export function InterceptMorphTheater({
 
       {/* Tactile Action Controls (Fixed-Width Grid Buttons — Zero Shift!) */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-1.5">
+        <div {...cue(explored, 280)} className="flex items-center gap-1.5">
           {[0, 1, 2].map((s) => (
             <button
               key={s}
@@ -517,7 +529,7 @@ export function InterceptMorphTheater({
 }
 
 // ============================================================================
-// FIGURE 3-12: Tap-on-Figure Intercept Exceptions (Beat 3)
+// FIGURE 3-14: Tap-on-Figure Intercept Exceptions (Beat 3)
 // ============================================================================
 interface TapLineDef {
   id: string;
@@ -687,7 +699,7 @@ export function InterceptExceptionsFigure({
 }
 
 // ============================================================================
-// FIGURE 3-13: General Form Unification + Normal Vector Easter Egg (Beat 4)
+// FIGURE 3-15: General Form Unification + Normal Vector Easter Egg (Beat 4)
 // ============================================================================
 const GENERAL_CASES = [
   {
@@ -730,11 +742,15 @@ const GENERAL_CASES = [
 
 export function GeneralFormNormalFigure({
   highlight,
+  explored,
+  onVertical,
 }: {
+  explored: boolean;
+  onVertical: () => void;
   highlight?: string | null;
 }) {
   const [idx, setIdx] = useState(0);
-  const [showNormal, setShowNormal] = useState(true);
+  const [showNormal, setShowNormal] = useState(false);
   const cur = GENERAL_CASES[idx];
 
   const vbW = 450;
@@ -810,7 +826,10 @@ export function GeneralFormNormalFigure({
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setIdx(i)}
+                onClick={() => {
+                  setIdx(i);
+                  if (c.id === 'vert') onVertical();
+                }}
                 className={`px-3 py-1 rounded-full text-[12.5px] font-bold transition-colors cursor-pointer ${
                   idx === i
                     ? 'bg-[#242933] text-[#fbfaf6]'
@@ -820,6 +839,7 @@ export function GeneralFormNormalFigure({
                 {c.btn}
               </button>
             ))}
+            <span {...cue(explored, 280)}>
             <FixedToggleButton
               active={showNormal}
               activeContent="隱藏法向量"
@@ -828,6 +848,7 @@ export function GeneralFormNormalFigure({
               activeClass="px-3 py-1 rounded-full text-[12.5px] font-bold bg-rose-100 text-rose-800"
               inactiveClass="px-3 py-1 rounded-full text-[12.5px] font-bold bg-stone-100 text-stone-600 hover:bg-rose-50 hover:text-rose-700"
             />
+            </span>
           </div>
         }
       />

@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
-import { useRevealMotion } from './TextbookLayout';
+import { BookMotionContext, SubReveal, useRevealMotion } from './TextbookLayout';
 
 /**
  * Clean Editorial Textbook Example Block (範例).
@@ -22,7 +22,7 @@ export function ExampleCard({
 }) {
   const { shouldAnimate } = useRevealMotion();
   return (
-    <div className={`my-5 rounded-r-2xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] ${shouldAnimate ? 'animate-book-scale' : ''}`}>
+    <div data-example={num} className={`my-5 rounded-r-2xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] ${shouldAnimate ? 'animate-book-scale' : ''}`}>
       <div className="flex items-center gap-2.5 flex-wrap">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-[12.5px] font-extrabold tracking-wide">
           範例 {num}
@@ -53,52 +53,61 @@ export function PracticeCard({
   title,
   solved,
   swapLabel,
+  ready = true,
   onSwap,
   children,
 }: {
   num: number;
   title?: string;
   solved?: boolean;
+  ready?: boolean;
   swapLabel?: string;
   onSwap?: () => void;
   children: ReactNode;
 }) {
-  const { shouldAnimate } = useRevealMotion();
+  const { teacherExpand } = useContext(BookMotionContext);
+  const canSwap = solved || teacherExpand;
   return (
-    <div
-      className={`my-5 rounded-2xl border px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] transition-colors ${shouldAnimate ? 'animate-book-scale' : ''} ${
-        solved
-          ? 'bg-emerald-50/35 border-emerald-200/90'
-          : 'bg-[#fffefb] border-stone-200/90 shadow-sm'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[12.5px] font-extrabold tracking-wide ${
-              solved ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-[#fbfaf6]'
-            }`}
-          >
-            {solved && <CheckCircle2 className="w-3.5 h-3.5" />}
-            隨堂練習 {num}
-          </span>
-          {title && <span className="text-[15px] font-bold text-stone-700">{title}</span>}
+    <SubReveal visible={ready || teacherExpand} pause={1100} dir="scale" className="my-5 max-w-[760px]">
+      <div
+        data-practice={num}
+        className={`rounded-2xl border px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 transition-colors ${
+          solved
+            ? 'bg-emerald-50/35 border-emerald-200/90'
+            : 'bg-[#fffefb] border-stone-200/90 shadow-sm'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[12.5px] font-extrabold tracking-wide ${
+                solved ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-[#fbfaf6]'
+              }`}
+            >
+              {solved && <CheckCircle2 className="w-3.5 h-3.5" />}
+              隨堂練習 {num}
+            </span>
+            {title && <span className="text-[15px] font-bold text-stone-700">{title}</span>}
+          </div>
+
+          {onSwap && (
+            <button
+              type="button"
+              disabled={!canSwap}
+              aria-hidden={!canSwap}
+              style={{ visibility: canSwap ? 'visible' : 'hidden' }}
+              onClick={onSwap}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 hover:bg-indigo-50 text-stone-600 hover:text-indigo-700 text-[13px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {swapLabel ?? '換一組數字'}
+            </button>
+          )}
         </div>
 
-        {onSwap && (
-          <button
-            type="button"
-            onClick={onSwap}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 hover:bg-indigo-50 text-stone-600 hover:text-indigo-700 text-[13px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {swapLabel ?? '換一組數字'}
-          </button>
-        )}
+        <div className="space-y-3">{children}</div>
       </div>
-
-      <div className="space-y-3">{children}</div>
-    </div>
+    </SubReveal>
   );
 }
 
