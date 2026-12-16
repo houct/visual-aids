@@ -26,6 +26,19 @@ const cases=[
     }
     await shot(phase,'phase');
   }],
+  ['1-2.1',async ({main,read,slide,button,shot,check})=>{
+    await button(main,'沿車站對摺').click();
+    for(const x of [-3,-1,1,2,5,7]){
+      await slide(main,x);
+      const paired=String(4-x).replace('-','−');
+      assert.ok((await read(main)).includes('對面是 '+paired+'。'));
+      assert.ok((await read(main)).includes('距離 '+Math.abs(x-2)+' 公里'));
+      await check();
+    }
+    await slide(main,1);await shot(main,'fold');
+    await button(main,'回看西側').click();
+    assert.doesNotMatch(await read(main),/對面是/);
+  }],
 ];
 const picks=process.argv.slice(2).map(Number);
 const tests=picks.length?picks.map(i=>cases[i-1]):cases;

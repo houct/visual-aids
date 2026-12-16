@@ -291,6 +291,7 @@ async function run({code,url},width){
           }
           await click(figure.locator('.decimal-submit'));
         }else if(diagonal&&name==='main')await click(figure.locator('.c3-link'));
+        else if(station&&name==='main')await click(figure.getByRole('button',{name:'沿車站對摺'}));
         else await click(figure.locator('button'));
         await stable();
       }

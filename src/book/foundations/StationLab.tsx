@@ -62,8 +62,14 @@ function Train({x}:{x:number}){
   </g>;
 }
 
-function TrainLab({lesson,active,done,demo,onGoal,firstStop,saveStop}:Props) {
-  const [x,setX]=useState(done?west:firstStop??station);
+function TrainLab({lesson,active,done,demo,onGoal,firstStop,saveStop,snapshot,saveDiagram}:Props) {
+  const [x,position]=useState(snapshot?.[0]??(done?west:firstStop??station));
+  const [folded,fold]=useState(!!snapshot?.[1]);
+  const setX=(n:number)=>{
+    position(n);
+    saveDiagram?.([n,Number(folded)]);
+  };
+  const mirror=2*station-x;
   const ref=useRef<HTMLDivElement>(null);
   const prevDemo=useRef(demo);
   useSmartSilkScroll(ref,active);
@@ -79,37 +85,50 @@ function TrainLab({lesson,active,done,demo,onGoal,firstStop,saveStop}:Props) {
   const records=done?[west,east]:firstStop===undefined?[]:[firstStop];
   const status=x===firstStop?'這裡已經記下了。換個方向再找找。':
     valid?'符合回報。按「記下位置」保留這個點。':
-    firstStop===undefined?'移動列車，記下所有離車站恰好 3 公里的位置。':
+    firstStop===undefined?(distance===0?'先往任一端移動。哪裡離站恰好 3 公里？':distance>target?'已超過 3 公里，往車站靠近一點。':'還不到 3 公里。沿原方向再走幾格？'):
     '已記下 '+fmt(firstStop)+'。還有哪裡也離車站 3 公里？';
   return <figure data-panel="main" className="station-figure">
-    <svg viewBox="0 0 440 320" role="img" aria-label={'車站在 2，列車在 '+fmt(x)+'。座標差 '+signed(diff)+'，距離 '+distance+' 公里。'}
+    <svg viewBox="0 0 440 320" role="img" aria-label={!active?'車站位於 2，列車離站 3 公里，方向未知。':'車站在 2，列車在 '+fmt(x)+'。座標差 '+signed(diff)+'，距離 '+distance+' 公里。'+(folded?'沿車站對摺，對面是 '+fmt(mirror)+'。':'')}
       {...(active?track(min,max,setX):{})}>
       {label(40,26,'← 西',grey,17)}{center(26,'車站 2',ink,19)}{label(400,26,'東 →',grey,17)}
       {line(220,36,220,147,grey,1.6,true)}
       <Axis min={min} max={max} y={147}/>
       {dot(220,147,ink)}
-      <Train x={x}/>
+      {active&&<Train x={x}/>}
       {records.map(n=><circle key={n} cx={at(n)} cy="147" r={n===x?10:6} stroke={teal} strokeWidth="3" fill={n===x?'none':teal}/>)}
+      {active&&<g>
       {direction!==0?<g>
         {line(220,113,at(x)-direction*6,113,blue,3)}
         <path d={'M'+at(x)+' 113l'+(-direction*11)+' -6v12Z'} fill={blue}/>
         <circle cx="220" cy="113" r="3.5" fill={blue}/>
       </g>:<circle cx="220" cy="113" r="4" fill={blue}/>}
       <Measure from={220} to={at(x)} y={201}/>
+      {done&&<g className="station-fold" style={{transform:folded?'scaleX(-1)':'scaleX(1)'}}>
+        <path d={'M220 191H'+at(x)} stroke={teal} strokeWidth="4" strokeLinecap="round"/>
+        <circle cx={at(x)} cy="191" r="6" fill={teal}/>
+      </g>}
       <rect x="14" y="222" width="412" height="42" rx="8" fill="#eeedff"/>
       <rect x="14" y="270" width="412" height="42" rx="8" fill="#ffefd9"/>
       {label(34,250,'座標差',blue,18,'start')}{label(396,250,fmt(x)+' − 2 = '+signed(diff),blue,20,'end')}
-      {label(34,298,'距離',gold,18,'start')}{label(396,298,'|'+fmt(x)+' − 2| = '+distance+' 公里',gold,20,'end')}
+      {label(34,298,'距離',gold,18,'start')}{label(396,298,(firstStop!==undefined||done?'|'+fmt(x)+' − 2| = ':'')+distance+' 公里',gold,20,'end')}
+      </g>}
+      {!active&&<g>{center(226,'列車回報',grey,18)}{center(273,'「我離車站 3 公里。」',ink,23)}</g>}
     </svg>
     <figcaption><b>1-2.1 · 圖 1</b>　{lesson.caption}</figcaption>
     <div className="station-controls" hidden={!active} ref={ref}>
       <div className="station-row">
         <label htmlFor="station-position">列車位置　x = {fmt(x)}</label>
-        <button className="c3-link" onClick={()=>setX(done?west:station)}>{done?'回看西側':'回到車站'}</button>
+        <button className="c3-link" onClick={()=>{fold(false);position(done?west:station);saveDiagram?.([done?west:station,0]);}}>{done?'回看西側':'回到車站'}</button>
       </div>
       <input id="station-position" type="range" min={min} max={max} step="1" value={x}
         disabled={!active} onChange={e=>setX(Number(e.target.value))}/>
-      {done?<table className="station-results">
+      {done?<><div className="station-row station-pairing">
+        <button type="button" aria-pressed={folded} className="c3-link" onClick={()=>{
+          fold(!folded);saveDiagram?.([x,Number(!folded)]);
+        }}>沿車站對摺</button>
+        <span role="status">{!folded?'另一端會落在哪裡？':x===station?'兩端重合在 2':fmt(x)+' 和 '+fmt(mirror)+' 都離站 '+distance+' 公里'}</span>
+      </div>
+      <table className="station-results">
         <caption className="station-saved">已記下　{records.map(fmt).join('、')}</caption>
         <thead><tr><th>列車位置</th><th>座標差</th><th>距離</th></tr></thead>
         <tbody>{records.map(n=><tr key={n} className={n===x?'station-current':''}>
@@ -117,7 +136,7 @@ function TrainLab({lesson,active,done,demo,onGoal,firstStop,saveStop}:Props) {
           <td>{fmt(n)} − {station} = {signed(n-station)}</td>
           <td>{Math.abs(n-station)} 公里</td>
         </tr>)}</tbody>
-      </table>:<>
+      </table></>:<>
         <div className="station-row">
           <span className="station-saved" aria-live="polite">{records.length?'已記下　'+records.map(fmt).join('、'):'尚未記錄位置'}</span>
           <button className="station-save" disabled={!valid} onClick={()=>{

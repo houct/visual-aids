@@ -44,3 +44,9 @@
   .station-row label,.station-saved { font-size:.88rem; }
   .station-save { padding-inline:12px; }
 }
+
+.station-pairing {color:#056951;font-size:.93rem}
+.station-pairing button {flex:none;justify-content:center;min-width:7em}
+.station-pairing [aria-pressed=true] {background:#e5f7f0;color:#075d4d;border-radius:8px}
+.station-fold {transform-origin:220px 191px;transition:transform .65s ease-in-out}
+@media(prefers-reduced-motion:reduce){.station-fold {transition:none}}
