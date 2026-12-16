@@ -27,3 +27,4 @@
 | 7 | Ⅱ·3　排列組合與機率 | 9 | [Ⅱ·3-4.1　兩個點數和，哪個更值得押？](https://houct.github.io/visual-aids/#/book/probability/1) | 和 4、10 各三格。用每顆點數變成 7 減原點數來解釋一一對應。 |
 | 8 | Ⅱ·4　三角比 | 8 | [Ⅱ·4-3.1　一條測距記錄能定位嗎？](https://houct.github.io/visual-aids/#/book/triangle-laws/1) | 半徑與垂距比較，判斷直線上可能有零、一、兩站。改成射線須再查方向。 |
 | 9 | ⅢA·1　三角函數 | 12 | [ⅢA·1-4.2　兩個波峰能一起到嗎？](https://houct.github.io/visual-aids/#/book/wave-sums-a/2) | 同相、相差四分之一圈、反相對應振幅 7、5、1。 |
+| 10 | ⅢA·2　指數與對數函數 | 9 | [ⅢA·2-1.1　填回消失的中間一格](https://houct.github.io/visual-aids/#/book/exponential-graphs-a/1) | 25.5 平分差，12 才平分倍率。分別驗算兩段的商。 |
