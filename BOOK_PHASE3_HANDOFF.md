@@ -44,3 +44,4 @@
 | 24 | 甲下·1　機率分布 | 10 | [甲下·1-2.2　獎金相同，配對不同](https://houct.github.io/visual-aids/#/book/spread-independence-ma/2) | 重疊 0、1、2 張，總獎金變異數分別為 0、0.5、1。兩人各自的分布沒變。 |
 | 25 | 甲下·2　複數與方程式 | 10 | [甲下·2-4.2　除以三以前，先多繞一圈呢？](https://houct.github.io/visual-aids/#/book/polar-powers-ma/2) | 依次得到 60、180、300、420 度。最後一個與第一個重合。 |
 | 26 | 甲下·3　二次曲線 | 10 | [甲下·3-4.2　第三站應該蓋在哪一側？](https://houct.github.io/visual-aids/#/book/conic-models-ma/2) | 第三站不能再落在兩個候選點的中垂線。兩個原始距離要按站別驗回。 |
+| 27 | 乙上·1　極限與函數 | 10 | [乙上·1-2.1　這份價目表，每件包裹都只收一次嗎？](https://houct.github.io/visual-aids/#/book/function-views-mb/1) | 左段含端點也能構成函數，但不符「滿 2 公斤加價」。區分定義和題意。 |
