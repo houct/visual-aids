@@ -5,7 +5,8 @@ import {chromium} from 'playwright-core';
 import {existsSync, readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {lessons,BOOK_CHAPTERS} from './check-progress.mjs';
-const target=process.argv.slice(2).map(Number);
+const focusOnly=process.argv.includes('--focus-only');
+const target=process.argv.slice(2).filter(arg=>arg!=='--focus-only').map(Number);
 const workbook=readFileSync(new URL('../BOOK_PHASE3_AUDIT.md',import.meta.url),'utf8');
 const rows=[...workbook.matchAll(/^\| (\S+) \| .+? \| ([ABCD]) \| (.+?) \| /gm)];
 const entries=BOOK_CHAPTERS.flatMap(ch=>ch.lessons.map(l=>({code:l.code,key:ch.slug+'-'+l.id,path:ch.slug+'/'+l.id})));
@@ -14,6 +15,48 @@ assert.deepEqual(rows.map(r=>r[1]),entries.map(l=>l.code));
 const chapters=[...new Set(entries.map(l=>l.code.split('-')[0]))];
 assert.equal(chapters.length,32);
 assert.ok(target.length&&target.every(n=>chapters[n-1]));
+// Expected successful positions and a check on the corresponding explanation.
+// These are independent of scene.goal. Buttons are indexed from zero.
+const orders=limit=>Array.from({length:(limit+1)**2},(_,i)=>[i%(limit+1),Math.floor(i/(limit+1))])
+  .filter(([x,y])=>2*x+y<=limit&&x+2*y<=limit);
+const best=(pairs,a,b)=>Math.max(...pairs.map(([x,y])=>a*x+b*y));
+const targetBatches=best(orders(10),1,1);
+assert.deepEqual(orders(10).filter(([x,y])=>x+y===targetBatches),[[4,2],[3,3],[2,4]]);
+const expected={
+  '1-3.5':[2+2,'分母變成 0'],
+  '2-1.5':[(100-80)*100/80,'互為倒數'],
+  '3-2.4':[[[3,3],[3,2],[2,3]].findIndex(([x,y])=>30*x+20*y===best(orders(8),30,20)),'可行且利潤最高'],
+  '4-4.3':[1,'偶數次方'],
+  'Ⅱ·1-2.3':[2,'前四項'],
+  'Ⅱ·2-1.2':[1,'平均仍是 5'],
+  'Ⅱ·3-4.1':[14-4,'各有三格'],
+  'Ⅱ·4-3.1':[4,'相切'],
+  'ⅢA·1-4.2':[0,'振幅才是 7'],
+  'ⅢA·2-1.1':[[6,12,24,25.5].indexOf(Math.sqrt(3*48)),'都乘 4'],
+  'ⅢA·3-1.3':[1,'仍在橫軸'],
+  'ⅢB·1-2.3':[0,'降到最低點'],
+  'ⅢB·2-2.3':[1,'翻倍'],
+  'ⅢB·3-1.2':[180,'等長反向'],
+  'ⅣA·1-1.2':[0,'才真的相交'],
+  'ⅣA·2-2.2':[2,'所有實數'],
+  'ⅣA·3-1.2':[2,'十六分之一'],
+  'ⅣA·4-3.2':[1,'矩陣乘積右邊'],
+  'ⅣB·1-2.2':[[2,4,5].findIndex(k=>k*k+(11-k)**2===61),'61'],
+  'ⅣB·2-2.3':[120*2/3,'各移動 20'],
+  '甲上·1-4.1':[3,'連續'],
+  '甲上·2-4.1':[[2,3,4],'兩處導數都不為零'],
+  '甲上·3-2.1':[3,'速率'],
+  '甲下·1-2.2':[2,'變異數達到 1'],
+  '甲下·2-4.2':[3,'420°'],
+  '甲下·3-4.2':[2,'中垂線'],
+  '乙上·1-2.1':[1,'右段實心'],
+  '乙上·2-3.3':[1,'由升轉降'],
+  '乙上·3-3.2':[(1+2+6)/3,'多出 3 公升'],
+  '乙下·1-4.1':[1,'右尾'],
+  '乙下·2-2.1':[3,'實部是 0'],
+  '乙下·3-3.3':[targetBatches,'三種'],
+};
+assert.deepEqual(Object.keys(expected),rows.filter(row=>row[2]==='D').map(row=>row[1]));
 const server=process.env.SITE?null:await preview({preview:{host:'127.0.0.1',port:4197,strictPort:true}});
 const site=(process.env.SITE||server.resolvedUrls.local[0]).replace(/\/$/,'')+'/#/book';
 const browser=await chromium.launch({executablePath:['C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -39,6 +82,7 @@ try{
       assert.equal(focus.length,1);
       for(const {code,key,path} of list){
         const core=code===focus[0][1];
+        if(focusOnly&&!core)continue;
         const lesson=lessons[code];
         const storage='visual-aids-book-v1:'+key;
         const state=lesson?{prediction:'1',observed:true,investigated:true,reasoned:true,applying:true,worked:1,
@@ -96,6 +140,8 @@ try{
             await inspect(code);
           }
           assert.ok(hit.length&&miss.length,code+' needs a contrast');
+          const [positions,reason]=expected[code];
+          assert.deepEqual(hit.sort((a,b)=>a-b),[positions].flat(),code+' successful positions');
           await trial(miss[0]);
           const old=await status.innerText();
           assert.equal(await progress(),before);
@@ -111,6 +157,7 @@ try{
           assert.equal(await status.innerText(),old,code+' resume');
           await trial(hit[0]);
           await scene.locator('[data-hit=true]').waitFor();
+          assert.ok((await status.innerText()).includes(reason),code+' explanation must include '+reason);
           if(process.env.DEPTH_SHOTS){
             await scene.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
             await scene.screenshot({path:process.env.DEPTH_SHOTS+'/'+num+'-'+width+'.png'});
@@ -131,7 +178,7 @@ try{
           assert.equal(await page.locator('[data-depth]').count(),0);
         }
       }
-      console.log('PASS chapter',num,width,list.length,'lessons');
+      console.log('PASS chapter',num,width,focusOnly?1:list.length,'lessons');
     }
     await page.close();
   }

@@ -8,7 +8,7 @@
 
 ---
 
-**精修入口**　先讀[全套精修交接](BOOK_REVIEW_HANDOFF.md)與[逐課檢查表](BOOK_REVIEW.md)。延伸閱讀另見[規劃](BOOK_EXTENSION_PLAN.md)，從首頁進入，和正式課程分開計算。
+**精修入口**　先讀[第三階段 32 章交接表](BOOK_PHASE3_HANDOFF.md)和[298 堂盤點](BOOK_PHASE3_AUDIT.md)。判答與舊進度見[前兩階段交接](BOOK_REVIEW_HANDOFF.md)，備課與複查見[逐課檢查表](BOOK_REVIEW.md)。延伸閱讀另見[規劃](BOOK_EXTENSION_PLAN.md)，從首頁進入，和正式課程分開計算。
 
 ## 1. 專案總覽與連線資訊
 
@@ -258,7 +258,11 @@ npm.cmd run build
 node scripts/verify-home.mjs
 ```
 
-**第三階段逐章精修**　見[逐課盤點](BOOK_PHASE3_AUDIT.md)與[交接及驗收](BOOK_PHASE3_HANDOFF.md)。用 [Depth](src/book/depth/Depth.tsx) 按課號載入 `src/book/depth/scenes/<課號>.tsx`。從 [Scene 型別](src/book/depth/model.tsx) 選一組互斥選項或帶範圍的單一操作。以同一個值產生圖像、讀數和推理。初始只出現任務，改動後回應具體差異。老師全展用 `goal` 示範，可另操作而不寫入學生進度。圖片需有隨狀態變化的替代文字。目標若有多解，明列 `accepts`，並讓其他答案也能提供線索。
+**第三階段逐章精修**　見[逐課盤點](BOOK_PHASE3_AUDIT.md)與[交接及驗收](BOOK_PHASE3_HANDOFF.md)。用 [Depth](src/book/depth/Depth.tsx) 按課號載入 `src/book/depth/scenes/<課號>.tsx`。從 [Scene 型別](src/book/depth/model.tsx) 選一種操作。要比較不同模型時用 `choices`，要找臨界值時用 `range`，需保留先後次序時用 `sequence`。以同一個值產生圖像、讀數和推理。學生第一次看到任務和起始圖，動手後才顯示對應的理由。老師全展用 `goal` 示範，可另操作而不寫入學生進度。圖片需有隨狀態變化的替代文字。目標若有多解，明列 `accepts`，並讓其他答案也能提供線索。
+
+可參考[牛頓法](src/book/depth/scenes/甲上·2-4.1.tsx)與[複數的根](src/book/depth/scenes/甲下·2-4.2.tsx)。逐步演示從 `start:0` 開始，`sequence` 記錄前進按鈕的文字與最多步數。用目前步數重畫歷程，讓學生退回一步也能核對。教師用 `previewValue`，學生用 `investigationValue`，兩者都不參與進度計分。換例時保留原來的主圖、證明、原課號和練習結果。
+
+改題後除了核對 `goal`，還要更新 [verify-depth.mjs](scripts/verify-depth.mjs) 裡的 `expected`。答案須從題設另算，按鈕由 0 起算，另給一段足以辨認正確理由的關鍵詞。若是多解，列出所有合法位置。逐課盤點保留精修前的原文供比較。
 
 每章發布前先跑建置、全套資料核對，再跑 `node scripts/verify-depth.mjs 1`（將 1 換成章序）。如需存圖，將環境變數 `DEPTH_SHOTS` 設成暫存目錄。改寫操作時要保留可停靠的刻度或明確可辨的條件。先讓學生知道要比較的量，再指出如何驗證。解答應能單獨讀懂。
 
