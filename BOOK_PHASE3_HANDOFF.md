@@ -24,3 +24,4 @@
 | 4 | 4　多項式函數 | 19 | [4-4.3　碰到零就一定換邊嗎？](https://houct.github.io/visual-aids/#/book/polynomial-inequalities/3) | 二次折返、三次穿越。即使切線水平也可能變號。 |
 | 5 | Ⅱ·1　數列與級數 | 13 | [Ⅱ·1-2.3　只漏了一個接力步驟](https://houct.github.io/visual-aids/#/book/recursion/3) | 第 5 項要另有證據。接著改問若只能每次跳兩步，需要幾個起點。 |
 | 6 | Ⅱ·2　數據分析 | 7 | [Ⅱ·2-1.2　盒子一模一樣，八筆資料也會一樣嗎？](https://houct.github.io/visual-aids/#/book/one-variable/2) | 把 4、6 換成 3、7。還能怎麼改資料而保留五數摘要？ |
+| 7 | Ⅱ·3　排列組合與機率 | 9 | [Ⅱ·3-4.1　兩個點數和，哪個更值得押？](https://houct.github.io/visual-aids/#/book/probability/1) | 和 4、10 各三格。用每顆點數變成 7 減原點數來解釋一一對應。 |
