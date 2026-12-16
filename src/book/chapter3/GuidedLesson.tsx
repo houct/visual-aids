@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronLeft } from 'lucide-react';
 import { BOOK_CHAPTERS, type BookChapterMeta, type BookLessonMeta } from '../../data/books';
 import { readings, readingUrl } from '../../data/readings';
 import { TextbookLayout, StepReveal, SubReveal, EditorialRow, ContinueButton } from '../components/TextbookLayout';
+import { Depth } from '../depth/Depth';
 import { Reasoning } from '../review/Reasoning';
 import { useLessonSession } from '../components/useLessonSession';
 import { guidedProgress } from '../progress';
@@ -45,6 +46,8 @@ const initial={
 type ReadingState=typeof initial & {
   experiment?:number;
   previewExperiment?:number;
+  investigationValue?:number;
+  previewValue?:number;
   evidence?:boolean; legacyPractice?:boolean; wholeFractions?:boolean; pairedBounds?:boolean; rootTicks?:Observations;
   pairedSolutions?:boolean; firstStop?:number;
   fullIntervals?:boolean; firstLimit?:number; visited?:number[];
@@ -265,6 +268,8 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
           <p className="book-prose"><Text s={data.proof[0]}/></p>
           <Reasoning code={code} teacher={all} value={all?st.previewExperiment:st.experiment}
             change={value=>setSt(s=>all?{...s,previewExperiment:value}:{...s,experiment:value})}/>
+          <Depth code={code} preview={all} answer={all?st.previewValue:st.investigationValue}
+            choose={n=>setSt(s=>all?{...s,previewValue:n}:{...s,investigationValue:n})}/>
           {data.conclusion&&<p className="book-prose"><Text s={data.conclusion}/></p>}
           {diagonal?<details open={all} className="c3-notes root-proof">
             <summary>選讀反證法　為什麼 √2 無法寫成分數？</summary>

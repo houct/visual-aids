@@ -258,6 +258,10 @@ npm.cmd run build
 node scripts/verify-home.mjs
 ```
 
+**第三階段逐章精修**　見[逐課盤點](BOOK_PHASE3_AUDIT.md)與[交接及驗收](BOOK_PHASE3_HANDOFF.md)。用 [Depth](src/book/depth/Depth.tsx) 按課號載入 `src/book/depth/scenes/<課號>.tsx`。從 [Scene 型別](src/book/depth/model.tsx) 選一組互斥選項或帶範圍的單一操作。以同一個值產生圖像、讀數和推理。初始只出現任務，改動後回應具體差異。老師全展用 `goal` 示範，可另操作而不寫入學生進度。圖片需有隨狀態變化的替代文字。目標若有多解，明列 `accepts`，並讓其他答案也能提供線索。
+
+每章發布前先跑建置、全套資料核對，再跑 `node scripts/verify-depth.mjs 1`（將 1 換成章序）。如需存圖，將環境變數 `DEPTH_SHOTS` 設成暫存目錄。改寫操作時要保留可停靠的刻度或明確可辨的條件。先讓學生知道要比較的量，再指出如何驗證。解答應能單獨讀懂。
+
 **第二階段八堂代表課**　用[課堂提問與操作表](BOOK_REVIEW_HANDOFF.md#representative-lessons)備課，參照 [Reasoning.tsx](src/book/review/Reasoning.tsx) 實作。先決定要讓學生推翻哪個誤解。若改動一個角、比重或組別就能看出差異，讓學生直接操作那個量。保持主圖、前後推導和已解題目可回讀。小探究不另加通關步驟，案例如下。
 
 - 讓單位圓轉四分之一圈，保留原橫坐標，再對照新高度。讓學生從不同象限找到相同結果。
