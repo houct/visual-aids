@@ -262,6 +262,10 @@ node scripts/verify-home.mjs
 
 通用課的分鏡圖由 [Lab](src/book/chapter3/Lab.tsx) 依課號延遲載入 `src/book/story/scenes/<課號>.tsx`。沒有專用分鏡時仍用原來的圖。參考 [Stage](src/book/story/Stage.tsx)，用 `useStage(props,起始值,原例值,播放毫秒)` 取得同一張圖的數學狀態。先寫出紙筆算式，再用同一組參數繪製圖和讀數。動畫只在進入視窗後啟動，`p` 表示開場進度，操作到位用 `move(參數,true)`。重播不清空已完成的正文。儲存數學選擇，不寫入動畫時間。教師預覽和學生紀錄沿用獨立狀態。
 
+六堂的還原條件見[實驗交接表](BOOK_PHASE4_HANDOFF.md)。`mainDiagram`、`secondDiagram` 分開儲存。角度使用度數，車站記位置與是否對摺，刻度尺記格數與放大層次，獎票按票號逐位記錄，空間圖記參數、視角和起點，差商記原步長和減半次數。修改陣列含義時要保留舊值語意或另寫升級。教師進入時用原例值，退出後回到學生選擇。不要把示範操作當成學生已能獨立解題。
+
+改圖時要讓測試能找到學生真正會用的控制。檢查「回到原例」要找按鈕名稱，票卡要用實際翻面與鍵盤操作。幾何圖除了讀文字，還要用座標另算斜率、交點或長度。以[微分圖](src/book/story/scenes/甲上·2-1.2.tsx)為例，左右割線都要通過各自的點與共同原點。參數為零時不連線。
+
 建置後跑 `node scripts/verify-stories.mjs`，或附上交接表序號逐堂驗收。腳本使用獨立瀏覽器紀錄，已啟動的站台可設定 `SITE`。指定 `STORY_SHOTS` 可存圖。除了看懂答案，也要檢查預測前是否洩題、圖在手機上是否清楚、驗證後能否回頭改條件。
 
 **第三階段逐章精修**　見[逐課盤點](BOOK_PHASE3_AUDIT.md)與[交接及驗收](BOOK_PHASE3_HANDOFF.md)。用 [Depth](src/book/depth/Depth.tsx) 按課號載入 `src/book/depth/scenes/<課號>.tsx`。從 [Scene 型別](src/book/depth/model.tsx) 選一種操作。要比較不同模型時用 `choices`，要找臨界值時用 `range`，需保留先後次序時用 `sequence`。以同一個值產生圖像、讀數和推理。學生第一次看到任務和起始圖，動手後才顯示對應的理由。老師全展用 `goal` 示範，可另操作而不寫入學生進度。圖片需有隨狀態變化的替代文字。目標若有多解，明列 `accepts`，並讓其他答案也能提供線索。

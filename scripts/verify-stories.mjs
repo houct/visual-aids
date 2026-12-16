@@ -193,6 +193,31 @@ try{
         await main.locator('fieldset:enabled').waitFor();
         assert.equal(await value(),old);
       }
+      if(width===390){
+        // The guided fallback has its own path. The train still needs the student's confirmation.
+        const demonstrate=async()=>{
+          await button(page,'台灣黑熊導師').click();
+          await button(page,'示範圖中的這一步').click();
+        };
+        if(code==='1-2.1'){
+          await demonstrate();
+          await button(main,'記下位置').click();
+          await demonstrate();
+          await button(main,'記下位置').click();
+        }else if(code!=='Ⅱ·3-4.2')await demonstrate();
+        await variant.waitFor();
+        await demonstrate();
+        await page.locator('.c3-probe button').first().waitFor();
+        assert.equal(await page.locator('#reason').count(),0);
+        const partial=await saved();
+        await button(page,'老師全展').click();
+        await page.locator('#transfer').waitFor();
+        await button(page,'全課已展開').click();
+        await variant.waitFor();
+        assert.equal(await saved(),partial);
+        await check();
+        console.log('PASS demonstration',code);
+      }
       await page.close();
       console.log('PASS figure',code,width);
     }
