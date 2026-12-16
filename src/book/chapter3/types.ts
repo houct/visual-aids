@@ -20,6 +20,7 @@ export interface MicroLesson {
   variationCaption?: string;
   probe: Choice;
   rule: string;
+  conclusion?: string;
   proof: string[];
   example: Exercise;
   practice: [Exercise, Exercise, Exercise];

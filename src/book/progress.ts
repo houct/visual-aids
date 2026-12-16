@@ -55,7 +55,7 @@ export function guidedProgress(data:MicroLesson, st:GuidedState, instruction:str
     [st.observed,'figure',reading(feedback,data.caption,data.task)],
     [st.investigated,'figure',reading(data.observe,data.variation[0],instruction)],
     [st.reasoned,'choice',reading(data.probe[0],...data.probe[1])],
-    [st.applying,'read',reading(data.probe[3],data.rule,data.proof[0])],
+    [st.applying,'read',reading(data.probe[3],data.rule,data.proof[0],data.conclusion??'')],
     ...exerciseWork(data.example,st.worked),
     [best,'read',practiceWeight],
     [!!st.evidence,'read',checkpoint?effort.blank+reading(checkpoint[1],checkpoint[4]):0],

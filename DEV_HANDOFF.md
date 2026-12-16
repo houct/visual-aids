@@ -258,6 +258,13 @@ npm.cmd run build
 node scripts/verify-home.mjs
 ```
 
+**第二階段八堂代表課**　用[課堂提問與操作表](BOOK_REVIEW_HANDOFF.md#representative-lessons)備課，參照 [Reasoning.tsx](src/book/review/Reasoning.tsx) 實作。先決定要讓學生推翻哪個誤解。若改動一個角、比重或組別就能看出差異，讓學生直接操作那個量。保持主圖、前後推導和已解題目可回讀。小探究不另加通關步驟，案例如下。
+
+- 讓單位圓轉四分之一圈，保留原橫坐標，再對照新高度。讓學生從不同象限找到相同結果。
+- 讓兩種運動共用同一時間差，讀出左右差商。保留折線的反例，指出逼近的兩個值不同時沒有導數。
+
+共用課可在 `rule` 和 `proof[0]` 後安排局部操作，以 `conclusion` 接回推理。不可省略的理由要在主文出現。保留 `proof.slice(1)` 給額外推導。讀者的試驗值隨 `useLessonSession` 保存，預覽用獨立值。以 `node scripts/verify-representatives.mjs http://127.0.0.1:5204` 檢查操作、老師返回、重新載入與重設。
+
 全套檢查先跑 `node scripts/check-review.mjs`，加 `--list` 可列出課號、先備、操作、遷移與判定依據。修題時請遵守下列約定。
 
 - 首次猜測只記選擇，聲音、圖示、黑熊和無障礙說明都等到學生完成觀察再回應。核對後保留原猜測與觀察依據。

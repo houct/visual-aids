@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronLeft } from 'lucide-react';
 import { BOOK_CHAPTERS, type BookChapterMeta, type BookLessonMeta } from '../../data/books';
 import { readings, readingUrl } from '../../data/readings';
 import { TextbookLayout, StepReveal, SubReveal, EditorialRow, ContinueButton } from '../components/TextbookLayout';
+import { Reasoning } from '../review/Reasoning';
 import { useLessonSession } from '../components/useLessonSession';
 import { guidedProgress } from '../progress';
 import { checkpoints, type Checkpoint } from '../checkpoints';
@@ -42,6 +43,8 @@ const initial={
   worked:0, variant:0, attempts:[0,0,0], finished:false, retried:false,
 };
 type ReadingState=typeof initial & {
+  experiment?:number;
+  previewExperiment?:number;
   evidence?:boolean; legacyPractice?:boolean; wholeFractions?:boolean; pairedBounds?:boolean; rootTicks?:Observations;
   pairedSolutions?:boolean; firstStop?:number;
   fullIntervals?:boolean; firstLimit?:number; visited?:number[];
@@ -256,16 +259,19 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
       <StepReveal id="reason" visible={st.reasoned||all} pause={1100}>
         <div className="max-w-[760px] space-y-4">
           <p className="c3-rule book-prose"><Text s={data.rule}/></p>
-          {fractions && <DecimalComparison/>}
           {diagonal && <RealNumbers/>}
           {station && <DistanceRule/>}
           {interval && <IntervalRule/>}
           <p className="book-prose"><Text s={data.proof[0]}/></p>
+          <Reasoning code={code} teacher={all} value={all?st.previewExperiment:st.experiment}
+            change={value=>setSt(s=>all?{...s,previewExperiment:value}:{...s,experiment:value})}/>
+          {data.conclusion&&<p className="book-prose"><Text s={data.conclusion}/></p>}
           {diagonal?<details open={all} className="c3-notes root-proof">
             <summary>選讀反證法　為什麼 √2 無法寫成分數？</summary>
             <ol>{data.proof.slice(1).map(p=><li key={p}><Text s={p}/></li>)}</ol>
           </details>:data.proof.length>1 && <details open={all || st.finished} className="c3-notes">
-            <summary>再看一步推導與特殊情況</summary>
+            <summary>{fractions?'對照純循環與混循環的分母':'再看一步推導與特殊情況'}</summary>
+            {fractions && <DecimalComparison/>}
             {data.proof.slice(1).map((p,i)=><p key={i}><Text s={p}/></p>)}
           </details>}
           {code==='3-4.1' && <RootComparison/>}

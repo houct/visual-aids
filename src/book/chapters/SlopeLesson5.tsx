@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, BookOpenCheck, CheckCircle2, Compass, Wrench } from 'lucide-react';
+import { ShortMirror } from '../review/Reasoning';
 import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
 import { getBookProgressMap, lessonProgressKey } from '../../utils/bookProgress';
@@ -47,6 +48,8 @@ interface Lesson5State {
   p2Step2: boolean;
   b3Optimum: boolean;
   b3Drop: boolean;
+  mirrorEdge?: number;
+  previewEdge?: number;
   eg3Drop: boolean;
   p3Step1: boolean;
   p3Step2: boolean;
@@ -1079,10 +1082,13 @@ export function SlopeLesson5({
                 <Tex math="P' = 2H - P" />。
               </li>
               <li>
-                • <b>光線最短路徑</b>：取對稱點 <Tex math="B'" /> 化折為直，三點共線即得最小值 <Tex math="\overline{AB'}" />。
+                • <b>光線最短路徑</b>：取對稱點 <Tex math="B'" /> 化折為直，交點在鏡面上時，三點共線即得最小值 <Tex math="\overline{AB'}" />。
               </li>
             </ul>
           </div>
+
+          <ShortMirror teacher={teacherExpand} value={teacherExpand?st.previewEdge:st.mirrorEdge}
+            change={edge=>setSt(s=>teacherExpand?{...s,previewEdge:edge}:{...s,mirrorEdge:edge})}/>
 
           {/* Complementary High-Freedom Sandbox Aid (Non-Redundant!) */}
           <div className="space-y-2.5">
