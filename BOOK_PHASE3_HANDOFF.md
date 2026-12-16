@@ -49,3 +49,4 @@
 | 29 | 乙上·3　積分與應用 | 9 | [乙上·3-3.2　把三桶水重新分平](https://houct.github.io/visual-aids/#/book/total-average-mb/2) | 每桶 3 公升才守住總量。把離散的三桶改成流量曲線，追問水平長方形面積。 |
 | 30 | 乙下·1　機率與統計 | 9 | [乙下·1-4.1　只算剛好命中，會漏掉什麼？](https://houct.github.io/visual-aids/#/book/claim-check-mb/1) | 圈入 3 與 4，機率為 5/16。再問若事先懷疑偏低，該從哪一端加。 |
 | 31 | 乙下·2　複數與方程式 | 8 | [乙下·2-2.1　哪一格讓答案差了 12？](https://houct.github.io/visual-aids/#/book/conjugate-tools-mb/1) | 右下格是負 6，將它當正 6 恰差 12。追問哪兩格決定虛部。 |
+| 32 | 乙下·3　線性規劃 | 7 | [乙下·3-3.3　最多能裝幾批？有幾種裝法？](https://houct.github.io/visual-aids/#/book/optimal-plans-mb/3) | 先用資源總量排除 7 批，再代回兩式證明 6 批恰有三種排法。 |
