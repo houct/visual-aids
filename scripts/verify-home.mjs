@@ -17,7 +17,7 @@ try {
     await page.goto(server.resolvedUrls.local[0]);
     await page.locator('.read').waitFor();
     if(process.env.HOME_SHOTS) await page.screenshot({path:process.env.TEMP+'/library'+width+'.png'});
-    assert.equal(await page.locator('.lesson').count(),12);
+    assert.equal(await page.locator('.lesson').count(),13);
     const lessonLinks=()=>page.locator('.lesson').evaluateAll(links=>links.map(link=>link.hash));
     const volume=[...await lessonLinks()];
     const book = await page.locator('.book-index').boundingBox();
@@ -67,7 +67,7 @@ try {
     await page.getByRole('button',{name:/直線與圓/}).click();
     assert.equal(await page.locator('.lesson').count(),19);
     volume.push(...await lessonLinks());
-    assert.equal(new Set(volume).size,58);
+    assert.equal(new Set(volume).size,59);
     await page.locator('summary').nth(2).click();
     const link = page.locator('.lesson[href="#/book/circle-equations/2"]');
     await link.click();
@@ -96,7 +96,7 @@ try {
       },{volume,missing});
       await page.getByRole('button',{name:'老師全展'}).click();
       await review.waitFor();
-      assert.ok((await review.innerText()).includes(missing?'57 / 58':'58 / 58'));
+      assert.ok((await review.innerText()).includes(missing?'58 / 59':'59 / 59'));
       assert.equal(await review.locator('a').last().getAttribute('href'),missing??'#/book/polynomial-inequalities/4');
       await page.getByRole('button',{name:'全課已展開'}).click();
     }

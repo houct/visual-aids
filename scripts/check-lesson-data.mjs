@@ -24,10 +24,23 @@ export function checkLessonData(registered, lessons, expected) {
     }
     assert.equal(l.practice.length,3);
     [l.example,...l.practice].forEach((ex,i)=>{
-      const nums=[ex[1],ex[3]].filter(Boolean).map(b=>b[1]);
+      const nums=[ex[1],ex[3],ex[4]].filter(Boolean).map(b=>b[1]);
       const answers=[expected[key][i]].flat();
       assert.equal(nums.length,answers.length,key);
-      nums.forEach((n,j)=>assert.ok(Math.abs(n-answers[j])<1e-9,key+' '+ex[0]));
+      nums.forEach((n,j)=>{
+        if(typeof n==='object'){
+          assert.deepEqual(n,answers[j],key+' '+ex[0]);
+          return;
+        }
+        if(typeof n==='string'){
+          assert.match(n,/^\d+\/[1-9]\d*$/);
+          const [a,b]=n.split('/').map(Number);
+          const gcd=(x,y)=>y?gcd(y,x%y):x;
+          assert.equal(gcd(a,b),1);
+          n=a/b;
+        }
+        assert.ok(Math.abs(n-answers[j])<1e-9,key+' '+ex[0]);
+      });
       blanks+=nums.length;
     });
     for(const text of Object.values(l).flat(5).filter(s=>typeof s==='string')){

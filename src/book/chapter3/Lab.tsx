@@ -10,22 +10,25 @@ import { fmt, type Panel } from './drawing';
 import { Text } from './Text';
 import { useSmartSilkScroll } from '../components/TextbookLayout';
 import { foundations } from '../foundations/content';
-import { landingDiagram, numberArt } from '../foundations/NumberArt';
+import { landingDiagram, numberArt, Thousandths } from '../foundations/NumberArt';
+import { divisionStepAt, elevenths, zeroGaps } from '../foundations/DecimalArt';
 import { expressionArt } from '../foundations/ExpressionArt';
 import { powerArt } from '../foundations/PowerArt';
 import { pathDiagram } from '../foundations/visuals';
 
-function art(code:string, panel:Panel, value:number, show:boolean, kit:ContextType<typeof LessonKit>, mode=0) {
+function art(code:string, panel:Panel, value:number, show:boolean, kit:ContextType<typeof LessonKit>, mode=0, answered=false) {
   const [unit,id] = code.split('.');
   const lesson=kit?.lessons[code]??foundations[code];
   if (lesson) {
     if (code==='1-1.1' && panel==='example') return landingDiagram(value===1);
+    if (code==='1-1.2' && panel==='example') return elevenths(value===1);
+    if (code==='1-1.2' && panel==='transfer') return zeroGaps(value===1);
     if (panel==='example' || panel==='transfer') {
       return pathDiagram(panel==='example'?lesson.examplePath:lesson.transferPath, value===1);
     }
     if (kit) return kit.draw(code,value,panel==='variant',show,mode);
     const render=unit.startsWith('2-') ? powerArt : ['1-1','1-2'].includes(unit) ? numberArt : expressionArt;
-    return render(code,Math.round(value),panel==='variant',show);
+    return render(code,Math.round(value),panel==='variant',show,answered);
   }
   const draw = unit==='3-2' ? linearArt : unit==='3-3' ? circleArt : relationArt;
   return draw(id, panel, value, show);
@@ -36,7 +39,7 @@ export const investigations: Record<string,[number,string]> = {
   ...Object.fromEntries(Object.entries(foundations).map(([code,data])=>[code,data.check])),
   '3-2.1': [3,'把滑桿依序移到第二式、第三式，看實線在哪一步消失。'],
   '3-2.2': [3,'把三張透明紙都疊上去，找出最上面的水平邊。'],
-  '3-2.3': [1,'把紅花的分數調成 1。觀察線與哪一條邊貼合。'],
+  '3-2.3': [1,'調整紅花的分數，直到等值線和可行域的一條斜邊貼合。再比較兩個端點的得分。'],
   '3-2.4': [3,'滑到最右一欄，比較各欄所能得到的最高利潤。'],
   '3-3.1': [4,'向外移到距離 4。途中會跨過哪一個值？'],
   '3-3.2': [1,'拼到步驟 1 先停一下，看看空缺的兩條邊。'],
@@ -52,9 +55,7 @@ export const investigations: Record<string,[number,string]> = {
 
 const moves:Record<string,(x:number,y:number)=>number>={
   '1-1.1': x=>(x-40)/36,
-  '1-1.2': x=>(x-78)/35,
-  '1-2.1': x=>(x-40)/36-3,
-  '1-2.2': x=>(x-40)/36+15,
+  '1-1.2': divisionStepAt,
   '1-2.3': x=>(x-40)/90,
   '3-2.1': (_,y)=>(144-y)/33,
   '3-2.2': x=>(x-88)/35,
@@ -101,7 +102,8 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
   const home=puzzle && answered ? 2 : goal;
   const [value,setValue]=useState(done?home:start);
   useEffect(()=>{if(puzzle && answered) setValue(2);},[puzzle,answered]);
-  const [play,setPlay]=useState(!variant && !done);
+  // A stationary opening lets the learner decide where to move first.
+  const [play,setPlay]=useState(start!==end && !done);
   const [run,setRun]=useState(0);
   const [guided,setGuided]=useState(false);
   const seenDemo=useRef(demo);
@@ -152,7 +154,7 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
     return ()=>cancelAnimationFrame(frame);
   },[play,visible,run,guided,start,end,goal,variant,unit,code,kit]);
 
-  const {art:drawing,read,readInFigure}=art(code,variant?'variant':'main',value,visible,kit,mode);
+  const {art:drawing,read,readInFigure}=art(code,variant?'variant':'main',value,visible,kit,mode,answered);
   const updatePointer=(e:React.PointerEvent<SVGSVGElement>)=>{
     const matrix=e.currentTarget.getScreenCTM();
     if(!drag || !matrix) return;
@@ -172,7 +174,7 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
       onPointerUp={()=>setDragging(false)} onLostPointerCapture={()=>setDragging(false)}>
       {drawing}
     </svg>
-    <figcaption><b>{code} · 圖 {variant?(code==='3-4.1'?'2A':2):1}</b>　{variant?name:<Text s={lesson.caption}/>}</figcaption>
+    <figcaption><b>{code} · 圖 {variant?(code==='3-4.1'?'2A':2):1}</b>　{variant?lesson.variationCaption??name:<Text s={lesson.caption}/>}</figcaption>
     <div className="c3-instrument" {...cue(active,120)}>
       <div className={readInFigure?'sr-only':'c3-reading'} aria-live={unlocked?'polite':'off'}>{read}</div>
       <div ref={instrument} {...cue(unlocked,140)}>
@@ -181,10 +183,10 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
           <button className="c3-link" type="button" onClick={()=> {
             if(mode){setMode(0);update(home);return;}
             if(done && value!==home){update(home);return;}
-            if(variant){update(start);return;}
+            if(start===end){update(start);return;}
             setValue(start);setGuided(false);setRun(n=>n+1);setPlay(true);
           }}>
-            <RotateCcw size={14}/>{done&&(mode||value!==home)?'回到原例':variant?'回到起點':'重播'}
+            <RotateCcw size={14}/>{done&&(mode||value!==home)?'回到原例':start===end?'回到起點':'重播'}
           </button>
         </div>
         {Control && <Control variant={variant} value={value} change={update} done={done} enabled={unlocked} mode={mode} setMode={setMode}/>}
@@ -225,7 +227,7 @@ function Shoreline() {
 export function Sketch({code, panel, solved}: {code:string; panel:'example'|'transfer'; solved:boolean}) {
   const [base,setBase]=useState(false);
   const kit=useContext(LessonKit);
-  const InteractiveTransfer=code==='3-4.6'?Shoreline:kit?.transfers?.[code];
+  const InteractiveTransfer=code==='1-1.1'?Thousandths:code==='3-4.6'?Shoreline:kit?.transfers?.[code];
   if(panel==='transfer' && InteractiveTransfer) return <InteractiveTransfer/>;
   const first=art(code,panel,0,true,kit), last=art(code,panel,1,true,kit);
   const show=solved && !base;

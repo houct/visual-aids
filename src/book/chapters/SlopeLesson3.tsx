@@ -686,8 +686,8 @@ export function SlopeLesson3({
                   prompt="很多人一聽到「截距」，會以為它是「截出來的距離」。你覺得 y 截距可以是負數嗎？"
                   options={b4PredictOptions}
                   pickedId={st.b4Predict}
+                  reveal={st.f10NegReached || vis(5)}
                   onPick={(opt) => {
-                    chime(opt.correct ? 'ok' : 'gentle');
                     setSt((p) => ({
                       ...p,
                       b4Predict: opt.id,
@@ -697,7 +697,7 @@ export function SlopeLesson3({
 
                 {st.b4Predict && (
                   <p className="book-prose pt-1 animate-book-reveal">
-                    請把截距 <Tex math="b" /> 拉到負數，看看直線在哪裡穿過 <Tex math="y" /> 軸。
+                    試著讓直線在原點下方穿過 <Tex math="y" /> 軸，再讀截距 <Tex math="b" />。
                   </p>
                 )}
               </>

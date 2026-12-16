@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Comp
 import { GRADES, type AidItem } from '../types/aid';
 import { sumStarStats, type StarMap } from '../utils/stars';
 import { readingState, shelf } from '../data/bookshelf';
+import { readings, readingUrl } from '../data/readings';
 import { LessonTime } from '../book/components/LessonInfo';
 import { PieProgressRing } from '../book/components/PieProgressRing';
 import type { BookLessonMeta } from '../data/books';
@@ -49,21 +50,23 @@ function Chord() {
   </figure>;
 }
 
-export function HomePage({aids, starMap, onNavigate, catalog = false}: {
+export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: {
+  reading?: string;
   catalog?: boolean;
   aids: AidItem[]; starMap: StarMap; onNavigate: (hash: string) => void;
 }) {
   const [{current, progress}] = useState(readingState);
-  const [volume, setVolume] = useState(current?.volume ?? shelf[0]);
-  const [open, setOpen] = useState(current?.chapter.name ?? '');
+  const selection = readings.find(r => r.slug === reading);
+  const [volume, setVolume] = useState(selection ? shelf[0] : current?.volume ?? shelf[0]);
+  const [open, setOpen] = useState(selection ? '數與式' : current?.chapter.name ?? '');
   const pct = Math.round((progress[current?.key] ?? 0) * 100);
   const stars = sumStarStats(aids, starMap);
   const index = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (!catalog) return;
-    const target = index.current?.querySelector('a[aria-current]') ?? index.current;
+    const target = index.current?.querySelector(selection ? 'a[data-reading="'+selection.slug+'"]' : 'a[aria-current]') ?? index.current;
     target?.scrollIntoView({block: 'center'});
-  }, [catalog]);
+  }, [catalog, selection]);
   return <div className="library">
     <header><div className="wrap">
       <a href="#/" className="brand"><Shapes size={25}/>杰出數材</a>
@@ -140,6 +143,13 @@ export function HomePage({aids, starMap, onNavigate, catalog = false}: {
                     {experiments.map(a => <a className="experiment" key={a.slug} href={'#/aid/'+a.slug}><FlaskConical size={15}/>{a.title}</a>)}
                   </details>;
                 })}
+                {volume.id === 'vol-1' && chapter.name === '數與式' &&
+                  <nav className="chapter-readings" aria-label="本章延伸選讀">
+                    {readings.map(item => <a key={item.slug} data-reading={item.slug} href={readingUrl(item)}>
+                      <strong>{item.series === '數學探索' ? <Compass size={17}/> : <BookOpen size={17}/>}{item.series}</strong>
+                      <span>{item.title}</span><small>{item.minutes} 分鐘</small><ArrowRight size={16}/>
+                    </a>)}
+                  </nav>}
                 {!!related.length && <a className="experiment" href={gradeLink}>本章實驗 · {related.length} 款 <ArrowRight size={15}/></a>}
               </div>}
             </article>;

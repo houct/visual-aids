@@ -449,12 +449,14 @@ export function PredictCard({
   options,
   pickedId,
   onPick,
+  reveal = true,
   kicker = '先猜猜看',
 }: {
   prompt: ReactNode;
   options: PredictOption[];
   pickedId: string | null;
   onPick: (opt: PredictOption) => void;
+  reveal?: boolean;
   kicker?: string;
 }) {
   const chosen = options.find((o) => o.id === pickedId);
@@ -471,7 +473,7 @@ export function PredictCard({
       <div className="flex flex-wrap gap-2">
         {options.map((opt) => {
           const isPicked = pickedId === opt.id;
-          const isRevealCorrect = Boolean(pickedId) && opt.correct;
+          const isRevealCorrect = reveal && Boolean(pickedId) && opt.correct;
           return (
             <button
               key={opt.id}
@@ -482,7 +484,9 @@ export function PredictCard({
                 isRevealCorrect
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                   : isPicked
-                    ? 'bg-amber-100 text-amber-900 border-amber-300'
+                    ? reveal
+                      ? 'bg-amber-100 text-amber-900 border-amber-300'
+                      : 'bg-indigo-100 text-indigo-900 border-indigo-400'
                     : pickedId
                       ? 'bg-white/40 text-stone-400 border-stone-200/70'
                       : 'bg-[#fffefb] text-stone-700 border-stone-300/80 hover:border-indigo-500 hover:text-indigo-700 cursor-pointer'
@@ -495,13 +499,14 @@ export function PredictCard({
         })}
       </div>
 
-      {chosen && (
+      {chosen && !reveal && <p className="text-[13px] leading-relaxed pt-0.5 text-indigo-800" role="status">已記下預測。觀察圖中的變化，再核對想法。</p>}
+      {chosen && reveal && (
         <div
           className={`text-[13px] leading-relaxed pt-0.5 animate-book-reveal ${
             chosen.correct ? 'text-emerald-800' : 'text-amber-900'
           }`}
         >
-          <b>{chosen.correct ? '答對了！' : '很棒的猜想！'}</b>
+          <b>{chosen.correct ? '和觀察結果一致。' : '和原先的預測不同。'}</b>
           {chosen.feedback}
         </div>
       )}

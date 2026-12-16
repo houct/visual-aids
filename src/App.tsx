@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
 import { getBookChapter, getBookLesson } from './data/books';
 import { rememberLesson } from './data/bookshelf';
+import { readings } from './data/readings';
 import type { GradeId } from './types/aid';
 import { useStars } from './utils/stars';
 import { HomePage } from './components/HomePage';
@@ -10,6 +11,7 @@ import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
 // Load a book only when opened. Switching lessons must also switch the session key.
 const ElectiveB = lazy(() => import('./book/electiveB/ElectiveB'));
+const ReadingPage = lazy(() => import('./book/readings/ReadingPage'));
 const Elective = lazy(() => import('./book/electiveA/Elective'));
 const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
 const PolynomialLesson = lazy(() => import('./book/chapter4/PolynomialLesson'));
@@ -32,7 +34,8 @@ const slopeLessons = [
 
 type RouteState =
   | { page: 'home' }
-  | { page: 'book'; slug?: string; lessonId?: string }
+  | { page: 'book'; slug?: string; lessonId?: string; reading?: string }
+  | { page: 'reading'; slug: string }
   | { page: 'grade'; grade: GradeId; unit?: string }
   | { page: 'search'; q: string }
   | { page: 'guide' }
@@ -44,10 +47,14 @@ function parseHash(): RouteState {
   const hash = window.location.hash || '#/';
   const [pathPart, queryPart = ''] = hash.split('?');
 
+  const reading = readings.find(item => pathPart === '#/read/' + item.slug);
+  if (reading) return { page: 'reading', slug: reading.slug };
+
   const bookMatch = pathPart.match(/^#\/book(?:\/([^/]+))?(?:\/([^/]+))?/);
   if (bookMatch) {
     return {
       page: 'book',
+      reading: new URLSearchParams(queryPart).get('reading') ?? undefined,
       slug: bookMatch[1] ? decodeURIComponent(bookMatch[1]) : undefined,
       lessonId: bookMatch[2] ? decodeURIComponent(bookMatch[2]) : undefined,
     };
@@ -114,6 +121,13 @@ export function App() {
     window.location.hash = `#/aid/${encodeURIComponent(slug)}`;
   };
 
+  if (route.page === 'reading') {
+    const item = readings.find(r => r.slug === route.slug)!;
+    return <Suspense fallback={<p className="p-10 text-center" role="status">正在翻開選讀…</p>}>
+      <ReadingPage key={item.slug} item={item}/>
+    </Suspense>;
+  }
+
   if (route.page === 'book') {
     const chapter = route.slug && getBookChapter(route.slug);
     if (chapter && chapter.status === 'live') {
@@ -142,7 +156,7 @@ export function App() {
         );
       }
     }
-    return <HomePage key="catalog" catalog aids={AIDS} starMap={starMap} onNavigate={navigate}/>;
+    return <HomePage key={route.reading ?? 'catalog'} catalog reading={route.reading} aids={AIDS} starMap={starMap} onNavigate={navigate}/>;
   }
 
   if (route.page === 'aid') {

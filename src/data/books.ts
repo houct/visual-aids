@@ -59,7 +59,8 @@ function unit(slug: string, code: string, title: string, curriculumCode: string,
   };
 }
 
-type Topic = [title:string, goal:string, time:StudyTime, experiment?:string];
+// Keep existing URLs and local progress keys stable when inserting a lesson.
+type Topic = [title:string, goal:string, time:StudyTime, experiment?:string, routeId?:string];
 const chapterUnits: Record<string,string> = {
   '1':'數與式','2':'指數與常用對數','4':'多項式',
   'Ⅱ·1':'數列與級數','Ⅱ·2':'數據分析','Ⅱ·3':'排列組合與機率','Ⅱ·4':'三角比',
@@ -82,8 +83,8 @@ const chapterUnits: Record<string,string> = {
   '乙下·3':'線性規劃',
 };
 function foundation(slug:string, code:string, title:string, curriculumCode:string, rows:Topic[], grade:GradeId='10'):BookChapterMeta {
-  const lessons = rows.map(([name, goal, studyTime, aid],i):BookLessonMeta => ({
-    id:String(i+1), code:`${code}.${i+1}`, title:name, subtitle:goal, summary:goal,
+  const lessons = rows.map(([name, goal, studyTime, aid, routeId],i):BookLessonMeta => ({
+    id:routeId??String(i+1), code:`${code}.${i+1}`, title:name, subtitle:goal, summary:goal,
     studyTime, practice: { count: 3, unit: '題' }, figureCount:4, sections:[], tags:[title,curriculumCode], status:'live',
     relatedAidSlugs:aid?[aid]:[],
   }));
@@ -98,13 +99,14 @@ function foundation(slug:string, code:string, title:string, curriculumCode:strin
 
 export const BOOK_CHAPTERS: BookChapterMeta[] = [
   foundation('real-numbers','1-1','數與數線','N-10-1',[
-    ['放大數線：負數也有左右','用逐位細分定位小數，以正向距離比較實數。','basic','rational-compass-straightedge'],
-    ['長除法裡的循環','利用餘數重現解釋循環，將循環小數還原成分數。','reasoning','repeating-decimal-gears'],
-    ['對角線有多長？','用平方夾出根號二的範圍，區分近似與相等。','inquiry','sqrt2-infinite-descent'],
+    ['放大數線：負數也有左右','用數線比較負數的大小，分辨位置與到原點的距離，再把一格平分成十份找出更精細的落點。','basic','rational-compass-straightedge'],
+    ['長除法裡的循環','從餘數找出循環節，說明為什麼分數化成小數一定會除盡或循環。','inquiry','repeating-decimal-gears'],
+    ['循環小數藏著什麼分數？','對齊循環節，利用錯位相減把循環小數還原成最簡分數。','reasoning','repeating-decimal-gears','fractions'],
+    ['對角線有多長？','把對角線轉到數線上，認識無理數，用平方找出根號的上下界，區分近似與相等。','inquiry','sqrt2-infinite-descent','3'],
   ]),
   foundation('absolute-distance','1-2','絕對值與分點公式','N-10-2',[
-    ['離車站一樣遠的兩個地方','把絕對值方程式翻成距離，處理零與負半徑。','basic','abs-sum-median-store'],
-    ['誤差與區間：端點算不算？','從公差標示寫出區間，分辨內部與兩條外射線。','inquiry','abs-radar-interval'],
+    ['離車站一樣遠的兩個地方','分辨座標差與距離，找出絕對值方程式的所有解，說明何時有兩解、一解或無解。','basic','abs-sum-median-store'],
+    ['誤差與區間：端點算不算？','用數線解讀四種絕對值不等式，找出上下限，判斷是否包含端點並寫成區間。','inquiry','abs-radar-interval'],
     ['沿步道找集合點','由等分和有向位移推得內分點公式，處理反向路段。','inquiry','section-formula-lever'],
   ]),
   foundation('expressions','1-3','式的運算與根式','A-10-1',[

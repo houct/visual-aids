@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, BookOpenCheck, CheckCircle2, Compass, Wrench } from 'lucide-react';
 import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
+import { getBookProgressMap, lessonProgressKey } from '../../utils/bookProgress';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   ContinueButton,
@@ -347,7 +348,7 @@ export function SlopeLesson5({
   const activeHelp: ActiveStepHelp | null = (() => {
     if (st.step === 0) {
       return {
-        hint: '在直角三角形 △PHQ 中，任意斜線 PQ 都是斜邊，垂距 PH 則是股——所以垂足 H 一定最近！',
+        hint: '連接 P、H、Q。當 Q 和 H 不重合時，哪一條是直角三角形的斜邊？',
       };
     }
     if (st.step === 1 && !st.areaReady) return { hint: '把 UV 當底，哪條線段從 P 出發而且垂直於 UV？' };
@@ -379,7 +380,7 @@ export function SlopeLesson5({
       };
     }
     return {
-      hint: '恭喜你打通 3-1 全部 5 堂微課！可以點下方「點到直線距離與對稱反射劇場」做更自由的光線實驗！',
+      hint: '你已經完成這一堂。試著到下方的反射劇場，解釋為什麼要先找對稱點。',
     };
   })();
 
@@ -405,6 +406,12 @@ export function SlopeLesson5({
     [st.p4Step2, 'blank', 12],
   ]);
 
+  // The layout saves after render. Use this lesson's live ratio on the final beat.
+  const record = getBookProgressMap();
+  const lessons = chapter.lessons ?? [];
+  const finished = lessons.filter(item =>
+    (item.id===lesson.id ? progress : record[lessonProgressKey(chapter.slug,item.id)])===1
+  ).length;
   return (
     <TextbookLayout
       key={revision}
@@ -436,6 +443,7 @@ export function SlopeLesson5({
               <PredictCard
                 prompt="走到哪裡，路程 PQ 最短？"
                 pickedId={st.b0Predict}
+                reveal={vis(1) || (!!st.b0Predict && !presetSeq)}
                 options={[
                   {
                     id: 'foot',
@@ -451,7 +459,6 @@ export function SlopeLesson5({
                   },
                 ]}
                 onPick={(opt) => {
-                  chime(opt.correct ? 'ok' : 'gentle');
                   setSt((p) => ({ ...p, b0Predict: opt.id }));
                   setPresetSeq((n) => n + 1);
                 }}
@@ -1032,7 +1039,7 @@ export function SlopeLesson5({
                   hint={p4.distHint}
                   onSolved={() => {
                     chime('section');
-                    sayBear('good', '恭喜你完整打通「3-1 直線方程式與斜率」全章 5 堂微課！🎉');
+                    sayBear('good', '你完成了這堂課！試著指出哪一步用到了對稱。');
                     setSt((p) => ({ ...p, p4Step2: true }));
                   }}
                   onWrong={(h) => {
@@ -1051,12 +1058,12 @@ export function SlopeLesson5({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center gap-2 text-[13px] font-bold tracking-[0.1em] text-emerald-800">
                 <BookOpenCheck className="w-4 h-4 text-emerald-600" />
-                3-1.5 本課重點整理 · 3-1 全章圓滿收官
+                3-1.5 本課重點整理
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                5 / 5 微課全部完成
-              </span>
+              {!teacherExpand && <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                {finished===lessons.length && <CheckCircle2 className="w-3.5 h-3.5" />}
+                3-1 已完成 {finished} / {lessons.length} 堂
+              </span>}
             </div>
 
             <ul className="space-y-2 text-[15.5px] leading-relaxed text-stone-700">

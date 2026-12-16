@@ -1,12 +1,14 @@
 # 杰出數材・高中數學互動活課本與數學實驗室（DEV_HANDOFF）
 
-> **最後更新**　2026-12-16。第一冊 58 堂、[第二冊](VOLUME2_HANDOFF.md) 37 堂、[第三冊](VOLUME3_HANDOFF.md) A 版 29 堂與 B 版 17 堂、[第四冊](VOLUME4_HANDOFF.md) A 版 24 堂與 B 版 12 堂，[選修數學甲](ELECTIVE_A_HANDOFF.md)上冊 36 堂、下冊 30 堂，[選修數學乙](ELECTIVE_B_HANDOFF.md)上冊 30 堂、下冊 24 堂。第一冊參見[數與式、指數與對數備課手冊](FOUNDATIONS_HANDOFF.md)、[第三章交接手冊](CHAPTER3_HANDOFF.md)及[多項式與第一冊整合任務](CHAPTER4_HANDOFF.md)。測試紀錄見各章手冊與 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
+> **最後更新**　2026-12-17。第一冊 59 堂、[第二冊](VOLUME2_HANDOFF.md) 37 堂、[第三冊](VOLUME3_HANDOFF.md) A 版 29 堂與 B 版 17 堂、[第四冊](VOLUME4_HANDOFF.md) A 版 24 堂與 B 版 12 堂，[選修數學甲](ELECTIVE_A_HANDOFF.md)上冊 36 堂、下冊 30 堂，[選修數學乙](ELECTIVE_B_HANDOFF.md)上冊 30 堂、下冊 24 堂。第一冊參見[數與式、指數與對數備課手冊](FOUNDATIONS_HANDOFF.md)、[第三章交接手冊](CHAPTER3_HANDOFF.md)及[多項式與第一冊整合任務](CHAPTER4_HANDOFF.md)。測試紀錄見各章手冊與 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
 >
 > **交接用途**：供換電腦或開啟新對話時快速接手。請搭配 [DESIGN_PHILOSOPHY.md](DESIGN_PHILOSOPHY.md) 一起閱讀，所有教育哲學、視覺字階與零位移鐵律皆以該檔為最高準則。
 
 **接手新微課**請先讀 [§6.6 數學教學設計準則](DESIGN_PHILOSOPHY.md#lesson-design)，續讀 [§6.7 逐拍閱讀與圖內分鏡](DESIGN_PHILOSOPHY.md#beat-design)，和 [§6.8 完課後的回讀](DESIGN_PHILOSOPHY.md#review-design)，再用 [本手冊 §5](#lesson-workflow) 的 `3-2.1` 範例填寫設計表。§2 記錄目前功能，§6 列出待辦與構想。
 
 ---
+
+**精修入口**　先讀[全套精修交接](BOOK_REVIEW_HANDOFF.md)與[逐課檢查表](BOOK_REVIEW.md)。延伸閱讀另見[規劃](BOOK_EXTENSION_PLAN.md)，從首頁進入，和正式課程分開計算。
 
 ## 1. 專案總覽與連線資訊
 
@@ -26,7 +28,7 @@
 
 ---
 
-## 2. 專案現況（第一至四冊含 A、B 兩版及選修數學甲、乙，共 297 堂）
+## 2. 專案現況（第一至四冊含 A、B 兩版及選修數學甲、乙，共 298 堂）
 
 [選修數學乙上、乙下](ELECTIVE_B_HANDOFF.md)共 6 章、22 節、54 堂、216 張圖與 162 題練習。先從[印刷報價](https://houct.github.io/visual-aids/#/book/marginal-cost-mb/1)讀邊際成本，再由[積分還原追加款](https://houct.github.io/visual-aids/#/book/total-average-mb/1)。下冊用[工坊排程](https://houct.github.io/visual-aids/#/book/optimal-plans-mb/1)區分同分與最佳。第四冊 A、B 末堂都能選讀甲上或乙上。乙上讀完接乙下，乙下末堂回目錄。章末題詳解與四項評分見[編寫規劃](ELECTIVE_B_PLAN.md#tasks)。
 
@@ -38,7 +40,7 @@
 
 ### 第一冊內容
 
-首頁與 `#/book` 共用 HomePage。課內按「目錄」回到剛才的冊、章與節，並標出最近閱讀的課。第一章 12 堂，第二章 8 堂。這 20 堂在 src/book/foundations/，共 40 張參數探究圖與 40 張解題步驟圖，沿用第三章逐拍引擎。第三章有 19 堂與 77 張圖。第四章有 19 堂與 76 張圖。全冊共 233 張圖。從 3-4.6 可接讀 4-1.1，4-4.4 拱門任務之後可以查看各章進度並接讀未完成的課。
+首頁與 `#/book` 共用 HomePage。課內按「目錄」回到剛才的冊、章與節，並標出最近閱讀的課。第一章 13 堂，第二章 8 堂。這 21 堂在 src/book/foundations/，共 42 張參數探究圖與 42 張範例和檢核圖，沿用第三章逐拍引擎。第三章有 19 堂與 77 張圖。第四章有 19 堂與 76 張圖。全冊共 237 張圖。從 3-4.6 可接讀 4-1.1，4-4.4 拱門任務之後可以查看各章進度並接讀未完成的課。
 
 ### 第一冊微課估時與目錄資訊
 
@@ -192,7 +194,7 @@ d:\GitHub\visual-aids\
 
 - 檢查 3-2～3-4 的題庫與數學式可單獨執行 `node scripts/check-chapter3.mjs`。
 - 第四章用 `node scripts/check-chapter4.mjs`。瀏覽器腳本加 `--chapter4`，詳見[多項式備課手冊](CHAPTER4_HANDOFF.md)。
-- 第一冊目錄和 58 堂課的標題資訊可用 `node scripts/verify-lesson-info.mjs http://127.0.0.1:5173` 在 1338、390、320 像素寬度下核對。
+- 第一冊目錄和 59 堂課的標題資訊可用 `node scripts/verify-lesson-info.mjs http://127.0.0.1:5173` 在 1338、390、320 像素寬度下核對。
 - 測試 14 堂新課用 `node scripts/verify-chapter3.mjs http://localhost:5173`。網址後可加 `3-3.2 3-4.6` 指定課次，加 `--tablet` 改測平板尺寸與一般動畫。
 
 ### 5.1 動筆前的微課設計表
@@ -256,7 +258,14 @@ npm.cmd run build
 node scripts/verify-home.mjs
 ```
 
-`check-progress.mjs` 會載入各冊的題庫與公式測試，檢查 292 堂共用引導課的進度。另 5 堂斜率課依下表驗收。換題、手寫推導與獨立教具播放仍需個別檢視。
+全套檢查先跑 `node scripts/check-review.mjs`，加 `--list` 可列出課號、先備、操作、遷移與判定依據。修題時請遵守下列約定。
+
+- 首次猜測只記選擇，聲音、圖示、黑熊和無障礙說明都等到學生完成觀察再回應。核對後保留原猜測與觀察依據。
+- 選項在題庫固定排列。修改 `probe` 或 `transfer` 時同步移動正解索引與各選項的錯因提示，按冊與選項數查分布。不要為了平均而犧牲數字順序或選項意義。
+- 章末題在 `src/book/checkpoints.ts`。先收獨立數值再判斷，提示只給可檢查的條件。在 `scripts/check-review.mjs` 另寫算式驗證，老師全展與舊完課都可直接讀推理。用 `verify-chapter3.mjs` 的 `--all --finales` 驗收。
+- 改欄位數量或意義時需核對舊紀錄。以 `GuidedLesson.tsx` 的升級函式為例，保留已取得的通行權，新題要能重新作答，不能憑舊數值推定新欄位已答對。重整、換題、老師全展返回及重設都要試。
+
+`check-progress.mjs` 會載入各冊的題庫與公式測試，檢查 293 堂共用引導課的進度。另 5 堂斜率課依下表驗收。換題、手寫推導與獨立教具播放仍需個別檢視。
 
 | 範圍 | 已驗收 | 後續核對 |
 | --- | --- | --- |

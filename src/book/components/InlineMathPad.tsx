@@ -4,24 +4,29 @@ import { AnswerContext, BookMotionContext } from './TextbookLayout';
 // Load the editor only when an unsolved numeric answer is actually shown.
 const MathAnswerField = lazy(()=>import('./MathAnswerField'));
 
+export type NumberCheck = { label:string; check:(value:number|null)=>string|null };
+
 interface InlineMathPadProps {
   answers: string[];
   display: ReactNode;
   solved: boolean;
+  allowReveal?:boolean;
   onSolved: () => void;
   onWrong?: (hint?: string) => void;
   hint?: string;
+  fractionHint?: string;
+  numberCheck?: NumberCheck;
 }
 
-export function InlineMathPad({ answers,display,solved,onSolved,onWrong,hint }:InlineMathPadProps) {
+export function InlineMathPad({ answers,display,solved,allowReveal=true,onSolved,onWrong,hint,fractionHint,numberCheck }:InlineMathPadProps) {
   const {setReveal}=useContext(AnswerContext);
   const {teacherExpand}=useContext(BookMotionContext);
   const solve=useRef(onSolved);
   solve.current=onSolved;
   const reveal=useCallback(()=>solve.current(),[]);
   const activate=useCallback(()=>{
-    if (!teacherExpand && !solved) setReveal(()=>reveal);
-  },[teacherExpand,solved,setReveal,reveal]);
+    if (allowReveal && !teacherExpand && !solved) setReveal(()=>reveal);
+  },[allowReveal,teacherExpand,solved,setReveal,reveal]);
 
   useEffect(()=>{
     activate();
@@ -32,6 +37,6 @@ export function InlineMathPad({ answers,display,solved,onSolved,onWrong,hint }:I
     {display}
   </span>;
   return <Suspense fallback={<span className="inline-flex w-[148px] min-h-11 bg-sky-100 rounded-lg mx-1" aria-label="載入數學輸入框"/>}>
-    <MathAnswerField answers={answers} onFocus={activate} onSolved={onSolved} onWrong={()=>onWrong?.(hint)}/>
+    <MathAnswerField answers={answers} fractionHint={fractionHint} numberCheck={numberCheck} onFocus={activate} onSolved={onSolved} onWrong={reason=>onWrong?.(reason??hint)}/>
   </Suspense>;
 }

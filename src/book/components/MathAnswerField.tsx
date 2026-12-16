@@ -2,7 +2,8 @@ import { createElement, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CornerDownLeft, X } from 'lucide-react';
 import { MathfieldElement } from 'mathlive';
-import { matchesAnswer } from '../../utils/mathExpression';
+import { fractionFeedback, matchesAnswer, numericValue } from '../../utils/mathExpression';
+import type { NumberCheck } from './InlineMathPad';
 import { MathSymbols, TouchKeys } from './MathSymbols';
 import './mathAnswer.css';
 
@@ -14,7 +15,9 @@ type Props = {
   answers: string[];
   onFocus: () => void;
   onSolved: () => void;
-  onWrong: () => void;
+  onWrong: (hint?:string) => void;
+  fractionHint?:string;
+  numberCheck?:NumberCheck;
 };
 
 const templates:Record<string,string> = {
@@ -22,8 +25,10 @@ const templates:Record<string,string> = {
   '√':'\\sqrt{#0}', '()':'\\left(#0\\right)',
 };
 
-export default function MathAnswerField({answers,onFocus,onSolved,onWrong}:Props) {
+export default function MathAnswerField({answers,onFocus,onSolved,onWrong,fractionHint,numberCheck}:Props) {
   const [touch] = useState(()=>window.matchMedia('(pointer: coarse)').matches);
+  const fraction=fractionHint!==undefined;
+  const explicitSubmit=fraction || !!numberCheck;
   const [open,setOpen]=useState(false);
   const [symbols,setSymbols]=useState(false);
   const [empty,setEmpty]=useState(true);
@@ -60,20 +65,26 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong}:Props
       if (!e.composedPath().includes(button) && !e.composedPath().includes(popup)) setOpen(false);
     };
     const dismiss=()=>setOpen(false);
+    // Focusing the denominator near the viewport edge can scroll the page.
+    const onScroll=()=>{
+      const rect=button.getBoundingClientRect();
+      if(explicitSubmit && rect.bottom>0 && rect.top<window.innerHeight) position();
+      else dismiss();
+    };
     position();
     const observer=new ResizeObserver(position);
     observer.observe(button);
     observer.observe(popup);
     document.addEventListener('pointerdown',outside);
-    window.addEventListener('scroll',dismiss,{passive:true});
+    window.addEventListener('scroll',onScroll,{passive:true});
     window.addEventListener('resize',dismiss);
     return ()=>{
       observer.disconnect();
       document.removeEventListener('pointerdown',outside);
-      window.removeEventListener('scroll',dismiss);
+      window.removeEventListener('scroll',onScroll);
       window.removeEventListener('resize',dismiss);
     };
-  },[open]);
+  },[open,explicitSubmit]);
 
   const activate=()=>{
     onFocus();
@@ -88,14 +99,18 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong}:Props
     }
     // MathLive writes division as "-:" in ASCIIMath. Keep the numeric grader
     // separate from the editor; no LaTeX or executable input reaches it.
-    const expression=mf.getValue('ascii-math').replace(/-:/g,'/');
+    const raw=mf.getValue('ascii-math');
+    const expression=raw.replace(/-:/g,'/');
+    const feedback=fractionHint===undefined
+      ? numberCheck?.check(mf.errors.length?null:numericValue(expression))
+      : fractionFeedback(raw,answers[0],fractionHint);
     setOpen(false);
-    if (!mf.errors.length && matchesAnswer(expression,answers)) {
+    if (!mf.errors.length && (feedback===undefined?matchesAnswer(expression,answers):feedback===null)) {
       onSolved();
     } else {
       setWrong(true);
       mf.select();
-      onWrong();
+      onWrong(feedback??undefined);
     }
   };
   const insert=(key:string)=>{
@@ -114,7 +129,7 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong}:Props
     setWrong(false);
     if (touch) {
       setSymbols(false);
-      if (/^[0-9]$/.test(key) && /^-?\d*\.?\d+$/.test(mf.value) && matchesAnswer(mf.value,answers)) {
+      if (!explicitSubmit && /^[0-9]$/.test(key) && /^-?\d*\.?\d+$/.test(mf.value) && matchesAnswer(mf.value,answers)) {
         setOpen(false);
         onSolved();
       }
@@ -122,7 +137,7 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong}:Props
   };
 
   return <>
-    <span ref={trigger} className="book-answer" data-open={open} data-wrong={wrong}
+    <span ref={trigger} className="book-answer" data-open={open} data-wrong={wrong} data-fraction={fraction}
       onKeyDownCapture={event=>{
         if (event.nativeEvent.isComposing || event.target!==field.current) return;
         const mf=field.current!;
@@ -142,13 +157,13 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong}:Props
       {wrong && <span className="grid place-items-center bg-rose-700 self-stretch w-7 shrink-0"><X size={16}/></span>}
       <span className="relative min-w-0 flex-1">
         {createElement('math-field',{
-          ref:field, role:'textbox','aria-label':'數學列式輸入框','aria-invalid':wrong,
+          ref:field, role:'textbox','aria-label':numberCheck?.label??(fraction?'最簡分數輸入框':'數學列式輸入框'),'aria-invalid':wrong,
           'math-virtual-keyboard-policy':'manual',
           onPointerDownCapture:()=>{field.current?.focus();activate();},
           onFocus:()=>{if(!wrong)activate();}, onClick:activate,
           onBlur:()=>setOpen(false),
         })}
-        {empty && <span aria-hidden="true" className="book-answer-prompt">輸入答案</span>}
+        {empty && <span aria-hidden="true" className="book-answer-prompt">{numberCheck?.label??(fraction?'輸入最簡分數':'輸入答案')}</span>}
       </span>
       {!touch && (open || !empty) && <button type="button" className="book-answer-submit"
         title="確認（Enter）" aria-label="確認" onMouseDown={event=>event.preventDefault()} onClick={submit}>

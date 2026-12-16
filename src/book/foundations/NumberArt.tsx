@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { compareDecimals, divisionSteps } from './DecimalArt';
 import { blue, gold, grey, ink, label, rose, teal, fmt, view } from '../chapter3/drawing';
 import { box, center, dot, line, seq, stage } from './visuals';
 
@@ -35,59 +37,82 @@ export function landingDiagram(solved:boolean) {
   </>,solved?'往右走 0.7，停在 −2.3。':'每條弧線跨一格。');
 }
 
-function division(q:number,n:number,show:boolean) {
-  let r=1;
-  const digits:number[]=[], remainders=[1];
-  for(let i=0;i<n && r!==0;i++){
-    digits.push(Math.floor(10*r/q));
-    r=10*r%q;
-    remainders.push(r);
-  }
-  const k=digits.length;
-  const end=remainders.findIndex((value,i)=>remainders.indexOf(value)<i);
-  const repeated=end>0, first=remainders.indexOf(remainders[end]);
-  const X=(i:number)=>78+i*35;
-  return stage('1 ÷ '+q, <>
-    {label(16,89,'商',blue,16,'start')}
-    {label(16,148,'餘數',ink,15,'start')}
-    {line(58,107,414,107,'#c1c6d6')}
-    {label(X(0),89,'0.',grey,20)}
-    {seq(k+1).map(i=><g key={i}>
-      {i>0 && label(X(i),89,String(digits[i-1]),blue,21)}
-      {repeated && (i===first||i===end) && box(X(i)-14,119,28,42,teal,.1,6)}
-      {label(X(i),147,String(remainders[i]),remainders[end]===remainders[i]?teal:ink,19)}
-    </g>)}
-    {repeated && line(X(first+1)-10,61,X(end)+10,61,blue,3)}
-    {center(220,`${remainders[k-1]} × 10 = ${q} × ${digits[k-1]} + ${r}`,gold,20)}
-  </>,r===0?'餘數為零，除法結束':repeated?'相同餘數再現，後續步驟相同':'下一步，把餘數乘 10',
-  `商寫到 0.${digits.join('')}，餘數 ${r}。`,show);
+
+// Use whole ticks so the two scales share the same endpoints, including trailing zeroes.
+function decimal(ticks:number, places:number) {
+  return (ticks/10**places).toFixed(places).replace('-','−');
 }
 
-function trail(v:number, zoom:boolean, show:boolean) {
-  const tick=(i:number)=>((zoom?-170+i:-200+10*i)/100).toFixed(zoom?2:1).replace('-','−');
+function magnifiedRuler(left:number, places:number, v:number) {
+  const start=scale(3), end=scale(4);
+  return <>
+    <path d={`M${start} 73 H${end} L400 163 H40 Z`} fill={teal} fillOpacity=".08"/>
+    {line(start,73,40,163,teal,1.5,true)}{line(end,73,400,163,teal,1.5,true)}
+    {line(40,73,400,73,grey,1.6)}
+    {seq(11).map(i=><g key={i}>{line(scale(i),67,scale(i),79,grey,1.4)}</g>)}
+    {line(start,73,end,73,teal,5)}
+    {label(start-6,61,decimal(left,places-1),gold,17,'end')}
+    {label(end+6,61,decimal(left+1,places-1),teal,17,'start')}
+    {dot(start,73,gold)}{dot(end,73,teal)}
+    {label(188,122,'十等分',teal,17)}
+    {ruler(10,()=> '')}
+    {line(40,163,scale(v),163,blue,4)}
+    {dot(40,163,gold)}{dot(400,163,teal)}{dot(scale(v),163,blue)}
+    {label(40,199,decimal(left*10,places),gold,19)}
+    {label(400,199,decimal(left*10+10,places),teal,19)}
+  </>;
+}
+
+function hundredths(v:number, answered:boolean) {
+  const position=decimal(-170+v,2);
+  const relation=v<8?'＜':v>8?'＞':'＝';
+  const comparison=position+' '+relation+' −1.62';
+  const walked='往東走了 '+v*10+' 公尺';
+  const scene=stage('放大路牌右邊的一格（100 公尺）',<>
+    {magnifiedRuler(-17,2,v)}
+    {answered && <>
+      <circle cx={scale(8)} cy="163" r="11" stroke={gold} strokeWidth="2.5" fill="none"/>
+      {label(scale(8),199,'−1.62',gold,17)}
+    </>}
+    {center(238,answered?comparison:walked,blue,21)}
+  </>,answered?'−1.70 + '+v+' × 0.01 = '+position:'100 公尺 ÷ 10 = 10 公尺',
+    answered?`藍點在第 ${v} 格，${comparison}。`:`從 −1.70 公里出發，每格 10 公尺，${walked}。`);
+  return {...scene,readInFigure:true};
+}
+
+export function Thousandths() {
+  const [v,setV]=useState(5);
+  const position=decimal(-1710+v,3);
+  const inside=v>0 && v<10;
+  const relation=inside?'−1.710 ＜ '+position+' ＜ −1.700':v===0?'−1.710 ＝ −1.71':'−1.700 ＝ −1.70';
+  const reading=inside?'在兩端之間':v===0?'與左端點重合':'與右端點重合';
+  return <figure className="c3-sketch" data-panel="transfer">
+    <svg role="img" aria-label={position+'，'+reading} viewBox="0 0 440 300">
+      {center(28,'放大路牌左邊的一格',ink,20)}
+      {magnifiedRuler(-171,3,v)}
+      {center(238,relation,blue,21)}
+      {center(278,reading,inside?teal:gold,18)}
+    </svg>
+    <figcaption><b>1-1.1 · 圖 4</b>　每小格是 0.01 ÷ 10 ＝ 0.001 公里。</figcaption>
+    <div className="c3-instrument">
+      <div className="flex justify-between items-center text-sm font-semibold">
+        <span>從左端往右走 <output className="text-indigo-700">{v}</output> 小格</span>
+        <button type="button" className="c3-link" onClick={()=>setV(v===5?10:5)}>
+          {v===5?'試試右端點':'回到中點'}
+        </button>
+      </div>
+      <input type="range" min={0} max={10} value={v} className="w-full block cursor-pointer h-8 accent-indigo-700"
+        aria-label="從左端往右走的小格數" aria-valuetext={v+' 小格，'+position+'，'+reading}
+        onChange={e=>setV(Number(e.target.value))}/>
+    </div>
+  </figure>;
+}
+
+function trail(v:number, show:boolean) {
+  const tick=(i:number)=>decimal(-20+i,1);
   const x=scale(v);
   const position=tick(v);
-  const equation=`${tick(0)} + ${v} × ${zoom?'0.01':'0.1'} = ${position}`;
-  if(zoom) {
-    const start=scale(3), end=scale(4);
-    const metres=v*10;
-    return stage('放大圖 1 的一格（100 公尺）',<>
-      <path d={`M${start} 69 H${end} L400 163 H40 Z`} fill="#047857" fillOpacity=".08"/>
-      {line(start,69,40,163,teal,1.5,true)}{line(end,69,400,163,teal,1.5,true)}
-      {line(40,69,400,69,grey,1.6)}
-      {seq(11).map(i=><g key={i}>{line(scale(i),63,scale(i),75,grey,1.4)}</g>)}
-      {line(start,69,end,69,teal,5)}
-      {[0,3,4,10].map(i=><g key={i}>
-        {label(scale(i),58,((i-20)/10).toFixed(1).replace('-','−'),i===3?gold:i===4?teal:grey,14)}
-      </g>)}
-      {dot(start,69,gold)}
-      {label(185,119,'分成 10 小格',teal,16)}
-      {ruler(10,i=>i%2===0?tick(i):'')}
-      {line(40,163,x,163,blue,4)}
-      {dot(40,163,gold)}{dot(x,163,blue)}
-      {center(234,`從 −1.70 出發，往東走了 ${metres} 公尺`,blue,16)}
-    </>,equation,`你在 ${position} 公里處，離山屋還有 ${1700-metres} 公尺。`);
-  }
+  const equation=`${tick(0)} + ${v} × 0.1 = ${position}`;
 
   const signposts=[3,6];
   const marker=Math.min(381,Math.max(59,x));
@@ -116,66 +141,14 @@ function trail(v:number, zoom:boolean, show:boolean) {
     <text x={marker} y="66" fill="white" fontWeight="700" fontSize="16" textAnchor="middle">你在 {position}</text>
     {dot(x,163,blue)}
     {center(234,`離山屋還有 ${2000-100*v} 公尺`,blue,16)}
-  </>,equation,`從起點往東走了 ${100*v} 公尺${sign}。`,show);
+  </>,equation,sign?`到達 ${position} 公里的路牌。`:`從起點往東走了 ${100*v} 公尺。`,show);
   return show?scene:{...scene,read:description};
 }
 
-export function numberArt(code:string,v:number,alt:boolean,show:boolean) {
+export function numberArt(code:string,v:number,alt:boolean,show:boolean,answered=false) {
   switch(code){
-    case '1-1.1': return trail(v,alt,show);
-    case '1-1.2': return division(alt?v:7,alt?9:v,show);
-    case '1-1.3': {
-      if(alt){
-        const m=10**v, lo=Math.floor(Math.SQRT2*m)/m, hi=lo+1/m;
-        const x=scale((Math.SQRT2-lo)*m,1);
-        return stage('將這一小段放大到整把尺',<>
-          {ruler(10,()=> '')}
-          {line(40,163,400,163,teal,4)}{dot(x,163)}
-          {label(x,120,'√2',blue,20)}
-          {label(24,210,lo.toFixed(v),ink,16,'start')}{label(416,210,hi.toFixed(v),ink,16,'end')}
-        </>,'這一段長 '+(1/m).toFixed(v),lo.toFixed(v)+' < √2 < '+hi.toFixed(v));
-      }
-      const a=v/100,size=a*110;
-      return stage('斜邊移到正方形，對照面積 2',<>
-        {box(38,84,110,110,blue)}
-        {line(38,194,148,84,blue,3)}{label(93,217,'1')}{label(24,144,'1')}
-        {label(77,129,'√2',blue,18)}
-        {box(230,224-size,size,size,teal,.17)}
-        <rect x="230" y={224-110*Math.SQRT2} width={110*Math.SQRT2} height={110*Math.SQRT2} fill="none" stroke={gold} strokeDasharray="5 3" strokeWidth="2.6"/>
-        {label(310,149,a.toFixed(2)+'²',teal,22)}
-        {label(310,247,'虛線為目標',gold,14)}
-      </>,`${a.toFixed(2)}² = ${(a*a).toFixed(4)}`,a*a<2?'面積還不到 2。':'面積超過 2。',show);
-    }
-    case '1-2.1': {
-      const x=scale(v+3);
-      return stage(alt?'離車站 '+v+' 公里的所有位置':'車站在 2，列車往哪邊走？',<>
-        {ruler(10,i=>fmt(i-3))}
-        {line(220,84,220,154,grey,2,true)}
-        {center(70,'車站',blue)}
-        {line(alt?220-v*36:220,163,alt?220+v*36:x,163,gold,5)}
-        {dot(220,163)}
-        {alt?<>{dot(220-v*36,163,gold)}{dot(220+v*36,163,gold)}</>:<>
-          {dot(x,163,gold)}{label(x,132,'列車',gold)}
-        </>}
-      </>,alt?`|x − 2| = ${v}`:`|${fmt(v)} − 2| = ${Math.abs(v-2)}`,
-        alt?(v?`兩點為 ${2-v} 和 ${2+v}。`:'兩點重合在車站。'):`位置 ${v}，距離 ${Math.abs(v-2)} 公里。`,show);
-    }
-    case '1-2.2': {
-      const outer=alt && v>=2, closed=!alt||v===3;
-      const spec=alt?['','<','>','≥'][v]:'≤';
-      return stage('|x − 20| '+spec+' 2',<>
-        {ruler(10,i=>String(15+i))}
-        {outer?<>{line(22,163,148,163,teal,5)}{line(292,163,418,163,teal,5)}
-          <path d="M33 154l-12 9 12 9 M407 154l12 9 -12 9" stroke={teal} strokeWidth="3" fill="none"/></>:line(148,163,292,163,teal,5)}
-        {dot(148,163,teal,!closed)}{dot(292,163,teal,!closed)}
-        {alt?center(98,closed?'實心包含端點':'空心不含端點',gold):<>
-          {line(scale(v-15),91,scale(v-15),150,blue,2,true)}
-          {label(scale(v-15),81,fmt(v),blue,20)}
-          {dot(scale(v-15),100)}
-        </>}
-      </>,alt?(outer?'兩側延伸':'中間這一段'):`偏差大小　${Math.abs(v-20)} 公分`,
-        alt?'距離 '+spec+' 2':Math.abs(v-20)<=2?'符合規格。':'超出容許範圍。',show);
-    }
+    case '1-1.1': return alt?hundredths(v,answered):trail(v,show);
+    case '1-1.2': return alt?compareDecimals(v):divisionSteps(v);
     default: {
       const i=alt?4-v:v, p=3*i-2;
       return stage(alt?'從 B 往左走':'從 A 往右走',<>

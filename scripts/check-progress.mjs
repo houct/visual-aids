@@ -9,11 +9,13 @@ import { lessons as elective } from './check-elective.mjs';
 import { lessons as volume4 } from './check-volume4.mjs';
 
 const { guidedProgress }=await data('book/progress');
-const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
-assert.equal(Object.keys(lessons).length,292);
+const {checkpoints}=await data('book/checkpoints');
+export {allChapters as BOOK_CHAPTERS} from './check-chapter3.mjs';
+export const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
+assert.equal(Object.keys(lessons).length,293);
 for (const [code,lesson] of Object.entries(lessons)) {
   const state={prediction:'',observed:false,investigated:false,reasoned:false,applying:false,worked:0,attempts:[0,0,0],finished:false};
-  const progress=(content=lesson)=>guidedProgress(content,state,lesson.check?.[1]??'操作圖形');
+  const progress=(content=lesson)=>guidedProgress(content,state,lesson.check?.[1]??'操作圖形',checkpoints[code]);
   const values=[progress()];
   assert.equal(values[0],0);
   for(const name of ['prediction','observed','investigated','reasoned','applying']){
@@ -24,16 +26,33 @@ for (const [code,lesson] of Object.entries(lessons)) {
       assert.ok(progress({...lesson,rule:lesson.rule+'增加推導內容'.repeat(100)})<progress(),code+' more remaining text');
     }
   }
-  for(let n=1;n<=(lesson.example[3]?2:1);n++){
+  const count=ex=>[ex[1],ex[3],ex[4]].filter(Boolean).length;
+  for(let n=1;n<=count(lesson.example);n++){
     state.worked=n;
     values.push(progress());
   }
-  for(let n=1;n<=(lesson.practice[0][3]?2:1);n++){
+  for(let n=1;n<=count(lesson.practice[0]);n++){
     state.attempts[0]=n;
     values.push(progress());
   }
+  for(const [index,ex] of lesson.practice.entries()){
+    state.attempts=[0,0,0];
+    let prev=progress();
+    for(let n=1;n<=count(ex);n++){
+      state.attempts[index]=n;
+      const pct=progress();
+      assert.ok(pct>prev,code+' variant '+index+' step '+n);
+      prev=pct;
+    }
+    assert.equal(progress(),values.at(-1),code+' complete variant '+index);
+  }
   state.attempts[1]=2;
   assert.equal(progress(),values.at(-1),code+' optional practice');
+  if(checkpoints[code]){
+    state.evidence=true;
+    values.push(progress());
+    assert.ok(values.at(-1)<1,code+' needs independent judgment');
+  }
   state.finished=true;
   values.push(progress());
   assert.equal(values.at(-1),1);

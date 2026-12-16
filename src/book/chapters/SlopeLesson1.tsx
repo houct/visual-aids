@@ -349,17 +349,12 @@ export function SlopeLesson1({
     if (st.beat === 1) {
       return {
         hint: '先憑直覺猜猜看：爬得比較高，就一定比較陡嗎？選完就能看到延伸比較！',
-        demoLabel: '直接看公平比較',
-        onDemo: () => {
-          chime('ok');
-          setSt((p) => ({ ...p, p1Predict: 'B', beat: Math.max(p.beat, 2) }));
-        },
       };
     }
     if (st.beat === 3) {
       return {
-        hint: '坡道 A 的高寬比是 2/6 = 1/3。試著把橘點拉到 (3m, 高 1m) 或 (9m, 高 3m)，不要重疊在 (6, 2) 喔！',
-        demoLabel: '幫我拉到 (3, 1)',
+        hint: '試著把水平距離縮短一半。爬升的高度要怎樣調整才一樣陡？',
+        demoLabel: '示範另一座同樣陡的坡道',
         onDemo: () => {
           setVisHint((v) => ({ ...v, f1: true }));
           triggerDemo('f1');
@@ -442,13 +437,7 @@ export function SlopeLesson1({
     }
     if (st.beat === 11) {
       return {
-        hint: '線段 AB 跨過鉛直線 x = 0，旋轉掃過時會從 +∞ 跳到 −∞，先選一個猜想再看掃描動畫！',
-        demoLabel: '播放旋轉掃描動畫',
-        onDemo: () => {
-          chime('ok');
-          setSt((p) => ({ ...p, p4Predict: 'outer' }));
-          triggerDemo('f4');
-        },
+        hint: '先看兩個端點的斜率。線段經過鉛直方向時，斜率還能用一個數表示嗎？',
       };
     }
     if (st.beat >= 12) {
@@ -607,8 +596,8 @@ export function SlopeLesson1({
                 prompt="推輪椅上坡，哪一座坡道比較陡？"
                 options={p1Options}
                 pickedId={st.p1Predict}
+                reveal={st.f1Matched || vis(4)}
                 onPick={(opt) => {
-                  chime(opt.correct ? 'ok' : 'gentle');
                   setSt((p) => ({
                     ...p,
                     p1Predict: opt.id,
@@ -1338,8 +1327,8 @@ export function SlopeLesson1({
             prompt="當直線繞著 P(0, −1) 旋轉掃過線段 AB 時，合法斜率 m 的範圍是？"
             options={p4Options}
             pickedId={st.p4Predict}
+            reveal={st.sweepDone || vis(12)}
             onPick={(opt) => {
-              chime(opt.correct ? 'ok' : 'gentle');
               setSt((p) => ({ ...p, p4Predict: opt.id }));
               triggerDemo('f4');
             }}

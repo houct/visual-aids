@@ -254,7 +254,7 @@ export function SlopeLesson4({
   const activeHelp: ActiveStepHelp | null = (() => {
     if (st.step === 0) {
       return {
-        hint: '截距是交點的「有號座標值」：交 x 軸於 (−3, 0) 時，x 截距就是 −3（不是距離 3）！',
+        hint: '找出交點在原點的哪一側，再想想橫坐標是否要保留正負號。',
       };
     }
     if (st.step === 1) {
@@ -366,6 +366,7 @@ export function SlopeLesson4({
                   </>
                 }
                 pickedId={st.b0Predict}
+                reveal={vis(1) || (!!st.b0Predict && !presetSeq)}
                 options={[
                   {
                     id: 'neg3',
@@ -381,7 +382,6 @@ export function SlopeLesson4({
                   },
                 ]}
                 onPick={(opt) => {
-                  chime(opt.correct ? 'ok' : 'gentle');
                   setSt((p) => ({ ...p, b0Predict: opt.id }));
                   setPresetSeq((n) => n + 1);
                 }}

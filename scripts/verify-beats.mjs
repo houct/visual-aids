@@ -77,7 +77,7 @@ async function student(id, viewport) {
     if (id === 1) {
       await click(page.locator('#beat-1 button').filter({hasText:'坡道 B'}).first());
       await button('試著調出相同坡度');
-      await demo('幫我拉到');
+      await demo('示範另一座同樣陡的坡道');
       await page.locator('#beat-4').waitFor();
       await demo('幫我把 B');
       await button('繼續');
@@ -103,7 +103,7 @@ async function student(id, viewport) {
       await click(page.locator('[data-practice="4"] button').first());
     } else if (id === 2) {
       await button('不一定');
-      await demo('幫我拉到重合');
+      await demo('示範比較兩線的位置');
       await dropdown('相等');
       await solvePads(1,2);
       await button('倒過來再變號');

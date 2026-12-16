@@ -1,0 +1,63 @@
+.interval-figure { font-variant-numeric:tabular-nums; }
+.interval-figure figcaption { min-height:3.3em; }
+.interval-band { transition:transform .35s ease; }
+.interval-dot { transition:fill .24s ease; }
+@media (prefers-reduced-motion:reduce) {
+  .interval-band,.interval-dot { transition:none; }
+}
+.interval-controls { padding-top:8px; border-top:1px solid #dedbd3; }
+.interval-controls p { min-height:3.4em; margin:6px 0 0; font-size:.94rem; line-height:1.7; color:#444853; }
+.interval-controls input { display:block; width:100%; height:38px; cursor:pointer; accent-color:#4338ca; }
+.interval-length,.interval-modes,.interval-presets,.interval-integers,.interval-pair { display:grid; gap:6px; }
+.interval-length { grid-template-columns:auto 1fr auto; align-items:center; gap:2px; font-size:.94rem; }
+.interval-length input { grid-column:1/-1; }
+.interval-length button { padding:0 10px; }
+.interval-modes { grid-template-columns:repeat(4,1fr); }
+.interval-presets { grid-template-columns:repeat(5,1fr); }
+.interval-integers { grid-template-columns:repeat(auto-fit,minmax(46px,1fr)); max-width:550px; }
+.interval-pair { grid-template-columns:repeat(2,1fr); }
+.interval-pair > div { display:grid; gap:5px; text-align:center; }
+.interval-modes strong { display:block; font-size:1.35rem; line-height:1.2; }
+.interval-modes button { padding:5px; }
+:is(.interval-length,.interval-modes,.interval-presets,.interval-pair,.interval-integers,.interval-ends) button {
+  min-height:44px; background:#fffefb; border:1px solid #d6d3d1; border-radius:10px;
+  font-size:.96rem; font-weight:650; color:#3730a3;
+}
+.interval-modes button[data-seen=true] { border-color:#98aaa3; background:#edf6f2; color:#075d4a; }
+:is(.interval-modes,.interval-presets,.interval-pair,.interval-integers) button[aria-pressed=true] {
+  background:#4338ca; border-color:#4338ca; color:white;
+}
+.interval-length button:disabled { color:#888; background:transparent; }
+.interval-record,.interval-submit { display:flex; align-items:center; gap:5px; justify-content:space-between; flex-wrap:wrap; }
+.interval-record { color:#075c48; font-weight:650; font-size:.95rem; min-height:44px; }
+.interval-confirm { min-height:44px; padding:6px 14px; border-radius:10px; background:#047857; font-weight:700; color:white; font-size:.94rem; }
+.interval-confirm:disabled { background:#e8e6df; color:#635e55; }
+.interval-picker,.interval-submit { max-width:375px; }
+.interval-picker b { font-size:1.15rem; color:#3730a3; }
+.interval-notation { max-width:480px; text-align:center; line-height:1.9; }
+.interval-ends { position:relative; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; margin-bottom:8px; }
+.interval-ends::before { content:""; position:absolute; left:16.667%; right:16.667%; top:10px; height:5px; background:#047857; }
+.interval-ends > * { position:relative; padding-top:24px; }
+.interval-ends span { font-size:.94rem; color:#4b5563; }
+.interval-ends button { color:#3730a3; border:0; background:none; }
+.interval-ends > *::before {
+  content:""; position:absolute; top:3px; left:50%; transform:translateX(-50%); width:19px; height:19px;
+  border:3px solid #047857; border-radius:50%; background:#fffefb;
+}
+.interval-ends button[aria-pressed=true]::before { background:#047857; }
+.interval-ends button:hover::before { box-shadow:0 0 0 4px #04785724; }
+.interval-ends span::before { width:3px; background:#444853; border:0; border-radius:0; }
+.interval-notation b { color:#047857; }
+.interval-notation div[aria-live] span { display:inline-block; margin:0 8px; }
+.interval-rule table { width:100%; text-align:center; border-collapse:collapse; }
+.interval-rule caption { text-align:left; font-weight:700; padding:8px 0; }
+.interval-rule thead { color:#3730a3; background:#eeedff; }
+.interval-rule td,.interval-rule th { padding:10px 2px; border-bottom:1px solid #dedbd3; }
+.interval-rule tbody tr:nth-child(-n+2) { background:#ecf6ef; }
+@media(max-width:420px) {
+  .interval-length,.interval-record,.interval-rule table { font-size:.88rem; }
+  .interval-confirm { padding-inline:10px; }
+  .interval-ends button { font-size:.88rem; }
+  .interval-submit { justify-content:center; gap:8px 12px; }
+  .interval-submit .interval-confirm { flex:1 1 9rem; }
+}

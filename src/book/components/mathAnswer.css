@@ -34,6 +34,7 @@
   --placeholder-opacity: .9;
   --primary: white;
 }
+.book-answer[data-fraction=true] math-field { min-height:60px; }
 .book-answer math-field::part(virtual-keyboard-toggle),
 .book-answer math-field::part(menu-toggle) { display: none; }
 .book-answer math-field::part(content) { justify-content: safe center; }

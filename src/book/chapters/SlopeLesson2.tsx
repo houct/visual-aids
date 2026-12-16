@@ -400,17 +400,12 @@ export function SlopeLesson2({
     if (st.beat === 1) {
       return {
         hint: '想想看：如果把橘線往上移，移到剛好疊在藍線上面會發生什麼事？',
-        demoLabel: '直接看結論並開放滑桿',
-        onDemo: () => {
-          chime('ok');
-          setSt((p) => ({ ...p, p1Predict: 'maybe', beat: Math.max(p.beat, 2) }));
-        },
       };
     }
     if (st.beat === 2 && !st.f6Coincident) {
       return {
-        hint: '把右圖下方的「移動橘線高度」滑桿拉到 b = 1，兩條線就會完全疊成同一條！',
-        demoLabel: '幫我拉到重合 (b = 1)',
+        hint: '將兩條線的高度差縮到最小，再比較它們與縱軸相交的位置。',
+        demoLabel: '示範比較兩線的位置',
         onDemo: () => triggerDemo('f6'),
       };
     }
@@ -435,13 +430,7 @@ export function SlopeLesson2({
     }
     if (st.beat === 4) {
       return {
-        hint: '原本往右 3、往上 2 的斜坡，逆時針轉 90° 後會變成往左 2、往上 3！先猜一個再看旋轉動畫。',
-        demoLabel: '播放 90° 旋轉動畫',
-        onDemo: () => {
-          chime('ok');
-          setSt((p) => ({ ...p, p4Predict: 'neg-recip', beat: Math.max(p.beat, 5) }));
-          triggerDemo('f7');
-        },
+        hint: '把水平與鉛直兩段分別想成箭頭。各自逆時針轉四分之一圈，會指向哪裡？',
       };
     }
     if (st.beat === 5) {
@@ -594,8 +583,8 @@ export function SlopeLesson2({
                 prompt="只要兩條直線的斜率相等，它們就一定永不相交嗎？"
                 options={p1Options}
                 pickedId={st.p1Predict}
+                reveal={st.f6Coincident || vis(3)}
                 onPick={(opt) => {
-                  chime(opt.correct ? 'ok' : 'gentle');
                   setSt((p) => ({
                     ...p,
                     p1Predict: opt.id,
@@ -786,8 +775,8 @@ export function SlopeLesson2({
                   prompt="逆時針轉 90° 後，新斜率是多少？"
                   options={p4Options}
                   pickedId={st.p4Predict}
+                  reveal={st.f7Reached90 || vis(6)}
                   onPick={(opt) => {
-                    chime(opt.correct ? 'ok' : 'gentle');
                     setSt((p) => ({
                       ...p,
                       p4Predict: opt.id,

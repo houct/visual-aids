@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
 
 /** Keep the original storage keys. New substeps default to their initial values on older saves. */
-export function useLessonSession<T extends object>(key: string, initial: T) {
+export function useLessonSession<T extends object>(key: string, initial: T, upgrade?:(saved:T)=>T) {
   const [student, setStudent] = useState<T>(() => {
     try {
-      return { ...initial, ...JSON.parse(localStorage.getItem(key) || '{}') };
+      const raw=localStorage.getItem(key);
+      if (!raw) return initial;
+      const saved=JSON.parse(raw);
+      return { ...initial, ...(upgrade?upgrade(saved):saved) };
     } catch {
       return initial;
     }

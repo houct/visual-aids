@@ -65,7 +65,7 @@ try{
     const issues=await page.evaluate(async auditControls=>{
       await document.fonts.ready;
       const out=new Set();
-      for(const input of document.querySelectorAll('.c3-lab input[type=range]')){
+      for(const input of document.querySelectorAll('.c3-lab input[type=range],.interval-figure input[type=range]')){
         const svg=input.closest('figure').querySelector('svg');
         const anchor=()=>[input.getBoundingClientRect().x,input.getBoundingClientRect().y,
           input.closest('figure').querySelector('figcaption').getBoundingClientRect().top];

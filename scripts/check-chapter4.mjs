@@ -12,8 +12,8 @@ assert.deepEqual(registered.map(l=>l.code),Object.keys(lessons));
 assert.deepEqual(BOOK_CHAPTERS.map(ch=>ch.curriculumCode),['A-10-2','F-10-1','F-10-2','F-10-3']);
 assert.equal(registered.length,19);
 const volume=allChapters.filter(ch=>/^[1-4]-/.test(ch.code)).flatMap(ch=>ch.lessons);
-assert.equal(volume.length,58);
-assert.equal(volume.reduce((n,l)=>n+l.figureCount,0),233);
+assert.equal(volume.length,59);
+assert.equal(volume.reduce((n,l)=>n+l.figureCount,0),237);
 assert.equal(new Set(volume.map(l=>l.code)).size,volume.length);
 const roots=(a,b,c)=>Math.sign(b*b-4*a*c)+1;
 const integers=predicate=>Array.from({length:61},(_,i)=>i-30).filter(predicate);
@@ -36,7 +36,7 @@ const expected={
   '4-3.1':[[g(2),g(-2)],(-3)**3+12,7-2,11**3+77+(-11)**3-77],
   '4-3.2':[[shift(1,3),-1+3-2+5],shift(2,-12),-3,1-3+6],
   '4-3.3':[[-2*10**3,80/2000*100],30**3/(9*30),-((-10)**2)-40,3*100**3+7-3*100**3],
-  '4-3.4':[[3**2-2*3,2*3-2],-5,3*2**2,100*.1**2],
+  '4-3.4':[[3**2-2*3,2*3-2],-5,3*2**2,.1**2],
   '4-4.1':[[(10-2)/(4-2),integers(x=>4*x+2<2*x+10).at(-1)],integers(x=>3*x>=6)[0],integers(x=>5-2*x>0).at(-1),integers(x=>x+8<=3*x+2)[0]],
   '4-4.2':[[1-Math.sqrt(9),1+Math.sqrt(9)],integers(x=>9-x*x>0).length,-4,roots(1,2,5)],
   '4-4.3':[[-3,2],integers(x=>(x+1)**2*(x-3)>0)[0],integers(x=>(x+2)*(x-1)**2<0).at(-1),new Set([2,2,-1,-1]).size],

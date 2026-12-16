@@ -21,7 +21,7 @@ const higher=electiveB?(await import('./check-elective-b.mjs')).lessons:elective
 const content = {...foundations,...geometry,...polynomials,...secondVolume,...higher};
 const sections = allChapters.filter(s=>elective?s.grade===(electiveB?'12乙':'12甲'):volume4?s.code.startsWith('Ⅳ'):volume3?s.code.startsWith('Ⅲ'):volume2?s.code.startsWith('Ⅱ·'):/^[1-4]-/.test(s.code));
 const entries = sections.flatMap(s=>s.lessons.map(l=>({ ...l, href:'#/book/'+s.slug+'/'+l.id })));
-assert.equal(entries.length,electiveB?54:elective?66:volume4?36:volume3?46:volume2?37:58);
+assert.equal(entries.length,electiveB?54:elective?66:volume4?36:volume3?46:volume2?37:59);
 assert.deepEqual(Object.values(STUDY_MINUTES),[[8,12],[12,15],[15,20],[20,25]]);
 const time = l=>'約 '+STUDY_MINUTES[l.studyTime].join('～')+' 分鐘';
 const counts = lessons=>lessons.length+' 堂微課　·　'+lessons.reduce((sum,l)=>sum+l.figureCount,0)+' 張互動圖解';
