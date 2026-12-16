@@ -47,3 +47,4 @@
 | 27 | 乙上·1　極限與函數 | 10 | [乙上·1-2.1　這份價目表，每件包裹都只收一次嗎？](https://houct.github.io/visual-aids/#/book/function-views-mb/1) | 左段含端點也能構成函數，但不符「滿 2 公斤加價」。區分定義和題意。 |
 | 28 | 乙上·2　微分與應用 | 11 | [乙上·2-3.3　只靠符號，拼回上升和下降](https://houct.github.io/visual-aids/#/book/curve-signs-mb/3) | 中間要下降，兩側上升。整圖上移仍能滿足同一張符號表。 |
 | 29 | 乙上·3　積分與應用 | 9 | [乙上·3-3.2　把三桶水重新分平](https://houct.github.io/visual-aids/#/book/total-average-mb/2) | 每桶 3 公升才守住總量。把離散的三桶改成流量曲線，追問水平長方形面積。 |
+| 30 | 乙下·1　機率與統計 | 9 | [乙下·1-4.1　只算剛好命中，會漏掉什麼？](https://houct.github.io/visual-aids/#/book/claim-check-mb/1) | 圈入 3 與 4，機率為 5/16。再問若事先懷疑偏低，該從哪一端加。 |
