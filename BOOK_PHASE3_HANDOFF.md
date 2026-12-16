@@ -21,3 +21,4 @@
 | 1 | 1　數與式 | 13 | [1-3.5　哪一個常數會讓解消失？](https://houct.github.io/visual-aids/#/book/expressions/5) | 常數為 4 時唯一候選解為 2，原分母為零，故無解。 |
 | 2 | 2　指數與對數 | 8 | [2-1.5　降了兩成，漲兩成能復原嗎？](https://houct.github.io/visual-aids/#/book/powers/5) | 先縮兩成再漲兩成只有 96。第二次增加 25% 才回到 100。 |
 | 3 | 3　直線與圓 | 19 | [3-2.4　把兩個小數都四捨五入，訂單就能做嗎？](https://houct.github.io/visual-aids/#/book/linear-programming/4) | 各三盒兩種材料都超用。三張中 A 三盒、B 兩盒可行且賺 130 元。 |
+| 4 | 4　多項式函數 | 19 | [4-4.3　碰到零就一定換邊嗎？](https://houct.github.io/visual-aids/#/book/polynomial-inequalities/3) | 二次折返、三次穿越。即使切線水平也可能變號。 |
