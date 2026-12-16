@@ -23,3 +23,4 @@
 | 3 | 3　直線與圓 | 19 | [3-2.4　把兩個小數都四捨五入，訂單就能做嗎？](https://houct.github.io/visual-aids/#/book/linear-programming/4) | 各三盒兩種材料都超用。三張中 A 三盒、B 兩盒可行且賺 130 元。 |
 | 4 | 4　多項式函數 | 19 | [4-4.3　碰到零就一定換邊嗎？](https://houct.github.io/visual-aids/#/book/polynomial-inequalities/3) | 二次折返、三次穿越。即使切線水平也可能變號。 |
 | 5 | Ⅱ·1　數列與級數 | 13 | [Ⅱ·1-2.3　只漏了一個接力步驟](https://houct.github.io/visual-aids/#/book/recursion/3) | 第 5 項要另有證據。接著改問若只能每次跳兩步，需要幾個起點。 |
+| 6 | Ⅱ·2　數據分析 | 7 | [Ⅱ·2-1.2　盒子一模一樣，八筆資料也會一樣嗎？](https://houct.github.io/visual-aids/#/book/one-variable/2) | 把 4、6 換成 3、7。還能怎麼改資料而保留五數摘要？ |
