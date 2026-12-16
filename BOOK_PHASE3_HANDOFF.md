@@ -34,3 +34,4 @@
 | 14 | ⅢB·3　向量與面積 | 5 | [ⅢB·3-1.2　兩人都用力，車子能不動嗎？](https://houct.github.io/visual-aids/#/book/resultant-vectors-b/2) | 夾角達 180 度才能抵消。若兩個力的大小不同，還有可能嗎？ |
 | 15 | ⅣA·1　空間向量 | 7 | [ⅣA·1-1.2　從上面看交叉，真的能換道嗎？](https://houct.github.io/visual-aids/#/book/space-coordinates-a/2) | 調成零高差才相交。遮住側視圖，說明為什麼只看俯視不能下結論。 |
 | 16 | ⅣA·2　空間直線與平面 | 5 | [ⅣA·2-2.2　沒有唯一交點，還有幾種可能？](https://houct.github.io/visual-aids/#/book/space-lines-a/2) | 方向平行後還要代起點，區分沒有交點與整線在面內。 |
+| 17 | ⅣA·3　條件機率 | 4 | [ⅣA·3-1.2　兩件事不能一起發生，會彼此無關嗎？](https://houct.github.io/visual-aids/#/book/conditional-a/2) | 比較重疊一張與不重疊。最後把 A 改成空集合，檢查哪項前提失效。 |
