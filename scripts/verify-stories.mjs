@@ -85,6 +85,31 @@ const cases=[
     await slide(variant,1);
     assert.match(await read(variant),/相交於 t = 0/);
   }],
+  ['甲上·2-1.2',async ({main,variant,read,slide,button,shot,check})=>{
+    for(const panel of [main,variant]){
+      await slide(panel,0);assert.match(await read(panel),/差商沒有定義/);
+      await slide(panel,-.5);
+      for(let i=0;i<4;i++){
+        await button(panel,'步長減半').click();
+        const q=panel===main ? .5/2**(i+1):1;
+        assert.ok((await read(panel)).includes('左差商 −'+q+'，右差商 '+q));await check();
+        // The line must pass through the origin and its own point on the curve.
+        const lines=await panel.locator('[data-secant]').evaluateAll(nodes=>nodes.map(g=>{
+          const l=g.querySelector('line');
+          const [x,y,u,v]=['x1','y1','x2','y2'].map(k=>Number(l.getAttribute(k)));
+          const point=g.querySelector('circle');
+          const m=(v-y)/(u-x);
+          return [Number(g.dataset.secant),-m,Math.abs(168-y-m*(200-x)),
+            Math.abs(point.cy.baseVal.value-y-m*(point.cx.baseVal.value-x))];
+        }));
+        assert.equal(lines.length,2);
+        for(const [sign,m,offset,error] of lines)assert.ok(Math.abs(q*sign-m)<1e-8&&offset<1e-8&&error<1e-8);
+        if(i===1)await shot(panel,panel===main?'bowl':'corner');
+      }
+      await button(panel,'回到原例').click();
+      assert.equal(await panel.locator('input').inputValue(),panel===main?'-0.5':'0.5');
+    }
+  }],
 ];
 const picks=process.argv.slice(2).map(Number);
 const tests=picks.length?picks.map(i=>cases[i-1]):cases;
