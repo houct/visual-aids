@@ -39,6 +39,19 @@ const cases=[
     await button(main,'回看西側').click();
     assert.doesNotMatch(await read(main),/對面是/);
   }],
+  ['2-2.1',async ({main,variant,read,slide,button,shot,check})=>{
+    for(let n=-3;n<=3;n++){
+      await slide(main,n);
+      assert.ok((await read(main)).includes('數值 '+10**n));
+    }
+    await slide(variant,3);
+    assert.match(await read(variant),/1.995262.*小於/);
+    await button(variant,'放大 0.3 到 0.4').click();
+    await button(variant,'放大 0.30 到 0.31').click();
+    await slide(variant,1);assert.match(await read(variant),/0.301.*小於/);
+    await slide(variant,2);assert.match(await read(variant),/0.302.*大於/);
+    await shot(variant,'zoom');await check();
+  }],
 ];
 const picks=process.argv.slice(2).map(Number);
 const tests=picks.length?picks.map(i=>cases[i-1]):cases;
