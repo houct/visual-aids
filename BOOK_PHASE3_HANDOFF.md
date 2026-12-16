@@ -43,3 +43,4 @@
 | 23 | 甲上·3　積分與應用 | 11 | [甲上·3-2.1　回到起點就沒有走路嗎？](https://houct.github.io/visual-aids/#/book/fundamental-theorem-ma/1) | 回程 3 公尺時位移為零，路程為 6。請用速度圖指出哪部分應取絕對值。 |
 | 24 | 甲下·1　機率分布 | 10 | [甲下·1-2.2　獎金相同，配對不同](https://houct.github.io/visual-aids/#/book/spread-independence-ma/2) | 重疊 0、1、2 張，總獎金變異數分別為 0、0.5、1。兩人各自的分布沒變。 |
 | 25 | 甲下·2　複數與方程式 | 10 | [甲下·2-4.2　除以三以前，先多繞一圈呢？](https://houct.github.io/visual-aids/#/book/polar-powers-ma/2) | 依次得到 60、180、300、420 度。最後一個與第一個重合。 |
+| 26 | 甲下·3　二次曲線 | 10 | [甲下·3-4.2　第三站應該蓋在哪一側？](https://houct.github.io/visual-aids/#/book/conic-models-ma/2) | 第三站不能再落在兩個候選點的中垂線。兩個原始距離要按站別驗回。 |
