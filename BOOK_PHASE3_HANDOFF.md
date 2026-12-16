@@ -26,3 +26,4 @@
 | 6 | Ⅱ·2　數據分析 | 7 | [Ⅱ·2-1.2　盒子一模一樣，八筆資料也會一樣嗎？](https://houct.github.io/visual-aids/#/book/one-variable/2) | 把 4、6 換成 3、7。還能怎麼改資料而保留五數摘要？ |
 | 7 | Ⅱ·3　排列組合與機率 | 9 | [Ⅱ·3-4.1　兩個點數和，哪個更值得押？](https://houct.github.io/visual-aids/#/book/probability/1) | 和 4、10 各三格。用每顆點數變成 7 減原點數來解釋一一對應。 |
 | 8 | Ⅱ·4　三角比 | 8 | [Ⅱ·4-3.1　一條測距記錄能定位嗎？](https://houct.github.io/visual-aids/#/book/triangle-laws/1) | 半徑與垂距比較，判斷直線上可能有零、一、兩站。改成射線須再查方向。 |
+| 9 | ⅢA·1　三角函數 | 12 | [ⅢA·1-4.2　兩個波峰能一起到嗎？](https://houct.github.io/visual-aids/#/book/wave-sums-a/2) | 同相、相差四分之一圈、反相對應振幅 7、5、1。 |
