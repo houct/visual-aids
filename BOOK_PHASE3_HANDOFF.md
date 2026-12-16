@@ -35,3 +35,4 @@
 | 15 | ⅣA·1　空間向量 | 7 | [ⅣA·1-1.2　從上面看交叉，真的能換道嗎？](https://houct.github.io/visual-aids/#/book/space-coordinates-a/2) | 調成零高差才相交。遮住側視圖，說明為什麼只看俯視不能下結論。 |
 | 16 | ⅣA·2　空間直線與平面 | 5 | [ⅣA·2-2.2　沒有唯一交點，還有幾種可能？](https://houct.github.io/visual-aids/#/book/space-lines-a/2) | 方向平行後還要代起點，區分沒有交點與整線在面內。 |
 | 17 | ⅣA·3　條件機率 | 4 | [ⅣA·3-1.2　兩件事不能一起發生，會彼此無關嗎？](https://houct.github.io/visual-aids/#/book/conditional-a/2) | 比較重疊一張與不重疊。最後把 A 改成空集合，檢查哪項前提失效。 |
+| 18 | ⅣA·4　矩陣 | 8 | [ⅣA·4-3.2　先轉再翻，終點一樣嗎？](https://houct.github.io/visual-aids/#/book/linear-maps-a/2) | 交換次序後分別到達不同象限。矩陣乘積從右邊的操作先讀。 |
