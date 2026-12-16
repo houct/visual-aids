@@ -61,7 +61,7 @@
 
 | 要改的內容 | 入口與注意事項 |
 | --- | --- |
-| 目錄與網址 | [books.ts](src/data/books.ts) 的 `unit` 依列順序產生課號與網址。既有網址和存檔依賴課號，避免直接重排。另核對 [課綱分類](src/data/curriculum.ts)、[目錄](src/components/CoursesPage.tsx) 與 [App.tsx](src/App.tsx) 的延遲載入和切課 key。 |
+| 目錄與網址 | [books.ts](src/data/books.ts) 的 `unit` 依列順序產生課號與網址。既有網址和存檔依賴課號，避免直接重排。另核對 [課綱分類](src/data/curriculum.ts)、[目錄](src/components/HomePage.tsx)、[分冊與續讀](src/data/bookshelf.ts) 與 [App.tsx](src/App.tsx) 的延遲載入和切課 key。 |
 | 課文與作答資料 | [欄位定義](src/book/chapter3/types.ts)、[3-2](src/book/chapter3/linear.ts)、[3-3](src/book/chapter3/circles.ts)、[3-4](src/book/chapter3/relations.ts)。選項索引從 0 開始。`practice` 三題各自儲存作答步數。 |
 | 數學排版 | [Text.tsx](src/book/chapter3/Text.tsx) 在支援的欄位將 `$…$` 交給本機 KaTeX，`[[詞條]]` 對應 [glossary.ts](src/data/glossary.ts)。TS 字串內反斜線要跳脫。圖下操作指示、預測按鈕與 SVG 標籤用短純文字。 |
 | 節奏與回讀 | [GuidedLesson.tsx](src/book/chapter3/GuidedLesson.tsx) 管預測、觀察、再探究、說理、範例、任一練習、獨立檢核七項進度。預測允許答錯。每堂的額外推導在完課與老師全展時展開。 |

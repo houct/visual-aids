@@ -316,9 +316,9 @@ export function ExplorePage({
                   </>
                 ) : (
                   <>
-                    <p className="text-xs text-indigo-600 font-semibold">跨年級搜尋結果</p>
+                    <p className="text-xs text-indigo-600 font-semibold">{searchQuery ? '跨年級搜尋結果' : '全站教具'}</p>
                     <h1 className="text-xl font-extrabold text-slate-900 mt-0.5">
-                      「{searchQuery}」
+                      {searchQuery ? `「${searchQuery}」` : '數學實驗室'}
                       <span className="ml-2 text-xs font-medium text-slate-400">
                         找到 {filteredAids.length} 款教具
                       </span>

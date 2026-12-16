@@ -1,11 +1,21 @@
 import type { GradeId } from '../types/aid';
 
+// Estimated first pass through the main activities, excluding extra practice and lab visits.
+export const STUDY_MINUTES = {
+  basic: [8, 12],
+  inquiry: [12, 15],
+  reasoning: [15, 20],
+  synthesis: [20, 25],
+} as const;
+type StudyTime = keyof typeof STUDY_MINUTES;
+
 export interface BookLessonMeta {
   id: string;
   code: string;
   title: string;
   subtitle: string;
-  readingMinutes: number;
+  studyTime: StudyTime;
+  practice: { count: number; unit: '題' | '組' };
   figureCount: number;
   sections: { id: string; title: string }[];
   summary: string;
@@ -24,7 +34,6 @@ export interface BookChapterMeta {
   unit: string;
   subUnit: string;
   curriculumCode: string;
-  readingMinutes: number;
   figureCount: number;
   sections: { id: string; title: string }[];
   lessons?: BookLessonMeta[];
@@ -35,22 +44,79 @@ export interface BookChapterMeta {
 
 // Exploration, a second investigation, a worked diagram and a transfer diagram stay on the page.
 function unit(slug: string, code: string, title: string, curriculumCode: string,
-  subtitle: string, summary: string, rows: [title: string, goal: string, minutes: number, tags: string[]][],
+  subtitle: string, summary: string, rows: [title: string, goal: string, time: StudyTime, tags: string[]][],
   relatedAidSlugs?: string[]): BookChapterMeta {
-  const lessons = rows.map(([name, goal, readingMinutes, tags], i): BookLessonMeta => ({
+  const lessons = rows.map(([name, goal, studyTime, tags], i): BookLessonMeta => ({
     id: String(i + 1), code: `${code}.${i + 1}`, title: name, subtitle: goal, summary: goal,
-    readingMinutes, figureCount: code === '3-4' && i === 0 ? 5 : 4, tags, status: 'live', sections: [],
+    studyTime, practice: { count: 3, unit: '題' }, figureCount: code === '3-4' && i === 0 ? 5 : 4, tags, status: 'live', sections: [],
     extension: code === '3-2' && i >= 2,
     relatedAidSlugs: i === rows.length - 1 ? relatedAidSlugs : undefined,
   }));
   return {
     slug, code, title, subtitle, summary, grade: '10', unit: '直線與圓', subUnit: title,
     curriculumCode, lessons, relatedAidSlugs, status: 'live', sections: [],
-    figureCount: lessons.reduce((sum, l) => sum + l.figureCount, 0), readingMinutes: lessons.reduce((sum, l) => sum + l.readingMinutes, 0),
+    figureCount: lessons.reduce((sum, l) => sum + l.figureCount, 0),
+  };
+}
+
+type Topic = [title:string, goal:string, time:StudyTime, experiment?:string];
+const chapterUnits: Record<string,string> = {
+  '1':'數與式','2':'指數與常用對數','4':'多項式',
+  'Ⅱ·1':'數列與級數','Ⅱ·2':'數據分析','Ⅱ·3':'排列組合與機率','Ⅱ·4':'三角比',
+  'ⅢA·1':'三角函數','ⅢB·1':'三角函數',
+  'ⅢA·2':'指數與對數函數','ⅢB·2':'指數與對數函數',
+  'ⅢA·3':'平面向量','ⅢB·3':'平面向量與比例',
+  'ⅣA·1':'空間向量','ⅣA·2':'空間中的平面與直線','ⅣA·3':'條件機率與貝氏定理','ⅣA·4':'矩陣',
+  'ⅣB·1':'空間概念與球面坐標','ⅣB·2':'條件機率與矩陣應用',
+};
+function foundation(slug:string, code:string, title:string, curriculumCode:string, rows:Topic[], grade:GradeId='10'):BookChapterMeta {
+  const lessons = rows.map(([name, goal, studyTime, aid],i):BookLessonMeta => ({
+    id:String(i+1), code:`${code}.${i+1}`, title:name, subtitle:goal, summary:goal,
+    studyTime, practice: { count: 3, unit: '題' }, figureCount:4, sections:[], tags:[title,curriculumCode], status:'live',
+    relatedAidSlugs:aid?[aid]:[],
+  }));
+  return {
+    slug, code, title, grade, unit:chapterUnits[code.split('-')[0]],
+    subUnit:title, curriculumCode, status:'live', sections:[], lessons,
+    subtitle:rows[0][1], summary:rows.map(r=>r[1]).join(''),
+    figureCount:4*lessons.length,
+    relatedAidSlugs:lessons.flatMap(l=>l.relatedAidSlugs ?? []),
   };
 }
 
 export const BOOK_CHAPTERS: BookChapterMeta[] = [
+  foundation('real-numbers','1-1','數與數線','N-10-1',[
+    ['放大數線：負數也有左右','用逐位細分定位小數，以正向距離比較實數。','basic','rational-compass-straightedge'],
+    ['長除法裡的循環','利用餘數重現解釋循環，將循環小數還原成分數。','reasoning','repeating-decimal-gears'],
+    ['對角線有多長？','用平方夾出根號二的範圍，區分近似與相等。','inquiry','sqrt2-infinite-descent'],
+  ]),
+  foundation('absolute-distance','1-2','絕對值與分點公式','N-10-2',[
+    ['離車站一樣遠的兩個地方','把絕對值方程式翻成距離，處理零與負半徑。','basic','abs-sum-median-store'],
+    ['誤差與區間：端點算不算？','從公差標示寫出區間，分辨內部與兩條外射線。','inquiry','abs-radar-interval'],
+    ['沿步道找集合點','由等分和有向位移推得內分點公式，處理反向路段。','inquiry','section-formula-lever'],
+  ]),
+  foundation('expressions','1-3','式的運算與根式','A-10-1',[
+    ['切開立方體：兩個 3 從哪來？','以體積分類展開和的立方，再由代換得到差的立方。','reasoning','cubic-identity-3d'],
+    ['立方和與立方差','由分配律找出能消去混合項的因式。','inquiry'],
+    ['分母裡的根號','用平方差尋找共軛式，保留分母非零的限制。','inquiry'],
+    ['拆開雙重根號','從和與積重建完全平方，用大小關係決定符號。','reasoning','nested-radical-matcher'],
+    ['約掉的因式去了哪裡？','記下原式限制，再通分、約分與處理繁分式。','reasoning'],
+  ]),
+  foundation('am-gm','1-4','算幾不等式','N-10-3',[
+    ['圍出最大的菜圃','用面積差與平方非負證明算幾不等式，檢查等號能否達成。','synthesis','am-gm-inequality'],
+  ]),
+  foundation('powers','2-1','指數與科學記號','N-10-3',[
+    ['小數點與尺度','在十進位與科學記號間轉換，處理乘除和有效位數。','inquiry','cosmic-scale-scientific-notation'],
+    ['倒著走的指數','由連除說明零次方、負整數次方與底數限制。','basic'],
+    ['把一次放大分成幾步','從等倍率放大導出分數次方、根式和指數律。','inquiry'],
+    ['根號二次方怎麼按？','以小數上下界逼近實數次方，解讀計算機的精度與範圍。','reasoning'],
+    ['每期平均成長多少？','以總倍率反推固定倍率，分辨平均成長率與算術平均。','reasoning','exponential-growth-bridge'],
+  ]),
+  foundation('common-log','2-2','常用對數與生活應用','N-10-4',[
+    ['從 10 的幾次方，讀懂 log','配對 log 和十次冪按鍵，找出常用對數的輸入限制。','inquiry','log-slide-rule-lab'],
+    ['對數裡藏了幾位數？','從指數的整數與小數部分重建科學記號，檢查進位。','reasoning'],
+    ['分貝與倍數：合起來有多響？','先還原聲強比再合成，說明分貝不能直接相加。','synthesis','real-world-log-scales'],
+  ]),
   {
     slug: 'lines-and-slope',
     code: '3-1',
@@ -60,7 +126,6 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     unit: '直線與圓',
     subUnit: '直線方程式與斜率',
     curriculumCode: 'G-10-2',
-    readingMinutes: 44,
     figureCount: 20,
     sections: [],
     lessons: [
@@ -69,7 +134,8 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         code: '3-1.1',
         title: '用一個數字測量陡度：斜率與共線',
         subtitle: '從兩座坡道的陡度出發，一步步學會斜率計算、大小比較、三點共線與旋轉直線。',
-        readingMinutes: 10,
+        studyTime: 'synthesis',
+        practice: { count: 4, unit: '組' },
         figureCount: 5,
         sections: [],
         summary:
@@ -83,7 +149,8 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         code: '3-1.2',
         title: '平行、重合與 90° 旋轉的秘密',
         subtitle: '同樣斜率為何不一定是平行？用 90° 旋轉直觀理解垂直關係與中垂線。',
-        readingMinutes: 8,
+        studyTime: 'synthesis',
+        practice: { count: 3, unit: '組' },
         figureCount: 3,
         sections: [],
         summary:
@@ -97,7 +164,8 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         code: '3-1.3',
         title: '點斜式與斜截式：幫直線寫身分證',
         subtitle: '從「入場檢驗關卡」自然推出點斜式，再移到 y 軸認識斜截式與象限判別。',
-        readingMinutes: 8,
+        studyTime: 'reasoning',
+        practice: { count: 3, unit: '組' },
         figureCount: 3,
         sections: [],
         summary:
@@ -111,7 +179,8 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         code: '3-1.4',
         title: '截距式與一般式：直線的大一統',
         subtitle: '掌握兩軸截距式與過原點陷阱，理解為何需要一般式 ax + by + c = 0。',
-        readingMinutes: 8,
+        studyTime: 'reasoning',
+        practice: { count: 2, unit: '組' },
         figureCount: 4,
         sections: [],
         summary:
@@ -125,7 +194,8 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
         code: '3-1.5',
         title: '最短距離與光線的捷徑：距離與對稱',
         subtitle: '從垂線段最短出發，用面積法導出距離公式，並以鏡紙翻摺劇場秒解光線反射與斜線對稱點。',
-        readingMinutes: 10,
+        studyTime: 'synthesis',
+        practice: { count: 4, unit: '組' },
         figureCount: 5,
         sections: [],
         summary:
@@ -143,29 +213,261 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
   unit('linear-programming', '3-2', '二元一次不等式與線性規劃', 'G-10-2',
     '從一個測試點，找到所有可行方案，再比較哪個最好。',
     '前兩堂練習選邊與交集。後兩堂延伸到線性規劃和整數訂單，可依教學進度選讀。', [
-      ['半平面：該塗哪一邊？', '用測試點判斷解在哪一側，說明邊界畫實線或虛線的理由。', 8, ['測試點', '邊界', '半平面']],
-      ['多個限制如何同時成立？', '畫出聯立不等式的交集，檢查交點是否真的可行。', 9, ['交集', '可行域', '頂點']],
-      ['最後碰到的是頂點還是整條邊？', '用平行線比較目標值，找出全部最佳解並說明理由。', 10, ['線性規劃', '等值線', '多重最佳解']],
-      ['甜點店接單：整數限制', '把文字翻成限制式，利用整數範圍證明沒有更好的方案。', 11, ['數學建模', '格子點', '整數解']],
+      ['半平面：該塗哪一邊？', '用測試點判斷解在哪一側，說明邊界畫實線或虛線的理由。', 'basic', ['測試點', '邊界', '半平面']],
+      ['多個限制如何同時成立？', '畫出聯立不等式的交集，檢查交點是否真的可行。', 'inquiry', ['交集', '可行域', '頂點']],
+      ['最後碰到的是頂點還是整條邊？', '用平行線比較目標值，找出全部最佳解並說明理由。', 'reasoning', ['線性規劃', '等值線', '多重最佳解']],
+      ['甜點店接單：整數限制', '把文字翻成限制式，利用整數範圍證明沒有更好的方案。', 'synthesis', ['數學建模', '格子點', '整數解']],
     ], ['linear-programming-scanner']),
   unit('circle-equations', '3-3', '圓方程式', 'G-10-3',
     '從到定點的距離出發，學會由條件決定一個圓。',
     '從定距軌跡建立圓的標準式。用配方檢驗圓是否存在，再由直徑或三點反推圓心。', [
-      ['固定距離畫出的圓', '由距離公式寫出標準式，判斷點在圓內、圓上或圓外。', 8, ['圓心', '半徑', '標準式']],
-      ['配方後一定有圓嗎？', '從一般式還原圓心，區分圓、單點和空集合。', 10, ['配方法', '一般式', '判別式']],
-      ['直徑兩端點與圓周角', '由直徑求圓，解釋直角軌跡為何要另外處理端點。', 9, ['中點', '直徑式', '直角']],
-      ['給三個點，圓心在哪裡？', '用兩條中垂線求圓心，說明三相異點共線時的例外。', 10, ['中垂線', '外接圓', '三點定圓']],
+      ['固定距離畫出的圓', '由距離公式寫出標準式，判斷點在圓內、圓上或圓外。', 'basic', ['圓心', '半徑', '標準式']],
+      ['配方後一定有圓嗎？', '從一般式還原圓心，區分圓、單點和空集合。', 'reasoning', ['配方法', '一般式', '判別式']],
+      ['直徑兩端點與圓周角', '由直徑求圓，解釋直角軌跡為何要另外處理端點。', 'inquiry', ['中點', '直徑式', '直角']],
+      ['給三個點，圓心在哪裡？', '用兩條中垂線求圓心，說明三相異點共線時的例外。', 'reasoning', ['中垂線', '外接圓', '三點定圓']],
     ]),
   unit('circle-and-line', '3-4', '圓與直線的關係', 'G-10-4',
     '一條垂線串起交點、弦長、切線與距離。',
     '從圓心到直線的垂足出發。分辨三種切線條件，最後整合半平面、圓與最短距離。', [
-      ['直線和圓有幾個交點？', '比較圓心到直線的距離與半徑，判別相割、相切與相離。', 8, ['圓心距', '交點', '相切']],
-      ['弦長：為什麼先算一半？', '證明垂足平分弦，從弦長反求直線的位置。', 9, ['垂徑定理', '弦長', '畢氏定理']],
-      ['已知切點：半徑指向哪裡？', '用半徑與切線垂直的條件列式，處理鉛直切線。', 8, ['切點', '半徑', '鉛直切線']],
-      ['指定方向：平移出兩條切線', '固定直線方向，用距離等於半徑求出兩個常數。', 8, ['平行切線', '絕對值', '直線族']],
-      ['從圓外一點看兩條切線', '作輔助圓定位切點，求切線段長，檢查一條切線鉛直的情況。', 11, ['輔助圓', '切線段', '切點']],
-      ['最近與最遠：湖岸選址任務', '區分到圓周與到圓盤的距離，加入半平面限制後找出所有最短路徑。', 12, ['極值', '可行圓弧', '章末整合']],
+      ['直線和圓有幾個交點？', '比較圓心到直線的距離與半徑，判別相割、相切與相離。', 'inquiry', ['圓心距', '交點', '相切']],
+      ['弦長：為什麼先算一半？', '證明垂足平分弦，從弦長反求直線的位置。', 'inquiry', ['垂徑定理', '弦長', '畢氏定理']],
+      ['已知切點：半徑指向哪裡？', '用半徑與切線垂直的條件列式，處理鉛直切線。', 'inquiry', ['切點', '半徑', '鉛直切線']],
+      ['指定方向：平移出兩條切線', '固定直線方向，用距離等於半徑求出兩個常數。', 'reasoning', ['平行切線', '絕對值', '直線族']],
+      ['從圓外一點看兩條切線', '作輔助圓定位切點，求切線段長，檢查一條切線鉛直的情況。', 'reasoning', ['輔助圓', '切線段', '切點']],
+      ['最近與最遠：湖岸選址任務', '區分到圓周與到圓盤的距離，加入半平面限制後找出所有最短路徑。', 'synthesis', ['極值', '可行圓弧', '章末整合']],
     ]),
+  foundation('polynomial-division','4-1','多項式的運算與除法','A-10-2',[
+    ['招牌多了多少面積？','從面積展開多項式，辨別次數、係數與消項。','basic'],
+    ['長除法：每輪消去哪一項？','補齊缺項，逐輪消去最高次項，用除法原理驗算。','reasoning','long-to-synthetic-division'],
+    ['綜合除法：留住每一欄','對照長除法推導係數表，說明補零、變號與最後一格的意義。','inquiry','synthetic-division-demo'],
+    ['代一個數就能找餘式？','用餘式定理找因式，連結零點與橫軸交點。','inquiry','remainder-theorem-demo'],
+    ['連續綜合除法：換個原點','從每輪的餘式重建以 x − a 為變數的多項式。','reasoning','repeated-synthetic-division'],
+  ]),
+  foundation('quadratic-functions','4-2','一次與二次函數圖形','F-10-1',[
+    ['同一個輸入，幾個輸出？','讀懂函數符號，用鉛直線檢查對應關係。','basic'],
+    ['漏拍的一秒：線性插值','利用兩點間的比例估計中間值，辨別模型的限制。','inquiry','linear-function-features'],
+    ['補上角落，找到頂點','由面積推得配方法，從頂點式讀出對稱軸與極值。','reasoning','completing-the-square-visual'],
+    ['平移與伸縮：追蹤同一點','追蹤輸入改變時，圖上的點如何平移或水平伸縮。','inquiry','quadratic-translation-dance'],
+    ['拋物線碰到橫軸幾次？','連結頂點高度、判別式與相異實根的個數。','reasoning','quadratic-discriminant-roots'],
+    ['只圍三邊的菜圃','在指定區間內比較頂點與端點，找出最佳配置。','reasoning','farmer-fence-optimization'],
+  ]),
+  foundation('cubic-functions','4-3','三次多項式函數圖形','F-10-2',[
+    ['轉半圈，曲線會重合嗎？','用相反的輸入檢驗點對稱，觀察一次項如何影響形狀。','inquiry','cubic-graph-transformations'],
+    ['配立方：找出對稱中心','用平移消去二次項，求出一般三次函數的對稱中心。','reasoning','cubic-depressing-shift'],
+    ['拉遠看：哪一項決定兩端？','在不同尺度比較三次函數與最高次項的圖形。','inquiry','cubic-global-local-features'],
+    ['放大看：曲線像哪條直線？','改以觀察點為原點，利用常數項與一次項做局部近似並估算誤差。','reasoning'],
+  ]),
+  foundation('polynomial-inequalities','4-4','多項式不等式','F-10-3',[
+    ['租單車，哪家比較便宜？','用兩條直線的高度差解一次不等式，保留實際範圍。','basic'],
+    ['綠燈會在哪裡亮起？','由拋物線讀出二次不等式的解集，處理重根與無實根。','inquiry'],
+    ['穿過或折返：零點兩側的符號','依因式次數判斷是否變號，再決定解集是否包含零點。','reasoning'],
+    ['校慶拱門：光點能往哪裡移？','結合誤差區間、科學記號、圓盤與拋物線，找出能保證合格的指令。','synthesis'],
+  ]),
+  foundation('sequences','Ⅱ·1-1','數列與等差等比','N-10-6',[
+    ['第 100 圈要幾塊積木？','從正方形的鋪法寫出一般項，區分項次、項值和累計量。','inquiry'],
+    ['兩排座位之間有幾步？','由等差數列的兩項推回公差與首項，辨認固定不變的情況。','basic'],
+    ['對摺一次，多幾層？','用等比數列描述固定倍率，追蹤負公比造成的符號變化。','inquiry'],
+    ['中間那一格填什麼？','分辨固定差和固定比，找出所有可能的實數中項。','reasoning'],
+  ]),
+  foundation('recursion','Ⅱ·1-2','遞迴關係與數學歸納法','N-10-6',[
+    ['水槽裡的水會一直增加嗎？','從初始條件逐項遞推，找出水量固定不變的條件。','inquiry'],
+    ['河內塔最少要搬幾次？','用較小的塔建立遞迴式，解釋為何不能再少一步。','reasoning','hanoi-3d-recursion'],
+    ['推倒第一張骨牌就夠了嗎？','分清歸納法的起始與推進，證明奇數和公式。','reasoning','mathematical-induction-dominoes'],
+  ]),
+  foundation('finite-series','Ⅱ·1-3','常用級數求和公式','N-10-6',[
+    ['從累計表找回昨天的收入','展開求和符號，從相鄰部分和求出單項。','inquiry'],
+    ['把另一座階梯倒過來','利用正反配對推導等差級數和，檢查奇數項的情況。','inquiry','sum-natural-numbers'],
+    ['乘一次，為何只剩頭尾？','用錯位相減求有限等比級數和，處理公比為一的情況。','reasoning'],
+    ['從立方差找出平方和','利用相鄰立方差的消去推得平方和公式。','reasoning','sum-of-squares'],
+    ['立方和怎麼拼成正方形？','以相鄰三角數的平方差解釋立方和公式。','reasoning','sum-of-cubes'],
+    ['校慶拼圖：庫存夠鋪幾圈？','從每圈用量求總量，以相鄰兩個整數驗證能完成的最大尺寸。','synthesis'],
+  ]),
+  foundation('one-variable','Ⅱ·2-1','一維數據分析','D-10-2',[
+    ['誰的等待時間最有代表性？','比較平均數、中位數與眾數，判斷極端值的影響。','basic'],
+    ['盒子裡有多少人？','用四分位距比較分布，區分跨度和人數。','inquiry'],
+    ['平均一樣，誰比較穩？','從離均差平方建立變異數和標準差，解釋單位。','reasoning'],
+    ['換一把尺，名次會變嗎？','推導線性調整的影響，計算標準化分數。','reasoning','stats-1d-linear-transform'],
+  ]),
+  foundation('two-variables','Ⅱ·2-2','二維數據分析','D-10-3',[
+    ['點往哪裡走？','由散布圖和離均差乘積判斷線性相關方向。','inquiry','correlation-guess-challenge'],
+    ['零相關也能有規律嗎？','由標準化推得相關係數，辨認非線性與無法定義的情況。','reasoning'],
+    ['哪條線預測得比較準？','比較殘差平方和，以平均點和斜率求最適直線，辨識外推風險。','synthesis','least-squares-regression-line'],
+  ]),
+  foundation('sets','Ⅱ·3-1','集合與基本計數原理','D-10-1',[
+    ['兩張名單有幾個人？','從文氏圖辨認交集、聯集與補集，避免重複計數。','basic','venn-diagram-set-operations'],
+    ['套餐怎麼數才不漏？','用樹狀圖分辨加法與乘法原理，處理受限制的分支。','inquiry'],
+  ]),
+  foundation('permutations','Ⅱ·3-2','排列','D-10-3',[
+    ['兩個職位可以交換嗎？','以乘法原理推得排列數，處理不可重複和首位限制。','inquiry'],
+    ['相同的字卡要除幾次？','以分組及消除標號計算相同物的排列數。','reasoning'],
+  ]),
+  foundation('combinations','Ⅱ·3-3','組合','D-10-3',[
+    ['選隊友，誰先被選有差嗎？','從排列消去順序，理解組合數與互補關係。','inquiry'],
+    ['展開式裡的選擇','以組合數解釋二項式係數和巴斯卡三角形。','reasoning'],
+  ]),
+  foundation('probability','Ⅱ·3-4','古典機率與期望值','D-10-4',[
+    ['兩顆骰子的點數和','建立等可能樣本空間，區分點數和與有序結果。','inquiry'],
+    ['至少抽中一張的方法','用補事件和不放回抽取計算至少一次的機率。','reasoning'],
+    ['園遊會的公平票價','列出各結果的淨值，求期望值與公平票價。','synthesis'],
+  ]),
+  foundation('acute-angles','Ⅱ·4-1','銳角三角比','G-10-7',[
+    ['斜坡放大，角度會變嗎？','由相似形定義正弦、餘弦與正切，從指定角辨認對邊和鄰邊。','inquiry','acute-trig-invariance'],
+    ['把正三角形切一半','從正三角形和正方形推出特殊角，求出精確邊長。','inquiry','special-trig-lights-challenge'],
+    ['只知道一個比，能求另外兩個嗎？','由畢氏定理推出平方關係與商數關係。','reasoning','acute-trig-identities'],
+  ]),
+  foundation('general-angles','Ⅱ·4-2','廣義角與三角比','G-10-6',[
+    ['轉了一圈，方向相同嗎？','辨識正負角和同界角，判定終邊所在象限或坐標軸。','basic','general-angles-coterminal'],
+    ['走到圓的左邊，哪個比變號？','用終邊上的點定義三角比，以對稱求值並判斷正切何時無定義。','reasoning','general-trig-coordinate-def'],
+  ]),
+  foundation('triangle-laws','Ⅱ·4-3','正弦與餘弦定理','G-10-7',[
+    ['隔著河怎麼量距離？','用高推導正弦定理，辨認對邊及兩解的可能。','reasoning','law-of-sines-circumcircle'],
+    ['兩條路的終點隔多遠？','從投影推導餘弦定理，利用三邊判斷角的種類。','reasoning','law-of-cosines-area'],
+    ['校慶棚架要多少帆布？','選擇三角比或邊角定理，計算面積並整合材料用量。','synthesis'],
+  ]),
+  foundation('radians-a','ⅢA·1-1','弧度量','F-11A-1',[
+    ['兩段弧一樣長，轉角就一樣嗎？','用弧長除以半徑比較轉角，說明一弧度的意義。','inquiry', 'radian-unroller'],
+    ['半圈為什麼是 π？','由圓周長換算度與弧度，保留旋轉方向和整圈數。','basic'],
+    ['扇形剪開後有多大？','用圓的比例推導弧長與扇形面積，辨認角度單位。','reasoning'],
+  ],'11A'),
+  foundation('trig-graphs-a','ⅢA·1-2','三角函數的圖形','F-11A-1',[
+    ['把圓上的高度畫成波','連結單位圓、弧度和正弦圖形，辨認零點與極值。','inquiry', 'unit-circle-sine-cosine-wave'],
+    ['左右位置和高度差了多久？','從四分之一圈的位移比較正弦與餘弦的圖形和對稱性。','inquiry'],
+    ['波峰相隔多遠？','從參數判斷振幅、週期、中線與水平位移。','reasoning'],
+    ['正切圖上斷掉的地方','用縱橫坐標比判斷定義域、漸近線與週期。','reasoning', 'tangent-asymptote-scanner'],
+  ],'11A'),
+  foundation('angle-identities-a','ⅢA·1-3','和角與倍角公式','F-11A-2',[
+    ['兩次轉動後，坐標怎麼算？','由投影推得正餘弦和角公式，說明兩角相加不等於函數值相加。','reasoning', 'trig-sum-formula-proof'],
+    ['怎麼求十五度的精確值？','用差角公式求值，檢查正切公式的分母。','reasoning'],
+    ['角度加倍，高度會加倍嗎？','由和角推出倍角公式，比較餘弦的三種寫法。','inquiry', 'trig-double-angle-proof'],
+  ],'11A'),
+  foundation('wave-sums-a','ⅢA·1-4','正餘弦函數的疊合','F-11A-3',[
+    ['兩道同頻波怎麼合成？','以和角公式配對係數，從象限確定相位。','reasoning'],
+    ['波峰能達到兩個振幅的和嗎？','比較合成振幅和實際區間內能達到的極值。','synthesis'],
+  ],'11A'),
+  foundation('exponential-graphs-a','ⅢA·2-1','指數函數及其圖形','F-11A-4',[
+    ['把等比數列的空隙補起來','從整數次方延伸到實數輸入，辨認底數限制。','inquiry'],
+    ['曲線會穿過橫軸嗎？','對照底數大於一和介於零與一的單調性與值域。','reasoning'],
+    ['成長曲線在哪一天交會？','用同底數比較解指數方程式與不等式。','reasoning'],
+  ],'11A'),
+  foundation('log-laws-a','ⅢA·2-2','對數與對數律','N-11A-1',[
+    ['要乘幾次才會到？','用逆運算定義一般底的對數，檢查真數與底數。','inquiry'],
+    ['把連乘改寫成加法','從指數律推出積、商和冪的對數律，以反例檢查誤用。','reasoning'],
+    ['換底之後答案會變嗎？','推導換底公式，從成長倍率反求所需時間。','reasoning'],
+  ],'11A'),
+  foundation('log-graphs-a','ⅢA·2-3','對數函數及其圖形','F-11A-4',[
+    ['交換輸入和輸出','用直線對稱說明指數和對數函數的互逆關係。','inquiry'],
+    ['圖形平移，邊界在哪裡？','同步追蹤真數的限制和漸近線。','reasoning'],
+    ['訊號何時超過門檻？','結合單調性、定義域與整數取捨求解對數模型。','synthesis'],
+  ],'11A'),
+  foundation('vector-combinations-a','ⅢA·3-1','向量的運算與線性組合','G-11A-5',[
+    ['不同起點，相同位移','以坐標、長度和方向描述向量，處理零向量。','inquiry'],
+    ['兩段路怎麼接？','由首尾相接和反向位移解釋加減與係數積。','reasoning','vector-addition-geometry'],
+    ['兩個方向能走到哪裡？','以線性組合表示平面向量，分辨平行與不平行。','reasoning','linear-combination-oblique-grid'],
+  ],'11A'),
+  foundation('dot-products-a','ⅢA·3-2','向量的內積與不等式','G-11A-6',[
+    ['沿指定方向前進了多少？','從投影理解內積，辨認正負和垂直。','inquiry'],
+    ['坐標怎麼讀出夾角？','用餘弦定理連結內積的幾何與坐標表示。','reasoning'],
+    ['什麼時候投影最長？','以內積推導柯西不等式，核對等號與零向量。','reasoning','cauchy-schwarz-geometric-proof'],
+  ],'11A'),
+  foundation('determinants-a','ⅢA·3-3','面積與二階行列式','G-11A-6',[
+    ['交換兩條邊，誰變號？','以有向面積解釋二階行列式與共線條件。','inquiry'],
+    ['測量圖上的三角地','選用向量、內積和行列式驗證長度、角度與面積。','synthesis'],
+  ],'11A'),
+  foundation('sectors-b','ⅢB·1-1','弧度量與扇形','F-11B-1',[
+    ['兩扇門打開得一樣大嗎？','用門把走過的弧長和門把到門軸的距離比較轉角。','inquiry', 'radian-unroller'],
+    ['轉盤上的刻度','從一圈換算常見角度、弧度及所占比例。','basic'],
+    ['一支雨刷能刷到哪裡？','求扇形與扇環面積，分清半徑與刷片長度。','reasoning'],
+  ],'11B'),
+  foundation('periodic-models-b','ⅢB·1-2','週期現象與正弦波','F-11B-1',[
+    ['摩天輪座艙離地多高？','將等速旋轉的高度記在時間軸上。','inquiry', 'unit-circle-sine-cosine-wave'],
+    ['潮水多久漲回來？','從極值和相鄰波峰讀出中線、振幅與週期。','inquiry'],
+    ['哪一刻開始計時？','比較不同起點的波形，檢查模型的時間單位與合理範圍。','synthesis'],
+  ],'11B'),
+  foundation('growth-models-b','ⅢB·2-1','按比例成長與指數模型','F-11B-2',[
+    ['固定多一點，還是固定多一成？','由數據表判斷等量與等比變化。','inquiry'],
+    ['每次剩下一半','由折舊和半衰情境建立遞減模型。','reasoning'],
+    ['何時需要換設備？','按使用週期推算首次低於門檻的整數時點。','reasoning'],
+  ],'11B'),
+  foundation('log-scales-b','ⅢB·2-2','對數尺度與生活應用','F-11B-2',[
+    ['把很大的倍率放進一把尺','比較一般刻度與對數刻度，辨認等距的意義。','inquiry'],
+    ['兩個聲源相差幾倍？','在分貝差與聲強比間換算並檢查量綱。','reasoning'],
+    ['圖表裡的增幅真的一樣嗎？','還原尺度後比較成長資料，解釋零值的限制。','synthesis'],
+  ],'11B'),
+  foundation('resultant-vectors-b','ⅢB·3-1','平面向量與力的合成','G-11B-4',[
+    ['走完兩段路，離原點多遠？','用箭頭和坐標區分路程與位移。','inquiry','vector-addition-geometry'],
+    ['兩人拉同一輛車','改變夾角，從平行四邊形比較合力大小與方向。','reasoning'],
+    ['再加哪一個力才能平衡？','分解水平與鉛直分量，驗證合向量為零。','reasoning'],
+  ],'11B'),
+  foundation('golden-ratio-b','ⅢB·3-2','黃金比例與設計應用','N-11B-1',[
+    ['裁掉一個正方形之後','用相似形建立黃金比例方程式，排除負根。','inquiry'],
+    ['海報留白怎麼量？','用比例檢查版面尺寸，區分數學條件與審美選擇。','synthesis'],
+  ],'11B'),
+  foundation('space-coordinates-a','ⅣA·1-1','空間概念與坐標表示','G-11A-7',[
+    ['從地面走到空中','用三個坐標定位，計算空間距離與中點。','inquiry'],
+    ['看似相交的兩條線','辨認平行、相交與歪斜，檢查投影的限制。','reasoning'],
+    ['書本張開了多少？','在垂直於稜的截面上量二面角，理解三垂線定理。','reasoning'],
+  ],'11A'),
+  foundation('space-products-a','ⅣA·1-2','空間向量的內積','G-11A-7',[
+    ['把內積帶到空間','從空間坐標計算內積與兩向量夾角。','inquiry'],
+    ['投影落在線上哪一點？','由垂直條件求投影向量和點到直線距離。','reasoning'],
+  ],'11A'),
+  foundation('cross-products-a','ⅣA·1-3','外積、體積與三階行列式','G-11A-8',[
+    ['找出垂直於兩邊的箭頭','由外積判斷方向，求平行四邊形與三角形面積。','inquiry'],
+    ['斜盒子裝得比較多嗎？','用純量三重積求體積，判斷共平面與四面體體積。','synthesis'],
+  ],'11A'),
+  foundation('planes-a','ⅣA·2-1','平面方程式','G-11A-9',[
+    ['一個點和垂直方向','用法向量建立平面，判斷兩平面的關係。','inquiry'],
+    ['離斜面最近的點','由正射影推出點到平面及平行平面間的距離。','reasoning'],
+  ],'11A'),
+  foundation('space-lines-a','ⅣA·2-2','空間直線方程式','G-11A-9',[
+    ['沿著方向走幾步？','在參數式、比例式與兩平面交線之間轉換。','inquiry'],
+    ['直線會穿過平面嗎？','由代入結果判斷線面關係，辨認線面角。','reasoning'],
+    ['兩條歪斜線的最短距離','驗證公垂線，以外積方向求歪斜線距離。','synthesis'],
+  ],'11A'),
+  foundation('conditional-a','ⅣA·3-1','條件機率與獨立事件','D-11A-1',[
+    ['已知一件事，分母怎麼換？','由限制後的樣本空間推導乘法公式。','inquiry'],
+    ['互斥就會獨立嗎？','檢查獨立條件，區分放回與不放回。','reasoning'],
+  ],'11A'),
+  foundation('bayes-a','ⅣA·3-2','貝氏定理','D-11A-1',[
+    ['沿著樹枝加回來','把互斥且完整的來源分組，使用全機率公式。','inquiry'],
+    ['從標記反推來源','以貝氏定理反推條件機率並檢查原始比例的影響。','synthesis'],
+  ],'11A'),
+  foundation('elimination-a','ⅣA·4-1','高斯消去法與線性方程組','A-11A-2',[
+    ['消去一個未知數','用增廣矩陣和列運算解三元一次聯立方程組。','inquiry'],
+    ['最後一列全是零？','由階梯形矩陣判斷唯一解、無解與無限多解。','reasoning'],
+  ],'11A'),
+  foundation('matrix-operations-a','ⅣA·4-2','矩陣的運算','A-11A-3',[
+    ['表格裡的位置有意義','辨認矩陣的階數、相等、加減與係數積。','inquiry'],
+    ['為什麼要橫列乘直行？','從資料彙總理解矩陣乘法與次序。','reasoning'],
+    ['哪個矩陣能還原？','檢查二階反矩陣存在條件並用來解方程組。','reasoning'],
+  ],'11A'),
+  foundation('linear-maps-a','ⅣA·4-3','平面上的線性變換','G-11A-10',[
+    ['方格被推斜了','從基底的像讀取伸縮、推移與面積倍率。','inquiry'],
+    ['旋轉和鏡射','從單位向量重建旋轉、鏡射矩陣，辨認方向性。','reasoning'],
+    ['圖案如何復原？','比較合成次序，設計反向還原流程並驗算。','synthesis'],
+  ],'11A'),
+  foundation('globe-b','ⅣB·1-1','經緯度與球面坐標','G-11B-6',[
+    ['經度和緯度從哪裡量？','辨認球面位置、緯線半徑和空間坐標。','inquiry','spherical-coordinates-lat-lon'],
+    ['沿著緯線走多遠？','區分緯線弧長、經線弧長與大圓最短路徑。','reasoning'],
+  ],'11B'),
+  foundation('perspective-b','ⅣB·1-2','單點透視與立體展開','G-11B-5',[
+    ['走廊盡頭的消失點','由相似形解釋單點透視與遠近比例。','inquiry'],
+    ['把盒子攤平','配對相鄰面與相對面，利用展開圖求表面路徑。','reasoning'],
+  ],'11B'),
+  foundation('conics-b','ⅣB·1-3','圓錐截痕','G-11B-7',[
+    ['斜切圓錐會得到圓嗎？','比較圓與橢圓截痕，辨認切面的方向。','inquiry'],
+    ['切面平行母線時','由切面方向及所交錐面辨認拋物線、雙曲線與退化情形。','synthesis'],
+  ],'11B'),
+  foundation('contingency-b','ⅣB·2-1','條件機率與列聯表','D-11B-1',[
+    ['同一格，兩種百分比','區分聯合比例與不同條件下的分母。','inquiry'],
+    ['兩組人的選擇一樣嗎？','用條件比例檢查獨立，解釋人數和比例的差異。','reasoning'],
+    ['已知遲到，可能搭哪班車？','以自然人數反推來源，說明各組大小的影響。','reasoning'],
+  ],'11B'),
+  foundation('transition-b','ⅣB·2-2','矩陣與轉移矩陣','A-11B-2',[
+    ['從兩張表算出總用量','用矩陣整理資料，依單位選擇加法或乘法。','inquiry'],
+    ['下週會在哪一站？','建立轉移矩陣，用欄和檢查數量守恆。','reasoning'],
+    ['共享單車長期怎麼分配？','連續更新分布，驗證穩定狀態與模型假設。','synthesis'],
+  ],'11B'),
 ];
 
 export function getBookChapter(slug: string): BookChapterMeta | undefined {

@@ -21,6 +21,22 @@ function OrigamiTermDiagram({ id }: { id: string }) {
   );
 
   switch (id) {
+    case '數線':
+      return wrap(
+        <g fill="white" fontSize="12.5" fontWeight="700" textAnchor="middle">
+          <path d="M6 42H204M197 37l7 5-7 5" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          {[-2,-1,0,1,2].map(n=><g key={n} transform={`translate(${105+38*n} 0)`}>
+            <path d="M0 36V48" stroke="white" strokeWidth="2"/>
+            <text y="62">{String(n).replace('-','−')}</text>
+          </g>)}
+          <circle cx="105" cy="42" r="4.5" fill="#78350f" stroke="white" strokeWidth="1.5"/>
+          <text x="105" y="23">原點</text>
+          <path d="M105 27V35" stroke="white" strokeWidth="1.5"/>
+          <text x="172" y="23">正方向 →</text>
+          <path d="M29 69V75H67V69" fill="none" stroke="white" strokeWidth="1.5"/>
+          <text x="79" y="80" textAnchor="start">1 個單位長</text>
+        </g>
+      );
     case '斜率':
       return wrap(
         <>

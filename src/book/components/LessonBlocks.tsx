@@ -13,12 +13,14 @@ export function ExampleCard({
   problem,
   solution,
   figure,
+  figureBeforeSolution,
 }: {
   num: number;
   title?: string;
   problem: ReactNode;
   solution: ReactNode;
   figure?: ReactNode;
+  figureBeforeSolution?: boolean;
 }) {
   const { shouldAnimate } = useRevealMotion();
   return (
@@ -31,9 +33,9 @@ export function ExampleCard({
       </div>
 
       <div className={figure ? 'grid grid-cols-1 md:grid-cols-12 gap-5 items-center' : 'space-y-3'}>
-        <div className={figure ? 'md:col-span-7 space-y-3' : 'space-y-3'}>
+        <div className={figureBeforeSolution ? 'contents md:block md:col-span-7 md:space-y-3' : figure ? 'md:col-span-7 space-y-3' : 'space-y-3'}>
           <div className="text-[17px] leading-[1.85] text-[#242933] font-medium">{problem}</div>
-          <div className="pt-3 border-t border-stone-300/60 space-y-2.5 text-[16.5px] leading-[1.9] text-stone-700">
+          <div className="order-last pt-3 border-t border-stone-300/60 space-y-2.5 text-[16.5px] leading-[1.9] text-stone-700">
             <div className="text-[13px] font-extrabold tracking-wider text-indigo-700">解</div>
             {solution}
           </div>

@@ -1,6 +1,6 @@
-# 杰出數材・高中數學虛擬教具大全（DEV_HANDOFF）
+# 杰出數材・高中數學互動活課本與數學實驗室（DEV_HANDOFF）
 
-> **最後更新**　2026-12-16。第三章 19 堂的選課、數學檢核與維護方法見 [第三章交接手冊](CHAPTER3_HANDOFF.md)，測試紀錄見 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
+> **最後更新**　2026-12-16。第一冊 58 堂、[第二冊](VOLUME2_HANDOFF.md) 37 堂、[第三冊](VOLUME3_HANDOFF.md) A 版 29 堂與 B 版 17 堂、[第四冊](VOLUME4_HANDOFF.md) A 版 24 堂與 B 版 12 堂。第一冊參見[數與式、指數與對數備課手冊](FOUNDATIONS_HANDOFF.md)、[第三章交接手冊](CHAPTER3_HANDOFF.md)及[多項式與第一冊整合任務](CHAPTER4_HANDOFF.md)。測試紀錄見各章手冊與 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
 >
 > **交接用途**：供換電腦或開啟新對話時快速接手。請搭配 [DESIGN_PHILOSOPHY.md](DESIGN_PHILOSOPHY.md) 一起閱讀，所有教育哲學、視覺字階與零位移鐵律皆以該檔為最高準則。
 
@@ -14,7 +14,7 @@
 - **GitHub 儲存庫**：https://github.com/houct/visual-aids （分支：`main`）
 - **線上正式網址（GitHub Pages 自動部署）**：https://houct.github.io/visual-aids/
   - 每次 `git push origin main` 會自動觸發 `.github/workflows/deploy.yml` 建置並部署。
-- **技術棧**：Vite 6 + React 18 + TypeScript + Tailwind CSS 3 + **本機離線 `katex`** + `lucide-react` + `qrcode`
+- **技術棧**　Vite 6、React 18、TypeScript、Tailwind CSS 3、KaTeX、MathLive、Lucide React、QRCode。
 - **路由模式**：Hash Routing（`vite.config.ts` 已設 `base: './'`）
   - 首頁：`#/`
   - 互動活課本目錄：`#/book`
@@ -26,11 +26,34 @@
 
 ---
 
-## 2. 專案現況（第三章 19 堂，77 張互動圖）
+## 2. 專案現況（四冊共 177 堂，含 A、B 兩版）
+
+[第三冊](VOLUME3_HANDOFF.md)涵蓋三角函數、指數與對數函數及平面向量。從首頁或第二冊末堂選讀 A、B 版，讀完可直接進入同版[第四冊](VOLUME4_HANDOFF.md)。第四冊 A 版從空間向量進到平面與直線、條件機率與貝氏定理、矩陣。B 版以球面坐標、透視、圓錐截痕、列聯表和轉移矩陣為主。兩版的進度分開記錄，冊末可回各章第一堂未完成的課。兩冊共 82 堂、328 張圖與 246 題練習。
+
+第二冊可從首頁「第2冊」或第一冊拱門任務結尾進入。課號以 Ⅱ· 開頭，四章依序為數列與級數 13 堂、數據分析 7 堂、排列組合與機率 9 堂、三角比 8 堂，合計 148 張圖。各冊最後一堂只統計本冊進度。章節入口、教學設計與驗收見[第二冊手冊](VOLUME2_HANDOFF.md)。
+
+### 第一冊內容
+
+首頁與 `#/book` 共用 HomePage。課內按「目錄」回到剛才的冊、章與節，並標出最近閱讀的課。第一章 12 堂，第二章 8 堂。這 20 堂在 src/book/foundations/，共 40 張參數探究圖與 40 張解題步驟圖，沿用第三章逐拍引擎。第三章有 19 堂與 77 張圖。第四章有 19 堂與 76 張圖。全冊共 233 張圖。從 3-4.6 可接讀 4-1.1，4-4.4 拱門任務之後可以查看各章進度並接讀未完成的課。
+
+### 第一冊微課估時與目錄資訊
+
+估時以學生第一次自行完成一堂課的主要流程為準，含閱讀、預測、操作、紙筆推導、例題、必要練習與遷移檢核。換題加練、延伸實驗和老師帶全班討論的時間另計。這是備課估計，尚未以學生試讀校準。進度圓環反映預估已完成的學習量，時間區間在作答前後保持相同。
+
+| 預估時間 | 依據 | 數與式 | 指數與對數 | 直線與圓 | 多項式 | 全冊堂數 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 約 8～12 分鐘 | 單一概念、直接讀圖或代入，如 4-1.1 招牌面積 | 2 | 1 | 2 | 3 | 8 |
+| 約 12～15 分鐘 | 改變條件、比較表徵或驗算，如 4-1.3 綜合除法 | 5 | 3 | 5 | 7 | 20 |
+| 約 15～20 分鐘 | 多步推導、分類討論或建模，如 4-1.2 長除法 | 4 | 3 | 7 | 8 | 22 |
+| 約 20～25 分鐘 | 跨概念整合或多組獨立練習，如 3-1.5 距離與對稱、4-4.4 校慶拱門 | 1 | 1 | 5 | 1 | 8 |
+
+在 [books.ts](src/data/books.ts) 逐課設定 `studyTime`，區間統一由 `STUDY_MINUTES` 管理。章、節只合計已開放的堂數與圖數。標題下的「3 題練習」指共用流程的三道變題，完成其中一題即可進入遷移檢核。3-1 的五堂課則依獨立練習卡，分別標示 4、3、3、2、4 組。換數字不重複計組。
 
 ### 2.1 戰略架構：以「互動活課本」為知識骨幹，漸進整合「精選教具實驗室」
 1. **互動活課本（Courses，`#/book`）— 台灣高中版 Mathigon v2.4.1 引擎**：
-   - **暖紙地鐵進度骨幹（Plan B）**：側欄 `w-64` 貫穿縱向地鐵軌、即時 `20×20` SVG 順時針派餅進度圓（`0%` 空心圓 → 扇形 → `100%` 翠綠勾勾）、籌備中微課顯示交叉鐵鎚扳手圖示；頁眉採 `3px` 極細書籤進度軌＋右側襯線體百分比。
+   - **課內進度**　頁首只顯示連續進度條與百分比，手機的進度條放在頁首下緣。側欄和目錄的圓形進度圖示共用相同比例。老師全展時隱藏頁首進度，保留學生紀錄。
+   - **估算方式**　[progress.ts](src/book/progress.ts) 將必讀文字和公式的估計閱讀時間加上作答與操作的估計時間。每個閱讀任務在完成相關操作或按下繼續時入帳。共用課程依教材內容估算，3-1 的五堂手寫課程由各課標註閱讀秒數。預設每秒 4 個字，每個公式另加 1 秒，選擇、操作圖形、數值填答與書寫理由分別加 12、25、30、40 秒。權重供相對比較，尚未用實際試讀校準。換題加練不累加，選讀不影響完課。執行 `node scripts/check-progress.mjs` 可檢查第一冊 53 堂共用課程，另用 `verify-beats.mjs` 驗證 3-1。
+   - **教材精修**　新增或修訂微課時，參考[精修準則與待查案例](BOOK_REVIEW.md)。優先檢查學生能否看懂問題、正確輸入並在答錯後自行修正。
    - **優雅動效與智慧絲滑捲動**：
      - 首拍（Beat 0）靜態直接呈現，不晃動。
      - 後續解鎖大拍（`<StepReveal>`）採 840–880ms 緩呼吸方向性漂浮進場。
@@ -78,7 +101,7 @@
 - **`FigureControls.tsx`**：零位移四寶——`<FigureControlBar>`（讀數列與按鈕／滑桿分層隔離）、`<FixedMathSlot>`（鎖定 `h-[46px]`）、`<FixedStatusBadge>`（CSS Grid 同格疊字鎖寬）、`<FixedToggleButton>`（CSS Grid 同格疊字鎖寬）。
 - **`LessonBlocks.tsx`**：出版級 `<ExampleCard>`（範例）、`<PracticeCard>`（支援 3 變題換數字的隨堂練習）、`<PracticeWorkArea>`（左對齊輕底算式槽）。
 - **`Interactions.tsx`**：`<InlineDropdown>`（Mathigon 湛藍 `???` 往下折紙展籤＋選錯填入 `[✕ | 錯項]`）、`<InlineScrubber>`（行內玫紅滑桿）、`<PredictCard>`（POE 預測卡）、`<DragMatch>`、`<HelpTriggerDot>` / `<HelpWhisperPanel>`。
-- **`InlineMathPad.tsx`**：結構化分子／分母雙游標列式鍵盤（含 `C 清空`、`⇅` 切換、數值與分數等價比對，如 `16/5` 與 `3.2` 皆通過；**注意：僅支援整數、小數與分數，不解析根號輸入**）。
+- **`InlineMathPad.tsx`** 在第一個數值填答出現時載入 `MathAnswerField.tsx`。MathLive 負責根式、上下分數與上標的編輯，字型沿用本機 KaTeX。桌機用 `MathSymbols.tsx` 的八個 SVG 符號鍵，按 Tab 跳到下一個空格，按右方向鍵移出根式，按 Enter 或框內的確認鍵送出。觸控裝置可在數字與符號間切換。黑熊導師從 `AnswerContext` 取得目前欄位的解答動作，教師預覽不提供代填。數值判定沿用 `src/utils/mathExpression.ts`，可用 `node scripts/check-math-expression.mjs` 驗證。
 - **`CrossPill.tsx`**：純 `inline` 像素級基線鎖定聯動膠囊（與圖內元素雙向懸停高亮）。
 - **`Term.tsx`**：預設往下長的緊湊琥珀折紙詞典（資料源 `src/data/glossary.ts`）。
 - **`BearTutor.tsx`**：右下角純 SVG 台灣黑熊伴學導師與提示氣泡。
@@ -109,24 +132,31 @@ d:\GitHub\visual-aids\
 ├── scripts/
 │   ├── generate-thumbnails.mjs        # Playwright 無頭 Chrome 批次封面圖截圖腳本
 │   ├── check-chapter3.mjs             # 3-2～3-4 題庫數值、公式與邊界
-│   ├── verify-chapter3.mjs            # 3-2～3-4 預覽、作答、回讀、續讀
+│   ├── check-chapter4.mjs             # 4-1～4-4 題庫與第一冊目錄檢查
+│   ├── check-volume4.mjs              # 第四冊分版章節、題庫與公式
+│   ├── verify-chapter3.mjs            # 各冊預覽、作答、回讀、續讀
 │   ├── verify-beats.mjs               # 五堂桌機與手機學生流程
 │   └── verify-zero-shift.mjs          # 4-in-1 零位移／辭典／CrossPill／SVG 裁切自動化稽核腳本
 ├── src/
 │   ├── types/aid.ts                   # 年級、單元、子單元、類型、適用對象、裝置型別
 │   ├── data/curriculum.ts             # 台灣 108 課綱完整年級→單元→子單元樹
 │   ├── data/aids.ts                   # 69 個教具的結構化中繼資料與 5 星旗標
-│   ├── data/books.ts                  # 互動活課本章節與微課目錄（3-1 到 3-4 共 19 堂 live）
+│   ├── data/books.ts                  # 互動活課本四冊章節與微課目錄
+│   ├── data/bookshelf.ts              # 冊別、章節與上次閱讀位置
 │   ├── data/glossary.ts               # 全站共用高中數學名詞小辭典（含 KaTeX）
 │   ├── book/
 │   │   ├── components/                # BearTutor / CrossPill / FigureControls / FigureCues / useLessonSession / InlineBlank / InlineMathPad / Interactions / LessonBlocks / MathFormula / Term / TextbookLayout
-│   │   ├── chapter3/                  # 3-2～3-4 逐拍課文、互動圖、授課提示和習題
+│   │   ├── chapter3/                  # 共用逐拍引擎、3-2～3-4 逐拍課文、互動圖、授課提示和習題
+│   │   ├── chapter4/                  # 多項式四節、互動圖及冊末拱門任務
+│   │   ├── foundations/               # 第一、二章課文、互動圖、計算機、授課提示和習題
+│   │   ├── volume3/                   # 第三冊 A、B 版課文、圖形與課程配置
+│   │   ├── volume4/                   # 第四冊 A、B 版空間、機率與矩陣課程
 │   │   ├── figures/                   # SlopeLessonFigures / PerpLessonFigures / LineFormLessonFigures / InterceptLessonFigures / DistanceLessonFigures
 │   │   └── chapters/                  # SlopeLesson1..5.tsx
 │   ├── utils/
 │   │   ├── stars.ts                   # 獨立教具 5 星進度 localStorage 與 postMessage
 │   │   └── bookProgress.ts            # 活課本跨微課進度暫存
-│   ├── components/                    # Navbar / HomePage / ExplorePage / CoursesPage / AidCard / AidViewer / GuidePage / QrModal / MathText
+│   ├── components/                    # Navbar / HomePage / ExplorePage / AidCard / AidViewer / GuidePage / QrModal / MathText
 │   ├── App.tsx                        # Hash 路由入口
 │   └── index.css                      # Tailwind、暖紙字體、.book-prose 與緩呼吸動畫 keyframes
 └── .github/workflows/deploy.yml       # main 分支自動部署 GitHub Pages
@@ -153,6 +183,8 @@ d:\GitHub\visual-aids\
 - 批次重產全部獨立教具縮圖：`node scripts/generate-thumbnails.mjs`
 
 - 檢查 3-2～3-4 的題庫與數學式可單獨執行 `node scripts/check-chapter3.mjs`。
+- 第四章用 `node scripts/check-chapter4.mjs`。瀏覽器腳本加 `--chapter4`，詳見[多項式備課手冊](CHAPTER4_HANDOFF.md)。
+- 第一冊目錄和 58 堂課的標題資訊可用 `node scripts/verify-lesson-info.mjs http://127.0.0.1:5173` 在 1338、390、320 像素寬度下核對。
 - 測試 14 堂新課用 `node scripts/verify-chapter3.mjs http://localhost:5173`。網址後可加 `3-3.2 3-4.6` 指定課次，加 `--tablet` 改測平板尺寸與一般動畫。
 
 ### 5.1 動筆前的微課設計表
@@ -176,7 +208,7 @@ d:\GitHub\visual-aids\
 1. 對照 [課綱目錄](src/data/curriculum.ts) 與 [微課目錄](src/data/books.ts) 確認課次、先備知識和前後課。用 [設計準則 §6.6](DESIGN_PHILOSOPHY.md#lesson-design) 審稿，先手算範例、變題和特殊值的預期結果。
 2. 先依 [§6.7](DESIGN_PHILOSOPHY.md#beat-design) 為關鍵圖寫一列一拍的分鏡表。每列交代「觸發條件、保留什麼、新增或退場什麼、學生現在能做什麼、如何回看」。參考 `src/book/figures/` 或 `src/book/chapter3/` 建立互動圖組，沿用 §3.1 的控制項與公式元件。先驗證核心互動，再加入標準練習。
 3. 3-2～3-4 的結構可參考 [GuidedLesson.tsx](src/book/chapter3/GuidedLesson.tsx) 與 [新增課次檢查表](CHAPTER3_HANDOFF.md#adding)。若教學順序有別，可在 `src/book/chapters/` 建立微課，參考 [SlopeLesson4.tsx](src/book/chapters/SlopeLesson4.tsx) 或 [SlopeLesson5.tsx](src/book/chapters/SlopeLesson5.tsx)。首拍靜態呈現，拍內用 `<SubReveal>`。用 `PracticeCard ready={...}` 等範例關鍵步驟完成，再接練習。搭配三組變題與 `InlineMathPad`，非數值答案另選適合的互動。
-4. 在 [App.tsx](src/App.tsx) 核對路由與切課時的 React key，在微課元件串接前後課與返回目錄。同步更新 `books.ts` 的課名、`figureCount`、`readingMinutes` 和章／課狀態。仍在籌備的內容保留 `upcoming`。
+4. 在 [App.tsx](src/App.tsx) 核對路由與切課時的 React key，在微課元件串接前後課與返回目錄。同步更新 `books.ts` 的課名、`figureCount`、`studyTime`、`practice` 和章／課狀態。仍在籌備的內容保留 `upcoming`。
 5. 執行 `npm.cmd run build`，依 §5.3 驗收新課與受影響的舊課。交接時更新 §2 和 §6，附上 §5.4 的實測紀錄。發布沿用 §1 的部署流程。
 
 ### 5.3 交付前檢查清單
@@ -196,6 +228,31 @@ d:\GitHub\visual-aids\
 
 ### 5.4 自動檢查範圍與驗收紀錄
 
+#### 四冊交接檢查
+
+在新環境使用與 [Pages 工作流程](.github/workflows/deploy.yml) 相同的 Node.js 20。以下以 Windows PowerShell 示範，瀏覽器測試使用本機 Chrome 或 Edge。
+
+```powershell
+npm.cmd ci
+node scripts/check-math-expression.mjs
+node scripts/check-volume3-plan.mjs
+node scripts/check-progress.mjs
+npm.cmd run build
+node scripts/verify-home.mjs
+```
+
+`check-progress.mjs` 會載入各冊的題庫與公式測試，檢查 172 堂共用引導課的進度。另 5 堂斜率課依下表驗收。換題、手寫推導與獨立教具播放仍需個別檢視。
+
+| 範圍 | 已驗收 | 後續核對 |
+| --- | --- | --- |
+| [第三冊](VOLUME3_HANDOFF.md) 46 堂 | 桌機與手機模擬全課流程，平板抽測 6 堂。核對 229 個數值答案、765 個公式 | 兩版分別從最後一堂接到同版第四冊 |
+| [第四冊](VOLUME4_HANDOFF.md) 36 堂 | 桌機與手機模擬全課流程，平板抽測 6 堂。核對 180 個數值答案、407 個公式 | 冊末分別測試未讀完、全冊完成和返回目錄 |
+| [目錄與續讀](src/data/bookshelf.ts) | 兩版進度隔離，接讀、章末回顧與重設均已在本機驗證 | 實機觸控、讀屏與學生試讀尚待安排 |
+
+每次推送後，在 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml) 以提交雜湊核對建置與部署結果。用新的瀏覽器工作階段從[正式目錄](https://houct.github.io/visual-aids/#/book)試讀[第三冊 A](https://houct.github.io/visual-aids/#/book/radians-a/1)、[第三冊 B](https://houct.github.io/visual-aids/#/book/sectors-b/1)、[第四冊 A](https://houct.github.io/visual-aids/#/book/space-coordinates-a/1)和[第四冊 B](https://houct.github.io/visual-aids/#/book/globe-b/1)，確認圖形、作答與返回目錄可用。
+
+#### 第一冊斜率課紀錄
+
 - [3-2～3-4 的驗收與待試教項目](CHAPTER3_HANDOFF.md#verification) 另列。以下兩支腳本專測 3-1。
 - [verify-zero-shift.mjs](scripts/verify-zero-shift.mjs) 以 `1360×860` 檢查五堂老師全展、辭典卡、正文 SVG 可見文字邊界、詞圖高亮和指定控制項的位移。裁切檢查無法判斷文字彼此重疊。
 - [verify-beats.mjs](scripts/verify-beats.mjs) 以 `1360×860` 滑鼠及 `390×844` 模擬觸控走過五堂。檢查舊網址轉向、初始進度、老師全展返回、分段解鎖、練習、完課、重新整理和重設。部分步驟使用黑熊示範與自動填答。
@@ -210,11 +267,15 @@ d:\GitHub\visual-aids\
 | 同上 | 學生首屏，360、390、768、1360px 寬 | 量測並抽看無頭 Chrome 截圖 | 標題不拆開關鍵詞，圖說貼近圖形 | 390px 寬時五堂標題皆一行。第五堂在 360px 寬依語意分行 | 平板僅看首屏，未做真機試教 |
 | 3-1.4、3-1.5 | 1360×860、390×844 | 補測中途重整、錯答、重播、拖曳與老師全展 | 可重試，預覽不改動進度 | 第四堂恢復負截距，底長選 −3 可重試。第五堂拖曳後切回學生仍在 17%，390px 偏好減少動態時可直接見結果 | 尚待學生試讀 |
 
-以上為本機瀏覽器驗收。建置 `npm.cmd run build` 通過，改用分段載入後，這次建置的入口 JS 約 340 kB（壓縮傳輸前）。
+以上為本機瀏覽器驗收。四冊建置 `npm.cmd run build` 通過，入口 JS 約 357 kB。按需載入的 `MathAnswerField` 約 831 kB，傳輸壓縮後約 231 kB，仍有 Vite 大型檔案警告。後續可在低速連線下量測首次開啟數學輸入框的等候時間。
 
 ---
 
 ## 6. Next Steps（後續開發路線圖）
+
+第三、四冊試教時，可請學生解釋內積與外積為零各有何意義、已知條件改變後要用哪個分母，以及租借站的車數穩定時為何仍有車輛流動。修改後執行 `node scripts/check-volume3-plan.mjs`、`node scripts/check-volume3.mjs`、`node scripts/check-volume4.mjs` 與 `node scripts/check-progress.mjs`，再依兩冊手冊驗證操作。
+
+第二冊優先試教 Ⅱ·1-1.1、Ⅱ·2-2.2、Ⅱ·3-4.2、Ⅱ·4-3.1 及冊末任務。記錄學生能否說明反例、抽樣條件與幾何邊界，並核對校本教材的四分位數算法。
 
 1. **先試讀再調分拍**。挑 3-2.1、3-3.2 和 3-4.6，記錄學生第一次停住、回看、試錯和口述理由的地方。用隔天的新題檢查能否遷移。
 2. **請授課教師複核**。先看 3-2 延伸選讀的切入點、3-3 直角軌跡排除端點、3-4 切線漏解與章末評分規準，逐題核對學校採用的版本。

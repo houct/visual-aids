@@ -1,15 +1,25 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
 import { getBookChapter, getBookLesson } from './data/books';
+import { rememberLesson } from './data/bookshelf';
 import type { GradeId } from './types/aid';
 import { useStars } from './utils/stars';
 import { HomePage } from './components/HomePage';
 import { ExplorePage } from './components/ExplorePage';
 import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
-import { CoursesPage } from './components/CoursesPage';
 // Load a book only when opened. Switching lessons must also switch the session key.
 const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
+const PolynomialLesson = lazy(() => import('./book/chapter4/PolynomialLesson'));
+const SequenceLesson = lazy(() => import('./book/sequences/SequenceLesson'));
+const StatisticsLesson = lazy(() => import('./book/statistics/StatisticsLesson'));
+const CountingLesson = lazy(() => import('./book/counting/CountingLesson'));
+const TrigLesson = lazy(() => import('./book/trig/TrigLesson'));
+const TrigFunctionsLesson = lazy(() => import('./book/volume3/TrigFunctionsLesson'));
+const GrowthLesson = lazy(() => import('./book/volume3/GrowthLesson'));
+const VectorLesson = lazy(() => import('./book/volume3/VectorLesson'));
+const SpaceLesson = lazy(() => import('./book/volume4/SpaceLesson'));
+const AppliedLesson = lazy(() => import('./book/volume4/AppliedLesson'));
 const slopeLessons = [
   lazy(() => import('./book/chapters/SlopeLesson1').then(m => ({ default: m.SlopeLesson1 }))),
   lazy(() => import('./book/chapters/SlopeLesson2').then(m => ({ default: m.SlopeLesson2 }))),
@@ -72,6 +82,12 @@ export function App() {
   const starMap = useStars();
 
   useEffect(() => {
+    if (route.page !== 'book' || !route.slug) return;
+    const lesson = getBookLesson(route.slug, route.lessonId ?? '1');
+    if (lesson?.status === 'live') rememberLesson(route.slug, lesson.id);
+  }, [route]);
+
+  useEffect(() => {
     const onHashChange = () => {
       setRoute(parseHash());
       window.scrollTo({ top: 0 });
@@ -102,18 +118,28 @@ export function App() {
       const lesson = getBookLesson(chapter.slug, route.lessonId ?? '1') ?? chapter.lessons?.[0];
       if (lesson && lesson.status === 'live') {
         const Slope = chapter.slug === 'lines-and-slope' ? slopeLessons[Number(lesson.id)-1] : undefined;
+        const Guided = ['空間向量','空間中的平面與直線','空間概念與球面坐標'].includes(chapter.unit) ? SpaceLesson :
+          ['條件機率與貝氏定理','矩陣','條件機率與矩陣應用'].includes(chapter.unit) ? AppliedLesson :
+          chapter.unit === '三角函數' ? TrigFunctionsLesson :
+          chapter.unit === '指數與對數函數' ? GrowthLesson :
+          chapter.unit === '平面向量' || chapter.unit === '平面向量與比例' ? VectorLesson :
+          chapter.unit === '三角比' ? TrigLesson :
+          chapter.unit === '排列組合與機率' ? CountingLesson :
+          chapter.unit === '數據分析' ? StatisticsLesson :
+          chapter.unit === '數列與級數' ? SequenceLesson :
+          lesson.code.startsWith('4-') ? PolynomialLesson : GuidedLesson;
         const props = {
           chapter, lesson, onBack: () => navigate('#/book'),
           onSelectLesson: (id:string) => navigate('#/book/' + chapter.slug + '/' + encodeURIComponent(id)),
         };
         return (
           <Suspense key={lesson.code} fallback={<p className="p-10 text-center" role="status">正在翻開課本…</p>}>
-            {Slope ? <Slope {...props} onOpenAid={openAid}/> : <GuidedLesson {...props} onNavigate={navigate}/>}
+            {Slope ? <Slope {...props} onOpenAid={openAid}/> : <Guided {...props} onNavigate={navigate}/>}
           </Suspense>
         );
       }
     }
-    return <CoursesPage onNavigate={navigate} />;
+    return <HomePage key="catalog" catalog aids={AIDS} starMap={starMap} onNavigate={navigate}/>;
   }
 
   if (route.page === 'aid') {
@@ -166,7 +192,7 @@ export function App() {
     return <GuidePage totalAids={AIDS.length} onNavigate={navigate} />;
   }
 
-  return <HomePage aids={AIDS} starMap={starMap} onNavigate={navigate} onOpenAid={openAid} />;
+  return <HomePage aids={AIDS} starMap={starMap} onNavigate={navigate} />;
 }
 
 export default App;

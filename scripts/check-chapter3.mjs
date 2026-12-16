@@ -4,12 +4,13 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import katex from 'katex';
 
-async function data(file) {
+export async function data(file) {
   const src = await readFile(new URL('../src/'+file+'.ts',import.meta.url),'utf8');
   const { outputText } = ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
   return import('data:text/javascript;base64,'+Buffer.from(outputText).toString('base64'));
 }
-export const { BOOK_CHAPTERS } = await data('data/books');
+export const { BOOK_CHAPTERS: allChapters } = await data('data/books');
+export const BOOK_CHAPTERS = allChapters.filter(ch=>ch.code.startsWith('3-'));
 const { GLOSSARY } = await data('data/glossary');
 export const lessons = {};
 for(const key of ['linear','circles','relations']){

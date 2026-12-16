@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { LessonKit } from '../foundations/LessonKit';
+import { VolumeReview } from '../components/VolumeReview';
 import { ArrowRight, Check, ChevronLeft } from 'lucide-react';
 import { BOOK_CHAPTERS, type BookChapterMeta, type BookLessonMeta } from '../../data/books';
 import { TextbookLayout, StepReveal, SubReveal, EditorialRow, ContinueButton } from '../components/TextbookLayout';
 import { useLessonSession } from '../components/useLessonSession';
+import { guidedProgress } from '../progress';
 import { PredictCard } from '../components/Interactions';
-import { BearTutor, type TutorToast } from '../components/BearTutor';
+import { BearTutor } from '../components/BearTutor';
 import { ExampleCard, PracticeCard } from '../components/LessonBlocks';
 import { InlineMathPad } from '../components/InlineMathPad';
 import { Tex } from '../components/MathFormula';
@@ -15,12 +18,25 @@ import type { Choice, Exercise, MicroLesson } from './types';
 import { RootComparison } from './RootComparison';
 import { Lab, Sketch, investigations } from './Lab';
 import { Text } from './Text';
+import { foundations } from '../foundations/content';
+import { PowerKeys } from '../foundations/PowerKeys';
+import { AIDS } from '../../data/aids';
 import './chapter.css';
 
-const content:Record<string, MicroLesson>={...linear,...circles,...relations};
-const sequence = BOOK_CHAPTERS.flatMap(ch => (ch.lessons ?? []).map(l=>({
-  url:'#/book/'+ch.slug+'/'+l.id, title:l.title, code:l.code,
+const content:Record<string, MicroLesson>={...foundations,...linear,...circles,...relations};
+const finales:Record<string,string>={
+  '1-4.1':'第一章','2-2.3':'第二章','3-4.6':'第三章','4-4.4':'第一冊',
+  'Ⅱ·1-3.6':'數列與級數','Ⅱ·2-2.3':'數據分析','Ⅱ·3-4.3':'排列組合與機率','Ⅱ·4-3.3':'第二冊',
+  'ⅢA·1-4.2':'三角函數 A','ⅢB·1-2.3':'三角函數 B',
+  'ⅢA·2-3.3':'指數與對數函數 A','ⅢB·2-2.3':'指數與對數函數 B',
+  'ⅢA·3-3.2':'第三冊 A','ⅢB·3-2.2':'第三冊 B',
+  'ⅣA·1-3.2':'空間向量','ⅣA·2-2.3':'空間中的平面與直線','ⅣA·3-2.2':'條件機率與貝氏定理','ⅣA·4-3.3':'第四冊 A',
+  'ⅣB·1-3.2':'空間概念與球面坐標','ⅣB·2-2.3':'第四冊 B',
+};
+const sequence = BOOK_CHAPTERS.filter(ch=>ch.status==='live').flatMap(ch => (ch.lessons ?? []).filter(l=>l.status==='live').map(l=>({
+  url:'#/book/'+ch.slug+'/'+l.id, title:l.title, code:l.code, grade:ch.grade,
 })));
+const thirdVolumeStarts=['11A','11B'].flatMap(grade=>sequence.filter(l=>l.grade===grade).slice(0,1));
 const initial={
   prediction:'', observed:false, investigated:false, reasoned:false, applying:false,
   worked:0, variant:0, attempts:[0,0,0], finished:false, retried:false,
@@ -51,16 +67,20 @@ function Question({question, solved, onSolve, onMiss}: {
 
 const count=(ex:Exercise)=>ex[3]?2:1;
 function Work({exercise,complete,teacher,advance,missed}:{
-  exercise:Exercise;complete:number;teacher:boolean;advance:(n:number)=>void;missed:(msg:string)=>void;
+  exercise:Exercise;complete:number;teacher:boolean;advance:(n:number)=>void;missed:()=>void;
 }) {
   const [,first,solution,second]=exercise;
   const blanks=second?[first,second]:[first];
+  const [retry,setRetry]=useState<number|null>(null);
   return <div className="space-y-2.5">
     {blanks.map(([prompt,n,hint],i)=>
       <SubReveal key={i} visible={teacher||complete>=i} pause={i?420:0} className="flex items-center gap-2 flex-wrap">
         <span><Text s={prompt}/></span>
         <InlineMathPad answers={[String(n)]} display={<Tex math={String(n)}/>} solved={teacher||complete>i}
-          onSolved={()=>advance(i+1)} hint={hint} onWrong={()=>missed(hint)}/>
+          onSolved={()=>advance(i+1)} onWrong={()=>{setRetry(i);missed();}}/>
+        {retry===i && complete===i && !teacher && <p role="status" className="basis-full text-base leading-relaxed text-amber-900">
+          <Text s={hint}/>
+        </p>}
       </SubReveal>
     )}
     <SubReveal visible={teacher||complete===blanks.length} className="c3-solution"><Text s={solution}/></SubReveal>
@@ -80,21 +100,19 @@ function Guide({data,meta}:{data:MicroLesson;meta:BookLessonMeta}) {
 
 export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectLesson}:Props) {
   const code=lesson.code;
-  const data=content[code];
-  const idx=sequence.findIndex(item=>item.code===code);
-  const next=sequence[idx+1], prev=sequence[idx-1];
+  const extra=useContext(LessonKit)?.lessons[code];
+  const data=extra??content[code];
+  // Keep prior-lesson references global, but never continue from A into B.
+  const track=sequence.filter(item=>item.grade===chapter.grade);
+  const idx=track.findIndex(item=>item.code===code);
+  const next=track[idx+1], prev=track[idx-1];
+  const prior=sequence.find(item=>item.code===data.prior);
   const {st,setSt,teacherExpand:all,toggleTeacher,revision,resetSession}=
     useLessonSession('visual-aids-book-v1:'+chapter.slug+'-'+lesson.id,initial);
   const [sound,setSound]=useState(false);
   const [demos,setDemos]=useState([0,0]);
-  const [toast,setToast]=useState<TutorToast|null>(null);
   const audio=useRef<AudioContext|null>(null);
   useEffect(()=>()=>{void audio.current?.close();},[]);
-  useEffect(()=>{
-    if(!toast) return;
-    const timer=setTimeout(()=>setToast(null),5000);
-    return ()=>clearTimeout(timer);
-  },[toast]);
   const tone=(ok=true)=>{
     if (!sound || !window.AudioContext) return;
     try {
@@ -109,28 +127,28 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
     } catch { /* Silent reading works on browsers without audio permission. */ }
   };
   const mark=(patch:Partial<typeof initial>)=>{
-    setToast(null);tone();
+    tone();
     setSt(s=>({...s,...patch}));
   };
-  const miss=(text:string)=>{tone(false);setToast({id:Date.now(),tone:'try',text});};
+  const miss=()=>tone(false);
   const v=st.variant;
   const practice=data.practice[v];
   const completed=st.attempts.map((n,i)=>n===count(data.practice[i]));
   const passed=completed.some(Boolean);
   const exampleDone=st.worked===count(data.example);
-  const steps=[st.prediction,st.observed,st.investigated,st.reasoned,exampleDone,passed,st.finished];
+  const instruction=(extra?.check??investigations[code])[1];
   const [question,options,key,focus]=data.predict;
   const needsDemo=st.prediction && (!st.observed||!st.investigated);
   const currentStep=st.observed?1:0;
-  const hint=!st.prediction?focus:!st.observed?data.task:!st.investigated?investigations[code][1]:
+  const hint=!st.prediction?focus:!st.observed?data.task:!st.investigated?instruction:
     !st.reasoned?data.probe[4]:!st.applying?'先用自己的話說出剛才的規律，再拿一道新題試試。':
     !exampleDone?(st.worked?data.example[3]!:data.example[1])[2]:
     !completed[v]?(st.attempts[v]?practice[3]!:practice[1])[2]:
     !st.finished?data.transfer[4]:'回到前面的圖改變一個條件。試著解釋，哪些結論仍然成立？';
-  return <TextbookLayout chapter={chapter} lesson={lesson} currentStep={steps.filter(Boolean).length}
-    totalSteps={steps.length} teacherExpand={all} soundOn={sound} onToggleSound={()=>setSound(!sound)}
-    onToggleTeacherExpand={()=>{toggleTeacher();setToast(null);}}
-    onReset={()=>{resetSession();setToast(null);setDemos([0,0]);window.scrollTo(0,0);}}
+  return <TextbookLayout chapter={chapter} lesson={lesson} progress={guidedProgress(data,st,instruction)}
+    teacherExpand={all} soundOn={sound} onToggleSound={()=>setSound(!sound)}
+    onToggleTeacherExpand={toggleTeacher}
+    onReset={()=>{resetSession();setDemos([0,0]);window.scrollTo(0,0);}}
     onBack={onBack} onSelectLesson={onSelectLesson}>
     <div className="c3 space-y-8" key={revision+':'+all}>
       {lesson.extension && <p className="text-sm text-indigo-800 font-medium">延伸選讀　·　從高一的二元一次不等式走向線性規劃</p>}
@@ -169,12 +187,13 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
             {data.proof.slice(1).map((p,i)=><p key={i}><Text s={p}/></p>)}
           </details>}
           {code==='3-4.1' && <RootComparison/>}
-          {!st.applying&&!all&&<ContinueButton label="換一題，試著列式" onClick={()=>setSt(s=>({...s,applying:true}))}/>}
+          {code.startsWith('2-') && <PowerKeys/>}
+          {!st.applying&&!all&&<ContinueButton label={code==='1-1.1'?'試著找出落點':'換一題，試著列式'} onClick={()=>setSt(s=>({...s,applying:true}))}/>}
         </div>
       </StepReveal>
 
       <StepReveal id="apply" visible={st.applying||all}>
-        <ExampleCard num={1} problem={<Text s={data.example[0]}/>}
+        <ExampleCard num={1} problem={<Text s={data.example[0]}/>} figureBeforeSolution={code==='1-1.1'}
           solution={<Work teacher={all} exercise={data.example} complete={st.worked}
             advance={worked=>mark({worked})} missed={miss}/>}
           figure={<Sketch code={code} panel="example" solved={exampleDone||all}/>}/>
@@ -197,7 +216,7 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
       </StepReveal>
 
       <StepReveal id="transfer" visible={passed||all} pause={1200}>
-        <h2 className="c3-heading">{code==='3-4.6'?'第三章整合任務':'換個條件，還成立嗎？'}</h2>
+        <h2 className="c3-heading">{finales[code]?finales[code]+'整合任務':'換個條件，還成立嗎？'}</h2>
         <div className="max-w-[740px]">
           <p className="mb-3 text-sm text-stone-600">先在紙上寫下理由，再選答案。</p>
           <Question question={data.transfer} solved={st.finished||all} onSolve={()=>mark({finished:true})}
@@ -208,20 +227,31 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
             prose={<>
               <h3 className="text-lg font-bold text-teal-800">{st.retried&&!all?'修正後，再說明一次':'核對你的理由'}</h3>
               <p className="book-prose"><Text s={data.rubric}/></p>
-              <a className="c3-link" href={sequence.find(item=>item.code===data.prior)?.url}>回顧 {data.prior}　{sequence.find(item=>item.code===data.prior)?.title}</a>
+              {prior && <a className="c3-link" href={prior.url}>回顧 {prior.code}　{prior.title}</a>}
             </>}/>
+          {['4-4.4','Ⅱ·4-3.3','ⅢA·3-3.2','ⅢB·3-2.2','ⅣA·4-3.3','ⅣB·2-2.3'].includes(code) && <VolumeReview current={code} finished={st.finished && !all}/>}
+          {code==='Ⅱ·4-3.3' && <nav aria-label="選讀第三冊" className="mt-8 border-t border-stone-200 pt-5">
+            <h2 className="c3-heading">接讀第三冊 · 三角函數</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {thirdVolumeStarts.map(start=><a key={start.code} href={start.url}
+                className="rounded-xl bg-indigo-50 p-4 text-indigo-950 hover:bg-indigo-100">
+                <span className="block text-sm text-indigo-700 font-semibold">數學 {start.grade.slice(-1)}</span>
+                <span className="mt-1 flex items-center justify-between font-bold">{start.title}<ArrowRight size={16}/></span>
+              </a>)}
+            </div>
+          </nav>}
           <nav aria-label="前後課" className="mt-6 pt-6 border-t border-stone-300/60 flex flex-wrap justify-between gap-4">
-            <button className="c3-link" onClick={()=>onNavigate(prev.url)}><ChevronLeft size={16}/>回顧 {prev.code}</button>
+            {prev && <button className="c3-link" onClick={()=>onNavigate(prev.url)}><ChevronLeft size={16}/>回顧 {prev.code}</button>}
             {code==='3-2.2' && <a className="c3-link" href="#/book/circle-equations/1">先讀 3-3.1 圓方程式</a>}
-            {lesson.relatedAidSlugs?.map(slug=><button key={slug} className="c3-link" onClick={()=>onNavigate('#/aid/'+slug)}>延伸實驗 · 目標線掃描</button>)}
+            {lesson.relatedAidSlugs?.map(slug=><button key={slug} className="c3-link" onClick={()=>onNavigate('#/aid/'+slug)}>延伸實驗 · {AIDS.find(a=>a.slug===slug)?.title}</button>)}
             <button className="c3-next" onClick={()=>next?onNavigate(next.url):onBack()}>
-              {next?(next.code==='3-2.3'?'延伸　':'')+next.code+'　'+next.title:'完成第三章，回到微課目錄'}<ArrowRight size={16}/>
+              {next?(next.code==='3-2.3'?'延伸　':next.code==='Ⅱ·1-1.1'?'第二冊　':code.startsWith('Ⅲ')&&next.code.startsWith('Ⅳ')?'第四冊　':'')+next.code+'　'+next.title:'回到課本目錄'}<ArrowRight size={16}/>
             </button>
           </nav>
         </SubReveal>
       </StepReveal>
     </div>
-    {!all && <BearTutor toast={toast} activeHelp={{hint,
+    {!all && <BearTutor toast={null} activeHelp={{hint,
       demoLabel:'示範圖中的這一步',onDemo:needsDemo?()=>setDemos(d=>d.map((n,i)=>i===currentStep?n+1:n)):undefined
     }}/>}
   </TextbookLayout>;

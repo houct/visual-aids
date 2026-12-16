@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { allChapters, data } from './check-chapter3.mjs';
+import { checkLessonData } from './check-lesson-data.mjs';
+
+export const BOOK_CHAPTERS=allChapters.filter(ch=>ch.code.startsWith('Ⅲ'));
+export const lessons={};
+for(const name of ['radians','sectors','graphs','models','identities','synthesis',
+  'exponentials','logLaws','logGraphs','growth','scales','combinations','products','determinants','forces','design']){
+  Object.assign(lessons,(await data('book/volume3/'+name))[name]);
+}
+const registered=BOOK_CHAPTERS.flatMap(ch=>ch.lessons);
+assert.deepEqual(registered.map(l=>l.code).sort(),Object.keys(lessons).sort());
+assert.equal(registered.length,46);
+for(const {code} of registered) {
+  const prior=lessons[code].prior;
+  if(prior.startsWith('Ⅲ'))assert.equal(prior.slice(0,2),code.slice(0,2),code+' wrong track');
+}
+const {sin,cos,tan,PI:pi,hypot}=Math;
+const tanDiff=(a,b)=>(a-b)/(1+a*b);
+const det=(a,b,c,d)=>a*d-b*c;
+const dot=(a,b,c,d)=>a*c+b*d;
+const log=(a,x)=>Math.log(x)/Math.log(a);
+checkLessonData(registered,lessons,{
+  'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],
+  'ⅢA·1-1.2':[[-225/180,360-225],135/180,5*180/6,-2*2.5],
+  'ⅢA·1-1.3':[[6*1.5,6**2*1.5/2],5**2*2/2,8*12/2,18*2/6**2],
+  'ⅢA·1-2.1':[[4*pi/(2*pi),4+1],sin(3*pi/2),sin(5*pi/2),6/2],
+  'ⅢA·1-2.2':[[-.6,-.8],cos(-pi),sin(-pi/2),sin(Math.acos(.5)+pi/2)],
+  'ⅢA·1-2.3':[[2-3,2+3],4,2/4,(11+3)/2],
+  'ⅢA·1-2.4':[[2,2+1],tan(5*pi/4),tan(3*pi/4),3],
+  'ⅢA·1-3.1':[[.6*.8,sin(2*Math.asin(.6))],cos(2*pi/3),cos(Math.asin(.4)+pi/2),sin(Math.acos(-.6)+pi/2)],
+  'ⅢA·1-3.2':[[1+3*1,tanDiff(3,1)],sin(pi/3)**2,cos(pi/3),tanDiff(1,3)],
+  'ⅢA·1-3.3':[[.6**2,1-2*.6**2],2*.5**2-1,2*.8*(-.6),sin(pi/4)**2],
+  'ⅢA·1-4.1':[[hypot(-3,4),-3/5],hypot(5,12),-6/hypot(8,-6),Math.abs(-7)],
+  'ⅢA·1-4.2':[[10+hypot(6,8),10+6],2-hypot(3,4),5+2*sin(pi/6),4-3*cos(0)],
+  'ⅢB·1-1.1':[40/80,70/70,60*.5,72/1.2],
+  'ⅢB·1-1.2':[[5/20,360*5/20],360*3/8,2*.5,16*270/360],
+  'ⅢB·1-1.3':[[36-4,(36-4)/2],100/4,25-9,(64-16)/4],
+  'ⅢB·1-2.1':[[18-15,18+15],20/4,21-3,12*3/4],
+  'ⅢB·1-2.2':[[(7+3)/2,(7-3)/2],10*(4-1),4-1.5,(9-1)/2],
+  'ⅢB·1-2.3':[[10-3,20-3],12-5,12%8,16/2],
+  'ⅢA·2-1.1':[[9**.5,9**1.5],16**.5,8**(2/3),4**(-.5)],
+  'ⅢA·2-1.2':[[(1/3)**(-2),(1/3)**0],.5**3,log(5,1),1],
+  'ⅢA·2-1.3':[[log(3,27),log(9,27)],log(2,16)-1,log(4,1/8),Math.floor(log(1/3,1/9))+1],
+  'ⅢA·2-2.1':[[log(3,27),log(3,1/27)],log(5,125),log(4,2),log(.5,8)],
+  'ⅢA·2-2.2':[[48/3,log(2,48)-log(2,3)],log(3,9*3),log(5,25**3),log(2,3/12)],
+  'ⅢA·2-2.3':[[log(2,32),log(4,32)],3*log(8,4),log(3,5)*log(5,3),Math.ceil(log(2,10))],
+  'ⅢA·2-3.1':[[3**2,log(3,9)],log(2,2**(-4)),3**log(3,7),5**0],
+  'ⅢA·2-3.2':[[0-4,1-4],5,7-1,3/2],
+  'ⅢA·2-3.3':[[3**2+2,3**2+3],2**3+1,.5**(-3)-1,2**2-1],
+  'ⅢB·2-1.1':[[80*1.25,80*1.25**2],50+8*3,200*1.05,90/60],
+  'ⅢB·2-1.2':[[5000*.8,5000*.8**2],96*.5**(9/3),600*.9,log(.5,8/64)],
+  'ⅢB·2-1.3':[[160/4,Math.ceil(log(.5,25/160))],Math.ceil(log(.5,30/100)),log(.5,10/80),log(.5,10/80)+1],
+  'ⅢB·2-2.1':[[10**3,.1*10**3],2*10,500/100,log(10,3000/3)],
+  'ⅢB·2-2.2':[[65-35,10**((65-35)/10)],10**1,10**(-1),10*log(10,100)],
+  'ⅢB·2-2.3':[[20/5,80*80/20],1000-100,180/60,32*8/2],
+  'ⅢA·3-1.1':[[1+2,hypot(1+2,5-1)],1-4,hypot(5,-12),0],
+  'ⅢA·3-1.2':[[2-2,2*3+1],3-5,-3*(-4),hypot(1-1,2-2)],
+  'ⅢA·3-1.3':[[6/2,(7-3)/2],2/2,(3-1)/2,-4/2],
+  'ⅢA·3-2.1':[[6*cos(2*pi/3),24*cos(2*pi/3)],2*5,-3*4,15/5],
+  'ⅢA·3-2.2':[[dot(3,4,1,0),3/hypot(3,4)],dot(2,3,4,-1),-2*3,-4/hypot(-4,3)],
+  'ⅢA·3-2.3':[[Math.sqrt(4),2*hypot(3,4)],hypot(5,12),-3*hypot(3,4),dot(2,3,4,6)],
+  'ⅢA·3-3.1':[[det(1,3,4,2),Math.abs(det(1,3,4,2))],det(3,0,0,4),det(0,4,3,0),6/2],
+  'ⅢA·3-3.2':[[dot(3,4,-4,3),det(3,4,-4,3)/2],det(6,0,2,5)/2,hypot(8,6),4*6*sin(pi/6)/2],
+  'ⅢB·3-1.1':[[6+8,hypot(-6,8)],8-3,5+5,hypot(-5,-12)],
+  'ⅢB·3-1.2':[[6**2+8**2,hypot(6,8)],7+4,7-4,hypot(9,12)],
+  'ⅢB·3-1.3':[[-(-6),-8],-5,hypot(3,4),-(7-2)],
+  'ⅢB·3-2.1':[[13-8,13/8],21-13,1/(1.5-1),1],
+  'ⅢB·3-2.2':[[40-2*2,40*25-36*21],30-6,24/16,50*3**2],
+});

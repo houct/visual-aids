@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, BookOpenCheck, Wrench } from 'lucide-react';
 import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
+import { lessonProgress } from '../progress';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   EditorialRow,
@@ -530,13 +531,34 @@ export function SlopeLesson2({
     },
   ];
 
+  // Estimated reading seconds before each action. Extra variants do not add to the workload.
+  const progress = lessonProgress(st.beat>=9, [
+    [!!st.p1Predict, 'choice', 18],
+    [st.f6Coincident, 'figure', 19],
+    [st.eg1Step1, 'choice', 30],
+    [st.p1SlopeDone.length>0, 'blank', 13],
+    [st.ex1DoneIds.length>0, 'blank', 6],
+    [!!st.p4Predict, 'choice', 16],
+    [st.f7Reached90, 'figure', 10],
+    [st.d5Swap, 'choice', 20],
+    [st.d5Prod, 'choice', 12],
+    [st.eg2Step1, 'choice', 28],
+    [st.eg2Step2, 'choice', 13],
+    [st.p2Slope1Done.length>0, 'blank', 16],
+    [st.p2Slope2Done.length>0, 'blank', 4],
+    [st.ex2DoneIds.length>0, 'blank', 8],
+    [st.f8Perp, 'figure', 23],
+    [st.eg3Step1, 'choice', 20],
+    [st.p3SlopeDone.length>0, 'blank', 14],
+    [st.ex3DoneIds.length>0, 'blank', 9],
+  ]);
+
   return (
     <TextbookLayout
       key={revision}
       chapter={chapter}
       lesson={lesson}
-      currentStep={st.beat - 1}
-      totalSteps={8}
+      progress={progress}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
       onToggleTeacherExpand={toggleTeacher}

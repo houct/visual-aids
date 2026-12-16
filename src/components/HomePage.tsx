@@ -1,402 +1,169 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, BookMarked, Search, Sparkles, Star } from 'lucide-react';
-import type { AidItem, GradeId } from '../types/aid';
-import { GRADES } from '../types/aid';
-import { CURRICULUM } from '../data/curriculum';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Compass, FlaskConical, Search, Shapes, Star, Wrench } from 'lucide-react';
+import { GRADES, type AidItem } from '../types/aid';
 import { sumStarStats, type StarMap } from '../utils/stars';
-import { AidCard } from './AidCard';
-import { Navbar } from './Navbar';
+import { readingState, shelf } from '../data/bookshelf';
+import { LessonTime } from '../book/components/LessonInfo';
+import { PieProgressRing } from '../book/components/PieProgressRing';
+import type { BookLessonMeta } from '../data/books';
+import { lessonProgressKey } from '../utils/bookProgress';
+import './HomePage.css';
 
-interface HomePageProps {
-  aids: AidItem[];
-  starMap: StarMap;
-  onNavigate: (hash: string) => void;
-  onOpenAid: (slug: string) => void;
+const tools = [
+  ['graphing', '函數繪圖', ChartSpline],
+  ['geometry', '幾何畫板', Compass],
+  ['3d', '3D 繪圖', Box],
+] as const;
+
+function LessonSummary({ lessons }: { lessons: BookLessonMeta[] }) {
+  if (!lessons.length) return <small>籌備中</small>;
+  const figures = lessons.reduce((total, lesson) => total + lesson.figureCount, 0);
+  return <small>{lessons.length} 堂微課　·　{figures} 張互動圖解</small>;
 }
 
-const FEATURED_SLUGS = [
-  'rational-compass-straightedge',
-  'cubic-identity-3d',
-  'log-slide-rule-lab',
-  'real-world-log-scales',
-];
-
-const GRADE_THEMES: Record<
-  GradeId,
-  {
-    topBar: string;
-    badge: string;
-    borderHover: string;
-    progressBar: string;
-    watermarkColor: string;
-  }
-> = {
-  '10': {
-    topBar: 'from-indigo-500 to-sky-400',
-    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    borderHover: 'hover:border-indigo-300',
-    progressBar: 'bg-indigo-500',
-    watermarkColor: 'text-indigo-500/[0.08]',
-  },
-  '11A': {
-    topBar: 'from-violet-500 to-purple-400',
-    badge: 'bg-violet-50 text-violet-700 border-violet-200',
-    borderHover: 'hover:border-violet-300',
-    progressBar: 'bg-violet-500',
-    watermarkColor: 'text-violet-500/[0.08]',
-  },
-  '11B': {
-    topBar: 'from-fuchsia-500 to-pink-400',
-    badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-    borderHover: 'hover:border-fuchsia-300',
-    progressBar: 'bg-fuchsia-500',
-    watermarkColor: 'text-fuchsia-500/[0.08]',
-  },
-  '12甲': {
-    topBar: 'from-emerald-500 to-teal-400',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    borderHover: 'hover:border-emerald-300',
-    progressBar: 'bg-emerald-500',
-    watermarkColor: 'text-emerald-500/[0.08]',
-  },
-  '12乙': {
-    topBar: 'from-teal-500 to-cyan-400',
-    badge: 'bg-teal-50 text-teal-700 border-teal-200',
-    borderHover: 'hover:border-teal-300',
-    progressBar: 'bg-teal-500',
-    watermarkColor: 'text-teal-500/[0.08]',
-  },
-  '跨年級': {
-    topBar: 'from-amber-500 to-orange-400',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200',
-    borderHover: 'hover:border-amber-300',
-    progressBar: 'bg-amber-500',
-    watermarkColor: 'text-amber-500/[0.09]',
-  },
-};
-
-function GradeWatermark({ grade, className }: { grade: GradeId; className: string }) {
-  switch (grade) {
-    case '10':
-      // Parabola & circle
-      return (
-        <svg className={className} viewBox="0 0 140 120" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <line x1="12" y1="95" x2="132" y2="95" />
-          <line x1="72" y1="12" x2="72" y2="112" />
-          <path d="M 28 22 Q 72 138 116 22" strokeWidth="3.5" />
-          <circle cx="96" cy="60" r="24" strokeDasharray="5 5" />
-        </svg>
-      );
-    case '11A':
-      // Sine wave & vector
-      return (
-        <svg className={className} viewBox="0 0 140 120" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <line x1="8" y1="68" x2="134" y2="68" strokeDasharray="4 4" />
-          <path d="M 10 68 C 32 10, 54 10, 74 68 C 94 126, 114 126, 134 68" strokeWidth="3.5" />
-          <line x1="26" y1="98" x2="96" y2="28" strokeWidth="3" />
-          <polyline points="84 26 98 26 98 40" strokeWidth="3" />
-        </svg>
-      );
-    case '11B':
-      // Spherical latitude/longitude globe
-      return (
-        <svg className={className} viewBox="0 0 140 120" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <circle cx="80" cy="62" r="44" strokeWidth="3" />
-          <ellipse cx="80" cy="62" rx="44" ry="15" />
-          <ellipse cx="80" cy="62" rx="18" ry="44" />
-          <line x1="80" y1="18" x2="80" y2="106" strokeDasharray="4 4" />
-        </svg>
-      );
-    case '12甲':
-      // Riemann sum rectangles under curve
-      return (
-        <svg className={className} viewBox="0 0 140 120" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <rect x="26" y="70" width="18" height="32" fill="currentColor" fillOpacity="0.3" />
-          <rect x="44" y="46" width="18" height="56" fill="currentColor" fillOpacity="0.3" />
-          <rect x="62" y="34" width="18" height="68" fill="currentColor" fillOpacity="0.3" />
-          <rect x="80" y="52" width="18" height="50" fill="currentColor" fillOpacity="0.3" />
-          <rect x="98" y="64" width="18" height="38" fill="currentColor" fillOpacity="0.3" />
-          <path d="M 14 96 C 42 22, 76 16, 128 76" strokeWidth="3.5" />
-          <line x1="12" y1="102" x2="132" y2="102" />
-        </svg>
-      );
-    case '12乙':
-      // Normal distribution bell curve
-      return (
-        <svg className={className} viewBox="0 0 140 120" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <path d="M 10 100 C 42 100, 52 22, 74 22 C 96 22, 106 100, 134 100" strokeWidth="3.5" fill="currentColor" fillOpacity="0.18" />
-          <line x1="74" y1="22" x2="74" y2="102" strokeDasharray="4 4" />
-          <line x1="10" y1="100" x2="134" y2="100" />
-        </svg>
-      );
-    case '跨年級':
-      // Isometric puzzle cubes
-      return (
-        <svg className={className} viewBox="0 0 140 120" fill="none" stroke="currentColor" strokeWidth="2.6">
-          <polygon points="80,18 118,38 80,58 42,38" fill="currentColor" fillOpacity="0.2" />
-          <polygon points="42,38 80,58 80,100 42,80" />
-          <polygon points="118,38 80,58 80,100 118,80" fill="currentColor" fillOpacity="0.35" />
-        </svg>
-      );
-  }
+function Chord() {
+  const [d, setD] = useState(3);
+  const y = -d * 15;
+  const x = Math.sqrt(Math.max(0, 75 ** 2 - y ** 2));
+  const result = Math.abs(d) === 5 ? '相切・1 個交點' : x ? '相交・2 個交點' : '相離・沒有交點';
+  return <figure className="chord">
+    <svg viewBox="-190 -108 380 216" role="img" aria-label={`半徑為 5 的圓與直線，${result}`}>
+      <defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse">
+        <path d="M15 0H0V15" fill="none" stroke="#92a4cb" opacity=".33"/>
+      </pattern></defs>
+      <rect x="-190" y="-108" width="380" height="216" fill="url(#grid)"/>
+      <path d="M-178 0H178 M0 -102V102" stroke="#8899bf" strokeDasharray="4 4"/>
+      <circle r="75" stroke="#3649a6" strokeWidth="2" fill="#526bdd" fillOpacity=".07"/>
+      <circle r="3" fill="#203879"/>
+      <g transform="rotate(-22)">
+        <path d={`M-155 ${y}H155`} stroke="#bc5126" strokeWidth="2"/>
+        {x > 0 && <path d={`M${-x} ${y}H${x}`} stroke="#bc5126" strokeWidth="4"/>}
+        {Math.abs(d) <= 5 && (x ? [-x,x] : [0]).map(v =>
+          <circle key={v} cx={v} cy={y} r="5" fill="#bc5126" stroke="white" strokeWidth="2"/>)}
+      </g>
+      <path d="M0 0L45 60" stroke="#3649a6" strokeWidth="1.5"/>
+      <text x="29" y="28" fill="#3649a6" fontFamily="Georgia" fontStyle="italic">r = 5</text>
+    </svg>
+    <label>移動直線<input type="range" min="-6" max="6" value={d} onChange={e => setD(+e.target.value)} aria-label="移動直線"/>
+      <output>{result}</output></label>
+  </figure>;
 }
 
-export function HomePage({ aids, starMap, onNavigate, onOpenAid }: HomePageProps) {
-  const [heroQuery, setHeroQuery] = useState('');
-  const totalStars = useMemo(() => sumStarStats(aids, starMap), [aids, starMap]);
-
-  const gradeStats = useMemo(() => {
-    const map = new Map<GradeId, { count: number; earned: number; max: number }>();
-    for (const g of GRADES) {
-      const items = aids.filter((a) => a.grade === g.id);
-      const st = sumStarStats(items, starMap);
-      map.set(g.id, { count: items.length, earned: st.earned, max: st.max });
-    }
-    return map;
-  }, [aids, starMap]);
-
-  const featuredAids = useMemo(
-    () =>
-      FEATURED_SLUGS.map((slug) => aids.find((a) => a.slug === slug)).filter(
-        (x): x is AidItem => Boolean(x)
-      ),
-    [aids]
-  );
-
-  const goSearch = (q: string) => {
-    const trimmed = q.trim();
-    onNavigate(trimmed ? `#/search?q=${encodeURIComponent(trimmed)}` : '#/grade/10');
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col math-grid-bg">
-      <Navbar active="home" onNavigate={onNavigate} onSearchSubmit={goSearch} />
-
-      {/* Soft Ambient Glow Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-indigo-50/55 via-white/75 to-transparent">
-        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[280px] rounded-full bg-gradient-to-r from-indigo-200/35 via-sky-200/30 to-emerald-200/30 blur-3xl" />
-
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 pt-10 pb-10 sm:pt-14 sm:pb-12 text-center space-y-5">
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-indigo-100 shadow-sm text-xs font-semibold text-indigo-700">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              收錄 {aids.length} 款純原生高中數學互動教具
-            </span>
-
-            {totalStars.max > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white shadow-sm text-xs font-bold">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                我的集星進度：{totalStars.earned} / {totalStars.max}
-              </span>
-            )}
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-            動手玩數學，一眼看懂核心概念
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
-            對齊 108 課綱年級與單元，免登入即開即用。
-            支援課堂全螢幕投影、全班 QR Code 即時掃描，以及第二階段 5 星闖關集星！
-          </p>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              goSearch(heroQuery);
-            }}
-            className="relative max-w-xl mx-auto pt-1"
-          >
-            <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 mt-0.5" />
-            <input
-              type="text"
-              value={heroQuery}
-              onChange={(e) => setHeroQuery(e.target.value)}
-              placeholder="輸入單元、概念或課綱代碼（如：對數、尺規作圖、N-10-4）"
-              className="w-full pl-12 pr-28 py-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
-            />
-            <button
-              type="submit"
-              className="absolute right-2 top-1/2 -translate-y-1/2 mt-0.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 transition-colors"
-            >
-              找教具
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-12">
-        {/* Dual-Track Flagship Spotlight: Interactive Textbook (Taiwan Mathigon) */}
-        <section aria-label="互動活課本">
-          <div
-            onClick={() => onNavigate('#/book/lines-and-slope/1')}
-            className="group cursor-pointer relative overflow-hidden rounded-3xl border-2 border-indigo-200/90 bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 p-5 sm:p-6 shadow-sm hover:shadow-xl hover:border-indigo-400 transition-all"
-          >
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="flex items-center flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">
-                    <BookMarked className="w-3.5 h-3.5" />
-                    互動活課本
-                  </span>
-                  <span className="text-xs font-bold text-indigo-700">高一・直線與圓</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-indigo-700 transition-colors">
-                  3-1.1 用一個數字測量陡度：斜率與共線
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-                  從無障礙坡道 1:12 出發，一步步透過可拖動插圖、完整範例與隨堂練習，自然掌握斜率計算、大小比較與三點共線。
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate('#/book');
-                  }}
-                  className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-bold transition-colors"
-                >
-                  微課目錄
-                </button>
-                <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 group-hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors">
-                  開始 3-1.1
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                </span>
-              </div>
+export function HomePage({aids, starMap, onNavigate, catalog = false}: {
+  catalog?: boolean;
+  aids: AidItem[]; starMap: StarMap; onNavigate: (hash: string) => void;
+}) {
+  const [{current, progress}] = useState(readingState);
+  const [volume, setVolume] = useState(current?.volume ?? shelf[0]);
+  const [open, setOpen] = useState(current?.chapter.name ?? '');
+  const pct = Math.round((progress[current?.key] ?? 0) * 100);
+  const stars = sumStarStats(aids, starMap);
+  const index = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!catalog) return;
+    const target = index.current?.querySelector('a[aria-current]') ?? index.current;
+    target?.scrollIntoView({block: 'center'});
+  }, [catalog]);
+  return <div className="library">
+    <header><div className="wrap">
+      <a href="#/" className="brand"><Shapes size={25}/>杰出數材</a>
+      <nav aria-label="主選單">
+        <a href="#/book" onClick={() => catalog && index.current?.scrollIntoView()}>互動活課本</a><a href="#/search">數學實驗室</a>
+        <button onClick={() => document.getElementById('tools')?.focus()}>工具箱</button>
+        <a href="#/guide">教學指南</a>
+      </nav>
+    </div></header>
+    <main className="wrap">
+      <section className="cover">
+        <div>
+          <p className="kicker"><BookOpen size={18}/> 高中數學　／　{current?.volume.label}</p>
+          <h1>互動活課本</h1>
+          {current && <>
+            <p className="headline">{current.lesson.code}　{current.lesson.title}</p>
+            <div className="actions">
+              <a className="read" href={current.href}>{pct === 100 ? '回讀本課' : pct ? '繼續學習' : '開始閱讀'}<ArrowRight size={18}/></a>
+              {pct > 0 && <span>本課 {pct}%</span>}
+              <a href="#/book" onClick={() => catalog && index.current?.scrollIntoView()}>課本目錄</a>
             </div>
-          </div>
-        </section>
-
-        {/* 6 Rich Grade Portal Cards with Geometric Watermarks & Star Progress */}
-        <section aria-label="依年級探索" className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">依年級開始探索</h2>
-            <p className="text-xs text-slate-500 mt-0.5">選擇你的年級展館，一章一頁清爽瀏覽完整 108 課綱目錄</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {GRADES.map((g) => {
-              const stat = gradeStats.get(g.id) ?? { count: 0, earned: 0, max: 0 };
-              const theme = GRADE_THEMES[g.id];
-              const unitNames = (CURRICULUM[g.id] ?? []).map((u) => u.name);
-              const pct = stat.max > 0 ? Math.round((stat.earned / stat.max) * 100) : 0;
-
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => onNavigate(`#/grade/${encodeURIComponent(g.id)}`)}
-                  className={`group relative overflow-hidden text-left bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col justify-between ${theme.borderHover}`}
-                >
-                  {/* Top 3px Pavilion Theme Strip */}
-                  <div className={`h-1 w-full bg-gradient-to-r ${theme.topBar}`} />
-
-                  {/* Decorative Mathematical Watermark */}
-                  <GradeWatermark
-                    grade={g.id}
-                    className={`pointer-events-none absolute -right-2 bottom-4 w-32 h-28 transition-transform duration-300 group-hover:scale-110 ${theme.watermarkColor}`}
-                  />
-
-                  <div className="relative z-10 p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-extrabold border ${theme.badge}`}>
-                          {g.label}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400">
-                          {stat.count > 0 ? `${stat.count} 款教具` : '課綱籌備中'}
-                        </span>
-                      </div>
-
-                      {/* Clean Unit Pills Preview */}
-                      <div className="flex flex-wrap gap-1.5 mt-3.5">
-                        {unitNames.slice(0, 4).map((uName) => (
-                          <span
-                            key={uName}
-                            className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/90 text-slate-600"
-                          >
-                            {uName}
-                          </span>
-                        ))}
-                        {unitNames.length > 4 && (
-                          <span className="px-1.5 py-0.5 text-[11px] font-medium text-slate-400">
-                            +{unitNames.length - 4} 單元
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-5 pt-3 border-t border-slate-100 space-y-2">
-                      {stat.max > 0 && (
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="inline-flex items-center gap-1 font-bold text-slate-600">
-                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                              集星進度 {stat.earned} / {stat.max}
-                            </span>
-                            <span className="font-mono text-slate-400">{pct}%</span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${theme.progressBar}`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700 group-hover:text-indigo-600 transition-colors">
-                        <span>進入展館目錄</span>
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Featured 4 Flagship Aids */}
-        <section aria-label="精選旗艦教具" className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">旗艦雙階段教具精選</h2>
-            <p className="text-xs text-slate-500 mt-0.5">第一階段視覺探索 ＋ 第二階段 5 星闖關，點開馬上體驗</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {featuredAids.map((aid) => (
-              <AidCard
-                key={aid.slug}
-                aid={aid}
-                earnedStars={starMap[aid.slug] ?? 0}
-                showSubUnitMeta
-                onOpen={onOpenAid}
-              />
-            ))}
-          </div>
-        </section>
-      </main>
-
-      <footer className="bg-white border-t border-slate-200/80 py-6 mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2 flex-wrap justify-center">
-            <span className="font-bold text-slate-700">杰出數材・高中數學虛擬教具大全</span>
-            <span className="text-slate-300">|</span>
-            <span>近期更新：高一「數與式」與「指數與常用對數」10 款 5 星旗艦教具上線</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => onNavigate('#/guide')}
-              className="font-semibold text-indigo-600 hover:text-indigo-800"
-            >
-              課堂操作指南與設計理念
-            </button>
-          </div>
+          </>}
         </div>
-      </footer>
-    </div>
-  );
+        <Chord/>
+      </section>
+      <div className="layout">
+        <section className="book-index" ref={index}>
+          <h2><BookOpen/>課本目錄</h2>
+          <div className="volumes" role="group" aria-label="選擇冊別">
+            {shelf.map(v => <button key={v.id} aria-pressed={v === volume} onClick={() => {
+              setVolume(v);
+              setOpen(v.chapters.find(c => c.lessons.length)?.name ?? '');
+            }}>{v.shortLabel}</button>)}
+          </div>
+          {volume.chapters.some(ch=>ch.lessons.length) && <p className="time-note">
+            預估時間包含閱讀、操作與隨堂練習。換題加練與延伸實驗另計。
+          </p>}
+          {volume.chapters.map((chapter,i) => {
+            const expanded = open === chapter.name;
+            const count = chapter.lessons.length;
+            const related = aids.filter(a => a.grade === volume.grade && a.unit === chapter.name);
+            const gradeLink = '#/grade/'+encodeURIComponent(volume.grade)+'?unit='+encodeURIComponent(chapter.name);
+            return <article key={volume.id+chapter.name}>
+              <h3><button aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : chapter.name)}>
+                <span className="number">{String(i+1).padStart(2,'0')}</span>
+                <span>{chapter.name === '指數與常用對數' ? '指數與對數' : chapter.name}</span>
+                <LessonSummary lessons={chapter.lessons}/><ChevronDown size={17} aria-hidden="true"/>
+              </button></h3>
+              {expanded && <div className="sections">
+                {!count && <p>{chapter.subUnits.map(s=>s.name).join('、')}</p>}
+                {chapter.sections.map(s => {
+                  const experiments = aids.filter(a => s.relatedAidSlugs?.includes(a.slug));
+                  return <details key={s.slug} open={s === current?.section}>
+                    <summary>
+                      <ChevronDown size={15} aria-hidden="true"/>
+                      <span>{s.code}　{s.title}</span>
+                      <LessonSummary lessons={s.lessons}/>
+                    </summary>
+                    {s.lessons.map(l => {
+                      const ratio = progress[lessonProgressKey(s.slug,l.id)] ?? 0;
+                      const status = ratio>=0.999 ? '已完成' : ratio>0 ? '已完成 '+Math.round(ratio*100)+'%' : '尚未開始';
+                      const isCurrent = current?.lesson === l;
+                      return <a className="lesson" key={l.id} aria-current={isCurrent ? 'location' : undefined}
+                        href={`#/book/${s.slug}/${l.id}`}>
+                        <span className="lesson-progress" title={status}>
+                          <PieProgressRing progress={ratio} isCurr={isCurrent} isLive={l.status==='live'}/>
+                          <span className="sr-only">{status}　</span>
+                        </span>
+                        <span className="lesson-code">{l.code}</span>
+                        <span className="lesson-name">{l.extension && '延伸 · '}{l.title}</span>
+                        <LessonTime lesson={l}/>
+                      </a>;
+                    })}
+                    {experiments.map(a => <a className="experiment" key={a.slug} href={'#/aid/'+a.slug}><FlaskConical size={15}/>{a.title}</a>)}
+                  </details>;
+                })}
+                {!!related.length && <a className="experiment" href={gradeLink}>本章實驗 · {related.length} 款 <ArrowRight size={15}/></a>}
+              </div>}
+            </article>;
+          })}
+        </section>
+        <aside>
+          <section className="lab">
+            <h2><FlaskConical/>數學實驗室</h2>
+            <form role="search" onSubmit={e => {
+              e.preventDefault();
+              const q = String(new FormData(e.currentTarget).get('q')).trim();
+              onNavigate('#/search?q='+encodeURIComponent(q));
+            }}><input name="q" aria-label="搜尋教具" placeholder="搜尋教具或課綱"/><button aria-label="搜尋"><Search size={18}/></button></form>
+            <div className="grades">{GRADES.map(g=><a key={g.id} href={'#/grade/'+encodeURIComponent(g.id)}>{g.shortLabel}</a>)}</div>
+            <div className="stats"><a href="#/search">全部 {aids.length} 款 <ArrowRight size={16}/></a><span><Star size={14}/>{stars.earned} / {stars.max}</span></div>
+          </section>
+          <section id="tools" tabIndex={-1}>
+            <h2><Wrench/>工具箱 <small>GeoGebra</small></h2>
+            {tools.map(([path,title,Icon])=><a key={path} href={'https://www.geogebra.org/'+path} target="_blank" rel="noopener noreferrer">
+              <Icon size={18}/>{title}<ArrowUpRight size={16}/><span className="sr-only">另開分頁</span>
+            </a>)}
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>;
 }

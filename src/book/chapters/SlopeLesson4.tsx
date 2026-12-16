@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpenCheck, CheckCircle2 } from 'lucide-react';
 import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
+import { lessonProgress } from '../progress';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   EditorialRow,
@@ -294,13 +295,30 @@ export function SlopeLesson4({
     return { hint: '你已完成 3-1.4 全部內容！隨時可以按右上角重頭體驗，或回顧前面微課。' };
   })();
 
+  // Estimated reading seconds before each action. Extra variants do not add to the workload.
+  const progress = lessonProgress(st.step>=6, [
+    [!!st.b0Predict, 'choice', 19],
+    [st.areaReady, 'choice', 23],
+    [st.eg1Drop, 'choice', 26],
+    [st.p1Step1 || st.step>=2, 'blank', 16],
+    [st.p1Step2 || st.step>=2, 'blank', 8],
+    [st.b2Morphed, 'figure', 24],
+    [st.b2Drop, 'choice', 19],
+    [st.b3Tapped.length>=1, 'choice', 20],
+    [st.b3Tapped.length>=2, 'choice', 6],
+    [b3Done, 'choice', 6],
+    [st.seenVertical, 'figure', 25],
+    [st.eg2Drop, 'choice', 31],
+    [st.p2Step1, 'blank', 16],
+    [st.p2Step2, 'blank', 12],
+  ]);
+
   return (
     <TextbookLayout
       key={revision}
       chapter={chapter}
       lesson={lesson}
-      currentStep={st.step}
-      totalSteps={6}
+      progress={progress}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
       onToggleTeacherExpand={toggleTeacher}
@@ -469,7 +487,7 @@ export function SlopeLesson4({
           title="截距式化簡與面積計算"
           solved={p1Done}
           onSwap={() => {
-            setSt((p) => ({ ...p, p1Idx: (p.p1Idx + 1) % P1_VARIANTS.length, p1Step1: false, p1Step2: false }));
+            setSt((p) => ({ ...p, step: Math.max(p.step, 2), p1Idx: (p.p1Idx + 1) % P1_VARIANTS.length, p1Step1: false, p1Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -751,7 +769,7 @@ export function SlopeLesson4({
           title="一般式讀斜率與平行垂直快招"
           solved={p2Done}
           onSwap={() => {
-            setSt((p) => ({ ...p, p2Idx: (p.p2Idx + 1) % P2_VARIANTS.length, p2Step1: false, p2Step2: false }));
+            setSt((p) => ({ ...p, step: Math.max(p.step, 6), p2Idx: (p.p2Idx + 1) % P2_VARIANTS.length, p2Step1: false, p2Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">

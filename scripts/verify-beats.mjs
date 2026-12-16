@@ -48,9 +48,11 @@ async function student(id, viewport) {
     const card = page.locator('[data-practice="' + num + '"]');
     await card.waitFor();
     for (let i = 0; i < count; i++) {
-      await click(card.getByText('???', { exact: true }).first());
-      await page.waitForTimeout(320);
+      const before = Number(await progress());
+      await click(card.locator('math-field').first());
+      await button('台灣黑熊導師');
       await click(page.locator('[title="自動填入解答"]'));
+      assert.ok(Number(await progress()) > before, tag + ' practice ' + num + ' input ' + (i+1));
     }
   };
   const inspect = async () => {

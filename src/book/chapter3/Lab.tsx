@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type ContextType } from 'react';
+import { LessonKit } from '../foundations/LessonKit';
 import { RotateCcw } from 'lucide-react';
 import { FigureLayer, cue, useFigureEntrance } from '../components/FigureCues';
 import { linearArt } from './LinearArt';
@@ -8,15 +9,31 @@ import type { MicroLesson } from './types';
 import { fmt, type Panel } from './drawing';
 import { Text } from './Text';
 import { useSmartSilkScroll } from '../components/TextbookLayout';
+import { foundations } from '../foundations/content';
+import { landingDiagram, numberArt } from '../foundations/NumberArt';
+import { expressionArt } from '../foundations/ExpressionArt';
+import { powerArt } from '../foundations/PowerArt';
+import { pathDiagram } from '../foundations/visuals';
 
-function art(code:string, panel:Panel, value:number, show:boolean) {
+function art(code:string, panel:Panel, value:number, show:boolean, kit:ContextType<typeof LessonKit>) {
   const [unit,id] = code.split('.');
+  const lesson=kit?.lessons[code]??foundations[code];
+  if (lesson) {
+    if (code==='1-1.1' && panel==='example') return landingDiagram(value===1);
+    if (panel==='example' || panel==='transfer') {
+      return pathDiagram(panel==='example'?lesson.examplePath:lesson.transferPath, value===1);
+    }
+    if (kit) return kit.draw(code,value,panel==='variant',show);
+    const render=unit.startsWith('2-') ? powerArt : ['1-1','1-2'].includes(unit) ? numberArt : expressionArt;
+    return render(code,Math.round(value),panel==='variant',show);
+  }
   const draw = unit==='3-2' ? linearArt : unit==='3-3' ? circleArt : relationArt;
   return draw(id, panel, value, show);
 }
 
 // The number here is the value whose consequences the text investigates, never the student's answer.
 export const investigations: Record<string,[number,string]> = {
+  ...Object.fromEntries(Object.entries(foundations).map(([code,data])=>[code,data.check])),
   '3-2.1': [3,'把滑桿依序移到第二式、第三式，看實線在哪一步消失。'],
   '3-2.2': [3,'把三張透明紙都疊上去，找出最上面的水平邊。'],
   '3-2.3': [1,'把紅花的分數調成 1。觀察線與哪一條邊貼合。'],
@@ -34,6 +51,11 @@ export const investigations: Record<string,[number,string]> = {
 };
 
 const moves:Record<string,(x:number,y:number)=>number>={
+  '1-1.1': x=>(x-40)/36,
+  '1-1.2': x=>(x-78)/35,
+  '1-2.1': x=>(x-40)/36-3,
+  '1-2.2': x=>(x-40)/36+15,
+  '1-2.3': x=>(x-40)/90,
   '3-2.1': (_,y)=>(144-y)/33,
   '3-2.2': x=>(x-88)/35,
   '3-2.3': (x,y)=>(2*(x-90)+257-y)/35,
@@ -46,6 +68,14 @@ const moves:Record<string,(x:number,y:number)=>number>={
   '3-4.4': (x,y)=>(3*(x-220)+4*(150-y))/41,
   '3-4.5': x=>(x-163)/32,
   '3-4.6': x=>(x-166)/23,
+  '4-1.4': x=>(x-40)/40-4,
+  '4-2.1': x=>(x-40)/60,
+  '4-2.2': x=>(x-40)/36,
+  '4-3.1': x=>Math.abs((x-220)/45),
+  '4-4.1': x=>(x-40)/60,
+  '4-4.2': x=>(x-40)/36-4,
+  '4-4.3': x=>(x-220)/45,
+  '4-4.4': x=>(x-206)/21,
 };
 
 interface LabProps {
@@ -63,7 +93,8 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
   const [parameter,min,max,from,to,destination,increment=1]=lesson.motion;
   const [,name,lo,hi,initial,step=1]=lesson.variation;
   const puzzle=variant && code==='3-3.2';
-  const [check,task]=investigations[code];
+  const kit=useContext(LessonKit);
+  const [check,task]=kit?.lessons[code].check??investigations[code];
   const [low,high,unit,start,end,goal]=variant?[lo,hi,step,initial,initial,check]:[min,max,increment,from,to,destination];
   const home=puzzle && answered ? 2 : goal;
   const [value,setValue]=useState(done?home:start);
@@ -81,7 +112,8 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
   const [dragging,setDragging]=useState(false);
   const drag=!variant && unlocked ? moves[code] : undefined;
   const update=(raw:number)=>{
-    const n = Math.max(low,Math.min(high,low+Math.round((raw-low)/unit)*unit));
+    // Snap in step units, then drop floating point noise before comparing to a decimal goal.
+    const n = Math.max(low,Math.min(high,Number((low+Math.round((raw-low)/unit)*unit).toFixed(8))));
     setValue(n);
     if (n===goal && !done) onHit.current();
   };
@@ -105,8 +137,8 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
     const tick=(now:number)=>{
       const p=reduce?1:Math.max(0,Math.min(1,(now-t0-340)/1250));
       const estimated=origin+(target-origin)*(0.5-0.5*Math.cos(Math.PI*p));
-      const discrete=variant || code==='3-2.4' || code==='3-4.6';
-      setValue(discrete?Math.round(estimated/unit)*unit:estimated);
+      const discrete=variant || !!kit || !!foundations[code] || code==='3-2.4' || code==='3-4.6';
+      setValue(discrete?Number((Math.round(estimated/unit)*unit).toFixed(8)):estimated);
       if(p<1) frame=requestAnimationFrame(tick);
       else {
         setValue(target);
@@ -116,9 +148,9 @@ export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo
     };
     frame=requestAnimationFrame(tick);
     return ()=>cancelAnimationFrame(frame);
-  },[play,visible,run,guided,start,end,goal,variant,unit,code]);
+  },[play,visible,run,guided,start,end,goal,variant,unit,code,kit]);
 
-  const {art:drawing,read}=art(code,variant?'variant':'main',value,visible);
+  const {art:drawing,read}=art(code,variant?'variant':'main',value,visible,kit);
   const updatePointer=(e:React.PointerEvent<SVGSVGElement>)=>{
     const matrix=e.currentTarget.getScreenCTM();
     if(!drag || !matrix) return;
@@ -188,8 +220,10 @@ function Shoreline() {
 // These sketches have independent state. Switching the construction never changes an answer.
 export function Sketch({code, panel, solved}: {code:string; panel:'example'|'transfer'; solved:boolean}) {
   const [base,setBase]=useState(false);
-  if(code==='3-4.6'&&panel==='transfer') return <Shoreline/>;
-  const first=art(code,panel,0,true), last=art(code,panel,1,true);
+  const kit=useContext(LessonKit);
+  const InteractiveTransfer=code==='3-4.6'?Shoreline:kit?.transfers?.[code];
+  if(panel==='transfer' && InteractiveTransfer) return <InteractiveTransfer/>;
+  const first=art(code,panel,0,true,kit), last=art(code,panel,1,true,kit);
   const show=solved && !base;
   return <figure className="c3-sketch" data-panel={panel}>
     <svg role="img" aria-label={show?last.read:first.read} viewBox="0 0 440 300">

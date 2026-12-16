@@ -1,0 +1,60 @@
+.book-answer {
+  display: inline-flex;
+  width: 148px;
+  min-height: 44px;
+  max-width: 100%;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline: 4px;
+  color: white;
+  background: #0874d5;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.book-answer:focus-within { box-shadow: 0 0 0 2px #7dd3fc; }
+.book-answer math-field {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: 100%;
+  padding: 1px 5px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: white;
+  font-size: 20px;
+  --caret-color: white;
+  --selection-color: white;
+  --selection-background-color: #214dae;
+  --contains-highlight-color: white;
+  --contains-highlight-background-color: transparent;
+  --placeholder-color: white;
+  --placeholder-opacity: .9;
+  --primary: white;
+}
+.book-answer math-field::part(virtual-keyboard-toggle),
+.book-answer math-field::part(menu-toggle) { display: none; }
+.book-answer math-field::part(content) { justify-content: safe center; }
+.book-answer-prompt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.book-answer-submit {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: #ffffff24;
+}
+.book-answer-submit:hover, .book-answer-submit:focus-visible { background: #ffffff45; }

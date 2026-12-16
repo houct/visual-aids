@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, BookOpenCheck, CheckCircle2, Compass, Wrench } from 'lucide-react';
 import { useAdvanceWhen, useLessonSession } from '../components/useLessonSession';
+import { lessonProgress } from '../progress';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import {
   ContinueButton,
@@ -382,13 +383,34 @@ export function SlopeLesson5({
     };
   })();
 
+  // Estimated reading seconds before each action. Extra variants do not add to the workload.
+  const progress = lessonProgress(st.step>=6, [
+    [!!st.b0Predict, 'choice', 22],
+    [st.step>=1, 'read', 20],
+    [st.areaReady, 'choice', 25],
+    [st.eg1Drop, 'choice', 34],
+    [st.p1Step1 || st.step>=2, 'blank', 16],
+    [st.p1Step2 || st.step>=2, 'blank', 7],
+    [st.parallelMoved, 'figure', 22],
+    [st.eg2Drop, 'choice', 29],
+    [st.p2Step1 || st.step>=3, 'blank', 19],
+    [st.p2Step2 || st.step>=3, 'blank', 10],
+    [st.b3Optimum, 'figure', 20],
+    [st.b3Drop, 'choice', 22],
+    [st.footFound, 'figure', 27],
+    [st.eg3Drop, 'choice', 20],
+    [st.p3Step1 || st.step>=5, 'blank', 19],
+    [st.p3Step2 || st.step>=5, 'blank', 9],
+    [st.p4Step1, 'blank', 24],
+    [st.p4Step2, 'blank', 12],
+  ]);
+
   return (
     <TextbookLayout
       key={revision}
       chapter={chapter}
       lesson={lesson}
-      currentStep={st.step}
-      totalSteps={6}
+      progress={progress}
       teacherExpand={teacherExpand}
       soundOn={soundOn}
       onToggleTeacherExpand={toggleTeacher}
@@ -570,7 +592,7 @@ export function SlopeLesson5({
           title="點到直線距離計算"
           solved={p1Done}
           onSwap={() => {
-            setSt((p) => ({ ...p, p1Idx: (p.p1Idx + 1) % P1_VARIANTS.length, p1Step1: false, p1Step2: false }));
+            setSt((p) => ({ ...p, step: Math.max(p.step, 2), p1Idx: (p.p1Idx + 1) % P1_VARIANTS.length, p1Step1: false, p1Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -707,7 +729,7 @@ export function SlopeLesson5({
           title="兩平行線距離（記得先對齊係數！）"
           solved={p2Done}
           onSwap={() => {
-            setSt((p) => ({ ...p, p2Idx: (p.p2Idx + 1) % P2_VARIANTS.length, p2Step1: false, p2Step2: false }));
+            setSt((p) => ({ ...p, step: Math.max(p.step, 3), p2Idx: (p.p2Idx + 1) % P2_VARIANTS.length, p2Step1: false, p2Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -895,7 +917,7 @@ export function SlopeLesson5({
           title="對稱點座標實戰"
           solved={p3Done}
           onSwap={() => {
-            setSt((p) => ({ ...p, p3Idx: (p.p3Idx + 1) % P3_VARIANTS.length, p3Step1: false, p3Step2: false }));
+            setSt((p) => ({ ...p, step: Math.max(p.step, 5), p3Idx: (p.p3Idx + 1) % P3_VARIANTS.length, p3Step1: false, p3Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">
@@ -967,7 +989,7 @@ export function SlopeLesson5({
           title="壓軸應用：同側光線反射最短路徑"
           solved={p4Done}
           onSwap={() => {
-            setSt((p) => ({ ...p, p4Idx: (p.p4Idx + 1) % P4_VARIANTS.length, p4Step1: false, p4Step2: false }));
+            setSt((p) => ({ ...p, step: Math.max(p.step, 6), p4Idx: (p.p4Idx + 1) % P4_VARIANTS.length, p4Step1: false, p4Step2: false }));
           }}
         >
           <p className="text-[17px] leading-[1.85] text-[#242933]">

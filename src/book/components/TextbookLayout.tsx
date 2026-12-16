@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, Eye, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
+import { GRADES } from '../../types/aid';
+import { LessonInfo } from './LessonInfo';
+import { PieProgressRing } from './PieProgressRing';
 import {
   getBookProgressMap,
   lessonProgressKey,
@@ -9,6 +12,11 @@ import {
 } from '../../utils/bookProgress';
 
 export const BookMotionContext = createContext<{ teacherExpand: boolean }>({ teacherExpand: false });
+type AnswerAction = (()=>void) | null;
+export const AnswerContext = createContext<{
+  reveal:AnswerAction;
+  setReveal:React.Dispatch<React.SetStateAction<AnswerAction>>;
+}>({reveal:null,setReveal:()=>{}});
 const RevealMotionContext = createContext<{ shouldAnimate: boolean }>({ shouldAnimate: false });
 
 export function useRevealMotion() {
@@ -91,8 +99,7 @@ function silkScrollTo(targetY: number, signal: AbortSignal, duration = 900) {
 interface TextbookLayoutProps {
   chapter: BookChapterMeta;
   lesson?: BookLessonMeta;
-  currentStep: number;
-  totalSteps: number;
+  progress: number;
   teacherExpand: boolean;
   soundOn: boolean;
   onToggleTeacherExpand: () => void;
@@ -101,67 +108,6 @@ interface TextbookLayoutProps {
   onBack: () => void;
   onSelectLesson?: (lessonId: string) => void;
   children: ReactNode;
-}
-
-/**
- * Mathigon-inspired Clockwise Pie Progress Ring (20×20 SVG).
- * - Masks the vertical subway rail cleanly behind the circle.
- * - 0%: hollow ring; 0<p<1: clockwise pie wedge from 12 o'clock; 100%: emerald filled check!
- */
-function PieProgressRing({
-  progress,
-  isCurr,
-  isLive,
-}: {
-  progress: number;
-  isCurr: boolean;
-  isLive: boolean;
-}) {
-  const p = Math.max(0, Math.min(1, progress));
-  const isDone = p >= 0.999;
-  const r = 5.6;
-  const angle = p * Math.PI * 2;
-  const ex = 10 + r * Math.sin(angle);
-  const ey = 10 - r * Math.cos(angle);
-  const largeArc = p > 0.5 ? 1 : 0;
-
-  const ringStroke = isDone
-    ? '#10b981'
-    : isCurr
-      ? '#4f46e5'
-      : isLive
-        ? '#9c968b'
-        : '#d6d1c7';
-
-  const maskFill = isCurr ? '#eef2ff' : '#fbfaf6';
-
-  return (
-    <svg viewBox="0 0 20 20" className="w-[20px] h-[20px] shrink-0 block" aria-hidden="true">
-      <circle
-        cx="10"
-        cy="10"
-        r="8.2"
-        fill={isDone ? '#10b981' : maskFill}
-        stroke={ringStroke}
-        strokeWidth="1.9"
-      />
-      {isDone ? (
-        <path
-          d="M 6.4 10.2 L 8.9 12.7 L 13.9 7.5"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : p > 0.005 ? (
-        <path
-          d={`M 10 10 L 10 ${10 - r} A ${r} ${r} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)} Z`}
-          fill={isCurr ? '#4f46e5' : '#6366f1'}
-        />
-      ) : null}
-    </svg>
-  );
 }
 
 /** Playful crossed Hammer & Wrench icon for upcoming/under-construction lessons */
@@ -189,15 +135,14 @@ function ConstructionIcon() {
 /**
  * Authentic Mathigon Editorial Book Layout (v2.4 — Plan B Warm-Paper Metro Spine + Header Progress Bar).
  * - Warm paper tone (#fbfaf6) + charcoal ink (#272b33)
- * - Clean visual progress bar in the top running header (no percentage digits!)
+ * - Show a continuous estimate of completed work in the sticky header.
  * - Continuous subway-map vertical spine with live SVG Pie Progress Rings, soft active band,
  *   and playful under-construction icons for upcoming micro-lessons
  */
 export function TextbookLayout({
   chapter,
   lesson,
-  currentStep,
-  totalSteps,
+  progress: ratio,
   teacherExpand,
   soundOn,
   onToggleTeacherExpand,
@@ -207,8 +152,8 @@ export function TextbookLayout({
   onSelectLesson,
   children,
 }: TextbookLayoutProps) {
-  const ratio = Math.max(0, Math.min(1, currentStep / Math.max(1, totalSteps)));
-  const pct = teacherExpand ? 100 : Math.round(ratio * 100);
+  const percent = Math.round(ratio * 100);
+  const [reveal,setReveal]=useState<AnswerAction>(null);
 
   const [progressMap, setProgressMap] = useState<BookProgressMap>(() => getBookProgressMap());
 
@@ -221,52 +166,48 @@ export function TextbookLayout({
   const displayTitle = lesson ? lesson.title : chapter.title;
   const divider = displayTitle.indexOf('：') + 1;
   const displaySections = lesson ? lesson.sections : chapter.sections;
+  const currentStep = Math.floor(ratio * displaySections.length);
   const siblingLessons = chapter.lessons ?? [];
 
   return (
     <BookMotionContext.Provider value={{ teacherExpand }}>
     <div className={`min-h-screen book-paper flex flex-col ${teacherExpand ? 'book-instant-expand' : ''}`}>
-      {/* Whisper-quiet Editorial Running Header with Refined 3px Bookmark Progress Track + Serif % */}
       <header className="sticky top-0 z-30 bg-[#fbfaf6]/90 backdrop-blur-md border-b border-stone-200/65">
-        <div className="max-w-[1340px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="max-w-[1340px] mx-auto px-2.5 sm:px-8 h-12 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={onBack}
+              aria-label="目錄"
               className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium text-stone-500 hover:text-stone-900 hover:bg-stone-200/50 transition-colors shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">目錄</span>
             </button>
-            <span className="text-stone-300 text-xs">·</span>
+            <span className="hidden sm:inline text-stone-300 text-xs">·</span>
             <div className="min-w-0 truncate text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide">
               <span className="text-indigo-700 font-bold mr-1.5">{displayCode}</span>
-              {displayTitle}
+              <span className="hidden min-[480px]:inline">{displayTitle}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {/* Editorial 3px Hairline Progress Track + Classic Serif Percentage */}
-            <div
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {teacherExpand ? <span className="hidden sm:inline text-xs text-stone-600">預覽不計進度</span> : <div
               role="progressbar"
               aria-label="本課學習進度"
-              aria-valuenow={pct}
+              aria-valuenow={percent}
+              aria-valuetext={percent+'%'}
               aria-valuemin={0}
               aria-valuemax={100}
-              className="hidden sm:flex items-center gap-2.5"
+              title="依閱讀內容、圖形操作和填答估算"
+              className="flex items-center gap-2"
             >
-              <div className="w-24 md:w-32 h-[3px] rounded-full bg-[#e5e0d5] overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-700 ease-out ${
-                    pct >= 100 ? 'bg-emerald-600' : 'bg-[#4338ca]'
-                  }`}
-                  style={{ width: `${pct}%` }}
-                />
+              <div className="absolute bottom-0 inset-x-0 h-[3px] sm:static sm:h-1 sm:w-24 md:w-32 overflow-hidden bg-stone-200 sm:rounded-full" aria-hidden="true">
+                <div className={`h-full rounded-full motion-safe:transition-[width] duration-300 ${percent===100?'bg-emerald-600':'bg-indigo-600'}`}
+                  style={{width:percent+'%'}}/>
               </div>
-              <span className="font-serif text-[12px] font-semibold text-stone-500 tabular-nums w-8 text-right">
-                {pct}%
-              </span>
-            </div>
+              <span className={`w-10 text-right text-xs font-semibold tabular-nums ${percent===100?'text-emerald-700':'text-stone-600'}`}>{percent}%</span>
+            </div>}
 
             <button
               type="button"
@@ -329,7 +270,7 @@ export function TextbookLayout({
                         const isCurr = item.id === lesson.id;
                         const isLive = item.status === 'live';
                         const saved = progressMap[lessonProgressKey(chapter.slug, item.id)] ?? 0;
-                        const itemProgress = isCurr ? (teacherExpand ? 1 : ratio) : saved;
+                        const itemProgress = isCurr && !teacherExpand ? ratio : saved;
                         const showDivider = idx > 0 && !isCurr && siblingLessons[idx - 1]?.id !== lesson.id;
 
                         return (
@@ -430,10 +371,10 @@ export function TextbookLayout({
 
         {/* Centered Living Book Body with generous bottom paper breath */}
         <article className="flex-1 min-w-0 max-w-[980px] mx-auto pt-6 sm:pt-10 pb-[40vh]">
-          <header className="max-w-[740px] mb-6 sm:mb-9">
+          <header className="max-w-[740px] mb-5 sm:mb-7">
             <div className="text-xs font-semibold tracking-[0.12em] text-stone-400 mb-2.5">
               <span className="text-indigo-600 tracking-normal sm:hidden">{displayCode}　</span>
-              <span className="hidden sm:inline">高一數學 · {chapter.unit} · </span>
+              <span className="hidden sm:inline">{GRADES.find(g=>g.id===chapter.grade)?.shortLabel}數學 · {chapter.unit === '指數與常用對數' ? '指數與對數' : chapter.unit} · </span>
               {lesson ? `${chapter.code} ${chapter.title}` : chapter.curriculumCode}
             </div>
             <h1 className="text-[clamp(1.3125rem,5.5vw,1.5rem)] sm:text-[32px] font-black tracking-tight text-[#1e222a] leading-[1.3] text-balance">
@@ -447,9 +388,12 @@ export function TextbookLayout({
                 </>
               ) : displayTitle}
             </h1>
+            {lesson && <LessonInfo lesson={lesson}/>}
           </header>
 
-          <div className="space-y-6">{children}</div>
+          <AnswerContext.Provider value={{reveal:teacherExpand?null:reveal,setReveal}}>
+            <div className="space-y-6">{children}</div>
+          </AnswerContext.Provider>
         </article>
       </div>
     </div>

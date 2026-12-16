@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Eye, Sparkles, X } from 'lucide-react';
+import { useContext, useState } from 'react';
+import { Eye, KeyRound, Sparkles, X } from 'lucide-react';
+import { AnswerContext } from './TextbookLayout';
 import { MathText } from '../../components/MathText';
 
 export interface TutorToast {
@@ -29,6 +30,7 @@ export function BearTutor({
   activeHelp?: ActiveStepHelp | null;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const {reveal}=useContext(AnswerContext);
 
   const bubbleTone =
     toast?.tone === 'good'
@@ -40,7 +42,7 @@ export function BearTutor({
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
       {/* On-demand Bear Tutor Hint Drawer */}
-      {drawerOpen && activeHelp && (
+      {drawerOpen && (activeHelp || reveal) && (
         <div className="pointer-events-auto w-[272px] sm:w-[300px] rounded-2xl rounded-br-sm bg-[#1e222e] text-stone-100 shadow-2xl shadow-stone-950/35 p-4 text-left animate-book-reveal">
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-amber-300">
@@ -56,10 +58,10 @@ export function BearTutor({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-[13px] leading-relaxed text-stone-200">
+          {activeHelp && <p className="text-[13px] leading-relaxed text-stone-200">
             <MathText text={activeHelp.hint} />
-          </p>
-          {activeHelp.onDemo && (
+          </p>}
+          {activeHelp?.onDemo && (
             <button
               type="button"
               onClick={() => {
@@ -72,6 +74,11 @@ export function BearTutor({
               {activeHelp.demoLabel || '幫我示範這一步'}
             </button>
           )}
+          {reveal && <button type="button" title="自動填入解答"
+            onClick={()=>{setDrawerOpen(false);reveal();}}
+            className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 p-2 text-sm font-semibold">
+            <KeyRound size={15}/>填入這一格的解答
+          </button>}
         </div>
       )}
 

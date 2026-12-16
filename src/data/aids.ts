@@ -246,7 +246,7 @@ export const AIDS: AidItem[] = [
     "grade": "10",
     "unit": "數與式",
     "subUnit": "式的運算與根式",
-    "curriculumCode": "N-10-1",
+    "curriculumCode": "A-10-1",
     "types": [
       "demo",
       "proof",
@@ -281,7 +281,7 @@ export const AIDS: AidItem[] = [
     "grade": "10",
     "unit": "數與式",
     "subUnit": "式的運算與根式",
-    "curriculumCode": "N-10-1",
+    "curriculumCode": "A-10-1",
     "types": [
       "demo",
       "experiment",
@@ -316,7 +316,7 @@ export const AIDS: AidItem[] = [
     "grade": "10",
     "unit": "數與式",
     "subUnit": "算幾不等式",
-    "curriculumCode": "N-10-1",
+    "curriculumCode": "N-10-3",
     "types": [
       "proof",
       "demo",
@@ -924,7 +924,7 @@ export const AIDS: AidItem[] = [
     "grade": "10",
     "unit": "多項式",
     "subUnit": "三次多項式函數圖形",
-    "curriculumCode": "F-10-1",
+    "curriculumCode": "F-10-2",
     "types": [
       "demo"
     ],
@@ -957,7 +957,7 @@ export const AIDS: AidItem[] = [
     "grade": "10",
     "unit": "多項式",
     "subUnit": "三次多項式函數圖形",
-    "curriculumCode": "F-10-1",
+    "curriculumCode": "F-10-2",
     "types": [
       "demo"
     ],
@@ -992,7 +992,7 @@ export const AIDS: AidItem[] = [
     "grade": "10",
     "unit": "多項式",
     "subUnit": "三次多項式函數圖形",
-    "curriculumCode": "F-10-1",
+    "curriculumCode": "F-10-2",
     "types": [
       "demo"
     ],

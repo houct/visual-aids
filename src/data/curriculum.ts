@@ -21,8 +21,8 @@ export const CURRICULUM: Record<GradeId, UnitDef[]> = {
       subUnits: [
         { name: '數與數線', curriculumCode: 'N-10-1' },
         { name: '絕對值與分點公式', curriculumCode: 'N-10-2' },
-        { name: '式的運算與根式', curriculumCode: 'N-10-1' },
-        { name: '算幾不等式', curriculumCode: 'N-10-1' },
+        { name: '式的運算與根式', curriculumCode: 'A-10-1' },
+        { name: '算幾不等式', curriculumCode: 'N-10-3' },
       ],
     },
     {
