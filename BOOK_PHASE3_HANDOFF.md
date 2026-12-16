@@ -30,3 +30,4 @@
 | 10 | ⅢA·2　指數與對數函數 | 9 | [ⅢA·2-1.1　填回消失的中間一格](https://houct.github.io/visual-aids/#/book/exponential-graphs-a/1) | 25.5 平分差，12 才平分倍率。分別驗算兩段的商。 |
 | 11 | ⅢA·3　平面向量 | 8 | [ⅢA·3-1.3　兩個方向何時只剩一個？](https://houct.github.io/visual-aids/#/book/vector-combinations-a/3) | 兩個平行向量組成的每一步都缺少鉛直分量。反問橫軸上的點有幾種走法。 |
 | 12 | ⅢB·1　週期性現象 | 6 | [ⅢB·1-2.3　亮度相同，是正亮起來還是暗下去？](https://houct.github.io/visual-aids/#/book/periodic-models-b/3) | 兩個片頭從 50 出發，只有下降的一段在第 2 秒到達 20。 |
+| 13 | ⅢB·2　指數與對數應用 | 6 | [ⅢB·2-2.3　直線是資料給的，還是尺給的？](https://houct.github.io/visual-aids/#/book/log-scales-b/3) | 改變縱軸而不改資料。每期翻倍不代表每期增加同樣件數。 |
