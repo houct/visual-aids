@@ -45,3 +45,4 @@
 | 25 | 甲下·2　複數與方程式 | 10 | [甲下·2-4.2　除以三以前，先多繞一圈呢？](https://houct.github.io/visual-aids/#/book/polar-powers-ma/2) | 依次得到 60、180、300、420 度。最後一個與第一個重合。 |
 | 26 | 甲下·3　二次曲線 | 10 | [甲下·3-4.2　第三站應該蓋在哪一側？](https://houct.github.io/visual-aids/#/book/conic-models-ma/2) | 第三站不能再落在兩個候選點的中垂線。兩個原始距離要按站別驗回。 |
 | 27 | 乙上·1　極限與函數 | 10 | [乙上·1-2.1　這份價目表，每件包裹都只收一次嗎？](https://houct.github.io/visual-aids/#/book/function-views-mb/1) | 左段含端點也能構成函數，但不符「滿 2 公斤加價」。區分定義和題意。 |
+| 28 | 乙上·2　微分與應用 | 11 | [乙上·2-3.3　只靠符號，拼回上升和下降](https://houct.github.io/visual-aids/#/book/curve-signs-mb/3) | 中間要下降，兩側上升。整圖上移仍能滿足同一張符號表。 |
