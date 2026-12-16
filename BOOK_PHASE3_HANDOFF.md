@@ -36,3 +36,4 @@
 | 16 | ⅣA·2　空間直線與平面 | 5 | [ⅣA·2-2.2　沒有唯一交點，還有幾種可能？](https://houct.github.io/visual-aids/#/book/space-lines-a/2) | 方向平行後還要代起點，區分沒有交點與整線在面內。 |
 | 17 | ⅣA·3　條件機率 | 4 | [ⅣA·3-1.2　兩件事不能一起發生，會彼此無關嗎？](https://houct.github.io/visual-aids/#/book/conditional-a/2) | 比較重疊一張與不重疊。最後把 A 改成空集合，檢查哪項前提失效。 |
 | 18 | ⅣA·4　矩陣 | 8 | [ⅣA·4-3.2　先轉再翻，終點一樣嗎？](https://houct.github.io/visual-aids/#/book/linear-maps-a/2) | 交換次序後分別到達不同象限。矩陣乘積從右邊的操作先讀。 |
+| 19 | ⅣB·1　空間觀念 | 6 | [ⅣB·1-2.2　同一個盒子，攤哪兩面走得最短？](https://houct.github.io/visual-aids/#/book/perspective-b/2) | 比較三個展開矩形的對角線平方，區分表面最短路和穿過內部的空間對角線。 |
