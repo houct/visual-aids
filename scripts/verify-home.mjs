@@ -34,12 +34,12 @@ try {
     assert.match(await page.locator('output').innerText(), /相切/);
     const tabs = page.locator('.volumes button');
     const editions = {};
-    const chapterCounts=[[],[13,7,9,8],[12,9,8],[6,6,5],[7,5,4,8],[6,6]];
-    assert.equal(await tabs.count(),8);
-    for(let i=7;i>=0;i--) {
+    const chapterCounts=[[],[13,7,9,8],[12,9,8],[6,6,5],[7,5,4,8],[6,6],[13,12,11],[10,10,10]];
+    assert.equal(await tabs.count(),9);
+    for(let i=8;i>=0;i--) {
       await tabs.nth(i).click();
       assert.ok(await page.locator('article').count());
-      if(i>=1&&i<=5){
+      if(i>=1&&i<=7){
         const counts=chapterCounts[i];
         const links=[];
         for(const [j,n] of counts.entries()){
@@ -51,7 +51,7 @@ try {
         }
         assert.equal(new Set(links).size,counts.reduce((a,b)=>a+b));
         if(i!==1){
-          assert.ok(links.every(url=>url.includes(i%2===0?'-a/':'-b/')));
+          assert.ok(links.every(url=>url.includes(i>=6?'-ma/':i%2===0?'-a/':'-b/')));
           editions[i]=links;
         }
       }
@@ -128,7 +128,8 @@ try {
       assert.equal(await tabs.nth(2+i).getAttribute('aria-pressed'),'true');
     }
     // Exercise each chapter boundary, then the same-edition volume transition.
-    for(const i of [2,3,4,5]){
+    assert.equal(new Set([...editions[6],...editions[7]]).size,66);
+    for(const i of [2,3,4,5,6,7]){
       const edition=i%2===0?'A':'B',links=editions[i];
       const edges=chapterCounts[i].slice(1).map((_,j)=>chapterCounts[i].slice(0,j+1).reduce((a,b)=>a+b));
       for(const n of edges){
@@ -140,7 +141,7 @@ try {
       }
       await page.goto(server.resolvedUrls.local[0]+links.at(-1));
       await page.locator('[data-panel=main]').waitFor();
-      const record=page.locator('[aria-label="'+(i<4?'第三冊 ':'第四冊 ')+edition+'學習紀錄"]');
+      const record=page.locator('[aria-label="'+(i>=6?'選修數學甲'+(i===6?'上':'下'):(i<4?'第三冊 ':'第四冊 ')+edition)+'學習紀錄"]');
       for(const missing of [links[edges[0]],null]){
         await page.evaluate(({links,missing})=>{
           const key='houct_book_lesson_progress_v1';
@@ -156,8 +157,8 @@ try {
       }
       await page.getByRole('button',{name:'老師全展'}).click();
       await page.locator('.c3-next').click();
-      if(i<4){
-        await page.waitForURL('**/'+editions[i+2][0]);
+      if(i<4||i===6){
+        await page.waitForURL('**/'+editions[i===6?7:i+2][0]);
         await page.locator('[data-panel=main]').waitFor();
         assert.equal(await page.locator('[role=progressbar]').getAttribute('aria-valuenow'),'0');
       }else{

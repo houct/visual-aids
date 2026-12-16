@@ -5,6 +5,8 @@ import { getBookProgressMap, lessonProgressKey } from '../utils/bookProgress';
 
 // The curriculum is grouped by grade. Keep semester placement independent of available aids.
 const split: Partial<Record<VolumeId, string[]>> = {
+  'elec-a': ['數列、函數與極限', '微分與函數圖形', '積分與累積量'],
+  'elec-a-lower': ['隨機變數與機率分布', '複數與多項式方程式', '二次曲線'],
   'vol-3a': ['三角函數', '指數與對數函數', '平面向量'],
   'vol-3b': ['三角函數', '指數與對數函數', '平面向量與比例'],
 };

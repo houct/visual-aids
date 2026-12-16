@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 const chapter4=process.argv.includes('--chapter4');
 const volume3=process.argv.includes('--volume3');
 const volume4=process.argv.includes('--volume4');
-const auditControls=volume4||volume3||process.argv.includes('--volume2');
-const { BOOK_CHAPTERS }=await import(volume4?'./check-volume4.mjs':volume3?'./check-volume3.mjs':auditControls?'./check-volume2.mjs':chapter4?'./check-chapter4.mjs':'./check-foundations.mjs');
+const elective=process.argv.includes('--elective');
+const auditControls=elective||volume4||volume3||process.argv.includes('--volume2');
+const { BOOK_CHAPTERS }=await import(elective?'./check-elective.mjs':volume4?'./check-volume4.mjs':volume3?'./check-volume3.mjs':auditControls?'./check-volume2.mjs':chapter4?'./check-chapter4.mjs':'./check-foundations.mjs');
 
 const base=process.argv[2] || 'http://127.0.0.1:5173';
 const executablePath=['C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -126,4 +127,4 @@ try{
   }
 } finally {await browser.close();}
 assert.deepEqual([...errors],[]);
-console.log('PASS: original slope menu,',volume4?'volume 4 controls':volume3?'volume 3 controls':auditControls?'volume 2 controls':chapter4?'chapter transition and volume review':'calculator', 'and both diagrams at every slider position');
+console.log('PASS: original slope menu,',elective?'elective controls':volume4?'volume 4 controls':volume3?'volume 3 controls':auditControls?'volume 2 controls':chapter4?'chapter transition and volume review':'calculator', 'and both diagrams at every slider position');

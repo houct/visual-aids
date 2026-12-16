@@ -6,7 +6,11 @@ export function VolumeReview({current, finished}:{current:string; finished:boole
   const id = readingList.find(item=>item.lesson.code===current)?.volume.id;
   const volume = readingList.filter(item=>item.volume.id===id);
   const chapters = [...new Set(volume.map(item=>item.chapter))];
-  const [title,challenge] = id==='vol-4a'
+  const [title,challenge] = id==='elec-a'
+    ? ['選修數學甲上','請用半球水槽說明截面積如何累積成體積，並由體積函數求回截面積。']
+    : id==='elec-a-lower'
+    ? ['選修數學甲下','把兩站放在複平面的 −7 和 7。用兩個模表示已知距離，再說明共軛如何保留這兩個距離。']
+    : id==='vol-4a'
     ? ['第四冊 A','先旋轉再拉長的圖案，該按什麼次序還原？請用一個點和兩個矩陣驗證。']
     : id==='vol-4b'
     ? ['第四冊 B','兩站車數不再改變時，站與站之間還有車在移動嗎？請算出兩個方向的流量。']

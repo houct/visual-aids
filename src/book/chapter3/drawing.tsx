@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export type Panel = 'main' | 'variant' | 'example' | 'transfer';
-export interface Drawing { art: ReactNode; read: string }
+export interface Drawing { art: ReactNode; read: string; readInFigure?: boolean }
 export const ink = '#333849', blue = '#4338ca', teal = '#047857', gold = '#b45309', rose = '#be123c', grey = '#78716c';
 export const rad = (degrees: number) => degrees * Math.PI / 180;
 export const fmt = (v: number) => Number(v.toFixed(2)).toString().replace('-', '−');

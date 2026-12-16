@@ -179,52 +179,42 @@ export const CURRICULUM: Record<GradeId, UnitDef[]> = {
     },
   ],
   '12甲': [
-    {
-      name: '積分與積分的應用',
-      subUnits: [
-        { name: '黎曼和與定積分', curriculumCode: 'F-12甲-6' },
-        { name: '微積分基本定理', curriculumCode: 'F-12甲-6' },
-        { name: '面積與旋轉體體積', curriculumCode: 'F-12甲-7' },
-      ],
-    },
-    {
-      name: '數列與函數的極限',
-      subUnits: [
-        { name: '無窮數列與極限', curriculumCode: 'N-12甲-1' },
-        { name: '無窮等比級數', curriculumCode: 'N-12甲-2' },
-        { name: '函數的極限與連續', curriculumCode: 'F-12甲-1' },
-      ],
-    },
-    {
-      name: '微分',
-      subUnits: [
-        { name: '導數與切線斜率', curriculumCode: 'F-12甲-2' },
-        { name: '微分公式與連鎖律', curriculumCode: 'F-12甲-3' },
-        { name: '函數圖形與極值最佳化', curriculumCode: 'F-12甲-4' },
-      ],
-    },
-    {
-      name: '複數與多項式方程式',
-      subUnits: [
-        { name: '複數平面與極式', curriculumCode: 'N-12甲-3' },
-        { name: '棣美弗定理與 n 次方根', curriculumCode: 'N-12甲-4' },
-      ],
-    },
-    {
-      name: '二次曲線',
-      subUnits: [
-        { name: '拋物線', curriculumCode: 'G-12甲-1' },
-        { name: '橢圓', curriculumCode: 'G-12甲-1' },
-        { name: '雙曲線', curriculumCode: 'G-12甲-1' },
-      ],
-    },
-    {
-      name: '隨機變數與機率分布',
-      subUnits: [
-        { name: '離散型隨機變數與二項分布', curriculumCode: 'D-12甲-1' },
-        { name: '幾何分布與期望值', curriculumCode: 'D-12甲-2' },
-      ],
-    },
+    { name: '數列、函數與極限', subUnits: [
+      { name: '數列的極限', curriculumCode: 'N-12甲-1' },
+      { name: '從有限和到無窮', curriculumCode: 'N-12甲-2' },
+      { name: '把函數當成可操作的對象', curriculumCode: 'F-12甲-1' },
+      { name: '函數的極限與連續', curriculumCode: 'F-12甲-2' },
+    ] },
+    { name: '微分與函數圖形', subUnits: [
+      { name: '從平均變化到導函數', curriculumCode: 'F-12甲-3' },
+      { name: '微分法則', curriculumCode: 'F-12甲-4' },
+      { name: '用導數讀圖', curriculumCode: 'F-12甲-4' },
+      { name: '求根與最佳化', curriculumCode: 'F-12甲-4' },
+    ] },
+    { name: '積分與累積量', subUnits: [
+      { name: '從分割到定積分', curriculumCode: 'F-12甲-5' },
+      { name: '積分與微分的關係', curriculumCode: 'F-12甲-6' },
+      { name: '面積與平均值', curriculumCode: 'F-12甲-7' },
+      { name: '截面與體積', curriculumCode: 'F-12甲-7' },
+    ] },
+    { name: '隨機變數與機率分布', subUnits: [
+      { name: '從結果到分布', curriculumCode: 'D-12甲-1' },
+      { name: '風險與獨立性', curriculumCode: 'D-12甲-1' },
+      { name: '固定次數的成功數', curriculumCode: 'D-12甲-2' },
+      { name: '等到第一次成功', curriculumCode: 'D-12甲-2' },
+    ] },
+    { name: '複數與多項式方程式', subUnits: [
+      { name: '虛數單位與複數運算', curriculumCode: 'A-12甲-1' },
+      { name: '方程式的根', curriculumCode: 'A-12甲-1' },
+      { name: '複數的幾何意涵', curriculumCode: 'N-12甲-3' },
+      { name: '乘冪與開根', curriculumCode: 'A-12甲-1' },
+    ] },
+    { name: '二次曲線', subUnits: [
+      { name: '拋物線', curriculumCode: 'G-12甲-1' },
+      { name: '橢圓', curriculumCode: 'G-12甲-1' },
+      { name: '雙曲線', curriculumCode: 'G-12甲-1' },
+      { name: '變換與定位', curriculumCode: 'G-12甲-1' },
+    ] },
   ],
   '12乙': [
     {

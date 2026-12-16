@@ -9,6 +9,7 @@ import { ExplorePage } from './components/ExplorePage';
 import { GuidePage } from './components/GuidePage';
 import { AidViewer } from './components/AidViewer';
 // Load a book only when opened. Switching lessons must also switch the session key.
+const Elective = lazy(() => import('./book/electiveA/Elective'));
 const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
 const PolynomialLesson = lazy(() => import('./book/chapter4/PolynomialLesson'));
 const SequenceLesson = lazy(() => import('./book/sequences/SequenceLesson'));
@@ -118,7 +119,8 @@ export function App() {
       const lesson = getBookLesson(chapter.slug, route.lessonId ?? '1') ?? chapter.lessons?.[0];
       if (lesson && lesson.status === 'live') {
         const Slope = chapter.slug === 'lines-and-slope' ? slopeLessons[Number(lesson.id)-1] : undefined;
-        const Guided = ['空間向量','空間中的平面與直線','空間概念與球面坐標'].includes(chapter.unit) ? SpaceLesson :
+        const Guided = chapter.grade==='12甲' ? Elective :
+          ['空間向量','空間中的平面與直線','空間概念與球面坐標'].includes(chapter.unit) ? SpaceLesson :
           ['條件機率與貝氏定理','矩陣','條件機率與矩陣應用'].includes(chapter.unit) ? AppliedLesson :
           chapter.unit === '三角函數' ? TrigFunctionsLesson :
           chapter.unit === '指數與對數函數' ? GrowthLesson :

@@ -2011,9 +2011,9 @@ export const AIDS: AidItem[] = [
     "title": "黎曼和動態展示（上下和）",
     "volume": "elec-a",
     "grade": "12甲",
-    "unit": "積分與積分的應用",
-    "subUnit": "黎曼和與定積分",
-    "curriculumCode": "F-12甲-6",
+    "unit": "積分與累積量",
+    "subUnit": "從分割到定積分",
+    "curriculumCode": "F-12甲-5",
     "types": [
       "demo"
     ],
@@ -2027,9 +2027,9 @@ export const AIDS: AidItem[] = [
       "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "對應「積分與積分的應用」核心概念，透過動態概念視覺化演示幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "summary": "調整分割數，比較每段最大值和最小值形成的兩排矩形。",
+    "teacherGuide": "先請學生指出哪個條件讓左端點對應下和，再回到甲上 3-1.2 看遞減反例。",
+    "studentGuide": "固定區間逐步加倍分割數，記下兩次上和與下和的差。",
     "techs": [
       "TailwindCDN",
       "SVG"
@@ -2044,9 +2044,9 @@ export const AIDS: AidItem[] = [
     "title": "積分的極限過程",
     "volume": "elec-a",
     "grade": "12甲",
-    "unit": "積分與積分的應用",
-    "subUnit": "黎曼和與定積分",
-    "curriculumCode": "F-12甲-6",
+    "unit": "積分與累積量",
+    "subUnit": "從分割到定積分",
+    "curriculumCode": "F-12甲-5",
     "types": [
       "experiment"
     ],
@@ -2060,9 +2060,9 @@ export const AIDS: AidItem[] = [
       "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "對應「積分與積分的應用」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "summary": "在同一條曲線下切換左右端點，觀察分割加密時兩種估計如何接近定積分。",
+    "teacherGuide": "先用少量矩形比對兩種估計，再和甲上 3-1.3 的平方函數比較。",
+    "studentGuide": "先預測左右端哪個估計較大，再調整分割數。注意段寬如何改變。",
     "techs": [
       "TailwindCDN",
       "Canvas",
@@ -2078,8 +2078,8 @@ export const AIDS: AidItem[] = [
     "title": "定積分的有向面積實驗",
     "volume": "elec-a",
     "grade": "12甲",
-    "unit": "積分與積分的應用",
-    "subUnit": "黎曼和與定積分",
+    "unit": "積分與累積量",
+    "subUnit": "積分與微分的關係",
     "curriculumCode": "F-12甲-6",
     "types": [
       "experiment"
@@ -2094,9 +2094,9 @@ export const AIDS: AidItem[] = [
       "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "對應「積分與積分的應用」核心概念，透過參數調整與規律觀察實驗幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "summary": "移動積分區間，觀察橫軸上下的區域如何抵銷。",
+    "teacherGuide": "選用一次函數與對稱區間，請學生分別說出定積分和幾何面積。",
+    "studentGuide": "先選 y = x，讓兩端點離原點同樣遠，再移動其中一端。",
     "techs": [
       "TailwindCDN",
       "Canvas",
@@ -2112,8 +2112,8 @@ export const AIDS: AidItem[] = [
     "title": "微積分基本定理幾何證明",
     "volume": "elec-a",
     "grade": "12甲",
-    "unit": "積分與積分的應用",
-    "subUnit": "微積分基本定理",
+    "unit": "積分與累積量",
+    "subUnit": "積分與微分的關係",
     "curriculumCode": "F-12甲-6",
     "types": [
       "proof"
@@ -2127,9 +2127,9 @@ export const AIDS: AidItem[] = [
       "mobile-portrait",
       "mobile-landscape"
     ],
-    "summary": "對應「積分與積分的應用」核心概念，透過圖形化幾何推導與無字證明幫助學生直覺建立數學圖像與思維連結。",
-    "teacherGuide": "建議開啟頂部「全螢幕」模式投影演示，先請學生預測操作後的圖形或數值變化，再逐步拖曳控制項驗證結論。",
-    "studentGuide": "動手拖曳滑桿或切換步驟，觀察公式與圖形之間的對應關係，試著用自己的話歸納規律。",
+    "summary": "固定位置再縮短步長，比較新增面積除以步長和當下的函數值。",
+    "teacherGuide": "本圖在遞增區段示意正步長。請補問負步長時上下限和分母的符號。",
+    "studentGuide": "移動位置後固定不動，縮小步長，看看平均高度往哪裡靠近。",
     "techs": [
       "TailwindCDN",
       "SVG"

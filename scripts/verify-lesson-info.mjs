@@ -15,11 +15,12 @@ const { STUDY_MINUTES } = await data('data/books');
 const volume2=process.argv.includes('--volume2');
 const volume3=process.argv.includes('--volume3');
 const volume4=process.argv.includes('--volume4');
-const higher=volume4?(await import('./check-volume4.mjs')).lessons:volume3?(await import('./check-volume3.mjs')).lessons:{};
+const elective=process.argv.includes('--elective');
+const higher=elective?(await import('./check-elective.mjs')).lessons:volume4?(await import('./check-volume4.mjs')).lessons:volume3?(await import('./check-volume3.mjs')).lessons:{};
 const content = {...foundations,...geometry,...polynomials,...secondVolume,...higher};
-const sections = allChapters.filter(s=>volume4?s.code.startsWith('Ⅳ'):volume3?s.code.startsWith('Ⅲ'):volume2?s.code.startsWith('Ⅱ·'):/^[1-4]-/.test(s.code));
+const sections = allChapters.filter(s=>elective?s.grade==='12甲':volume4?s.code.startsWith('Ⅳ'):volume3?s.code.startsWith('Ⅲ'):volume2?s.code.startsWith('Ⅱ·'):/^[1-4]-/.test(s.code));
 const entries = sections.flatMap(s=>s.lessons.map(l=>({ ...l, href:'#/book/'+s.slug+'/'+l.id })));
-assert.equal(entries.length,volume4?36:volume3?46:volume2?37:58);
+assert.equal(entries.length,elective?66:volume4?36:volume3?46:volume2?37:58);
 assert.deepEqual(Object.values(STUDY_MINUTES),[[8,12],[12,15],[15,20],[20,25]]);
 const time = l=>'約 '+STUDY_MINUTES[l.studyTime].join('～')+' 分鐘';
 const counts = lessons=>lessons.length+' 堂微課　·　'+lessons.reduce((sum,l)=>sum+l.figureCount,0)+' 張互動圖解';
@@ -58,7 +59,7 @@ try {
     assert.equal(await rings.nth(2).locator('path').count(),0);
     await page.locator('.book-index article').nth(3).evaluate(el=>el.scrollIntoView({block:'start'}));
     await shot('catalog');
-    const tracks=volume4?[[4,'ⅣA·',4],[5,'ⅣB·',2]]:volume3?[[2,'ⅢA·',3],[3,'ⅢB·',3]]:volume2?[[1,'Ⅱ·',4]]:[[0,'',4]];
+    const tracks=elective?[[6,'甲上·',3],[7,'甲下·',3]]:volume4?[[4,'ⅣA·',4],[5,'ⅣB·',2]]:volume3?[[2,'ⅢA·',3],[3,'ⅢB·',3]]:volume2?[[1,'Ⅱ·',4]]:[[0,'',4]];
     for(const [tab,prefix,chapters] of tracks)for(let i=1;i<=chapters;i++){
       if(tab&&i===1)await page.locator('.volumes button').nth(tab).click();
       const group=sections.filter(s=>s.code.startsWith(prefix+i+'-'));
@@ -82,7 +83,7 @@ try {
       assert.deepEqual(await info.locator(':scope > span').allTextContents(),
         [time(l),l.figureCount+' 張互動圖解',l.practice.count+' '+l.practice.unit+'練習'],l.code);
       await checkWidth(l.code);
-      if((volume2||volume3||volume4)&&width===320){
+      if((volume2||volume3||volume4||elective)&&width===320){
         await page.getByRole('button',{name:'老師全展'}).click();
         await page.locator('[data-panel=transfer]').waitFor();
         await checkWidth(l.code+' expanded');

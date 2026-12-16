@@ -13,6 +13,10 @@ export interface GlossaryEntry {
  * 隨著各單元互動課本擴充，持續累積全高中三年數學名詞。
  */
 export const GLOSSARY: Record<string, GlossaryEntry> = {
+  隨機變數: { id:'隨機變數',term:'隨機變數',en:'Random variable',definition:'依照固定的規則，將每一個試驗結果對應到一個實數。例如擲兩顆骰子後記下兩點數的和。' },
+  黎曼和: { id:'黎曼和',term:'黎曼和',en:'Riemann sum',definition:'把區間分成幾段，每段任選一點，將該點的函數值乘以段寬後加總。',tex:'\\sum_{j=1}^n f(\\xi_j)\\Delta x_j' },
+  導數: { id:'導數',term:'導數',en:'Derivative at a point',definition:'自變數的增量從兩側趨近於零時，差商所趨近的有限值。',tex:"f'(a)=\\lim_{h\\to0}\\frac{f(a+h)-f(a)}{h}" },
+  幾何分布: { id:'幾何分布',term:'幾何分布',en:'Geometric distribution',definition:'獨立重複試驗，每次成功機率 p 相同且為正。從第一次起算，記到首次成功為止的總次數。',tex:'P(T=k)=(1-p)^{k-1}p' },
   一般項: { id:'一般項', term:'一般項', en:'General term', definition:'用項次 n 表示數列中第 n 項的值，例如從 1 開始的正奇數列。', tex:'a_n=2n-1' },
   公差: { id:'公差', term:'公差', en:'Common difference', definition:'等差數列中，每一項減去前一項所得的固定差，可以是正數、負數或零。', tex:'d=a_{n+1}-a_n' },
   公比: { id:'公比', term:'公比', en:'Common ratio', definition:'等比數列中，從前一項得到下一項所乘的固定倍率。前一項非零時可用相除求得。', tex:'a_{n+1}=r a_n' },

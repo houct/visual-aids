@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 const foundations=process.argv.includes('--foundations');
-const {lessons, BOOK_CHAPTERS}=await import(process.argv.includes('--volume4')?'./check-volume4.mjs':
+const {lessons, BOOK_CHAPTERS}=await import(process.argv.includes('--elective')?'./check-elective.mjs':process.argv.includes('--volume4')?'./check-volume4.mjs':
   process.argv.includes('--volume3')?'./check-volume3.mjs':
   process.argv.includes('--volume2')?'./check-volume2.mjs':process.argv.includes('--sequences')?'./check-sequences.mjs':
   process.argv.includes('--chapter4')?'./check-chapter4.mjs':foundations?'./check-foundations.mjs':'./check-chapter3.mjs');
@@ -211,6 +211,36 @@ async function run({code,url},width){
       await slide('roots',4);
       assert.equal(await panel('roots').locator('svg circle[fill="#047857"]').count(),0);
     }
+    if(code.startsWith('甲')){
+      assert.ok(!/\$|\[\[/.test(await loc('article').innerText()),tag+' raw math or glossary markup');
+      const read=name=>panel(name).locator('svg[role=img]').getAttribute('aria-label');
+      if(code==='甲上·2-1.1'){
+        await slide('variant',-.1);
+        assert.match(await read('variant'),/3\.9/);
+        await slide('variant',0);
+        assert.match(await read('variant'),/沒有定義/);
+      }
+      if(code==='甲下·1-4.1'){
+        for(const result of ['成功 2 次','T > 8','T = 9','成功 3 次']){
+          await click(panel('variant').locator('.c3-choice'));
+          assert.ok((await read('variant')).includes(result),result);
+        }
+      }
+      if(code==='甲上·3-2.1')assert.match(await read('main'),/位移 0.*路程 1/);
+      if(code==='甲上·3-4.2')assert.match(await read('variant'),/截面積 8π/);
+      if(code==='甲下·2-4.3'){
+        await slide('main',4);
+        assert.match(await read('main'),/相異位置 4/);
+      }
+      if(code==='甲下·3-4.2'){
+        assert.match(await read('main'),/−2, ±12/);
+        assert.equal(await panel('main').locator('ellipse[ry]').count(),2);
+        for(const [k,count] of [[1,0],[2,4],[3,2],[4,1]]){
+          await slide('variant',k);
+          assert.equal(await panel('variant').locator('circle').count(),count+2);
+        }
+      }
+    }
     for(const [name,spec] of [['main',item.motion],['variant',item.variation.slice(1)]]){
       await slide(name,spec[1]);await inspect(name+' min');
       await slide(name,spec[2]);await inspect(name+' max');
@@ -355,6 +385,8 @@ async function run({code,url},width){
     assert.equal(await loc('[role=progressbar]').getAttribute('aria-valuetext'),'100%');
     if(code==='4-4.4')assert.match(await loc('[aria-label="第一冊學習紀錄"]').innerText(),/已完成 1 \/ 58/);
     if(code==='Ⅱ·4-3.3')assert.match(await loc('[aria-label="第二冊學習紀錄"]').innerText(),/已完成 1 \/ 37/);
+    if(code==='甲上·3-4.2')assert.match(await loc('[aria-label="選修數學甲上學習紀錄"]').innerText(),/已完成 1 \/ 36/);
+    if(code==='甲下·3-4.2')assert.match(await loc('[aria-label="選修數學甲下學習紀錄"]').innerText(),/已完成 1 \/ 30/);
     stage='review';
     for(const name of ['example','transfer']){
       const toggle=panel(name).locator('button');
@@ -384,7 +416,7 @@ async function run({code,url},width){
     }
     const goal=item.motion[5];
     await slide('main',goal!==item.motion[1]?item.motion[1]:item.motion[2]);
-    await click(panel('main').locator('button'));
+    await click(panel('main').locator('button').first());
     assert.equal(Number(await panel('main').locator('input').inputValue()),goal);
     assert.equal(await progress(),'100');
     if(!mobile){

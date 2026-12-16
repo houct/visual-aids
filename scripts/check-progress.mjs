@@ -4,11 +4,12 @@ import { lessons as foundations } from './check-foundations.mjs';
 import { lessons as polynomials } from './check-chapter4.mjs';
 import { lessons as volume2 } from './check-volume2.mjs';
 import { lessons as volume3 } from './check-volume3.mjs';
+import { lessons as elective } from './check-elective.mjs';
 import { lessons as volume4 } from './check-volume4.mjs';
 
 const { guidedProgress }=await data('book/progress');
-const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4};
-assert.equal(Object.keys(lessons).length,172);
+const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective};
+assert.equal(Object.keys(lessons).length,238);
 for (const [code,lesson] of Object.entries(lessons)) {
   const state={prediction:'',observed:false,investigated:false,reasoned:false,applying:false,worked:0,attempts:[0,0,0],finished:false};
   const progress=(content=lesson)=>guidedProgress(content,state,lesson.check?.[1]??'操作圖形');
