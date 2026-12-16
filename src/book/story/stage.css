@@ -1,0 +1,19 @@
+.story-stage {font-variant-numeric:tabular-nums; color:#233450}
+.story-stage > svg {background:linear-gradient(165deg,#f3f7ff,#fafbf9);border-radius:14px}
+.story-stage svg text {font-family:inherit; font-weight:550}
+.story-tools {border:0; padding:0; margin:0; min-width:0; font-size:.94rem}
+.story-tools[disabled] {visibility:hidden}
+.story-tools:not([hidden]):enabled {animation:story-in .3s both}
+.story-tools button {color:#3949a0; border-radius:10px; min-height:44px; min-width:44px; padding:5px 9px;
+  font-weight:600; touch-action:manipulation}
+.story-tools button:hover {background:#edf1ff}
+.story-tools button[aria-pressed=true] {background:#3b50a9;color:white}
+.story-tools button:disabled {opacity:.6}
+.story-tools :focus-visible {outline:3px solid #7953b7; outline-offset:2px}
+.story-scale {display:block; font-weight:600; line-height:1.6}
+.story-scale output {color:#3949a0}
+.story-scale input {width:100%; display:block; margin:auto; accent-color:#4154b8; height:44px; cursor:pointer;touch-action:pan-y}
+.story-nav {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px; font-size:.9rem}
+.story-hint {min-height:3.3em; line-height:1.65; text-wrap:pretty; color:#30514e; margin-top:.15rem}
+@keyframes story-in {from {opacity:0} to {opacity:1}}
+@media(prefers-reduced-motion:reduce){.story-stage .story-tools {animation:none}}

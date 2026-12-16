@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState, type ContextType } from 'react';
+/// <reference types="vite/client" />
+import { lazy, Suspense, type ComponentType, useContext, useEffect, useRef, useState, type ContextType } from 'react';
 import { LessonKit } from '../foundations/LessonKit';
 import { RotateCcw } from 'lucide-react';
 import { FigureLayer, cue, useFigureEntrance } from '../components/FigureCues';
@@ -79,7 +80,9 @@ const moves:Record<string,(x:number,y:number)=>number>={
   '4-4.4': x=>(x-206)/21,
 };
 
-interface LabProps {
+export interface LabProps {
+  snapshot?:number[];
+  saveDiagram?:(current:number[])=>void;
   code:string;
   lesson:MicroLesson;
   variant?:boolean;
@@ -90,7 +93,15 @@ interface LabProps {
   demo:number;
 }
 
-export function Lab({ code,lesson,variant=false,active,done,answered,onGoal,demo }:LabProps) {
+// A custom figure takes the place of the original panel, with the same reading milestones.
+const panels=Object.fromEntries(Object.entries(import.meta.glob<{default:ComponentType<LabProps>}>('../story/scenes/*.tsx'))
+  .map(([file,load])=>[file.slice(file.lastIndexOf('/')+1,-4),lazy(load)]));
+export function Lab(props:LabProps) {
+  const Scene=panels[props.code];
+  return Scene?<Suspense fallback={<p aria-busy="true">準備圖解…</p>}><Scene {...props}/></Suspense>:<StandardLab {...props}/>;
+}
+
+export function StandardLab({ code,lesson,variant=false,active,done,answered,onGoal,demo }:LabProps) {
   const [parameter,min,max,from,to,destination,increment=1]=lesson.motion;
   const [,name,lo,hi,initial,step=1]=lesson.variation;
   const puzzle=variant && code==='3-3.2';

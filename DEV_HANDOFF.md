@@ -8,7 +8,7 @@
 
 ---
 
-**精修入口**　先讀[第三階段 32 章交接表](BOOK_PHASE3_HANDOFF.md)和[298 堂盤點](BOOK_PHASE3_AUDIT.md)。判答與舊進度見[前兩階段交接](BOOK_REVIEW_HANDOFF.md)，備課與複查見[逐課檢查表](BOOK_REVIEW.md)。延伸閱讀另見[規劃](BOOK_EXTENSION_PLAN.md)，從首頁進入，和正式課程分開計算。
+**精修入口**　先看[第四階段分鏡與試教](BOOK_PHASE4_HANDOFF.md)，再讀[第三階段 32 章交接表](BOOK_PHASE3_HANDOFF.md)和[298 堂盤點](BOOK_PHASE3_AUDIT.md)。判答與舊進度見[前兩階段交接](BOOK_REVIEW_HANDOFF.md)，備課與複查見[逐課檢查表](BOOK_REVIEW.md)。延伸閱讀另見[規劃](BOOK_EXTENSION_PLAN.md)，從首頁進入，和正式課程分開計算。
 
 ## 1. 專案總覽與連線資訊
 
@@ -257,6 +257,12 @@ node scripts/check-progress.mjs
 npm.cmd run build
 node scripts/verify-home.mjs
 ```
+
+**第四階段學習體驗實驗**　先看[六堂的分鏡與驗收](BOOK_PHASE4_HANDOFF.md)。重做圖前，說出學生要藉它做哪一個判斷。把不需要的讀數延後，在原來的圖 1、圖 2 裡安排前後對照。沿用已解鎖的圖文與黑熊示範。既有的專用課如車站可直接修改專用圖。
+
+通用課的分鏡圖由 [Lab](src/book/chapter3/Lab.tsx) 依課號延遲載入 `src/book/story/scenes/<課號>.tsx`。沒有專用分鏡時仍用原來的圖。參考 [Stage](src/book/story/Stage.tsx)，用 `useStage(props,起始值,原例值,播放毫秒)` 取得同一張圖的數學狀態。先寫出紙筆算式，再用同一組參數繪製圖和讀數。動畫只在進入視窗後啟動，`p` 表示開場進度，操作到位用 `move(參數,true)`。重播不清空已完成的正文。儲存數學選擇，不寫入動畫時間。教師預覽和學生紀錄沿用獨立狀態。
+
+建置後跑 `node scripts/verify-stories.mjs`，或附上交接表序號逐堂驗收。腳本使用獨立瀏覽器紀錄，已啟動的站台可設定 `SITE`。指定 `STORY_SHOTS` 可存圖。除了看懂答案，也要檢查預測前是否洩題、圖在手機上是否清楚、驗證後能否回頭改條件。
 
 **第三階段逐章精修**　見[逐課盤點](BOOK_PHASE3_AUDIT.md)與[交接及驗收](BOOK_PHASE3_HANDOFF.md)。用 [Depth](src/book/depth/Depth.tsx) 按課號載入 `src/book/depth/scenes/<課號>.tsx`。從 [Scene 型別](src/book/depth/model.tsx) 選一種操作。要比較不同模型時用 `choices`，要找臨界值時用 `range`，需保留先後次序時用 `sequence`。以同一個值產生圖像、讀數和推理。學生第一次看到任務和起始圖，動手後才顯示對應的理由。老師全展用 `goal` 示範，可另操作而不寫入學生進度。圖片需有隨狀態變化的替代文字。目標若有多解，明列 `accepts`，並讓其他答案也能提供線索。
 

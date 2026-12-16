@@ -1,20 +1,33 @@
-import { type Scene, blue, teal, red, Plot, line, dot, tag } from '../model';
+import { type Scene, blue, teal, red, grey, Plot, line, dot, tag, seq } from '../model';
 
 export default {
-  title:"兩個波峰能一起到嗎？",
-  ask:"兩個同頻率正弦波的振幅是 4 和 3。改變相位差，讓合成振幅達到 7。箭頭首尾相接，下方綠線標出合成長度。",
+  title:'把橘波的峰頂移過來',
+  ask:'暫時解除吊燈的限制。藍波振幅 3，橘波振幅 4。改變相位差，何時兩個波峰能同時到達？',
   start:1, goal:0,
-  choices:["同相","差四分之一圈","反相"],
+  choices:['同相','差四分之一圈','反相'],
   draw:n=>{
-    const x=[260,170,80][n],y=n===1?18:108;
-    return <Plot h={172} label={'合成振幅 '+[7,5,1][n]}>
-      {line(50,n===2?113:108,170,n===2?113:108,blue)}{line(170,108,x,y,red)}
-      <path transform={n===2?'translate(0 5)':undefined} d="M160 101L170 108L160 115" stroke={blue} strokeWidth="3" fill="none"/>
-      <path d="M-10 -6L0 0L-10 6" transform={'translate('+x+' '+y+') rotate('+(-90*n)+')'} stroke={red} strokeWidth="3" fill="none"/>
-      {tag(110,130,4)}{tag(n===1?188:(170+x)/2,n===1?70:94,3,red)}
-      {line(50,152,50+30*[7,5,1][n],152,teal)}{dot(50,152,teal)}{dot(50+30*[7,5,1][n],152,teal)}
-      {tag(65,22,'振幅 '+[7,5,1][n],teal)}
+    // Coefficients on the sin and cos axes. The two vectors add head to tail.
+    const dx=[4,0,-4][n],dy=n===1?4:0;
+    const amp=Math.hypot(3+dx,dy);
+    const x=119+dx*20,y=216-dy*20;
+    const wave=(a:number,b:number,color:string)=><polyline fill="none" stroke={color}
+      strokeWidth={color===teal?2.7:1.8} points={seq(121).map(i=>{
+        const t=i*Math.PI/60;
+        return 16+2.23*i+','+(66-7*(a*Math.sin(t)+b*Math.cos(t)));
+      }).join(' ')}/>;
+    return <Plot h={246} label={'相差 '+n*90+' 度，兩個分量的和為綠波，振幅 '+amp}>
+      {line(16,66,284,66)}{wave(3,0,blue)}{wave(dx,dy,red)}{wave(3+dx,dy,teal)}
+      {line(59,216,x,y,teal, true)}
+      {line(59,216,119,216,blue)}
+      <path d="M110 210L119 216L110 222" stroke={blue} fill="none" strokeWidth="2"/>
+      <g transform={'translate(119 '+(n===2?209:216)+') rotate('+(-90*n)+')'}>
+        <path d="M0 0H80M71 -5L80 0L71 5" stroke={red} strokeWidth="2.5" fill="none"/>
+      </g>
+      {dot(59,216,grey)}{dot(x,y,teal)}
+      {tag(89,239,3)}{tag(n===1?135:(119+x)/2,n===1?182:196,4,red)}
+      {tag(222,145,'振幅 '+amp,teal)}
+      {line(148,160,148+amp*20,160,teal)}
     </Plot>;
   },
-  explain:n=>['同相時兩個波同時到頂，合成振幅才是 7。','兩箭頭互相垂直，合成長度為 5。不能把兩個不同時刻的最高值相加。','一個到頂時另一個在谷底，相抵後只剩振幅 1。'][n],
+  explain:n=>['同相時，兩個波同時到頂，合成振幅才是 7。','這就是原來的兩個分量。箭頭互相垂直，合成長度為 5。','一個到頂時另一個在谷底，兩支箭頭反向，振幅只剩 1。'][n],
 } satisfies Scene;

@@ -1,0 +1,118 @@
+// node scripts/verify-stories.mjs 1 [2 ...] after npm run build.
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {preview} from 'vite';
+import {chromium} from 'playwright-core';
+import {allChapters} from './check-chapter3.mjs';
+
+const cases=[
+  ['ⅢA·1-4.2',async ({main,slide,read,variant,button,shot,page})=>{
+    await slide(main,0); assert.match(await read(main),/燈高約 12 /);
+    await slide(main,90); assert.match(await read(main),/燈高約 11 /);
+    await button(main,'對準峰頂').click();
+    assert.match(await read(main),/36.87°.*13 /);
+    await shot(main,'peak');
+    for(const angle of [0,45,90,150]){
+      await slide(variant,angle);
+      const t=Math.max(angle*Math.PI/180,Math.atan2(3,4));
+      const h=Number((8+3*Math.sin(t)+4*Math.cos(t)).toFixed(2));
+      assert.ok((await read(variant)).includes('最高約 '+h+' 公尺'));
+    }
+    const phase=page.locator('[data-depth]');
+    for(const [i,a] of [7,5,1].entries()){
+      await phase.locator('button').nth(i).click();
+      assert.match(await read(phase),new RegExp('振幅 '+a+'$'));
+    }
+    await shot(phase,'phase');
+  }],
+];
+const picks=process.argv.slice(2).map(Number);
+const tests=picks.length?picks.map(i=>cases[i-1]):cases;
+const server=process.env.SITE?null:await preview({preview:{host:'127.0.0.1',port:5214,strictPort:true}});
+const site=(process.env.SITE||server.resolvedUrls.local[0]).replace(/\/$/,'');
+const browser=await chromium.launch({executablePath:['C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)});
+try{
+  for(const [code,examine] of tests){
+    const ch=allChapters.find(c=>c.lessons.some(l=>l.code===code));
+    const id=ch.lessons.find(l=>l.code===code).id;
+    for(const width of [1360,390,320]){
+      const errors=[];
+      const page=await browser.newPage({viewport:{width,height:870},hasTouch:width<500,
+        reducedMotion:width===390?'no-preference':'reduce'});
+      page.setDefaultTimeout(12000);
+      page.on('pageerror',err=>errors.push(err.message));
+      const main=page.locator('[data-panel=main]'),variant=page.locator('[data-panel=variant]');
+      const read=el=>el.locator('svg[role=img]').getAttribute('aria-label');
+      const button=(el,name)=>el.getByRole('button',{name,exact:true});
+      const slide=async(el,v)=>el.locator('input[type=range]').fill(String(v));
+      const progress=()=>page.locator('[role=progressbar]').getAttribute('aria-valuenow');
+      const shot=async(el,name)=>{
+        await el.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+        await el.evaluate(node=>Promise.all(node.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));
+        if(process.env.STORY_SHOTS)await el.screenshot({path:process.env.STORY_SHOTS+'/'+code+'-'+name+'-'+width+'.png'});
+      };
+      const check=async()=>{
+        const problems=await page.evaluate(()=>{
+          const issues=[];
+          if(document.documentElement.scrollWidth>innerWidth+1)issues.push('page overflow');
+          if(document.querySelector('.katex-error'))issues.push('KaTeX');
+          for(const node of document.querySelectorAll('article figure > svg text,[data-depth] svg text')){
+            const b=node.getBoundingClientRect(),s=node.ownerSVGElement.getBoundingClientRect();
+            if(Math.max(b.right-s.right,s.left-b.left,b.bottom-s.bottom,s.top-b.top)>1)issues.push(node.textContent);
+          }
+          return issues;
+        });
+        assert.deepEqual([...errors,...problems],[],code+' '+width);
+      };
+      await page.goto(site+'/#/book/'+ch.slug+'/'+id);
+      await main.waitFor();
+      await page.evaluate(()=>document.fonts.ready);
+      await check();
+      const key='visual-aids-book-v1:'+ch.slug+'-'+id;
+      const saved=()=>page.evaluate(k=>localStorage.getItem(k),key);
+      const first=await saved();
+      await button(page,'老師全展').click();
+      await variant.waitFor();
+      await page.locator('#transfer').waitFor();
+      await examine({main,variant,read,slide,button,shot,check,page});
+      await check();
+      await button(page,'全課已展開').click();
+      await main.waitFor();
+      assert.equal(await saved(),first);
+      assert.equal(await progress(),'0');
+      await page.locator('[data-predict] button').first().click();
+      await main.scrollIntoViewIfNeeded();
+      await main.locator('input[type=range]').scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>!document.querySelector('[data-panel=main] input').matches(':disabled'));
+      await shot(main,'entry');
+      await check();
+      if(await main.locator('.story-nav').count()){
+        const value=()=>main.locator('input').inputValue();
+        const old=await value();
+        await main.locator('input').press('ArrowRight');
+        if(old===await value())await main.locator('input').press('ArrowLeft');
+        const now=await value();
+        assert.notEqual(now,old);
+        await page.reload();
+        await main.waitFor();
+        assert.equal(await value(),now);
+        await button(main,'重播').click();
+        await main.locator('fieldset:enabled').waitFor();
+        assert.equal(await value(),old);
+      }
+      await page.close();
+      console.log('PASS figure',code,width);
+    }
+  }
+  await browser.close();
+  if(!process.env.STORY_ONLY){
+    const result=await new Promise((resolve,reject)=>{
+      const child=spawn(process.execPath,['scripts/verify-chapter3.mjs',site,'--all',...tests.map(([code])=>code)],{stdio:'inherit'});
+      child.on('error',reject);
+      child.on('exit',resolve);
+    });
+    assert.equal(result,0,'complete lesson paths');
+  }
+}finally{await browser.close();await server?.close();}

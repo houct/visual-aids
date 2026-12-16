@@ -44,6 +44,8 @@ const initial={
   worked:0, variant:0, attempts:[0,0,0], finished:false, retried:false,
 };
 type ReadingState=typeof initial & {
+  mainDiagram?:number[];
+  secondDiagram?:number[];
   experiment?:number;
   previewExperiment?:number;
   investigationValue?:number;
@@ -240,6 +242,7 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
           {...(diagonal?{records:st.rootTicks,onRecord:(rootTicks:Observations)=>setSt(s=>({...s,rootTicks}))}:{})}
           {...(station?{firstStop:st.firstStop,saveStop:(firstStop:number)=>setSt(s=>({...s,firstStop}))}:{})}
           {...(interval?{firstLimit:st.firstLimit,saveLimit:(firstLimit:number)=>setSt(s=>({...s,firstLimit}))}:{})}
+          snapshot={all?undefined:st.mainDiagram} saveDiagram={mainDiagram=>setSt(s=>({...s,mainDiagram}))}
           onGoal={()=>mark({observed:true})} demo={demos[0]}/>}/>
         <SubReveal visible={st.observed||all} className="max-w-[740px]">
           <p className="book-prose"><Text s={data.observe}/></p>
@@ -251,6 +254,7 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
           <h2 className="c3-heading"><Text s={data.variation[0]}/></h2>
           <Exploration variant code={code} lesson={data} active done={st.investigated||all}
           {...(interval?{visited:st.visited,saveVisits:(visited:number[])=>setSt(s=>({...s,visited}))}:{})}
+          snapshot={all?undefined:st.secondDiagram} saveDiagram={secondDiagram=>setSt(s=>({...s,secondDiagram}))}
           onGoal={()=>mark({investigated:true})} demo={demos[1]} answered={st.reasoned||all}/>
           <SubReveal visible={st.investigated||all} className="c3-probe">
             <Question question={data.probe} solved={st.reasoned||all}

@@ -239,6 +239,7 @@ async function run({code,url},width){
   try{
     await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
     await loc('.c3 #exploration').waitFor({timeout:20000});
+    await panel('main').waitFor();
     assert.equal(await progress(),'0');
     assert.equal(await loc('article figure').count(),1);
     if(fractions){
@@ -260,6 +261,7 @@ async function run({code,url},width){
     await loc('#transfer').waitFor();
     assert.equal(await loc('[role=progressbar]').count(),0);
     await page.evaluate(()=>document.fonts.ready);
+    await panel('variant').waitFor();
     assert.equal(await loc('article figure').count(),code==='3-4.1'?5:4);
     if(code==='1-1.1'||code==='1-1.2'||fractions||diagonal||station){
       stage='figure stability';
@@ -975,7 +977,8 @@ async function run({code,url},width){
       await click(panel('main').locator('.c3-link'));
       assert.equal(await panel('main').locator('.decimal-options button').nth(goal-1).getAttribute('aria-pressed'),'true');
     }else{
-      await click(panel('main').locator(diagonal?'.c3-link':'button').first());
+      const back=panel('main').getByRole('button',{name:'回到原例',exact:true});
+      await click(await back.count()?back:panel('main').locator(diagonal?'.c3-link':'button').first());
       assert.equal(Number(await panel('main').locator('input').inputValue()),goal);
     }
     assert.equal(await progress(),'100');
