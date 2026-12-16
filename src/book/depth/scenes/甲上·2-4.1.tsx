@@ -8,7 +8,7 @@ export default {
   draw:n=>{
     const x=n%2;
     return <Plot label={'目前在 '+x+'，下個交點為 '+(1-x)} h={180}>
-      {line(20,116,282,116)}{line(80,8,80,142)}
+      {line(20,116,282,116)}{line(80,8,80,122)}
       <polyline points={seq(81).map(i=>{const t=(i-20)/40;return (80+t*120)+','+(116-36*(t**3-2*t+2))}).join(' ')} fill="none" stroke={blue} strokeWidth="2"/>
       {line(80+120*x,44+36*x,200-120*x,116,red)}{dot(80+120*x,44+36*x,red)}
       {dot(200-120*x,116,teal)}{tag(80,140,0)}{tag(200,140,1)}
