@@ -270,7 +270,7 @@ export function SlopeLesson3({
     if (st.beat <= 1) {
       return {
         title: '圖 3-9 互動提示',
-        hint: '把點 P(x, y) 拖到藍線上（或點下方「線上 (5, 4)」），觀察左式 y − 2 與右式 ½(x − 1) 何時相等！',
+        hint: '先把 P 放在線外，記下左右兩式相差多少。再把 P 移上藍線，換另一個線上點，等式還成立嗎？',
         demoLabel: '示範移動 P 到線上',
         onDemo: () => setDemoSeq((d) => ({ ...d, f9: d.f9 + 1 })),
       };

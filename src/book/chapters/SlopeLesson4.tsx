@@ -269,7 +269,7 @@ export function SlopeLesson4({
     }
     if (st.step === 3) {
       return {
-        hint: '無法寫成截距式的 3 條特例是：過原點的 L₁、水平線 L₃、鉛直線 L₄！',
+        hint: '逐條檢查兩個軸截距。若找不到其中一個交點，或想把 0 寫進分母，還能用截距式嗎？',
         demoLabel: '幫我標出全部 3 條特例',
         onDemo: () => {
           hTap.reset();
