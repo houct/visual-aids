@@ -32,3 +32,4 @@
 | 12 | ⅢB·1　週期性現象 | 6 | [ⅢB·1-2.3　亮度相同，是正亮起來還是暗下去？](https://houct.github.io/visual-aids/#/book/periodic-models-b/3) | 兩個片頭從 50 出發，只有下降的一段在第 2 秒到達 20。 |
 | 13 | ⅢB·2　指數與對數應用 | 6 | [ⅢB·2-2.3　直線是資料給的，還是尺給的？](https://houct.github.io/visual-aids/#/book/log-scales-b/3) | 改變縱軸而不改資料。每期翻倍不代表每期增加同樣件數。 |
 | 14 | ⅢB·3　向量與面積 | 5 | [ⅢB·3-1.2　兩人都用力，車子能不動嗎？](https://houct.github.io/visual-aids/#/book/resultant-vectors-b/2) | 夾角達 180 度才能抵消。若兩個力的大小不同，還有可能嗎？ |
+| 15 | ⅣA·1　空間向量 | 7 | [ⅣA·1-1.2　從上面看交叉，真的能換道嗎？](https://houct.github.io/visual-aids/#/book/space-coordinates-a/2) | 調成零高差才相交。遮住側視圖，說明為什麼只看俯視不能下結論。 |
