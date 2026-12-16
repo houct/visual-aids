@@ -7,6 +7,7 @@ export type Scene = {
   start:number;
   goal:number;
   choices?:string[];
+  sequence?:[label:string, steps:number];
   range?:[label:string, min:number, max:number, step?:number];
   draw:(n:number)=>ReactNode;
   explain:(n:number)=>string;

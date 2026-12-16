@@ -63,8 +63,16 @@ try{
           const status=scene.locator('.depth-result');
           assert.equal((await status.innerText()).trim(),'');
           const buttons=scene.locator('button'), slider=scene.locator('input');
+          const steps=Number(await scene.locator('.depth-options[data-steps]').count()
+            ?await scene.locator('[data-steps]').getAttribute('data-steps'):0);
+          let position=0;
           const trial=async n=>{
-            if(await slider.count()){
+            if(steps){
+              while(position!==n){
+                await buttons.nth(position<n?1:0).click();
+                position+=position<n?1:-1;
+              }
+            }else if(await slider.count()){
               await slider.evaluate((el,n)=>{
                 Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,String(n));
                 el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -73,6 +81,7 @@ try{
             else await buttons.nth(n).click();
           };
           let values=await buttons.evaluateAll(a=>a.map((_,i)=>i));
+          if(steps)values=[...Array.from({length:steps},(_,i)=>i+1),0];
           if(!values.length){
             const [a,b,s,v]=await slider.evaluate(el=>[+el.min,+el.max,+el.step,+el.value]);
             values=Array.from({length:Math.round((b-a)/s)+1},(_,i)=>+(a+i*s).toFixed(7));
@@ -92,7 +101,10 @@ try{
           assert.equal(await progress(),before);
           await button('老師全展').click();
           await scene.locator('[data-hit=true]').waitFor();
-          await trial(miss.at(-1));
+          const studentPosition=position;
+          if(steps)await buttons.nth(0).click();
+          else await trial(miss.at(-1));
+          position=studentPosition;
           await button('全課已展開').click();
           await page.reload();
           await scene.waitFor();

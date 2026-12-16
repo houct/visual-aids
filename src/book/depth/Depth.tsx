@@ -18,6 +18,10 @@ function Investigation({scene,code,preview,answer,choose}:Props & {scene:Scene})
     {choices&&<div className="depth-options">{choices.map((label,i)=>
       <button key={i} type="button" aria-pressed={tried&&n===i} onClick={()=>choose(i)}><Text s={label}/></button>
     )}</div>}
+    {scene.sequence&&<div className="depth-options" data-steps={scene.sequence[1]}>
+      <button type="button" disabled={n===0} onClick={()=>choose(n-1)}>退一步</button>
+      <button type="button" disabled={n===scene.sequence[1]} onClick={()=>choose(n+1)}>{scene.sequence[0]}</button>
+    </div>}
     {range&&<label>{range[0]}　<strong>{n}</strong>
       <input aria-label={range[0]} type="range" min={range[1]} max={range[2]} step={range[3]??1} value={n}
         onChange={e=>choose(e.target.valueAsNumber)}/>

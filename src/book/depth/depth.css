@@ -16,6 +16,7 @@
 .depth-cards > div { flex:1 1 6.1rem; min-width:0; text-align:center; background:#e7eef9; border-radius:.65rem; padding:.45rem .2rem }
 .depth-cards strong { display:block; color:#374ba0; font-weight:650 }
 .depth-options button { min-width:44px; min-height:44px; background:white; color:#384aa0; border:1px solid #aebbd5; padding:.3rem .75rem; border-radius:.6rem; font-weight:600 }
+.depth-options button:disabled { background:#e8edf5; color:#65728b; border-color:transparent }
 .depth-options button[aria-pressed=true] { background:#394da7; color:white; border-color:#394da7 }
 .depth label { display:block; text-align:center }
 .depth input[type=range] { display:block; margin:auto; width:100%; max-width:22rem; height:44px; accent-color:#3e55ad; cursor:pointer; touch-action:pan-y }

@@ -39,3 +39,4 @@
 | 19 | ⅣB·1　空間觀念 | 6 | [ⅣB·1-2.2　同一個盒子，攤哪兩面走得最短？](https://houct.github.io/visual-aids/#/book/perspective-b/2) | 比較三個展開矩形的對角線平方，區分表面最短路和穿過內部的空間對角線。 |
 | 20 | ⅣB·2　數學與生活 | 6 | [ⅣB·2-2.3　站裡數量沒變，車子有沒有移動？](https://houct.github.io/visual-aids/#/book/transition-b/3) | 分配 80 和 40，流量都是 20。區分狀態不變和沒有移動。 |
 | 21 | 甲上·1　極限與函數 | 13 | [甲上·1-4.1　補哪個點，才真的連起來？](https://houct.github.io/visual-aids/#/book/function-limits-ma/1) | 移動點值無法改變兩側極限。只有補在共同極限的高度才連續。 |
+| 22 | 甲上·2　導數與應用 | 12 | [甲上·2-4.1　切線每次都畫對，為何找不到根？](https://houct.github.io/visual-aids/#/book/newton-optimization-ma/1) | 0 與 1 都非根，卻每兩步回到原處。問學生為何只檢查導數非零還不夠。 |
