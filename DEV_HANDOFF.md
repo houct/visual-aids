@@ -1,6 +1,6 @@
 # 杰出數材・高中數學互動活課本與數學實驗室（DEV_HANDOFF）
 
-> **最後更新**　2026-12-16。第一冊 58 堂、[第二冊](VOLUME2_HANDOFF.md) 37 堂、[第三冊](VOLUME3_HANDOFF.md) A 版 29 堂與 B 版 17 堂、[第四冊](VOLUME4_HANDOFF.md) A 版 24 堂與 B 版 12 堂，[選修數學甲](ELECTIVE_A_HANDOFF.md)上冊 36 堂、下冊 30 堂。第一冊參見[數與式、指數與對數備課手冊](FOUNDATIONS_HANDOFF.md)、[第三章交接手冊](CHAPTER3_HANDOFF.md)及[多項式與第一冊整合任務](CHAPTER4_HANDOFF.md)。測試紀錄見各章手冊與 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
+> **最後更新**　2026-12-16。第一冊 58 堂、[第二冊](VOLUME2_HANDOFF.md) 37 堂、[第三冊](VOLUME3_HANDOFF.md) A 版 29 堂與 B 版 17 堂、[第四冊](VOLUME4_HANDOFF.md) A 版 24 堂與 B 版 12 堂，[選修數學甲](ELECTIVE_A_HANDOFF.md)上冊 36 堂、下冊 30 堂，[選修數學乙](ELECTIVE_B_HANDOFF.md)上冊 30 堂、下冊 24 堂。第一冊參見[數與式、指數與對數備課手冊](FOUNDATIONS_HANDOFF.md)、[第三章交接手冊](CHAPTER3_HANDOFF.md)及[多項式與第一冊整合任務](CHAPTER4_HANDOFF.md)。測試紀錄見各章手冊與 §5.4，部署狀態請查看 [GitHub Actions](https://github.com/houct/visual-aids/actions/workflows/deploy.yml)。
 >
 > **交接用途**：供換電腦或開啟新對話時快速接手。請搭配 [DESIGN_PHILOSOPHY.md](DESIGN_PHILOSOPHY.md) 一起閱讀，所有教育哲學、視覺字階與零位移鐵律皆以該檔為最高準則。
 
@@ -26,7 +26,9 @@
 
 ---
 
-## 2. 專案現況（第一至四冊含 A、B 兩版及選修數學甲，共 243 堂）
+## 2. 專案現況（第一至四冊含 A、B 兩版及選修數學甲、乙，共 297 堂）
+
+[選修數學乙上、乙下](ELECTIVE_B_HANDOFF.md)共 6 章、22 節、54 堂、216 張圖與 162 題練習。先從[印刷報價](https://houct.github.io/visual-aids/#/book/marginal-cost-mb/1)讀邊際成本，再由[積分還原追加款](https://houct.github.io/visual-aids/#/book/total-average-mb/1)。下冊用[工坊排程](https://houct.github.io/visual-aids/#/book/optimal-plans-mb/1)區分同分與最佳。第四冊 A、B 末堂都能選讀甲上或乙上。乙上讀完接乙下，乙下末堂回目錄。章末題詳解與四項評分見[編寫規劃](ELECTIVE_B_PLAN.md#tasks)。
 
 [選修數學甲上、甲下](ELECTIVE_A_HANDOFF.md)共 6 章、24 節、66 堂、264 張圖與 198 題練習。建議先讀[兩張照片測速](https://houct.github.io/visual-aids/#/book/derivative-meaning-ma/1)和[八張卡片的停止規則](https://houct.github.io/visual-aids/#/book/geometric-testing-ma/1)。上冊從極限走到微分和積分，下冊以機率分布、複數和二次曲線為主。第四冊 A、B 的末堂都有選讀入口。甲上末堂可直接接讀甲下，兩冊分開統計進度。
 
@@ -136,6 +138,7 @@ d:\GitHub\visual-aids\
 │   ├── check-chapter3.mjs             # 3-2～3-4 題庫數值、公式與邊界
 │   ├── check-chapter4.mjs             # 4-1～4-4 題庫與第一冊目錄檢查
 │   ├── check-volume4.mjs              # 第四冊分版章節、題庫與公式
+│   ├── check-elective-b.mjs           # 選修數學乙課序、判答、公式與章末檢查
 │   ├── check-elective.mjs             # 選修數學甲兩冊課序、判答、公式與延伸實驗
 │   ├── verify-chapter3.mjs            # 各冊預覽、作答、回讀、續讀
 │   ├── verify-beats.mjs               # 五堂桌機與手機學生流程
@@ -154,6 +157,7 @@ d:\GitHub\visual-aids\
 │   │   ├── foundations/               # 第一、二章課文、互動圖、計算機、授課提示和習題
 │   │   ├── volume3/                   # 第三冊 A、B 版課文、圖形與課程配置
 │   │   ├── volume4/                   # 第四冊 A、B 版空間、機率與矩陣課程
+│   │   ├── electiveB/                 # 乙上、乙下的課文、操作、圖與章末比較
 │   │   ├── electiveA/                 # 甲上、甲下的課文、圖與六章對照任務
 │   │   ├── figures/                   # SlopeLessonFigures / PerpLessonFigures / LineFormLessonFigures / InterceptLessonFigures / DistanceLessonFigures
 │   │   └── chapters/                  # SlopeLesson1..5.tsx
@@ -209,7 +213,7 @@ d:\GitHub\visual-aids\
 
 ### 同一年級分成上下冊時
 
-1. 在 [冊別表](src/types/aid.ts) 分開冊別，保留共同年級。用 [bookshelf.ts](src/data/bookshelf.ts) 明列每冊的章名，和 [curriculum.ts](src/data/curriculum.ts) 及 [books.ts](src/data/books.ts) 對照。選修數學甲保留原有 `elec-a` 給上冊，`elec-a-lower` 給下冊。兩者都屬 `12甲`。學期切分與開放的獨立教具數量無關。
+1. 在 [冊別表](src/types/aid.ts) 分開冊別，保留共同年級。用 [bookshelf.ts](src/data/bookshelf.ts) 明列每冊的章名，和 [curriculum.ts](src/data/curriculum.ts) 及 [books.ts](src/data/books.ts) 對照。選修數學甲保留原有 `elec-a` 給上冊，`elec-a-lower` 給下冊。兩者都屬 `12甲`。選修數學乙的 `elec-b` 與 `elec-b-lower` 都屬 `12乙`。同年級依章名分冊，換章名同步查書架、課綱與課本。學期切分與開放的獨立教具數量無關。
 2. 改課名時保持 slug 與課內 id 穩定。共用閱讀順序按年級算，冊末回顧按冊別算。增刪課程須同步 [GuidedLesson](src/book/chapter3/GuidedLesson.tsx) 的章末、冊末與跨冊入口，以及 [VolumeReview](src/book/components/VolumeReview.tsx) 的回顧問題。用空白和部分完成兩種紀錄測試。
 3. [LessonKit](src/book/foundations/LessonKit.ts) 可提供 `locate` 將圖上位置換為數值，`controls` 增加當拍的操作，`transfers` 保留換條件後的對照圖。先留一個可用鍵盤及觸控的主操作。若圖內已有相同讀數，設 `readInFigure`，讓讀屏仍可聽到更新。操作舊圖不應改動已通過的題目。
 4. 章末先請學生在紙上交代推理。數值欄位各自檢查一個可判定的量，另以反例或換條件題檢查解釋。複數根的順序、證明是否完整與單位是否合理由教師依[章末評分依據](ELECTIVE_A_PLAN.md#tasks)核對。
@@ -252,12 +256,13 @@ npm.cmd run build
 node scripts/verify-home.mjs
 ```
 
-`check-progress.mjs` 會載入各冊的題庫與公式測試，檢查 238 堂共用引導課的進度。另 5 堂斜率課依下表驗收。換題、手寫推導與獨立教具播放仍需個別檢視。
+`check-progress.mjs` 會載入各冊的題庫與公式測試，檢查 292 堂共用引導課的進度。另 5 堂斜率課依下表驗收。換題、手寫推導與獨立教具播放仍需個別檢視。
 
 | 範圍 | 已驗收 | 後續核對 |
 | --- | --- | --- |
 | [第三冊](VOLUME3_HANDOFF.md) 46 堂 | 桌機與手機模擬全課流程，平板抽測 6 堂。核對 229 個數值答案、765 個公式 | 兩版分別從最後一堂接到同版第四冊 |
 | [第四冊](VOLUME4_HANDOFF.md) 36 堂 | 桌機與手機模擬全課流程，平板抽測 6 堂。核對 180 個數值答案、407 個公式 | 冊末分別測試未讀完、全冊完成和返回目錄 |
+| [選修數學乙](ELECTIVE_B_HANDOFF.md) 54 堂 | 249 個數值答案。跑 `node scripts/check-elective-b.mjs` 和三支附 `--elective-b` 的瀏覽器測試 | 另測乙上與乙下分冊回顧、同分反例、六幅章末變式、猜測尚未驗證時的畫面 |
 | [選修數學甲](ELECTIVE_A_HANDOFF.md) 66 堂 | 400 個數值答案，含 66 個例題與 198 道練習。新增課程時跑 `node scripts/check-elective.mjs` 及三支附 `--elective` 的瀏覽器測試 | 另測第四冊選讀、上下冊進度、四個積分教具及 QR |
 | [目錄與續讀](src/data/bookshelf.ts) | 兩版進度隔離，接讀、章末回顧與重設均已在本機驗證 | 實機觸控、讀屏與學生試讀尚待安排 |
 
@@ -284,6 +289,8 @@ node scripts/verify-home.mjs
 ---
 
 ## 6. Next Steps（後續開發路線圖）
+
+選修數學乙先試教印刷社與工坊。在圖一記錄預測，完成觀察後才比對正誤。換題回看保留原題數值。維護時分別查 `electiveB/Objects.tsx` 的座標、`PilotArt.tsx` 的報價和 `Review.tsx` 的章末比較。若修改圖框範圍，也要驗證滑鼠定位和觸控替代操作。部署後從[乙上末堂](https://houct.github.io/visual-aids/#/book/market-surplus-mb/2)試走到[乙下首堂](https://houct.github.io/visual-aids/#/book/outcome-values-mb/1)。
 
 選修數學甲先試教兩張照片和八張卡。記下學生首次停住的拍、原話，以及隔天能否在換題後說清理由。教師可用[交接手冊](ELECTIVE_A_HANDOFF.md)六道任務的核對表複核條件、推導、計算與解釋。
 

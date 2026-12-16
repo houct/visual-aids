@@ -8,6 +8,7 @@ export type VolumeId =
   | 'elec-a'
   | 'elec-a-lower'
   | 'elec-b'
+  | 'elec-b-lower'
   | 'games';
 
 export type GradeId = '10' | '11A' | '11B' | '12甲' | '12乙' | '跨年級';
@@ -86,7 +87,8 @@ export const VOLUMES: VolumeMeta[] = [
   { id: 'vol-4b', label: '第 4 冊 B', shortLabel: '第4冊B', grade: '11B', accent: 'pink' },
   { id: 'elec-a', label: '選修數學甲上', shortLabel: '選修甲上', grade: '12甲', accent: 'emerald' },
   { id: 'elec-a-lower', label: '選修數學甲下', shortLabel: '選修甲下', grade: '12甲', accent: 'emerald' },
-  { id: 'elec-b', label: '選修數乙', shortLabel: '選修乙', grade: '12乙', accent: 'teal' },
+  { id: 'elec-b', label: '選修數學乙上', shortLabel: '選修乙上', grade: '12乙', accent: 'teal' },
+  { id: 'elec-b-lower', label: '選修數學乙下', shortLabel: '選修乙下', grade: '12乙', accent: 'teal' },
   { id: 'games', label: '趣味遊戲', shortLabel: '遊戲', grade: '跨年級', accent: 'amber' },
 ];
 

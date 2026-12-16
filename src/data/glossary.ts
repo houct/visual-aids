@@ -13,6 +13,14 @@ export interface GlossaryEntry {
  * 隨著各單元互動課本擴充，持續累積全高中三年數學名詞。
  */
 export const GLOSSARY: Record<string, GlossaryEntry> = {
+  定積分: { id:'定積分',term:'定積分',en:'Definite integral',definition:'由左往右讀圖時，橫軸上方的面積減去下方的面積。上下限對調時變號。' },
+  消費者剩餘: { id:'消費者剩餘',term:'消費者剩餘',en:'Consumer surplus',definition:'在成交量內，買方最高願付總額超出實付總額的部分。' },
+  生產者剩餘: { id:'生產者剩餘',term:'生產者剩餘',en:'Producer surplus',definition:'在成交量內，賣方實收總額超出最低願收總額的部分。' },
+  共軛複數: { id:'共軛複數',term:'共軛複數',en:'Complex conjugate',definition:'保留實部，將虛部換成相反數。在複數平面上即對實軸鏡射。' },
+  二項分布: { id:'二項分布',term:'二項分布',en:'Binomial distribution',definition:'固定次數的獨立伯努力試驗，每次成功機率相同時，成功總次數的分布。' },
+  期望值: { id:'期望值',term:'期望值',en:'Expected value',definition:'把隨機變數的每個可能值乘上相應的機率再加總，得到的加權平均可能不在可能值中。' },
+  連續: { id:'連續',term:'連續',en:'Continuity',definition:'在所考慮的點有函數值，且附近趨近的值與點值相同。區間端點從區間內考慮。' },
+  邊際成本: { id:'邊際成本',term:'邊際成本',en:'Marginal cost',definition:'總成本對產量的瞬時變化率。用它估計下一單位的成本，可能和實際增量有差距。',tex:"C'(q)" },
   隨機變數: { id:'隨機變數',term:'隨機變數',en:'Random variable',definition:'依照固定的規則，將每一個試驗結果對應到一個實數。例如擲兩顆骰子後記下兩點數的和。' },
   黎曼和: { id:'黎曼和',term:'黎曼和',en:'Riemann sum',definition:'把區間分成幾段，每段任選一點，將該點的函數值乘以段寬後加總。',tex:'\\sum_{j=1}^n f(\\xi_j)\\Delta x_j' },
   導數: { id:'導數',term:'導數',en:'Derivative at a point',definition:'自變數的增量從兩側趨近於零時，差商所趨近的有限值。',tex:"f'(a)=\\lim_{h\\to0}\\frac{f(a+h)-f(a)}{h}" },

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 const foundations=process.argv.includes('--foundations');
-const {lessons, BOOK_CHAPTERS}=await import(process.argv.includes('--elective')?'./check-elective.mjs':process.argv.includes('--volume4')?'./check-volume4.mjs':
+const {lessons, BOOK_CHAPTERS}=await import(process.argv.includes('--elective-b')?'./check-elective-b.mjs':process.argv.includes('--elective')?'./check-elective.mjs':process.argv.includes('--volume4')?'./check-volume4.mjs':
   process.argv.includes('--volume3')?'./check-volume3.mjs':
   process.argv.includes('--volume2')?'./check-volume2.mjs':process.argv.includes('--sequences')?'./check-sequences.mjs':
   process.argv.includes('--chapter4')?'./check-chapter4.mjs':foundations?'./check-foundations.mjs':'./check-chapter3.mjs');
@@ -211,6 +211,30 @@ async function run({code,url},width){
       await slide('roots',4);
       assert.equal(await panel('roots').locator('svg circle[fill="#047857"]').count(),0);
     }
+    if(code.startsWith('乙')){
+      const read=name=>panel(name).locator('svg[role=img]').getAttribute('aria-label');
+      assert.doesNotMatch(await loc('article').innerText(),/\$|\[\[/);
+      if(code==='乙上·2-4.1'){
+        await slide('main',21);
+        assert.match(await read('main'),/51 元/);
+        await slide('variant',0);
+        assert.match(await read('variant'),/無定義.*50/);
+      }
+      if(code==='乙下·3-3.1'){
+        await slide('main',1.5);
+        assert.match(await read('main'),/最高 7.*B/);
+        await slide('variant',2.5);
+        assert.match(await read('variant'),/超量/);
+      }
+      if(item && ['乙上·1-4.2','乙上·2-4.3','乙上·3-4.2','乙下·1-4.2','乙下·2-3.3','乙下·3-3.3'].includes(code)){
+        const value=await read('transfer');
+        const toggle=panel('transfer').locator('button');
+        await click(toggle);
+        assert.notEqual(await read('transfer'),value);
+        await click(toggle);
+        assert.equal(await read('transfer'),value);
+      }
+    }
     if(code.startsWith('甲')){
       assert.ok(!/\$|\[\[/.test(await loc('article').innerText()),tag+' raw math or glossary markup');
       const read=name=>panel(name).locator('svg[role=img]').getAttribute('aria-label');
@@ -250,6 +274,10 @@ async function run({code,url},width){
     assert.equal(await loc('#apply').count(),0);
     stage='prediction';
     await click(loc('[data-predict] button').nth((item.predict[2]+1)%item.predict[1].length));
+    if(code.startsWith('乙')){
+      assert.match(await loc('[data-predict]').innerText(),/你的預測/);
+      assert.equal(await loc('#investigation').count(),0);
+    }
     await slide('main',item.motion[5]);
     await panel('variant').waitFor();
     assert.equal(await loc('.c3-probe').count(),0);
@@ -387,6 +415,8 @@ async function run({code,url},width){
     if(code==='Ⅱ·4-3.3')assert.match(await loc('[aria-label="第二冊學習紀錄"]').innerText(),/已完成 1 \/ 37/);
     if(code==='甲上·3-4.2')assert.match(await loc('[aria-label="選修數學甲上學習紀錄"]').innerText(),/已完成 1 \/ 36/);
     if(code==='甲下·3-4.2')assert.match(await loc('[aria-label="選修數學甲下學習紀錄"]').innerText(),/已完成 1 \/ 30/);
+    if(code==='乙上·3-4.2')assert.match(await loc('[aria-label="選修數學乙上學習紀錄"]').innerText(),/已完成 1 \/ 30/);
+    if(code==='乙下·3-3.3')assert.match(await loc('[aria-label="選修數學乙下學習紀錄"]').innerText(),/已完成 1 \/ 24/);
     stage='review';
     for(const name of ['example','transfer']){
       const toggle=panel(name).locator('button');

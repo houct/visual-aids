@@ -25,6 +25,8 @@ import './chapter.css';
 
 const content:Record<string, MicroLesson>={...foundations,...linear,...circles,...relations};
 const finales:Record<string,string>={
+  '乙上·1-4.2':'級數與極限','乙上·2-4.3':'微分與邊際量','乙上·3-4.2':'積分與剩餘',
+  '乙下·1-4.2':'二項分布','乙下·2-3.3':'複數與方程式','乙下·3-3.3':'線性規劃',
   '甲上·1-4.4':'極限與連續','甲上·2-4.3':'微分與最佳化','甲上·3-4.2':'積分與累積量',
   '甲下·1-4.3':'機率分布','甲下·2-4.3':'複數與方程式','甲下·3-4.2':'二次曲線',
   '1-4.1':'第一章','2-2.3':'第二章','3-4.6':'第三章','4-4.4':'第一冊',
@@ -158,9 +160,14 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
       <StepReveal id="exploration" visible>
         <EditorialRow prose={<>
           <p className="book-prose"><Text s={data.intro}/></p>
-          <div data-predict><PredictCard prompt={<Text s={question}/>} pickedId={all?String(key+1):st.prediction||null}
+          <div data-predict>{chapter.grade==='12乙' && st.prediction && !st.observed && !all
+            ? <div className="rounded-xl bg-indigo-50 p-4 text-indigo-950" role="status">
+                <Text s={question}/><p className="mt-2 font-semibold">你的預測　{options[Number(st.prediction)-1]}</p>
+                <p className="mt-1 text-sm">用圖 1 檢查這個想法。</p>
+              </div>
+            : <PredictCard prompt={<Text s={question}/>} pickedId={all?String(key+1):st.prediction||null}
             options={options.map((label,i)=>({id:String(i+1),correct:i===key,label,feedback:focus}))}
-            onPick={o=>mark({prediction:o.id})}/></div>
+            onPick={o=>mark({prediction:o.id})}/>}</div>
         </>} figure={<Lab code={code} lesson={data} active={!!st.prediction||all} done={st.observed||all}
           onGoal={()=>mark({observed:true})} demo={demos[0]}/>}/>
         <SubReveal visible={st.observed||all} className="max-w-[740px]">
@@ -231,7 +238,7 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
               <p className="book-prose"><Text s={data.rubric}/></p>
               {prior && <a className="c3-link" href={prior.url}>回顧 {prior.code}　{prior.title}</a>}
             </>}/>
-          {['4-4.4','Ⅱ·4-3.3','ⅢA·3-3.2','ⅢB·3-2.2','ⅣA·4-3.3','ⅣB·2-2.3','甲上·3-4.2','甲下·3-4.2'].includes(code) && <VolumeReview current={code} finished={st.finished && !all}/>}
+          {['4-4.4','Ⅱ·4-3.3','ⅢA·3-3.2','ⅢB·3-2.2','ⅣA·4-3.3','ⅣB·2-2.3','甲上·3-4.2','甲下·3-4.2','乙上·3-4.2','乙下·3-3.3'].includes(code) && <VolumeReview current={code} finished={st.finished && !all}/>}
           {code==='Ⅱ·4-3.3' && <nav aria-label="選讀第三冊" className="mt-8 border-t border-stone-200 pt-5">
             <h2 className="c3-heading">接讀第三冊 · 三角函數</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -245,7 +252,10 @@ export default function GuidedLesson({chapter,lesson,onNavigate,onBack,onSelectL
           <nav aria-label="前後課" className="mt-6 pt-6 border-t border-stone-300/60 flex flex-wrap justify-between gap-4">
             {prev && <button className="c3-link" onClick={()=>onNavigate(prev.url)}><ChevronLeft size={16}/>回顧 {prev.code}</button>}
             {code==='3-2.2' && <a className="c3-link" href="#/book/circle-equations/1">先讀 3-3.1 圓方程式</a>}
-            {['ⅣA·4-3.3','ⅣB·2-2.3'].includes(code) && <a className="c3-link" href="#/book/sequence-limits-ma/1">選讀　選修數學甲上</a>}
+            {['ⅣA·4-3.3','ⅣB·2-2.3'].includes(code) && <>
+              <a className="c3-link" href="#/book/sequence-limits-ma/1">選讀　選修數學甲上</a>
+              <a className="c3-link" href="#/book/geometric-sums-mb/1">選讀　選修數學乙上</a>
+            </>}
             {lesson.relatedAidSlugs?.map(slug=><button key={slug} className="c3-link" onClick={()=>onNavigate('#/aid/'+slug)}>延伸實驗 · {AIDS.find(a=>a.slug===slug)?.title}</button>)}
             <button className="c3-next" onClick={()=>next?onNavigate(next.url):onBack()}>
               {next?(next.code==='3-2.3'?'延伸　':next.code==='Ⅱ·1-1.1'?'第二冊　':code.startsWith('Ⅲ')&&next.code.startsWith('Ⅳ')?'第四冊　':'')+next.code+'　'+next.title:'回到課本目錄'}<ArrowRight size={16}/>

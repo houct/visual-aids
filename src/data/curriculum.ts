@@ -217,28 +217,40 @@ export const CURRICULUM: Record<GradeId, UnitDef[]> = {
     ] },
   ],
   '12乙': [
-    {
-      name: '數列極限與微積分',
-      subUnits: [
-        { name: '無窮等比級數與極限', curriculumCode: 'N-12乙-1' },
-        { name: '導數與函數極值', curriculumCode: 'F-12乙-2' },
-        { name: '定積分與面積意義', curriculumCode: 'F-12乙-4' },
-      ],
-    },
-    {
-      name: '隨機變數與統計推論',
-      subUnits: [
-        { name: '離散型隨機變數與二項分布', curriculumCode: 'D-12乙-1' },
-        { name: '常態分布與信賴區間', curriculumCode: 'D-12乙-3' },
-      ],
-    },
-    {
-      name: '線性規劃與矩陣應用',
-      subUnits: [
-        { name: '線性規劃進階應用', curriculumCode: 'A-12乙-1' },
-        { name: '馬可夫鏈與穩定狀態', curriculumCode: 'A-12乙-2' },
-      ],
-    },
+    { name: '無窮等比級數與函數極限', subUnits: [
+      { name: '一直加下去', curriculumCode: 'N-12乙-2' },
+      { name: '輸入、輸出與圖形', curriculumCode: 'F-12乙-1' },
+      { name: '靠近一個點', curriculumCode: 'F-12乙-2' },
+      { name: '用已知的量作保證', curriculumCode: 'F-12乙-2' },
+    ] },
+    { name: '微分與邊際量', subUnits: [
+      { name: '從兩點走向一點', curriculumCode: 'F-12乙-3' },
+      { name: '把斜率寫成函數', curriculumCode: 'F-12乙-3' },
+      { name: '讀懂一階與二階', curriculumCode: 'F-12乙-4' },
+      { name: '從邊際成本決定產量', curriculumCode: 'F-12乙-4' },
+    ] },
+    { name: '積分、總量與剩餘', subUnits: [
+      { name: '把變化率倒回去', curriculumCode: 'F-12乙-5' },
+      { name: '用兩端讀出中間', curriculumCode: 'F-12乙-5' },
+      { name: '還原總量與平均', curriculumCode: 'F-12乙-6' },
+      { name: '市場均衡與剩餘', curriculumCode: 'F-12乙-6' },
+    ] },
+    { name: '隨機變數與二項分布', subUnits: [
+      { name: '從試驗到分布', curriculumCode: 'D-12乙-1' },
+      { name: '能不能一直照這樣抽', curriculumCode: 'D-12乙-1' },
+      { name: '數成功幾次', curriculumCode: 'D-12乙-2' },
+      { name: '用機率檢查說法', curriculumCode: 'D-12乙-2' },
+    ] },
+    { name: '複數與方程式的根', subUnits: [
+      { name: '實軸外的解', curriculumCode: 'N-12乙-1' },
+      { name: '乘法、共軛與除法', curriculumCode: 'N-12乙-1' },
+      { name: '實圖沒顯示的根', curriculumCode: 'A-12乙-2' },
+    ] },
+    { name: '線性規劃', subUnits: [
+      { name: '把文字變成可行域', curriculumCode: 'A-12乙-1' },
+      { name: '把同值的方案連成線', curriculumCode: 'A-12乙-1' },
+      { name: '方案會不會改變', curriculumCode: 'A-12乙-1' },
+    ] },
   ],
   '跨年級': [
     {
