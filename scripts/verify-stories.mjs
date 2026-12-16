@@ -65,6 +65,26 @@ const cases=[
     }
     await slide(variant,3);await shot(variant,'three');
   }],
+  ['ⅣA·2-2.2',async ({main,variant,read,slide,button,shot,check})=>{
+    for(const t of [0,3,5]){
+      await slide(main,t);
+      assert.ok((await read(main)).includes(t===3?'桌面上':t<3?'上方':'下方'));
+    }
+    await shot(main,'beam');
+    await button(main,'側面看').click();
+    assert.match(await read(main),/側視.*下方 2/);
+    for(const k of [-2,-1,0,1,2]){
+      await slide(variant,k);
+      const t=String(-3/k).replace('-','−');
+      assert.ok((await read(variant)).includes(k?'t = '+t:'沒有交點'));await check();
+    }
+    await slide(variant,0);
+    await button(variant,'起點貼桌').click();
+    assert.match(await read(variant),/整條線在桌面內/);
+    await shot(variant,'plane');
+    await slide(variant,1);
+    assert.match(await read(variant),/相交於 t = 0/);
+  }],
 ];
 const picks=process.argv.slice(2).map(Number);
 const tests=picks.length?picks.map(i=>cases[i-1]):cases;

@@ -11,8 +11,8 @@ export default {
     <path d={['M35 96H265','M35 114L265 24','M35 132L265 42'][n]} fill="none"
       stroke={blue} strokeWidth="3" strokeDasharray="7 5"/>
     {n===0&&dot(127,96,red)}
-    {tag(66,18,'直線高度')}{tag(221,157,'斜面高度',teal)}
-    {tag(35,165,'t = 0')}{tag(265,16,'t = 5')}
+    {tag(66,21,'直線高度')}{tag(221,157,'斜面高度',teal)}
+    {tag(35,165,'t = 0')}{tag(224,21,'t = 5')}
   </Plot>,
   explain:n=>['斜面高度是 $2t+2$。令它等於 6，只有 $t=2$ 時相交。','方向相符，但每一點都高出 2。代入 $t=0$ 就能看出差距。','代入 $x=2t+1$ 得 $x+1=2t+2$。對所有實數 $t$ 都相等，整條線都在面內。'][n],
 } satisfies Scene;
