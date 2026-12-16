@@ -41,3 +41,4 @@
 | 21 | 甲上·1　極限與函數 | 13 | [甲上·1-4.1　補哪個點，才真的連起來？](https://houct.github.io/visual-aids/#/book/function-limits-ma/1) | 移動點值無法改變兩側極限。只有補在共同極限的高度才連續。 |
 | 22 | 甲上·2　導數與應用 | 12 | [甲上·2-4.1　切線每次都畫對，為何找不到根？](https://houct.github.io/visual-aids/#/book/newton-optimization-ma/1) | 0 與 1 都非根，卻每兩步回到原處。問學生為何只檢查導數非零還不夠。 |
 | 23 | 甲上·3　積分與應用 | 11 | [甲上·3-2.1　回到起點就沒有走路嗎？](https://houct.github.io/visual-aids/#/book/fundamental-theorem-ma/1) | 回程 3 公尺時位移為零，路程為 6。請用速度圖指出哪部分應取絕對值。 |
+| 24 | 甲下·1　機率分布 | 10 | [甲下·1-2.2　獎金相同，配對不同](https://houct.github.io/visual-aids/#/book/spread-independence-ma/2) | 重疊 0、1、2 張，總獎金變異數分別為 0、0.5、1。兩人各自的分布沒變。 |
