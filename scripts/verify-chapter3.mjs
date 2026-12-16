@@ -52,6 +52,11 @@ async function run({code,url},width){
   const digitPanel=name=>fractions&&(name==='main'||name==='variant');
   const read=name=>panel(name).locator('svg[role=img]').getAttribute('aria-label');
   const slide=async(name,n)=>{
+    if(code==='Ⅱ·3-4.2'&&name==='main'){
+      const cards=panel(name).locator('.ticket');
+      for(let j=0;j<6;j++)if(await cards.nth(j).getAttribute('aria-pressed')!==String(j<n))await click(cards.nth(j));
+      return;
+    }
     if(intervals&&name==='variant'){
       const mode=panel(name).locator('.interval-modes button').nth(n-1);
       await click(mode);
@@ -245,7 +250,8 @@ async function run({code,url},width){
     if(fractions){
       assert.equal(await panel('main').locator('.decimal-actions').isVisible(),false);
       assert.doesNotMatch(await read('main'),/10x|100x|99x/);
-    }else assert.equal(await panel('main').locator('input').isDisabled(),true);
+    }else if(code==='Ⅱ·3-4.2')assert.equal(await panel('main').locator('.ticket').first().isDisabled(),true);
+    else assert.equal(await panel('main').locator('input').isDisabled(),true);
     if(intervals){
       assert.doesNotMatch(await read('main'),/合格/);
       assert.equal(await loc('.interval-dot').count(),0);
@@ -980,7 +986,8 @@ async function run({code,url},width){
     }else{
       const back=panel('main').getByRole('button',{name:'回到原例',exact:true});
       await click(await back.count()?back:panel('main').locator(diagonal?'.c3-link':'button').first());
-      assert.equal(Number(await panel('main').locator('input').inputValue()),goal);
+      if(code==='Ⅱ·3-4.2')assert.equal(await panel('main').locator('.ticket[aria-pressed=true]').count(),goal);
+      else assert.equal(Number(await panel('main').locator('input').inputValue()),goal);
     }
     assert.equal(await progress(),'100');
     if(!mobile||intervals){

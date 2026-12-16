@@ -52,6 +52,19 @@ const cases=[
     await slide(variant,2);assert.match(await read(variant),/0.302.*大於/);
     await shot(variant,'zoom');await check();
   }],
+  ['Ⅱ·3-4.2',async ({main,variant,read,slide,button,check,shot})=>{
+    const cards=main.locator('.ticket');
+    await button(main,'重播').click();
+    for(const i of [4,0])await cards.nth(i).click();
+    assert.match(await read(main),/全空 6 組，至少一獎 9 組，其中雙獎 1/);
+    await shot(main,'pair');
+    for(const [n,blank] of [4,6,4,1,0].entries()){
+      await slide(variant,n+1);
+      assert.ok((await read(variant)).includes('全空 '+blank+' 組'));
+      await check();
+    }
+    await slide(variant,3);await shot(variant,'three');
+  }],
 ];
 const picks=process.argv.slice(2).map(Number);
 const tests=picks.length?picks.map(i=>cases[i-1]):cases;
@@ -110,11 +123,18 @@ try{
       assert.equal(await progress(),'0');
       await page.locator('[data-predict] button').first().click();
       await main.scrollIntoViewIfNeeded();
-      await main.locator('input[type=range]').scrollIntoViewIfNeeded();
-      await page.waitForFunction(()=>!document.querySelector('[data-panel=main] input').matches(':disabled'));
+      const firstControl=main.locator('input[type=range],.ticket').first();
+      await firstControl.scrollIntoViewIfNeeded();
+      await page.waitForFunction(el=>!el.matches(':disabled'),await firstControl.elementHandle());
       await shot(main,'entry');
       await check();
-      if(await main.locator('.story-nav').count()){
+      if(code==='Ⅱ·3-4.2'){
+        await firstControl.press('Enter');
+        await page.reload();
+        assert.equal(await firstControl.getAttribute('aria-pressed'),'true');
+        await main.locator('.ticket').nth(5).click();
+        await variant.waitFor();
+      }else if(await main.locator('.story-nav').count()){
         const value=()=>main.locator('input').inputValue();
         const old=await value();
         await main.locator('input').press('ArrowRight');
