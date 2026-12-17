@@ -180,10 +180,10 @@ export function Endpoint({state:s,teacher,tone,update}:PlaneProps){
   };
   const atStart=!!d&&equal(d,startC);
   return <div className="vi-endpoint" data-panel="endpoint">
-    <p className="book-prose">同樣的位移，從 C 出發會到哪裡？</p>
+    <p className="book-prose">沿著淡藍色箭頭的方向走一樣遠，從 C 出發會到哪裡？</p>
     <p className="vi-instruction">{done?'從 C 向左 3 格、向上 4 格。':'點格點或拖曳放置 D，每格 1 單位。'}</p>
     <svg viewBox="0 -38 420 372" role="img" tabIndex={done?undefined:0} className={done?'':'vi-touch'}
-      aria-label={'起點 C '+pair(startC)+(d?'，終點 D '+pair(d):'，尚未選擇終點 D')} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+      aria-label={'藍箭頭從 A (4, 1) 到 B (1, 5)。起點 C '+pair(startC)+(d?'，終點 D '+pair(d):'，尚未選擇終點 D')} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
       onKeyDown={e=>{
         if(done||!steps[e.key])return;
         e.preventDefault();move(plus(point,steps[e.key]));
@@ -194,20 +194,18 @@ export function Endpoint({state:s,teacher,tone,update}:PlaneProps){
         if(e.currentTarget.hasPointerCapture(e.pointerId))move(readPoint(e));
       }}>
       <Grid extra/>
-      {done&&<>
-        <g opacity=".65">
-          <Arrow start={px([4,1])} end={px([1,5])} color={indigo}/>
-          <Tag p={[4,1]} name="A" color={indigo}/>
-          <Tag p={[1,5]} name="B" color={indigo} above/>
-        </g>
-        <g className="vi-translate">
-          <Arrow start={px(startC)} end={px(endD)} color={indigo} wide/>
-        </g>
-      </>}
+      <g opacity=".65">
+        <Arrow start={px([4,1])} end={px([1,5])} color={indigo}/>
+        <Tag p={[4,1]} name="A" color={indigo}/>
+        <Tag p={[1,5]} name="B" color={indigo} above/>
+      </g>
+      {done&&<g className="vi-translate">
+        <Arrow start={px(startC)} end={px(endD)} color={indigo} wide/>
+      </g>}
       {d&&!atStart&&<Arrow start={px(startC)} end={px(d)} color={green}/>}
       <circle transform={matrix(startC)} r="5" fill="white" stroke={green} strokeWidth="3"/>
       <Tag p={startC} name={atStart?'C,D':'C'} color={green}/>
-      {d&&!atStart&&<Tag p={d} name="D" color={green} above/>}
+      {d&&!atStart&&<Tag p={d} name="D" color={green} above={!equal(d,[1,5])}/>}
       {d&&!done&&<circle transform={matrix(d)} r="12" fill={green} fillOpacity=".12" stroke={green} strokeDasharray="3 3"/>}
     </svg>
     <div className="vi-readout" aria-live="polite">C {pair(startC)}　→　D {d?pair(d):'（　,　）'}</div>

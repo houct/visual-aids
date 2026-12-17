@@ -374,7 +374,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     ['訊號何時超過門檻？','結合單調性、定義域與整數取捨求解對數模型。','synthesis'],
   ],'11A'),
   foundation('vector-combinations-a','ⅢA·3-1','向量的運算與線性組合','G-11A-5',[
-    ['向量的意義與坐標表示','平移與畫出相等向量，由起終點求分量和長度，認識零向量與反向量。','inquiry'],
+    ['向量的意義與坐標表示','用有向線段表示向量，由起終點求分量和長度，認識位置向量、零向量與反向量。','inquiry'],
     ['兩段路怎麼接？','由首尾相接和反向位移解釋加減與係數積。','reasoning','vector-addition-geometry'],
     ['兩個方向能走到哪裡？','以線性組合表示平面向量，分辨平行與不平行。','reasoning','linear-combination-oblique-grid'],
   ],'11A'),

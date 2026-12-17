@@ -26,8 +26,8 @@ const log=(a,x)=>Math.log(x)/Math.log(a);
 const {vectorBasics,vertical,pq,transfer,blank,solved,compare,target,displacement,arrows}=intro;
 assert.deepEqual(target,[4,1]);
 assert.match(compare([3,2]),/一樣長/);
-assert.match(compare([4,-1]),/水平分量對/);
-assert.match(compare([0,1]),/鉛直分量對/);
+assert.match(compare([4,-1]),/向右 3 格/);
+assert.match(compare([0,1]),/向上 2 格/);
 assert.deepEqual(displacement(intro.c,target),[3,2]);
 for(const terms of [vertical,pq,transfer]){
   const work=blank(terms);

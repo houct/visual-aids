@@ -28,8 +28,8 @@ export function compare(d:Point) {
   if(equal(c,d))return '現在起點和終點重合了。從 C 出發，先沿水平方向數格子。';
   if(equal(d,ab))return '兩支箭頭一樣長，方向卻不同。(3, 2) 說的是從 C 要走幾格。你畫的箭頭向右幾格、向上幾格？';
   if(equal(plus(ab,v),[0,0]))return '兩支箭頭正好反向。請從 C 按照 A 到 B 的方向再走一次。';
-  if(v[0]===ab[0])return '水平分量對了。保留 D 的橫坐標，從 C 的高度往上數。';
-  if(v[1]===ab[1])return '鉛直分量對了。保留 D 的縱坐標，再看從 C 要往右走幾格。';
+  if(v[0]===ab[0])return '向右 3 格，這一步對了。保留 D 的橫坐標，從 C 的高度往上數。';
+  if(v[1]===ab[1])return '向上 2 格，這一步對了。保留 D 的縱坐標，再看從 C 要往右走幾格。';
   if(Math.hypot(...v)===Math.hypot(...ab))return '長度相同，但箭頭指向不同。比較水平與鉛直方向各走了幾格。';
   return '把起點對齊後，兩個箭頭沒有重合。從 C 開始，比較兩支箭頭向右、向上各走了幾格。';
 }

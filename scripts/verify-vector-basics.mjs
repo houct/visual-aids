@@ -18,6 +18,9 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   };
   const practice=i=>$('[data-practice="'+i+'"]');
   const formulas=async()=>{
+    assert.match(await $('.vi-summary').innerText(),/位置向量/);
+    assert.equal(await $('.vi-summary dt').count(),4);
+    assert.equal(await $('.vi nav').getByText(/回顧/).count(),0);
     assert.equal(await $('.vi .katex-error,.vi math-field,.vi .inline-pill-base').count(),0);
     assert.ok(await $('.vi .katex-mathml mover mo').filter({hasText:'⇀'}).count()>=9);
     assert.equal(await $('.vi .katex-mathml mover mo').filter({hasText:'→'}).count(),0);
@@ -26,6 +29,15 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     ).map(el=>el.querySelector('annotation')?.textContent));
     assert.deepEqual(overflow,[],'formulas too wide: '+overflow.join(' '));
     for(const i of [1,3]){
+      const cards=await practice(i).locator('.vi-length button').evaluateAll(buttons=>buttons.map(el=>{
+        const box=el.getBoundingClientRect();
+        const math=el.querySelector('.katex');
+        const rect=math.getBoundingClientRect();
+        return {width:box.width,height:box.height,font:parseFloat(getComputedStyle(math).fontSize),
+          center:Math.abs(rect.left+rect.width/2-box.left-box.width/2)};
+      }));
+      assert.equal(cards.length,3);
+      assert.ok(cards.every(c=>c.font>=18&&c.center<1&&Math.abs(c.width-cards[0].width)<1&&c.height===cards[0].height));
       assert.ok(await practice(i).locator('.c3-solution .katex-accent svg').count()>0);
       assert.equal(await practice(i).locator('.c3-solution .sqrt svg').count(),1);
       const visual=await practice(i).locator('.katex-html').allTextContents();
@@ -47,6 +59,9 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     assert.equal(await progress(),before);
   };
   assert.equal(await $('[data-predict]').count(),0);
+  assert.match(await $('#exploration').innerText(),/有向線段/);
+  assert.doesNotMatch(await $('#exploration').innerText(),/零向量|分量/);
+  assert.equal(await $('.vi-summary').count(),0);
   await inspect('opening');
   await preview();
   if(width>768){
@@ -76,7 +91,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await svg.focus();
   await page.keyboard.press('ArrowRight');
   await choose('確認並疊合');
-  assert.match(await plane.innerText(),/水平分量對/);
+  assert.match(await plane.innerText(),/向右 3 格，這一步對了/);
   await choose('保留我的箭頭，繼續改');
   await choose('向下一格');
   assert.equal(await $('[data-example]').count(),0);
@@ -105,10 +120,16 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.match(await sample.innerText(),/箭頭向下/);
   await button('5 減 1').press('Enter');
   assert.match(await sample.innerText(),/向上 4/);
+  assert.ok(!(await sample.locator('.vi-triangle svg text').allTextContents()).includes('5'));
+  assert.match(await $('.vi-distance').innerText(),/畢氏定理/);
+  assert.ok(await $('.vi-distance .katex-display > .katex').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=18));
   assert.equal(await button('5 減 1').getAttribute('aria-pressed'),'true');
   const origin=$('[data-panel=origin]');
   await choose('把 A 移到原點');
-  assert.match(await origin.locator('svg').getAttribute('aria-label'),/原點到 .*位移 \(3, 4\)/);
+  const plot=origin.locator('svg[role=img]');
+  assert.match(await plot.textContent(),/P \(3, 4\)/);
+  assert.match(await origin.innerText(),/位置向量/);
+  assert.match(await plot.getAttribute('aria-label'),/原點到 .*位移 \(3, 4\)/);
   assert.match(await origin.locator('[aria-current=true]').innerText(),/平移後/);
   await choose('回到平移前');
   const reverse=$('[data-panel=variant]');
@@ -220,6 +241,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await endpoint.count(),0);
   await check(last);
   await endpoint.waitFor();
+  assert.deepEqual(await endpoint.locator('text').allTextContents().then(t=>t.filter(s=>/^[ABCD]$/.test(s))),['A','B','C']);
   assert.deepEqual(await rows(last),lastPos);
   assert.equal(await endpoint.locator('.vi-translate').count(),0);
   assert.equal(await last.locator('.vi-length').count(),0);
@@ -241,6 +263,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.deepEqual(await rows(last),lastPos);
   assert.equal(await endpoint.locator('.vi-translate').count(),1);
   await length(last,0);
+  assert.equal(await $('.vi-summary').count(),0);
   assert.match(await last.innerText(),/原點到 D/);
   assert.notEqual(await progress(),'100');
   await length(last,2);
@@ -253,6 +276,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await page.reload();
   await $('#transfer').waitFor();
   assert.equal(await progress(),'100');
+  await $('.vi-summary').waitFor();
   await click($('[title="重新閱讀本課"]'));
   assert.equal(await progress(),'0');
   assert.equal(await $('article figure').count(),1);

@@ -32,7 +32,7 @@ function Length({v,final,solved,onCheck}:{
       {choices.map(({math,error})=><button key={math} type="button" className="c3-choice"
         disabled={solved} aria-pressed={solved?!error:!!hint&&hint===error}
         onClick={()=>{setHint(error);onCheck(!error);}}>
-        <Tex math={math}/><span aria-hidden="true">{solved&&!error?'✓':''}</span>
+        <Tex math={math}/>{solved&&!error&&<span className="vi-tick" aria-hidden="true">✓</span>}
       </button>)}
     </div>
     {solved?<p className="c3-solution" role="status">
