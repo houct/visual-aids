@@ -65,6 +65,15 @@ for(const terms of [pq,transfer]){
   assert.equal(moveCard(half,terms,half.cards[0][0],2),half);
 }
 assert.equal(intro.restore({...intro.fresh,scale:-1},0).scale,0);
+// Old readers could already see both practice cards once the example was correct.
+const v2={...intro.fresh,version:2,building:true,built:true,example:intro.worked(vertical)};
+const migrated=intro.restore({...v2,selected:[0],first:intro.worked(pq)},.55);
+assert.equal(migrated.reached,intro.stage.practice);
+assert.deepEqual(migrated.selected,[0]);
+assert.ok(intro.solved(migrated.first,pq));
+assert.equal(migrated.floor,.55);
+assert.equal(intro.restore({...v2,example:null},.1).reached,intro.stage.compare);
+assert.equal(intro.restore({...intro.fresh,version:2},0).reached,intro.stage.intro);
 assert.ok(arrows.every(([p,q])=>hypot(...displacement(p,q))===hypot(1,2)));
 assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
   [4-(-1),-9-3,hypot(5,-12)],[0,3],[2+1-4,-1+5-1,hypot(-3,4)],

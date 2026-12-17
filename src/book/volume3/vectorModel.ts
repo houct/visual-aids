@@ -82,8 +82,12 @@ export function moveCard(work:Draft,terms:Point[],card:number,destination:number
   };
 }
 
+// A milestone stays open when the student moves a figure back to compare.
+export const stage={intro:0,compare:1,length:2,origin:3,position:4,zero:5,returnTrip:6,reverse:7,practice:8};
 export type VectorState={
-  version:2;
+  version:3;
+  reached:number;
+  shifted:boolean;
   offset:Point;
   building:boolean;
   d:Point|null;
@@ -105,23 +109,30 @@ export type VectorState={
   legacyFinished:boolean;
 };
 export const fresh:VectorState={
-  version:2,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  version:3,reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
   example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,selected:[],
   identified:false,last:blank(transfer),endpoint:null,placed:false,lastLength:false,
   legacy:0,floor:0,legacyFinished:false,
 };
 type OldState=Partial<Omit<VectorState,'version'>>&{
-  version?:1; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
+  version?:1|2; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
   attempts?:number[]; finished?:boolean; count?:number; rows?:number[][]; checked?:boolean[];
 };
 export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical);
 export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && s.lastLength);
 
 export function restore(saved:VectorState|OldState,previous:number):VectorState {
-  if(saved.version===2)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
+  if(saved.version===3)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
   // Preserve work that still has the same meaning. Numerical answers cannot establish
   // which subtraction the reader would have chosen in the new exercises.
   const floor=Math.min(.99,previous);
+  if(saved.version===2){
+    const old={...fresh,...saved,version:3 as const};
+    const opened=complete(old)||old.legacy>=3;
+    return {...old,floor:Math.max(old.floor,floor),scale:Math.max(0,Math.min(1,old.scale)),
+      reached:opened?stage.practice:old.building||old.legacy||!equal(old.offset,fresh.offset)?stage.compare:stage.intro,
+      legacy:opened?Math.max(3,old.legacy):old.legacy};
+  }
   if(saved.version===1){
     const {building,built,offset,d,compared,scale,swapped,selected,identified}=saved;
     const row=saved.rows?.[1]??[];
@@ -131,18 +142,20 @@ export function restore(saved:VectorState|OldState,previous:number):VectorState 
       example.checked[0]=!!saved.checked?.[1];
     }
     const access=saved.finished || (saved.count===3&&identified)?4:saved.count?3:0;
-    return {...fresh,building:!!building,built:!!built,offset:offset??fresh.offset,d:d??null,
+    return {...fresh,reached:access>=3?stage.practice:stage.compare,building:!!building,built:!!built,offset:offset??fresh.offset,d:d??null,
       compared:!!compared,scale:Math.max(0,scale??1),swapped:!!swapped,selected:selected??[],identified:!!identified,
       example,legacy:Math.max(saved.legacy??0,access),legacyFinished:!!saved.finished,floor};
   }
   const legacy=saved.finished || saved.attempts?.some(Boolean)?4:saved.worked || saved.reasoned?3:
     saved.observed?2:saved.prediction?1:0;
-  return {...fresh,building:legacy>=1,legacy,legacyFinished:!!saved.finished,floor:legacy?floor:0};
+  return {...fresh,reached:legacy>=3?stage.practice:stage.compare,building:legacy>=1,legacy,legacyFinished:!!saved.finished,floor:legacy?floor:0};
 }
 export function vectorProgress(s:VectorState,progress:typeof lessonProgress) {
   const credit=progress(finished(s),[
-    [s.building&&!s.legacy,'read',34],[s.built,'figure',30],
+    [s.reached>=stage.compare&&!s.legacy,'read',14],[s.building&&!s.legacy,'read',20],[s.built,'figure',30],
     [!!s.example,'read',18],[complete(s),'choice',15],
+    [s.reached>=stage.position&&!s.legacy,'figure',18],[s.reached>=stage.returnTrip&&!s.legacy,'figure',8],
+    [s.reached>=stage.practice&&!s.legacy,'figure',12],
     [accepted(s.first,pq,0),'blank',36],[accepted(s.first,pq,1),'blank',0],[s.firstLength,'choice',0],
     [s.identified,'figure',10],[solved(s.last,transfer),'blank',12],[s.placed,'figure',0],
     [s.lastLength,'choice',10],

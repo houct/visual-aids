@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react';
+import type { Links } from './VectorReading';
 import { a,b,c,ab,compare,displacement,equal,fresh,pair,plus,signed,target,components,transfer,startC,endD,type Point,type VectorState } from './vectorModel';
 
 export const indigo='#4947be', green='#087a68', ochre='#b45714';
@@ -51,7 +52,10 @@ type PlaneProps={
   state:VectorState;update:(patch:Partial<VectorState>)=>void;
   tone:(ok:boolean)=>void;teacher:boolean;
 };
-export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
+export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCompare}:PlaneProps & {
+  links:Links;comparing:boolean;startCompare:()=>void;
+}) {
+  const {active,link}=links;
   const [explore,setExplore]=useState(!s.building&&!teacher);
   const [showExample,setShowExample]=useState(teacher);
   const [overlaid,setOverlaid]=useState(false);
@@ -61,7 +65,7 @@ export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
   const checked=showExample||s.compared;
   const point=explore?s.offset:d??c;
   const finish=plus(s.offset,ab);
-  const locked=!explore&&(solved||overlaid);
+  const locked=!comparing||(!explore&&(solved||overlaid));
   const start=explore?s.offset:c;
   const end=explore?finish:d;
   const knot=(p:Point):Point=>[Math.max(-4,Math.min(explore?2:5,Math.round(p[0]))),
@@ -96,26 +100,40 @@ export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
   }
   const coincident=end&&equal(start,end);
   const labels=(p:Point)=>[a,b].some(q=>equal(p,q));
-  return <figure data-panel="main" className="vi-plane">
+  return <figure data-panel="main" className="vi-plane" data-focus={active}>
     <figcaption className="vi-toolbar">
-      <strong>圖 1　{explore?'平移整支箭頭':'從 C 畫出相等向量'}</strong>
-      {!explore?<button type="button" className="c3-link" onClick={()=>{setExplore(!explore);setOverlaid(false);}}>
+      <strong>圖 1　{!comparing?'從 A 指向 B':explore?'平移整支箭頭':'從 C 畫出相等向量'}</strong>
+      {!comparing?null:!explore?<button type="button" className="c3-link" onClick={()=>{setExplore(!explore);setOverlaid(false);}}>
         回看平移</button>:
         <button type="button" className="c3-link" onClick={()=>update({offset:fresh.offset})}><RotateCcw size={15}/>復原</button>}
     </figcaption>
-    <p className="vi-instruction">{explore?'拖曳綠箭頭，或點格點換起點。每格為 1 單位。':
+    <p className="vi-instruction">{!comparing?'點有底線的詞，或點圖中的 A、B 和箭頭，對照圖文。':explore?'拖曳綠箭頭，或點格點換起點。每格為 1 單位。':
       overlaid?'把藍箭頭的起點 A 平移到 C，對照兩個箭頭。':
       solved?'從 C 出發，終點落在 D。試著把兩支箭頭疊起來。':'點格點或拖曳決定終點 D，讓新箭頭與藍箭頭相等。'}</p>
-    <svg viewBox="0 0 420 334" role="img" aria-label={'藍箭頭 A'+pair(a)+' 到 B'+pair(b)+'。'+(explore?
+    <svg viewBox="0 0 420 334" role="img" aria-label={'藍箭頭 A'+pair(a)+' 到 B'+pair(b)+'。'+(!comparing?'':explore?
       '綠箭頭從 '+pair(s.offset)+' 到 '+pair(finish):'起點 C'+pair(c)+(d?'，終點 D'+pair(d):'，尚未選擇終點'))}
       tabIndex={locked?undefined:0} onKeyDown={keyMove} onPointerDown={down}
       onPointerMove={e=>{if(drag.current?.id===e.pointerId)move(plus(readPoint(e),drag.current.shift));}}
       onLostPointerCapture={()=>{drag.current=null;}} className={locked?'':'vi-touch'}>
       <Grid/>
-      <g opacity={overlaid ? .23 : 1}>
-        <g className="vi-reveal"><Arrow start={px(a)} end={px(b)} color={indigo}/></g>
+      <g opacity={overlaid&&!active ? .23 : 1}>
+        <g className={active==='direction'?'vi-reveal':''}>
+          {active&&active!=='start'&&active!=='end'&&<path d="M77 183L191 107" stroke="#c8c7fc" strokeWidth="16" strokeLinecap="round"/>}
+          <Arrow start={px(a)} end={px(b)} color={indigo}/>
+        </g>
+        {(active==='start'||active==='end')&&<circle transform={matrix(active==='start'?a:b)} r="13" fill="none" stroke={indigo} strokeWidth="2.5"/>}
+        {active==='size'&&<g transform="translate(77 183) rotate(-33.69)" fill={indigo}>
+          <path d="M0 -12v-10m0 5H137m0 5v-10" stroke={indigo} strokeWidth="2"/>
+          <text x="68" y="-24" fontSize="17" textAnchor="middle">長度</text>
+        </g>}
         <Tag p={a} name="A" color={indigo}/><Tag p={b} name="B" color={indigo} above/>
+        {!comparing&&<g fill="transparent">
+          <path {...link('arrow')} d="M77 183L191 107" stroke="transparent" strokeWidth="28"/>
+          <circle {...link('start')} transform={matrix(a)} r="25"/>
+          <circle {...link('end')} transform={matrix(b)} r="25"/>
+        </g>}
       </g>
+      {comparing&&<>
       {!explore&&<g className="vi-overlay" style={{transform:overlaid?'translate(152px,38px)':'none',opacity:overlaid ? .72 : 0}}>
         <Arrow start={px(a)} end={px(b)} color={indigo} wide/>
       </g>}
@@ -131,7 +149,9 @@ export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
       {explore&&!labels(start)&&<Tag p={start} name="E" color={green} above={start[1]===-3}/>}
       {explore&&!labels(finish)&&<Tag p={finish} name="F" color={green} above/>}
       {!locked&&<circle transform={matrix(point)} r="12" fill={green} fillOpacity=".1" stroke={green} strokeDasharray="3 3"/>}
+      </>}
     </svg>
+    {!comparing?<button className="c3-next" onClick={startCompare}>平移一支相等的箭頭<ArrowRight size={17}/></button>:<>
     <div className="vi-readout" aria-live="polite">
       {explore?<><b>E {pair(s.offset)}</b><span>→</span><b>F {pair(finish)}</b><span>位移 {pair(ab)}</span></>:
         <><b>C {pair(c)}</b><span>→</span><b>D {d?pair(d):'（　,　）'}</b>{checked&&d&&<span>位移 {pair(displacement(c,d))}</span>}</>}
@@ -154,6 +174,7 @@ export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
           {(teacher||!!d&&!solved)&&<button className="c3-link" onClick={newAttempt}>重新畫</button>}
         </>}
     </div>
+    </>}
   </figure>;
 }
 

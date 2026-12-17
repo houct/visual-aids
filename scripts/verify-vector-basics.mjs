@@ -21,7 +21,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     assert.match(await $('.vi-summary').innerText(),/位置向量/);
     assert.equal(await $('.vi-summary dt').count(),4);
     assert.equal(await $('.vi nav').getByText(/回顧/).count(),0);
-    assert.equal(await $('.vi .katex-error,.vi math-field,.vi .inline-pill-base').count(),0);
+    assert.equal(await $('.vi .katex-error,.vi math-field,.vi .vi-notation .inline-pill-base').count(),0);
     assert.ok(await $('.vi .katex-mathml mover mo').filter({hasText:'⇀'}).count()>=9);
     assert.equal(await $('.vi .katex-mathml mover mo').filter({hasText:'→'}).count(),0);
     const overflow=await $('.vi .katex-inline-wrap').evaluateAll(els=>els.filter(
@@ -64,6 +64,11 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await $('.vi-summary').count(),0);
   await inspect('opening');
   await preview();
+  assert.equal(await plane.locator('[data-shaft]').count(),0);
+  await click($('#exploration button[data-link=start]'));
+  assert.equal(await plane.getAttribute('data-focus'),'start');
+  await choose('平移一支相等的箭頭');
+  await plane.locator('[data-shaft]').waitFor();
   if(width>768){
     await svg.scrollIntoViewIfNeeded();
     const xy=await svg.evaluate(el=>{
@@ -107,7 +112,19 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   const check=panel=>click(panel.getByRole('button',{name:'核對列式'}));
   const length=(panel,j)=>click(panel.locator('.vi-length button').nth(j));
   assert.equal(await sample.locator('.vi-slot').count(),0);
-  assert.equal(await sample.locator('.vi-turn button').count(),2);
+  assert.equal(await sample.locator('.vi-turn .c3-choice').count(),2);
+  await click(sample.locator('.vi-given p button'));
+  assert.equal(await sample.locator('.vi-triangle').getAttribute('data-focus'),'x');
+  assert.equal(await sample.locator('.vi-given .vi-linked-math').getAttribute('data-lit'),'true');
+  const side=sample.locator('.vi-triangle path[data-link=y]');
+  await side.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const sidePoint=await side.evaluate(el=>{
+    const p=new DOMPoint(220,150).matrixTransform(el.getScreenCTM());
+    return [p.x,p.y];
+  });
+  if(width<=768)await page.touchscreen.tap(...sidePoint);
+  else await page.mouse.move(...sidePoint);
+  assert.equal(await sample.locator('.vi-turn p button').getAttribute('data-lit'),'true');
   await choose('1 減 5');
   assert.match(await sample.innerText(),/向下 4/);
   assert.match(await sample.innerText(),/箭頭向下/);
@@ -118,13 +135,31 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await progress(),partial);
   await preview();
   assert.match(await sample.innerText(),/箭頭向下/);
+  const readUntil=async selector=>{
+    await $(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  };
+  await readUntil('.vi-turn');
   await button('5 減 1').press('Enter');
   assert.match(await sample.innerText(),/向上 4/);
+  await $('#reason').waitFor();
+  assert.equal(await $('.vi-origin,#apply').count(),0);
   assert.ok(!(await sample.locator('.vi-triangle svg text').allTextContents()).includes('5'));
+  await readUntil('.vi-pair');
+  await $('.vi-distance').waitFor();
+  assert.ok((await sample.locator('.vi-triangle svg text').allTextContents()).includes('5'));
+  assert.equal(await $('.vi-triangle').count(),1);
+  await click(sample.locator('[data-link=route]'));
+  assert.equal(await sample.locator('.vi-halo').count(),2);
+  await button('對照斜邊長 5').press('Enter');
+  assert.equal(await sample.locator('.vi-triangle').getAttribute('data-focus'),'length');
   assert.match(await $('.vi-distance').innerText(),/畢氏定理/);
   assert.ok(await $('.vi-distance .katex-display > .katex').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=18));
   assert.equal(await button('5 減 1').getAttribute('aria-pressed'),'true');
   const origin=$('[data-panel=origin]');
+  await readUntil('.vi-rules');
+  await origin.waitFor();
+  assert.doesNotMatch(await origin.innerText(),/P \(3, 4\)/);
+  assert.equal(await $('.vi-position,.vi-variant,#apply').count(),0);
   await choose('把 A 移到原點');
   const plot=origin.locator('svg[role=img]');
   assert.match(await plot.textContent(),/P \(3, 4\)/);
@@ -134,13 +169,13 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await choose('回到平移前');
   const reverse=$('[data-panel=variant]');
   const handle=reverse.getByRole('slider');
-  await choose('回程 B 到 A');
-  assert.match(await reverse.locator('svg[role=group]').getAttribute('aria-label'),/BA.*−3, −4.*5/);
-  await choose('去程 A 到 B');
+  await readUntil('.vi-position p:last-child');
+  await handle.waitFor();
+  assert.equal(await $('.vi-trips,#apply').count(),0);
   await handle.press('ArrowLeft');
   assert.equal(await handle.getAttribute('aria-valuenow'),'4.75');
   await handle.press('End');
-  await reverse.evaluate(el=>el.scrollIntoView({block:'center'}));
+  await reverse.locator('svg[role=group]').evaluate(el=>el.scrollIntoView({block:'center'}));
   const line=await handle.evaluate(el=>{
     const mat=el.getScreenCTM();
     return [[221,36],[104,192],[82,218]].map(([x,y])=>{
@@ -153,8 +188,19 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await page.mouse.move(...line[2]);await page.mouse.up();
   assert.match(await reverse.innerText(),/兩點重合/);
   assert.ok(await button('回程 B 到 A').isDisabled());
+  assert.equal(await $('#apply').count(),0);
+  await page.reload();
+  await reverse.waitFor();
+  assert.ok(await button('回程 B 到 A').isDisabled());
   await choose('讓 B 回到原位');
   assert.match(await reverse.locator('svg[role=group]').getAttribute('aria-label'),/AB.*3, 4.*5/);
+  await choose('回程 B 到 A');
+  assert.match(await reverse.locator('svg[role=group]').getAttribute('aria-label'),/BA.*−3, −4.*5/);
+  await choose('去程 A 到 B');
+  await click($('.vi-variant p button[data-link=minus]'));
+  assert.equal(await reverse.locator('.vi-halo').count(),1);
+  await readUntil('.vi-variant .vi-linked-math');
+  assert.equal(await practice(2).count(),0);
   await inspect('reverse');
   // Check the actual writing surface, independent of the viewport's scroll position.
   const pos=async el=>el.evaluate(node=>{
@@ -207,6 +253,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.deepEqual(await pos(first.locator('.vi-length button').nth(1)),optionPos);
   assert.equal(await first.locator('.vi-length button[aria-pressed=true]').count(),1);
   const pick=i=>click($('.vi-options button').nth(i));
+  await practice(2).waitFor();
   await pick(0);await choose('核對選取');
   assert.match(await practice(2).innerText(),/還有一支/);
   await pick(2);await choose('核對選取');
