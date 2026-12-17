@@ -14,6 +14,22 @@ export {allChapters as BOOK_CHAPTERS} from './check-chapter3.mjs';
 export const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
 assert.equal(Object.keys(lessons).length,293);
 for (const [code,lesson] of Object.entries(lessons)) {
+  if(code==='ⅢA·3-1.3'){
+    const {initial,restore,combinationProgress}=await data('book/volume3/combinations');
+    const s={...initial},read=()=>combinationProgress(s,lessonProgress);
+    assert.equal(read(),0);
+    for(const patch of [{built:true},{turned:true},{outside:0},{second:true},{equations:[1,-1]},
+        {equations:[1,2]},{solve:1},{numeric:[false,true]},{numeric:[true,true]},{challenge:true},
+        {judgments:[2,-1,-1]},{judgments:[2,0,-1]},{judgments:[2,0,1]}]){
+      const before=read();
+      Object.assign(s,patch);
+      assert.ok(before<1&&read()>before);
+    }
+    assert.equal(read(),1);
+    assert.equal(combinationProgress(restore({attempts:[1,0,0]},.81),lessonProgress),.81);
+    assert.equal(combinationProgress(restore({finished:true},1),lessonProgress),1);
+    continue;
+  }
   if(code==='ⅢA·3-1.2'){
     const {initial,resume,operationProgress}=await data('book/volume3/operationModel');
     const s={...initial},read=()=>operationProgress(s,lessonProgress);

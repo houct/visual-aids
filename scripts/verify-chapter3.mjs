@@ -247,6 +247,13 @@ async function run({code,url},width){
     await panel('main').waitFor();
     assert.equal(await progress(),'0');
     assert.equal(await loc('article figure').count(),1);
+    if(code==='ⅢA·3-1.3'){
+      const {verifyVectorCombinations}=await import('./verify-vector-combinations.mjs');
+      stage='vector combinations';
+      await verifyVectorCombinations({page,click,progress,inspect,width});
+      console.log('PASS',tag);
+      return;
+    }
     if(code==='ⅢA·3-1.2'){
       const {verifyVectorOperations}=await import('./verify-vector-operations.mjs');
       stage='vector operations';

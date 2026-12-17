@@ -97,7 +97,8 @@ try{
           await button('全課已展開').click();
           continue;
         }
-        const answers=page.locator('#transfer .c3-choice');
+        const combinations=code==='ⅢA·3-1.3';
+        const answers=page.locator(combinations?'#transfer select':'#transfer .c3-choice');
         await answers.first().waitFor();
         const before=await progress();
         if(core){
@@ -149,7 +150,9 @@ try{
           assert.deepEqual(hit.sort((a,b)=>a-b),[positions].flat(),code+' successful positions');
           await trial(miss[0]);
           const old=await status.innerText();
-          assert.equal(await progress(),before);
+          // The vector challenge is now a required practice. Re-exploring retains its credit.
+          if(combinations)assert.ok(Number(await progress())>Number(before));
+          else assert.equal(await progress(),before);
           await button('老師全展').click();
           await scene.locator('[data-hit=true]').waitFor();
           const studentPosition=position;
@@ -168,6 +171,19 @@ try{
             await scene.screenshot({path:process.env.DEPTH_SHOTS+'/'+num+'-'+width+'.png'});
           }
           console.log('FOCUS',code,width,values.length,'positions',hit.join(','));
+        }
+        if(combinations){
+          const earned=await progress();
+          await answers.first().selectOption('0');
+          await page.locator('#transfer p[role=status]').first().waitFor();
+          assert.equal(await progress(),earned);
+          for(const [i,n] of [2,0,1].entries())await answers.nth(i).selectOption(String(n));
+          assert.notEqual(await progress(),'100',code+' still needs both coefficients');
+          await inspect(code);
+          await page.locator('[title="重新閱讀本課"]').click();
+          assert.equal(await progress(),'0');
+          assert.equal(await page.locator('[data-depth]').count(),0);
+          continue;
         }
         const correct=lesson.transfer[2];
         await answers.nth((correct+1)%lesson.transfer[1].length).click();

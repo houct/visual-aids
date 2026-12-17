@@ -5,13 +5,15 @@ import { checkLessonData } from './check-lesson-data.mjs';
 export const BOOK_CHAPTERS=allChapters.filter(ch=>ch.code.startsWith('Ⅲ'));
 export const lessons={};
 for(const name of ['radians','sectors','graphs','models','identities','synthesis',
-  'exponentials','logLaws','logGraphs','growth','scales','combinations','products','determinants','forces','design']){
+  'exponentials','logLaws','logGraphs','growth','scales','products','determinants','forces','design']){
   Object.assign(lessons,(await data('book/volume3/'+name))[name]);
 }
 const intro=await data('book/volume3/vectorModel');
 lessons['ⅢA·3-1.1']=intro.vectorBasics;
 const ops=await data('book/volume3/operationModel');
 lessons['ⅢA·3-1.2']=ops.operations;
+const combos=await data('book/volume3/combinations');
+lessons['ⅢA·3-1.3']=combos.combinations;
 const registered=BOOK_CHAPTERS.flatMap(ch=>ch.lessons);
 assert.deepEqual(registered.map(l=>l.code).sort(),Object.keys(lessons).sort());
 assert.equal(registered.length,46);
@@ -102,7 +104,30 @@ assert.equal(ops.exampleDone({...ops.initial,doubled:true,signs:[-1,-1]}),false)
 assert.equal(ops.exampleDone({...ops.initial,doubled:true,signs:[-1,1]}),true);
 assert.deepEqual(ops.operations.practice.map(p=>p.answers),[[-2+3*1,3+3*(-2)],[1,3],['P','Q']]);
 console.log('PASS vector operations, signed directions, coefficients and curriculum metadata');
-checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2'].includes(l.code)),lessons,{
+assert.equal(chapter.lessons[2].title,'向量的線性組合');
+assert.deepEqual(combos.decompose(combos.target),[-.5,2]);
+assert.deepEqual(combos.decompose(combos.turnTarget),[1,2]);
+assert.deepEqual(combos.decompose(combos.exampleTarget),[2,3]);
+for(let x=-3;x<=5;x++)for(let y=-2;y<=4;y++){
+  const [s,t]=combos.decompose([x,y]);
+  assert.equal(2*s+t,x);
+  assert.equal(2*t,y);
+}
+for(let a=-2;a<=2;a+=.5)for(let b=-1;b<=2.5;b+=.5){
+  assert.equal(!combos.destinationHint([a,b]),a===-.5&&b===2);
+}
+for(let a=-1;a<=3;a++)for(let b=-2;b<=6;b++){
+  assert.equal(!combos.secondHint([a,b]),2*a+b===4&&a!==1);
+}
+for(const {b,p,answer} of combos.cases){
+  assert.equal(answer,det(1,1,...b)!==0?1:det(1,1,...p)!==0?0:2);
+}
+assert.deepEqual(combos.combinations.practice[0].answers,[1,-2]);
+assert.ok(combos.coefficientHint(0,0));
+assert.ok(combos.coefficientHint(1,2));
+assert.equal(combos.coefficientHint(1,-2),null);
+console.log('PASS linear combinations, direction constraints and numbers of solutions');
+checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2','ⅢA·3-1.3'].includes(l.code)),lessons,{
   'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],
   'ⅢA·1-1.2':[[-225/180,360-225],135/180,5*180/6,-2*2.5],
   'ⅢA·1-1.3':[[6*1.5,6**2*1.5/2],5**2*2/2,8*12/2,18*2/6**2],
@@ -136,7 +161,6 @@ checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2'].includes(l.c
   'ⅢB·2-2.1':[[10**3,.1*10**3],2*10,500/100,log(10,3000/3)],
   'ⅢB·2-2.2':[[65-35,10**((65-35)/10)],10**1,10**(-1),10*log(10,100)],
   'ⅢB·2-2.3':[[20/5,80*80/20],1000-100,180/60,32*8/2],
-  'ⅢA·3-1.3':[[6/2,(7-3)/2],2/2,(3-1)/2,-4/2],
   'ⅢA·3-2.1':[[6*cos(2*pi/3),24*cos(2*pi/3)],2*5,-3*4,15/5],
   'ⅢA·3-2.2':[[dot(3,4,1,0),3/hypot(3,4)],dot(2,3,4,-1),-2*3,-4/hypot(-4,3)],
   'ⅢA·3-2.3':[[Math.sqrt(4),2*hypot(3,4)],hypot(5,12),-3*hypot(3,4),dot(2,3,4,6)],

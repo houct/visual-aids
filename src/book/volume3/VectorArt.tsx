@@ -5,7 +5,6 @@ import type { Illustration } from '../foundations/guidedChapter';
 type Point=[number,number];
 const O:Point=[0,0];
 const add=([x,y]:Point,[u,v]:Point):Point=>[x+u,y+v];
-const mul=([x,y]:Point,k:number):Point=>[x*k,y*k];
 const polar=(r:number,d:number):Point=>[r*Math.cos(rad(d)),r*Math.sin(rad(d))];
 const pair=([x,y]:Point)=>`(${fmt(x)}, ${fmt(y)})`;
 const info=(a:string,b:string,c:string,d:string)=><>
@@ -37,22 +36,6 @@ function grid(x0:number,x1:number,y0:number,y1:number){
   </>;
   return {axes,mark,arrow,segment,polygon};
 }
-const combine:Illustration=(v,alt,show)=>{
-  const g=grid(-5,7,-4,5),a:Point=[2,0],b:Point=[1,alt?v:2],s=add(a,mul(b,alt?1:v));
-  return stage('斜格上的兩個方向',<>
-    {g.axes}
-    {seq(5).map(i=>{
-      const y=(i-2)*b[1],p=mul(a,i-2);
-      return <g key={i}>
-        {g.segment([-5,y],[7,y],teal,true,1)}
-        {g.segment(add(p,mul(b,-1)),add(p,mul(b,2)),blue,true,1)}
-      </g>;
-    })}
-    {g.arrow(O,a)}{g.arrow(a,s,gold)}{g.arrow(O,s,teal)}{g.mark([4,4])}
-    {info('斜向一步',pair(b),'目前終點',pair(s))}
-  </>,alt?v===0?'格線壓成一條線':'兩方向不平行':'橙點是目標 (4, 4)',
-    alt?'觀察還能不能走到橙點。':'固定橫向係數為 1。',show);
-};
 const project:Illustration=(v,alt,show)=>{
   const g=grid(-4,4,-1,4),b:Point=alt?polar(3,v):[show?v:-2,3],foot:Point=[b[0],0];
   return stage('沿向右的方向投影',<>
@@ -134,7 +117,6 @@ const balance:Illustration=(v,alt,show)=>{
   </>,'合力 '+pair(s)+' 牛頓',Math.hypot(...s)===0?'回到原點，合力為零。':'綠箭頭表示還沒抵銷的力。',show);
 };
 export const vectorArt={
-  'ⅢA·3-1.3':combine,
   'ⅢA·3-2.1':project,'ⅢA·3-2.2':angle,'ⅢA·3-2.3':bound,
   'ⅢA·3-3.1':determinant,'ⅢA·3-3.2':land,
   'ⅢB·3-1.1':walk,'ⅢB·3-1.2':pull,'ⅢB·3-1.3':balance,

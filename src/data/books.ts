@@ -376,7 +376,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
   foundation('vector-combinations-a','ⅢA·3-1','向量的運算與線性組合','G-11A-1',[
     ['向量的意義與坐標表示','用有向線段表示向量，由起終點求分量和長度，認識位置向量、零向量與反向量。','inquiry'],
     ['向量的加減與係數積','用三角形法與平行四邊形法作和向量，辨認差向量的方向，並以分量計算向量的加減與係數積。','reasoning','vector-addition-geometry'],
-    ['兩個方向能走到哪裡？','以線性組合表示平面向量，分辨平行與不平行。','reasoning','linear-combination-oblique-grid'],
+    ['向量的線性組合','用兩個向量合成指定位移，求出係數，並判斷係數有唯一一組、無限多組或無解。','reasoning','linear-combination-oblique-grid'],
   ],'11A'),
   foundation('dot-products-a','ⅢA·3-2','向量的內積與不等式','G-11A-6',[
     ['沿指定方向前進了多少？','從投影理解內積，辨認正負和垂直。','inquiry'],
