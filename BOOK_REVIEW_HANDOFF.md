@@ -2,6 +2,8 @@
 
 2026-12-17　從[開發手冊](DEV_HANDOFF.md)、[精修準則](BOOK_REVIEW.md)進入。正式課程共十冊 298 堂，其中 293 堂採用共用引導課，3-1 的五堂有各自的分鏡。兩篇延伸閱讀獨立於完課進度。
 
+要精修單堂課，先看[共用元件與自動驗收盤點](#reuse-audit)。教學取捨見[作答方式](BOOK_REVIEW.md#answer-design)與[ⅢA·3-1.1 案例](BOOK_REVIEW.md#vector-example)。
+
 ## 第一階段　建立教材可信度
 
 ### 教師上課時可以看什麼
@@ -84,3 +86,65 @@ node scripts/verify-beats.mjs $site 5
 第一支在隔離瀏覽器中從前一拍載入，測試替代操作、提示、進度、老師模式、重整與重設。本機獨立建置在 1360、768、390、320 四種寬度各八組，共 32 組通過。768 使用一般動畫，其餘使用減少動態效果。可省略 `--shots`，加上它會把畫面存到本機的 `docs/review-screens`。後兩支從課首走到完課，補足前一支跳過的流程。代表課的桌機、手機主線及六組舊進度回放均通過。
 
 下一輪試教請先觀察兩件事。學生能否在不打開老師全展時自己選一個能推翻原猜測的例子？關掉圖後，是否能把圖上的變化寫成一句理由或一行算式？目前未收集班級試教、實體觸控裝置或讀屏軟體的實測資料。
+
+<a id="reuse-audit"></a>
+
+## ⅢA·3-1.1 精修後的共用元件與自動驗收盤點
+
+盤點基準為 [a366372](https://github.com/houct/visual-aids/commit/a3663720e90fabdcc74886f733d106843ba553fb)。下表區分已共用、本課已有及建議新增。先用現有工具解決本課的問題，遇到相同需求再抽取。保留各課自己的數學判準、情境、提示和節奏。
+
+### 可以直接沿用的部分
+
+| 需求 | 先查看 | 適用範圍 |
+| --- | --- | --- |
+| 閱讀節奏與圖文並排 | [TextbookLayout](src/book/components/TextbookLayout.tsx) 的 `StepReveal`、`SubReveal`、`EditorialRow`、`useSmartSilkScroll` | 需在解鎖後引導視線時使用。進場樣式在繪製前套用。並排圖是否吸頂應依內容高度與前後位置實測。 |
+| 圖層與操作列 | [FigureCues](src/book/components/FigureCues.tsx)、[FigureControls](src/book/components/FigureControls.tsx) | 用 `FigureLayer`、`useFigureEntrance` 管理圖層和入鏡時機。固定尺寸的切換鈕、狀態標籤與算式位置可減少跳動。 |
+| 作答與數學排版 | [Interactions](src/book/components/Interactions.tsx)、[LessonBlocks](src/book/components/LessonBlocks.tsx)、[MathAnswerField](src/book/components/MathAnswerField.tsx)、[MathFormula](src/book/components/MathFormula.tsx) | 下拉選擇、即時配對、練習外框、數值判答與公式顯示依任務搭配。先查能否沿用現有輸入與提示。 |
+| 續讀與教師預覽 | [useLessonSession](src/book/components/useLessonSession.ts)、[進度計算](src/book/progress.ts) | 沿用儲存鍵、教師預覽副本及重設機制。各課提供初始資料、舊版轉換和完課判準。 |
+
+### 值得抽成共用元件的部分
+
+優先處理會讓學生遺失作答、讀到錯誤數值或無法操作的問題。下表是候選清單。抽取時先用原課重現一個已修過的錯誤，再用另一課的不同例子確認確實可以共用。
+
+| 順序與候選 | 目前在哪裡 | 可共用的行為 | 留給各課決定與驗收 |
+| --- | --- | --- | --- |
+| 優先　可訂正的列式 | [Differences](src/book/volume3/VectorDifferences.tsx)、[moveCard](src/book/volume3/vectorModel.ts) | 牌與值分開、點選與拖放、跨列交換、取回、保留草稿與鎖定正確列 | 格式、運算、等價條件和錯因由題目提供。兩張 1 對調仍可答對。現有 `DragMatch` 適合立即配對，會拒絕錯放，不能直接替代可試錯的列式。 |
+| 優先　課文、算式與物件對照 | [useLink](src/book/volume3/VectorReading.tsx)、[CrossPill](src/book/components/CrossPill.tsx)、[本課樣式](src/book/volume3/vectorBasics.css) | 共用指向、點選固定、聚焦、取消與淡底樣式，每張圖有獨立作用範圍 | 哪些量要連動、數值怎麼算由課程提供。檢查相鄰行底色與點擊範圍，對照前後讀值和已答內容不變。 |
+| 優先　拖曳提示 | [DragPoint、Pulse](src/book/volume3/VectorPlane.tsx)、[斜率課 DragHandle](src/book/figures/SlopeLessonFigures.tsx) | 入鏡才提示、短暫呼吸、抓取與鍵盤焦點、減少動態效果 | 拖整體或單點、格點吸附、投影到線段、邊界與替代操作由各圖決定。提示不可洩漏方向或目標。 |
+| 其次　隨閱讀展開 | [ReadingBeat、ReadThrough](src/book/volume3/VectorReading.tsx) | 讀到段末接續、已讀內容不重播、解除監聽 | 保留「純閱讀不再捲動」與「作答後引導視線」兩種情境。回讀、切教師模式和快速捲動時不可收回已讀內容。 |
+| 其次　重播與課末整理 | [Triangle、Variant](src/book/volume3/VectorWork.tsx)、[Summary](src/book/volume3/VectorBasics.tsx) | 重播入口、動態偏好、分類與公式的響應式排版可分開沿用 | 動畫路徑、哪些量要保持不變、整理項數各自決定。重播不加進度，窄螢幕能讀完長式。 |
+
+**先留在單課**　向量半箭頭、沿線段投影、起終點疊合、坐標差的正負號診斷、回程變式及本課進度配重保留在向量課。下一堂可以沿用「先建構再驗證」的教法，無須連同這些數值、圖形或題序一起搬過去。
+
+### 自動驗收能做到哪裡
+
+先把本課曾經漏掉的錯誤寫成能重現的案例，再看能否讓其他課共用操作與斷言。各課提供物件、操作、預期數學結果與允許改變的區域。預期值應以已知例子或獨立計算取得，避免用畫面本身的計算函式驗證自己。
+
+| 項目 | 目前已有的檢查 | 建議下一步 |
+| --- | --- | --- |
+| 數學與判答 | [第三冊資料檢查](scripts/check-volume3.mjs)核對終點、列式順序、等值牌、鎖定列、相等向量集合及部分舊進度 | **優先**　共用正答、反例、漏答、重複、順序互換的測試方式。是否接受交換、化簡或近似由該題設定。 |
+| 圖文一致 | [向量課瀏覽器測試](scripts/verify-vector-basics.mjs)試半程、零向量、回程、負號對照和變式錯答 | **優先**　改值後一併核對讀值、公式、文字、圖形位置及無障礙描述。圖 3 可遍歷第 0 至 20 格，去程為 (3k/20, 4k/20)，回程兩分量變號，長度皆為 k/4。k＝0 時禁用方向切換。 |
+| 訂正與版面 | 向量課已試跨列交換、移回牌區、清空重填、保留正確列、答題前後位置與錯答進度 | **優先**　抽出「先錯、換位、重填、部分正確、完成」的操作序列。比較題幹、舊算式與控制項的文件座標，允許新內容向下延伸。另測觸控拖曳中斷與純鍵盤訂正。 |
+| 續讀與教師 | 向量課已試中途重整、變式錯答還原、教師全展返回、完課與重設。桌機另試舊紀錄 | 共用初讀、部分完成、完課三組資料。切換預覽前後比對學生答案、進度和可讀範圍，重播不重複計分。 |
+| 數學排版與尺寸 | [瀏覽器主程式](scripts/verify-chapter3.mjs)檢查橫向溢出、KaTeX 錯誤與圖中文字裁切。向量課另驗半箭頭、根號、選項尺寸、底紋與格線位置 | 補查能成功排版卻誤顯為英文字母的指令、相鄰行底色黏合、圖例遮擋。固定保留易出錯的窄版及教師全展截圖，再由人看可讀性。 |
+| 動畫與提示 | 向量課已驗進場名稱、提示出現與移除、重播入口。逐幀觀察尚未納入固定腳本 | 以瀏覽器逐幀記錄新段落透明度與舊圖位置，抓出先全亮再消失的閃動。另測畫面外不播、入鏡才提示、操作即停止、減少動態效果仍有完整結論。 |
+
+**覆蓋範圍**　[verify-beats](scripts/verify-beats.mjs) 與 [verify-zero-shift](scripts/verify-zero-shift.mjs) 的網址指向第一冊斜率課。可借用其分拍和量測方法，不能用它們的通過紀錄推定第三冊向量課或全書已通過。向量課的專用腳本由瀏覽器主程式呼叫。
+
+### 重跑向量課
+
+在專案根目錄執行。若已有提供本次版本的本機伺服器，可直接沿用其網址。否則先在另一個終端機依序執行 `npm.cmd run build` 和 `npm.cmd run preview -- --host 127.0.0.1 --port 5173 --strictPort`。
+
+```powershell
+$site = "http://127.0.0.1:5173"
+node scripts/check-volume3.mjs
+node scripts/verify-chapter3.mjs $site --volume3 ⅢA·3-1.1
+node scripts/verify-chapter3.mjs $site --volume3 ⅢA·3-1.1 --tablet
+node scripts/verify-chapter3.mjs $site --volume3 ⅢA·3-1.1 --narrow
+```
+
+第一行 Node 指令可單獨檢查資料，不需伺服器。瀏覽器預設跑 1360、390，平板跑 768，窄版跑 320。平板保留一般動畫，其餘預設減少動態效果。改動畫時另看一般動態下的桌機與手機。換課時先確認分冊、課號及專用測試入口，避免只換網址。
+
+### 留給教師與學生試讀
+
+編寫者先走完[送審前自評](BOOK_REVIEW.md#before-review)。交給老師時只列最值得觀察的片段，附操作位置與判斷依據。以圖 1 為例，先讓學生自行從 C 畫出相等向量，記下是否知道可以拖出終點。接著比較兩支同長箭頭，聽他如何解釋為何不能重合。最後口頭改問「若改從 (−2, 1) 出發，同樣的位移會到哪裡？」觀察學生能否獨立找出 (1, 3)。分開記錄「找到操作」「作答正確」「說得出理由」，再決定要改提示、判答或教學順序。
