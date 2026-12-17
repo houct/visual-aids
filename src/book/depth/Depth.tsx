@@ -11,8 +11,8 @@ function Investigation({scene,code,preview,answer,choose}:Props & {scene:Scene})
   const n=answer??(preview?goal:start);
   const tried=preview||answer!==undefined;
   const hit=tried&&(accepts?accepts(n):n===goal);
-  return <section className="depth" data-depth={code} aria-label={title}>
-    <h3>{title}</h3>
+  const panel=<section className="depth" data-depth={code} aria-label={title}>
+    {!scene.optional&&<h3>{title}</h3>}
     <p><Text s={ask}/></p>
     <div className="depth-stage">{draw(n)}</div>
     {choices&&<div className="depth-options">{choices.map((label,i)=>
@@ -30,6 +30,9 @@ function Investigation({scene,code,preview,answer,choose}:Props & {scene:Scene})
       {tried&&<p key={hit?'yes':'try'}><Text s={explain(n)}/></p>}
     </div>
   </section>;
+  return scene.optional?<details className="c3-notes" open={tried}>
+    <summary>{title}</summary>{panel}
+  </details>:panel;
 }
 
 // One small, separately loaded scene per chapter. Keep the previous numbered

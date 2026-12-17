@@ -3,6 +3,7 @@ import { Text } from '../chapter3/Text';
 
 export type Scene = {
   title:string;
+  optional?:boolean;
   ask:string;
   start:number;
   goal:number;

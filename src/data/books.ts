@@ -356,7 +356,7 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
   ],'11A'),
   foundation('wave-sums-a','ⅢA·1-4','正餘弦函數的疊合','F-11A-3',[
     ['兩道同頻波怎麼合成？','以和角公式配對係數，從象限確定相位。','reasoning'],
-    ['波峰能達到兩個振幅的和嗎？','比較合成振幅和實際區間內能達到的極值。','synthesis'],
+    ['兩個馬達一起拉，燈能升多高？','比較合成振幅和實際區間內能達到的極值。','synthesis'],
   ],'11A'),
   foundation('exponential-graphs-a','ⅢA·2-1','指數函數及其圖形','F-11A-4',[
     ['把等比數列的空隙補起來','從整數次方延伸到實數輸入，辨認底數限制。','inquiry'],

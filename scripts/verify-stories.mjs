@@ -7,12 +7,21 @@ import {chromium} from 'playwright-core';
 import {allChapters} from './check-chapter3.mjs';
 
 const cases=[
-  ['ⅢA·1-4.2',async ({main,slide,read,variant,button,shot,page})=>{
-    await slide(main,0); assert.match(await read(main),/燈高約 12 /);
-    await slide(main,90); assert.match(await read(main),/燈高約 11 /);
-    await button(main,'對準峰頂').click();
-    assert.match(await read(main),/36.87°.*13 /);
+  ['ⅢA·1-4.2',async ({main,slide,read,variant,button,shot,page,check})=>{
+    await button(main,'看原來的吊燈').click();
+    assert.match(await read(main),/36.87°.*1.8 和 3.2.*13 公尺/);
     await shot(main,'peak');
+    await main.locator('.lamp-proof summary').click();
+    await shot(main.locator('.lamp-proof'),'why');
+    await check();
+    await main.locator('.lamp-proof summary').click();
+    for(let shift=5;shift<=90;shift+=5){
+      await slide(main,shift);
+      const h=Number((8+Math.sqrt(25+24*Math.sin(shift*Math.PI/180))).toFixed(2));
+      assert.ok((await read(main)).includes('最高約 '+h+' 公尺'));
+    }
+    assert.match(await read(main),/90°.*3 和 4.*15 公尺/);
+    await shot(main,'together');
     for(const angle of [0,45,90,150]){
       await slide(variant,angle);
       const t=Math.max(angle*Math.PI/180,Math.atan2(3,4));
@@ -192,6 +201,56 @@ try{
         await button(main,'重播').click();
         await main.locator('fieldset:enabled').waitFor();
         assert.equal(await value(),old);
+      }
+      if(code==='ⅢA·1-4.2'&&width!==390){
+        // Drag at the visible handle, without setting the underlying input value.
+        async function dragTo90(panel){
+          const grip=panel.locator('[data-grip]');
+          await panel.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+          await grip.waitFor();
+          const {x,y,target}=await grip.evaluate(el=>{
+            const r=el.getBoundingClientRect(),fig=el.ownerSVGElement.getBoundingClientRect();
+            return {x:r.x+r.width/2,y:r.y+r.height/2,target:fig.x+.56*fig.width};
+          });
+          if(width===320){
+            const touch=await page.context().newCDPSession(page);
+            const send=(type,xx)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:xx,y}]});
+            await send('touchStart',x);
+            for(let i=1;i<=8;i++)await send('touchMove',x+(target-x)*i/8);
+            await send('touchEnd');
+            await touch.detach();
+          }else{
+            await page.mouse.move(x,y);
+            await page.mouse.down();
+            await page.mouse.move(target,y,{steps:10});
+            await page.mouse.up();
+          }
+          assert.equal(await panel.locator('input').inputValue(),'90');
+        }
+        await dragTo90(main);
+        await variant.waitFor();
+        await dragTo90(variant);
+        await page.locator('.c3-probe button').first().waitFor();
+        assert.doesNotMatch(await read(variant),/最高約|11 公尺/);
+        await shot(variant,'curtain');
+        await page.locator('.c3-probe button').nth(1).click();
+        assert.match(await read(variant),/最高約 11 /);
+        await check();
+        // A returning reader may have stored a time, even beyond today's shift range.
+        const earned=await progress();
+        await page.evaluate(key=>{
+          const s=JSON.parse(localStorage.getItem(key));
+          localStorage.setItem(key,JSON.stringify({...s,mainDiagram:[270]}));
+        },key);
+        await page.reload();
+        await main.waitFor();
+        assert.match(await read(main),/右移 0°.*13 公尺/);
+        assert.equal(await variant.locator('input').inputValue(),'90');
+        assert.equal(await progress(),earned);
+        await main.locator('input').press('End');
+        assert.match(await read(main),/右移 90°.*15 公尺/);
+        await main.locator('input').press('Home');
+        assert.match(await read(main),/右移 0°.*13 公尺/);
       }
       if(width===390){
         // The guided fallback has its own path. The train still needs the student's confirmation.

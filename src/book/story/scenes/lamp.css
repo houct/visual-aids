@@ -1,0 +1,58 @@
+.lamp-score { position: relative; }
+.lamp-score > svg { overflow: hidden; }
+.lamp-score fieldset {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+/* Leave the range native. Its 44px thumb rides directly on the drawn grip, from x(0) to x(max). */
+.lamp-score input[type=range] {
+  position: absolute;
+  appearance: none;
+  height: 44px;
+  margin: -22px 0 0;
+  padding: 0;
+  left: calc(20% - 22px);
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  touch-action: pan-y;
+  cursor: grab;
+  pointer-events: auto;
+}
+.lamp-score input:disabled { pointer-events: none; }
+.lamp-score input:active { cursor: grabbing; }
+.c3 .lamp-score input:focus-visible { outline: none; }
+.lamp-score:has(input:focus-visible) [data-grip] circle:first-child { opacity: 1; stroke: #7793ff; stroke-width: 3px; fill: white; }
+.lamp-score figcaption > span { display: inline-block; }
+.lamp-score input::-webkit-slider-thumb {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  width: 44px;
+  height: 44px;
+}
+.lamp-score input::-moz-range-thumb { background: transparent; border: 0; width: 44px; height: 44px; }
+.lamp-score input::-moz-range-track { background: transparent; }
+.lamp-score .story-hint { min-height: 0; font-weight: 600; text-wrap: balance; }
+.lamp-score .story-nav { font-size: .93rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .lamp-score .lamp-cue { animation: lamp-guide 1.25s ease-out 2; }
+  @keyframes lamp-guide {
+    from { transform: translateX(-7px); opacity: .25 }
+    70% { transform: translateX(0); opacity: 1 }
+  }
+}
+.c3 .lamp-proof { text-align: left; margin: .25rem 0; }
+.lamp-proof > div { display:flex; align-items:center; justify-content:center; gap:1.1rem; }
+.lamp-proof svg { width:38%; max-width:145px; }
+.lamp-proof > div > div { line-height:3.6; }
+.lamp-proof .katex { font-size:1.05em; }
+@media (max-width: 435px) {
+  .lamp-score[data-panel=main] figcaption > span { display: block; font-size: 15px; }
+}

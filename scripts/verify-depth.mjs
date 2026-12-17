@@ -102,6 +102,11 @@ try{
         const before=await progress();
         if(core){
           const scene=page.locator('[data-depth]');
+          if(code==='ⅢA·1-4.2'){
+            await scene.waitFor({state:'attached'});
+            assert.equal(await scene.isVisible(),false);
+            await page.locator('details:has([data-depth]) summary').click();
+          }
           await scene.waitFor();
           assert.equal(await scene.getAttribute('data-depth'),code);
           const status=scene.locator('.depth-result');
