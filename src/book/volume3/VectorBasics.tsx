@@ -27,7 +27,7 @@ function Guide(){
 
 function help(s:VectorState){
   if(finished(s))return '回到圖 3，試著從去程切換到回程。哪些分量變號？長度呢？';
-  if(s.reached<stage.compare)return '點課文中有底線的詞，找出藍箭頭的起點、終點和方向。再平移一支相等的箭頭。';
+  if(s.reached<stage.compare)return '點課文的「起點 A」和「終點 B」，再點向量記號，看看箭頭從哪裡出發、指向哪裡。';
   if(!s.building)return '試試把箭頭移到橫軸下方。起點和終點一起移動，從頭到尾的走法有變嗎？';
   if(!s.built)return '先數 A 到 B 往右、往上各幾格，再從 C 出發走一次。可用方向鍵移動。';
   if(!complete(s))return '從 A 到 B，最後的位置是 B。分別用 B 的橫坐標和縱坐標減去 A 的對應坐標。';
@@ -107,12 +107,12 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
           <p className="book-prose">從同一個路口出發，一人向東走 3 公里，另一人向北走 3 公里。兩人的位移<b>大小</b>都是 3 公里，<b>方向</b>卻不同。</p>
           <p className="book-prose">像位移、速度、力這些兼具大小和方向的量，稱為<b>向量</b>。</p>
           <h2 className="c3-heading">向量的表示法</h2>
-          <p className="book-prose">在線段上用箭頭標出<button {...link('direction')}>方向</button>，就得到一條<button {...link('arrow')}>有向線段</button>。看圖 1 的藍箭頭，從<button {...link('start')}>起點 <Tex math="A"/></button> 指向<button {...link('end')}>終點 <Tex math="B"/></button>。</p>
+          <p className="book-prose">在線段上用箭頭標出方向，就得到一條<b>有向線段</b>。圖 1 的藍箭頭從<button {...link('start')}>起點 <Tex math="A"/></button> 指向<button {...link('end')}>終點 <Tex math="B"/></button>。</p>
           <dl className="vi-notation book-prose">
             <dt><button {...link('arrow')} aria-label="對照向量 AB"><Tex math="\overrightharpoon{AB}"/></button></dt>
             <dd>表示從 <Tex math="A"/> 指向 <Tex math="B"/> 的<b>向量</b>。</dd>
             <dt><button {...link('size')} aria-label="對照向量的長度"><Tex math="|\overrightharpoon{AB}|"/></button></dt>
-            <dd>表示這個<button {...link('size')}>向量的大小</button>，也稱為<b>向量的長度</b>，就是線段 <Tex math="\overline{AB}"/> 的長度。</dd>
+            <dd>表示這個<b>向量的大小</b>，也稱為<b>向量的長度</b>，就是線段 <Tex math="\overline{AB}"/> 的長度。</dd>
           </dl>
           <SubReveal visible={reached>=stage.compare} className="space-y-3">
             <h2 className="c3-heading">不同起點，相同位移</h2>

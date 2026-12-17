@@ -104,7 +104,7 @@ export function Components({s,teacher,update,tone,reached,advance}:WorkProps){
         </SubReveal>
         {length&&<div className="vi-derive vi-distance">
           <h3 className="vi-subhead">向量的長度</h3>
-          <p className="book-prose">沿圖 2 的<button {...link('route')}>兩條直角邊</button>走，路程是 <Tex math="3+4=7"/> 格。位移的大小是從 A 到 B 的直線距離，也就是<button {...link('length')}>斜邊長</button>。由畢氏定理得</p>
+          <p className="book-prose">沿圖 2 的兩條直角邊走，路程是 <button {...link('route')} aria-label="對照兩條直角邊，3 加 4 等於 7"><Tex math="\textcolor{#087a68}{3}+\textcolor{#b45714}{4}=7"/></button> 格。位移的大小是從 A 到 B 的直線距離，也就是<button {...link('length')}>斜邊長</button>。由畢氏定理得</p>
           <button {...link('length')} className="vi-linked-math" aria-label="對照斜邊長 5">
             <Tex display math="|\overrightharpoon{AB}|=\sqrt{\textcolor{#087a68}{3}^2+\textcolor{#b45714}{4}^2}=\textcolor{#4947be}{5}"/>
           </button>

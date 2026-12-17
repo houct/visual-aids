@@ -107,7 +107,7 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
         回看平移</button>:
         <button type="button" className="c3-link" onClick={()=>update({offset:fresh.offset})}><RotateCcw size={15}/>復原</button>}
     </figcaption>
-    <p className="vi-instruction">{!comparing?'點有底線的詞，或點圖中的 A、B 和箭頭，對照圖文。':explore?'拖曳綠箭頭，或點格點換起點。每格為 1 單位。':
+    <p className="vi-instruction">{!comparing?'點課文中有底色的詞或記號，也可以點圖中的 A、B 或箭頭。':explore?'拖曳綠箭頭，或點格點換起點。每格為 1 單位。':
       overlaid?'把藍箭頭的起點 A 平移到 C，對照兩個箭頭。':
       solved?'從 C 出發，終點落在 D。試著把兩支箭頭疊起來。':'點格點或拖曳決定終點 D，讓新箭頭與藍箭頭相等。'}</p>
     <svg viewBox="0 0 420 334" role="img" aria-label={'藍箭頭 A'+pair(a)+' 到 B'+pair(b)+'。'+(!comparing?'':explore?
@@ -117,7 +117,7 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
       onLostPointerCapture={()=>{drag.current=null;}} className={locked?'':'vi-touch'}>
       <Grid/>
       <g opacity={overlaid&&!active ? .23 : 1}>
-        <g className={active==='direction'?'vi-reveal':''}>
+        <g className={active==='arrow'?'vi-reveal':''}>
           {active&&active!=='start'&&active!=='end'&&<path d="M77 183L191 107" stroke="#c8c7fc" strokeWidth="16" strokeLinecap="round"/>}
           <Arrow start={px(a)} end={px(b)} color={indigo}/>
         </g>

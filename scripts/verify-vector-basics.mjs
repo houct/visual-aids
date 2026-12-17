@@ -61,12 +61,34 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await $('[data-predict]').count(),0);
   assert.match(await $('#exploration').innerText(),/有向線段/);
   assert.doesNotMatch(await $('#exploration').innerText(),/零向量|分量/);
+  const opening=$('#exploration button[data-link]');
+  assert.deepEqual(await opening.evaluateAll(els=>els.map(el=>el.dataset.link)),['start','end','arrow','size']);
+  const tint=el=>el.evaluate(node=>{
+    const style=getComputedStyle(node);
+    return {ink:style.color,background:style.backgroundColor,line:style.textDecorationLine,
+      width:node.offsetWidth,height:node.offsetHeight};
+  });
   assert.equal(await $('.vi-summary').count(),0);
   await inspect('opening');
   await preview();
   assert.equal(await plane.locator('[data-shaft]').count(),0);
-  await click($('#exploration button[data-link=start]'));
+  await page.evaluate(()=>document.fonts.ready);
+  const start=opening.first();
+  const idle=await tint(start);
+  assert.equal(idle.line,'none');
+  assert.notEqual(idle.background,'rgba(0, 0, 0, 0)');
+  await click(start);
   assert.equal(await plane.getAttribute('data-focus'),'start');
+  const lit=await tint(start);
+  assert.notEqual(lit.background,idle.background);
+  assert.deepEqual({...lit,background:idle.background},idle);
+  await button('對照向量 AB').press('Enter');
+  assert.equal(await plane.getAttribute('data-focus'),'arrow');
+  assert.equal(await plane.locator('.vi-reveal').count(),1);
+  await button('對照向量的長度').press('Enter');
+  assert.match(await svg.textContent(),/長度/);
+  await page.keyboard.press('Escape');
+  assert.equal(await plane.getAttribute('data-focus'),'');
   await choose('平移一支相等的箭頭');
   await plane.locator('[data-shaft]').waitFor();
   if(width>768){
@@ -113,6 +135,10 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   const length=(panel,j)=>click(panel.locator('.vi-length button').nth(j));
   assert.equal(await sample.locator('.vi-slot').count(),0);
   assert.equal(await sample.locator('.vi-turn .c3-choice').count(),2);
+  const horizontal=await tint(sample.locator('.vi-given p button'));
+  const vertical=await tint(sample.locator('.vi-turn p button'));
+  assert.equal(new Set([idle.ink,horizontal.ink,vertical.ink]).size,3);
+  assert.notEqual(horizontal.background,vertical.background);
   await click(sample.locator('.vi-given p button'));
   assert.equal(await sample.locator('.vi-triangle').getAttribute('data-focus'),'x');
   assert.equal(await sample.locator('.vi-given .vi-linked-math').getAttribute('data-lit'),'true');

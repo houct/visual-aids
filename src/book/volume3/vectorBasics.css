@@ -16,11 +16,19 @@
 .vi-formulas { display:flex; flex-wrap:wrap; gap:.3rem 2rem; margin-block:.35rem; }
 .vi .katex { pointer-events:none; }
 .vi [data-link] { cursor:pointer; scroll-margin-top:4rem; }
-.vi button[data-link] { color:#37358b; font-weight:650; border-radius:4px; }
-.vi .book-prose button[data-link] { text-decoration:underline dotted; text-underline-offset:.22em; }
-.vi .vi-given button[data-link],.vi button[data-link=x] { color:var(--vi-green); --lit:#d4f4e8; }
-.vi .vi-turn button[data-link],.vi button[data-link=y] { color:#a4440c; --lit:#ffe8cc; }
-.vi button[data-lit=true],.vi [data-emphasis=true] .vi-linked-math { background:var(--lit,#e7e6ff); box-shadow:0 0 0 3px var(--lit,#e7e6ff); }
+.vi button[data-link] {
+  --ink-rgb:68 66 177;
+  color:rgb(var(--ink-rgb)); font-weight:650; border-radius:3px;
+}
+.vi button[data-link=x],.vi button[data-link=minus] { --ink-rgb:8 103 84; }
+.vi button[data-link=y] { --ink-rgb:164 68 12; }
+.vi button[data-link=route] { --ink-rgb:64 72 74; }
+/* Tint the words without changing the line height or moving nearby punctuation. */
+.vi :where(.book-prose) button[data-link] { background:rgb(var(--ink-rgb) / .075); }
+.vi button[data-lit=true],.vi [data-emphasis=true] .vi-linked-math {
+  background:rgb(var(--ink-rgb) / .18);
+  box-shadow:0 0 0 2px rgb(var(--ink-rgb) / .18);
+}
 .vi-halo { fill:none; opacity:.23; stroke-width:17; stroke-linecap:round; pointer-events:none; }
 .vi-linked-math { display:block; max-width:100%; margin:.7rem auto; }
 .vi-pair { display:flex; gap:.18em; align-items:baseline; justify-content:center; font-size:1.15rem; margin-top:.75rem; }
