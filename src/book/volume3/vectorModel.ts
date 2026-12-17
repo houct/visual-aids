@@ -10,7 +10,13 @@ export const pair = (p:Point) => '('+p.map(signed).join(', ')+')';
 export const a:Point=[-3,0], b:Point=[0,2], c:Point=[1,-1];
 export const ab=displacement(a,b);
 export const target=plus(c,ab);
-export const terms:Point[]=[[-2,1],[1,5]];
+// Each row holds the starting and ending coordinate along one axis.
+export const vertical:Point[]=[[1,5]];
+export const pq:Point[]=[[-1,4],[3,-9]];
+export const transfer:Point[]=[[4,1],[1,5]];
+export const startC:Point=[2,-1];
+export const components=([[x,u],[y,v]]:Point[]):Point=>[u-x,v-y];
+export const endD=plus(startC,components(transfer));
 export const arrows: [Point,Point][]=[
   [[0,0],[2,1]], [[1,0],[2,2]], [[3,2],[1,1]], [[1,1],[3,2]],
 ];
@@ -31,54 +37,93 @@ export function compare(d:Point) {
 export const vectorBasics={
   prior:'3-1.1',
   practice:[
-    {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightarrow{PQ}$ 和它的長度。',answers:[5,-12,13]},
+    {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightharpoon{PQ}$ 和它的長度。',answers:[...components(pq),Math.hypot(...components(pq))]},
     {question:'每格為 1 單位。選出所有與 $(2,1)$ 相等的向量。',answers:arrows.map((_,i)=>i).filter(matches)},
-    {question:'已知 $A=(4,1)$、$B=(1,5)$、$C=(2,-1)$。若 $\\overrightarrow{CD}=\\overrightarrow{AB}$，求 $D$ 的坐標與 $\\left|\\overrightarrow{CD}\\right|$。',answers:[-1,3,5]},
+    {question:'已知 $A=(4,1)$、$B=(1,5)$、$C=(2,-1)$。若 $\\overrightharpoon{CD}=\\overrightharpoon{AB}$，求 $D$ 的坐標與 $\\left|\\overrightharpoon{CD}\\right|$。',answers:[...endD,Math.hypot(...components(transfer))]},
   ],
 };
 
+// Store tile positions so picking either copy of 1 greys out that exact tile.
+// Grade the values, since equal coordinates can be exchanged.
+export const bankFor=(terms:Point[])=>[...terms.map(t=>t[0]),...terms.map(t=>t[1])];
+export type Draft={ cards:(number|null)[][]; checked:boolean[] };
+export const blank=(terms:Point[]):Draft=>({
+  cards:terms.map(()=>[null,null]),checked:terms.map(()=>false),
+});
+export function rowValues(work:Draft,terms:Point[],i:number){
+  const bank=bankFor(terms);
+  return work.cards[i].map(card=>card===null?null:bank[card]);
+}
+export function accepted(work:Draft,terms:Point[],i:number){
+  const [end,start]=rowValues(work,terms,i);
+  return work.checked[i] && end===terms[i][1] && start===terms[i][0];
+}
+export const solved=(work:Draft,terms:Point[])=>terms.every((_,i)=>accepted(work,terms,i));
+
 export type VectorState={
-  version:1;
+  version:2;
   offset:Point;
   building:boolean;
   d:Point|null;
   compared:boolean;
   built:boolean;
-  rows:number[][];
-  checked:boolean[];
+  example:Draft|null;
   scale:number;
   swapped:boolean;
-  count:number;
+  first:Draft;
+  firstLength:boolean;
   selected:number[];
   identified:boolean;
-  finalCount:number;
-  finished:boolean;
+  last:Draft;
+  endpoint:Point|null;
+  placed:boolean;
+  lastLength:boolean;
   legacy:number;
   floor:number;
+  legacyFinished:boolean;
 };
 export const fresh:VectorState={
-  version:1,offset:[-1,-2],building:false,d:null,compared:false,built:false,
-  rows:[[],[]],checked:[false,false],scale:1,swapped:false,count:0,selected:[],
-  identified:false,finalCount:0,finished:false,legacy:0,floor:0,
+  version:2,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,selected:[],
+  identified:false,last:blank(transfer),endpoint:null,placed:false,lastLength:false,
+  legacy:0,floor:0,legacyFinished:false,
 };
-type OldState={prediction?:string;observed?:boolean;reasoned?:boolean;worked?:number;attempts?:number[]};
-export function restore(saved:VectorState & OldState,previous:number):VectorState {
-  if(saved.version===1)return saved;
-  // Keep earlier reading access without recording the old one-number questions as new constructions.
+type OldState=Partial<Omit<VectorState,'version'>>&{
+  version?:1; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
+  attempts?:number[]; finished?:boolean; count?:number; rows?:number[][]; checked?:boolean[];
+};
+export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical);
+export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && s.lastLength);
+
+export function restore(saved:VectorState|OldState,previous:number):VectorState {
+  if(saved.version===2)return saved;
+  // Preserve work that still has the same meaning. Numerical answers cannot establish
+  // which subtraction the reader would have chosen in the new exercises.
+  const floor=Math.min(.99,previous);
+  if(saved.version===1){
+    const {building,built,offset,d,compared,scale,swapped,selected,identified}=saved;
+    const row=saved.rows?.[1]??[];
+    const example=row.length||saved.checked?.[0]?blank(vertical):null;
+    if(example){
+      example.cards[0]=vertical[0].map((_,i)=>row[i]===undefined?null:vertical[0].indexOf(row[i]));
+      example.checked[0]=!!saved.checked?.[1];
+    }
+    const access=saved.finished || (saved.count===3&&identified)?4:saved.count?3:0;
+    return {...fresh,building:!!building,built:!!built,offset:offset??fresh.offset,d:d??null,
+      compared:!!compared,scale:scale??1,swapped:!!swapped,selected:selected??[],identified:!!identified,
+      example,legacy:Math.max(saved.legacy??0,access),legacyFinished:!!saved.finished,floor};
+  }
   const legacy=saved.finished || saved.attempts?.some(Boolean)?4:saved.worked || saved.reasoned?3:
     saved.observed?2:saved.prediction?1:0;
-  return {...fresh,building:legacy>=1,legacy,finished:!!saved.finished,
-    floor:legacy ? Math.min(.99,previous) : 0};
+  return {...fresh,building:legacy>=1,legacy,legacyFinished:!!saved.finished,floor:legacy?floor:0};
 }
-export const correctRow=(row:number[],i:number)=>row.length===2 && row[0]===terms[i][1] && row[1]===terms[i][0];
-export const complete=(s:VectorState)=>s.checked.every(Boolean) && s.rows.every(correctRow);
 export function vectorProgress(s:VectorState,progress:typeof lessonProgress) {
-  const credit=progress(s.finished,[
+  const credit=progress(finished(s),[
     [s.building&&!s.legacy,'read',34],[s.built,'figure',30],
-    [s.checked[0]&&correctRow(s.rows[0],0),'choice',15],[s.checked[1]&&correctRow(s.rows[1],1),'choice',15],
-    [s.count>=1,'blank',36],[s.count>=2,'blank',0],[s.count>=3,'blank',0],
-    [s.identified,'figure',10],[s.finalCount>=1,'blank',12],[s.finalCount>=2,'blank',0],
-    [s.finished,'explain',10],
+    [!!s.example,'read',18],[complete(s),'choice',15],
+    [accepted(s.first,pq,0),'blank',36],[accepted(s.first,pq,1),'blank',0],[s.firstLength,'choice',0],
+    [s.identified,'figure',10],[solved(s.last,transfer),'blank',12],[s.placed,'figure',0],
+    [s.lastLength,'choice',10],
   ]);
-  return s.finished?1:Math.min(.99,s.floor+(1-s.floor)*credit);
+  return Math.max(s.floor,credit);
 }

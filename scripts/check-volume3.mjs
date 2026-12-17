@@ -23,16 +23,26 @@ const det=(a,b,c,d)=>a*d-b*c;
 const dot=(a,b,c,d)=>a*c+b*d;
 const log=(a,x)=>Math.log(x)/Math.log(a);
 // The first vector lesson checks a construction, two differences and a set of arrows.
-const {vectorBasics,terms,correctRow,compare,target,displacement,arrows}=intro;
+const {vectorBasics,vertical,pq,transfer,blank,solved,compare,target,displacement,arrows}=intro;
 assert.deepEqual(target,[4,1]);
 assert.match(compare([3,2]),/一樣長/);
 assert.match(compare([4,-1]),/水平分量對/);
 assert.match(compare([0,1]),/鉛直分量對/);
 assert.deepEqual(displacement(intro.c,target),[3,2]);
-terms.forEach((row,i)=>{
-  assert.equal(correctRow(row,i),false);
-  assert.ok(correctRow([...row].reverse(),i));
-});
+for(const terms of [vertical,pq,transfer]){
+  const work=blank(terms);
+  work.cards=terms.map((_,i)=>[i,terms.length+i]);
+  work.checked.fill(true);
+  assert.equal(solved(work,terms),false);
+  work.cards=work.cards.map(row=>row.slice().reverse());
+  assert.ok(solved(work,terms));
+}
+for(const cards of [[[1,0],[3,2]],[[2,0],[3,1]]]){
+  assert.equal(solved({cards,checked:[false,true]},transfer),false);
+  assert.ok(solved({cards,checked:[true,true]},transfer));
+}
+assert.equal(solved({cards:[[3,1],[2,0]],checked:[true,true]},pq),false);
+assert.deepEqual(intro.endD,[-1,3]);
 assert.ok(arrows.every(([p,q])=>hypot(...displacement(p,q))===hypot(1,2)));
 assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
   [4-(-1),-9-3,hypot(5,-12)],[0,3],[2+1-4,-1+5-1,hypot(-3,4)],

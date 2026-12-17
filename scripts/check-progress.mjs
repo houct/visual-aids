@@ -18,14 +18,22 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const {fresh,vectorProgress,restore}=await data('book/volume3/vectorModel');
     const s={...fresh}, read=()=>vectorProgress(s,lessonProgress);
     assert.equal(read(),0);
-    for(const patch of [{building:true},{built:true},{rows:[[1,-2],[1,5]],checked:[true,true]},
-        {rows:[[1,-2],[5,1]]},{count:1},{count:2},{count:3},{identified:true},{finalCount:1},{finalCount:2},{finished:true}]){
+    for(const patch of [{building:true},{built:true},
+        {example:{cards:[[0,1]],checked:[true]}},{example:{cards:[[1,0]],checked:[true]}},
+        {first:{cards:[[2,0],[1,3]],checked:[true,true]}},
+        {first:{cards:[[2,0],[3,1]],checked:[true,true]}},{firstLength:true},{identified:true},
+        {last:{cards:[[1,0],[3,2]],checked:[true,true]}},{placed:true},{lastLength:true}]){
       const before=read();
       assert.ok(before<1);
       Object.assign(s,patch);
       assert.ok(read()>before);
     }
     assert.equal(read(),1);
+    const v1=restore({version:1,built:true,count:3,identified:true,rows:[[1,-2],[5,1]],checked:[true,true]},.84);
+    assert.equal(v1.legacy,4);
+    assert.equal(v1.firstLength,false);
+    assert.equal(vectorProgress(v1,lessonProgress),.84);
+    assert.equal(vectorProgress({...v1,lastLength:true},lessonProgress),.84);
     assert.equal(vectorProgress(restore({attempts:[1,0,0]},.85),lessonProgress),.85);
     assert.equal(vectorProgress(restore({finished:true},1),lessonProgress),1);
     continue;

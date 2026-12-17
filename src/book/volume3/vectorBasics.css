@@ -8,7 +8,7 @@
 .vi button:disabled { cursor:default; }
 .vi .vi-controls button:disabled,.vi .vi-bank button:disabled,.vi .c3-next:disabled,.vi .c3-choice:disabled { opacity:.45; }
 .vi .vi-plane { background:var(--vi-paper); padding:12px 14px 16px; border:1px solid var(--vi-edge); border-radius:18px; }
-.vi-toolbar,.vi-actions,.vi-controls,.vi-readout,.vi-bank,.vi-expression,.vi-field,.vi-ok,.vi-options span {
+.vi-toolbar,.vi-actions,.vi-controls,.vi-readout,.vi-bank,.vi-expression,.vi-ok,.vi-options span {
   display:flex; align-items:center; flex-wrap:wrap; gap:8px; justify-content:center;
 }
 .vi .vi-toolbar { justify-content:space-between; color:#25294a; font-size:16px; margin:0 0 4px; }
@@ -37,14 +37,52 @@
 .vi .vi-success,.vi .vi-feedback { text-align:left; padding:9px 12px; margin-top:8px; border-radius:8px; font-size:15.5px; line-height:1.7; text-wrap:pretty; }
 .vi .vi-success,.vi .vi-ok { color:var(--vi-green); }
 .vi .vi-feedback { background:#fff1dd; color:#883909; }
-.vi .vi-triangle { max-width:340px; margin-top:1.6rem; }
-.vi .vi-sum { border-left:2px solid var(--vi-edge); padding-left:14px; }
-.vi-bank,.vi-expression,.vi-field { justify-content:flex-start; }
-.vi-bank { margin-bottom:7px; font-size:15px; min-height:44px; }
-.vi-expression { font-size:21px; font-weight:600; }
-.vi-expression .vi-slot { min-width:60px; padding:0 6px; background:#f0effb; border-color:#d3cff1; }
-.vi .vi-slot:empty { border:1px dashed #a09dd1; vertical-align:middle; }
-.vi .vi-slot:not(:empty):disabled { border-color:transparent; background:#e2f5eb; color:var(--vi-green); }
+.vi [data-example] > .book-prose { margin-top:.6rem; }
+.vi .vi-demo { display:grid; grid-template-columns:minmax(0,1fr); gap:1.1rem; margin-top:1.25rem; }
+.vi-given h3,.vi-turn h3,.vi-subhead { font-size:1.1rem; font-weight:750; margin-bottom:.4rem; }
+.vi-given h3,.vi-given .katex-display { color:var(--vi-green); }
+.vi-turn h3,.vi-turn .katex-display { color:#a4440c; }
+.vi-turn .vi-instruction { margin:.35rem 0 .65rem; }
+.vi .vi-triangle { max-width:310px; align-self:center; }
+.vi-demo .katex-display { margin:.8em 0 .2em; }
+.vi .vi-variant { padding-top:1.5rem; }
+.vi-variant > .c3-heading { margin-bottom:.85rem; }
+.vi-variant > .grid { margin-top:1.2rem; }
+.vi-subhead { padding-top:.75rem; }
+.vi .vi-equation { display:flex; align-items:baseline; flex-wrap:wrap; gap:.1em; }
+.vi .vi-endpoint { max-width:410px; margin-inline:auto; }
+.vi-endpoint > svg { display:block; width:100%; height:auto; background:var(--vi-paper); border-radius:12px; margin:.5rem 0; }
+.vi-length .vi-actions { justify-content:flex-start; }
+.vi-length .c3-choice { padding:.8rem 1rem; border-radius:12px; }
+.vi-length .c3-choice[aria-pressed=true] { background:#fff1dd; border-color:#ce985e; }
+@media(min-width:860px){
+  .vi .vi-demo { grid-template-columns:minmax(0,1fr) minmax(290px,.9fr); column-gap:2rem; }
+  .vi .vi-triangle { grid-column:2; grid-row:1 / span 2; max-width:336px; }
+}
+@media(prefers-reduced-motion:no-preference){
+  .vi-horizontal { animation:vi-draw .8s ease-out both; }
+  .vi-up { animation:vi-up .45s ease-out both; }
+  .vi-down { animation:vi-down .45s ease-out both; }
+  .vi-translate { animation:vi-translate 1s ease-in-out both; }
+  @keyframes vi-up { from {clip-path:inset(100% 0 0)} to {clip-path:inset(0)} }
+  @keyframes vi-down { from {clip-path:inset(0 0 100%)} to {clip-path:inset(0)} }
+  @keyframes vi-translate { from {transform:translate(76px,-76px);opacity:1} to {transform:none;opacity:.45} }
+}
+.vi-builder { margin-top:10px; }
+.vi-bank,.vi-expression { justify-content:flex-start; }
+.vi-bank { min-height:44px; }
+.vi .vi-bank button { touch-action:none; cursor:grab; min-width:51px; font-size:18px; user-select:none; }
+.vi .vi-bank button:disabled { cursor:default; border-color:transparent; }
+.vi-ghost { position:fixed; z-index:1000; transform:translate(-50%,-125%); pointer-events:none;
+  background:#4242a3; color:white; padding:10px 18px; border-radius:10px; font:bold 19px system-ui; }
+.vi-expression { font-size:20px; font-weight:600; margin:10px 0; }
+.vi-expression strong { font-size:16px; margin-right:.4rem; }
+.vi-expression .vi-term { display:inline-flex; align-items:center; gap:8px; }
+.vi-expression .vi-slot { min-width:60px; padding:0 5px; background:#f0effb; border-color:#d3cff1; }
+.vi .vi-slot:empty { border:1px dashed #a09dd1; }
+.vi .vi-slot[data-active=true]:enabled { background:#e6e6ff; border:2px solid #5d5ebe; }
+.vi .vi-slot:disabled { border-color:transparent; background:#e2f5eb; color:var(--vi-green); }
+.vi .vi-builder .c3-next { margin-top:6px; }
 .vi [data-panel=variant] .vi-instruction { min-height:3.4em; }
 .vi .vi-slide { display:flex; align-items:center; gap:1rem; font-size:.9rem; white-space:nowrap; }
 .vi .vi-slide input { min-width:0; height:44px; cursor:pointer; }
@@ -52,19 +90,19 @@
 .vi .vi-options button { padding:.25rem; border:1.5px solid var(--vi-edge); background:var(--vi-paper); border-radius:12px; }
 .vi .vi-options span { font-weight:600; gap:.2rem; }
 .vi .vi-options button[aria-pressed=true] { background:#eaf7f1; border-color:var(--vi-green); color:var(--vi-green); }
-.vi .vi-field { gap:4px; min-height:44px; }
-.vi .vi-field>span:first-child { min-width:6em; }
 .vi [data-practice] { overflow-wrap:anywhere; }
 @media (max-width:600px) {
   .vi .vi-plane { padding:8px 8px 14px; }
   .vi .vi-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .vi [data-practice] { padding-inline:12px; }
-  .vi .vi-triangle { margin-top:0; }
   .vi .vi-grid { font-size:16px; }
   .vi .vi-readout { gap:4px 7px; font-size:14px; }
-  .vi .vi-bank button { font-size:14px; padding:4px 7px; }
-  .vi .vi-field>span:first-child { min-width:0; }
-  .vi .vi-sum { padding-left:8px; }
+  .vi .vi-bank button { min-width:46px; font-size:17px; }
+  .vi .vi-expression { font-size:17px; gap:6px; }
+  .vi-expression .vi-term { gap:6px; }
+  .vi-expression .vi-slot { min-width:49px; }
+  .vi-expression strong { margin-right:0; font-size:15px; }
+  .vi .vi-triangle { max-width:254px; }
   .vi .vi-toolbar { font-size:14px; }
   .vi .vi-toolbar .c3-link { font-size:13px; }
   .vi .vi-slide { gap:8px; }
@@ -72,3 +110,8 @@
   .vi .c3-rule .katex-display { font-size:.9rem; }
 }
 @media (prefers-reduced-motion:reduce) { .vi-overlay { transition:none; } }
+@media(max-width:365px){
+  .vi-expression strong { flex-basis:100%; }
+  .vi .vi-variant .katex-display { font-size:.94rem; }
+  .vi .vi-equation { font-size:.96rem; }
+}

@@ -1,75 +1,62 @@
 import { useState } from 'react';
 import { ArrowRightLeft, Check, RotateCcw } from 'lucide-react';
-import { InlineMathPad } from '../components/InlineMathPad';
 import { PracticeCard } from '../components/LessonBlocks';
 import { Tex } from '../components/MathFormula';
-import { EditorialRow } from '../components/TextbookLayout';
 import { Text } from '../chapter3/Text';
 import { Arrow, green, indigo, ochre } from './VectorPlane';
-import { arrows,complete,correctRow,displacement,matches,pair,signed,terms,vectorBasics,type Point,type VectorState } from './vectorModel';
+import { arrows,blank,complete,matches,pair,rowValues,signed,vertical,vectorBasics,type Point,type VectorState } from './vectorModel';
+import { difference, Differences } from './VectorDifferences';
 
 export type WorkProps={s:VectorState;teacher:boolean;update:(changes:Partial<VectorState>)=>void;tone:(ok:boolean)=>void};
-const result=(row:number[])=>row.length===2?signed(row[0]-row[1]):'？';
-const number=(n?:number)=>n===undefined?'':n<0?'('+signed(n)+')':String(n);
-function Triangle({rows}:{rows:number[][]}){
+
+function Triangle({active,value}:{active:boolean;value:number|null}){
   const A:Point=[76,237],B:Point=[220,45],corner:Point=[220,237];
-  const leg=(start:Point,end:Point,index:number,color:string)=>{
-    const row=rows[index];
-    if(row.length<2)return <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} strokeDasharray="5 5" stroke={color} strokeWidth="2"/>;
-    return <Arrow start={row[0]>row[1]?start:end} end={row[0]>row[1]?end:start} color={color}/>;
-  };
+  const direction=value===null?'？':signed(value);
   return <figure data-panel="example" className="vi-triangle">
-    <svg viewBox="0 0 320 298" role="img" aria-label={'由 A 到 B，水平分量 '+result(rows[0])+'，鉛直分量 '+result(rows[1])}>
+    <svg viewBox="0 0 320 286" role="img" aria-label={'由 A 到 B，水平分量 3'+(active?'，鉛直列式的結果 '+direction:'')}>
       <path d="M76 237H220V45Z" fill="#e8f3f0"/>
       <path d="M205 237v-15h15" stroke="#747370" strokeWidth="1.5" fill="none"/>
-      {leg(A,corner,0,green)}{leg(corner,B,1,ochre)}
+      <g className="vi-horizontal"><Arrow start={A} end={corner} color={green}/></g>
+      {value===null?<path d="M220 237V45" strokeDasharray="5 5" stroke={active?ochre:'#bbb9b0'} strokeWidth="2"/>:
+        <g className={value<0?'vi-down':'vi-up'}>
+          <Arrow start={value<0?B:corner} end={value<0?corner:B} color={ochre}/>
+        </g>}
       <Arrow start={A} end={B} color={indigo}/>
       <g fontSize="17" fontWeight="600" fill={indigo}>
         <text x="10" y="226">A (−2, 1)</text><text x="202" y="28">B (1, 5)</text>
-        <text x="148" y="265" fill={green} textAnchor="middle">水平 {result(rows[0])}</text>
-        <text x="231" y="150" fill={ochre}>鉛直 {result(rows[1])}</text>
+        <text x="148" y="265" fill={green} textAnchor="middle">向右 3</text>
+        {active&&<text x="231" y="150" fill={ochre}>{value===null?'鉛直 ？':(value<0?'向下 ':'向上 ')+Math.abs(value)}</text>}
       </g>
     </svg>
-    <figcaption><b>圖 2</b>　兩個分量與位移</figcaption>
+    <figcaption><b>圖 2</b>　{value===-4?'橘色箭頭是你列出的方向，和往 B 的方向相反。':'兩個分量與位移'}</figcaption>
   </figure>;
 }
 
 export function Components({s,teacher,update,tone}:WorkProps){
-  const rows=teacher?terms.map(([u,v])=>[v,u]):s.rows;
   const done=teacher||complete(s);
-  const edit=(i:number,row:number[])=>update({rows:rows.map((r,j)=>i===j?row:r),
-    checked:s.checked.map((v,j)=>i===j?false:v)});
+  const value=done?4:s.example?difference(rowValues(s.example,vertical,0)):null;
   return <div data-example="1">
     <h2 className="c3-heading">用坐標表示向量</h2>
-    <EditorialRow stickyFigure={false} prose={<>
-      <p className="book-prose">從 <Tex math="A=(-2,1)"/> 走到 <Tex math="B=(1,5)"/>。沿著兩條直角邊，分別看橫坐標與縱坐標改變了多少。</p>
-      <p className="vi-instruction">{done?'兩列都是終點減起點。圖上的箭頭分別表示向右及向上的位移。':'每列依序點選兩個坐標，算出移動量。點已填的數可取回。'}</p>
-      {rows.map((row,i)=>{
-        const checked=teacher||s.checked[i],ok=checked&&correctRow(row,i);
-        const dir=i?'鉛直':'水平';
-        return <div className="vi-sum" key={i} role="group" aria-label={dir+'列式'}>
-          <div className="vi-bank">
-            <strong style={{color:i?ochre:green}}>{dir}</strong>
-            {!ok&&terms[i].map((n,j)=><button key={j} type="button" disabled={row.includes(n)}
-              onClick={()=>edit(i,[...row,n])}>{j?'B':'A'} 的 {i?'y':'x'}　{signed(n)}</button>)}
-            {ok&&<span className="vi-ok"><Check size={17}/>相減順序正確</span>}
-          </div>
-          <div className="vi-expression">
-            {[0,1].map(j=><span key={j}>{j===1&&' − '}
-              <button className="vi-slot" aria-label={dir+(j?'減數':'被減數')+(row[j]===undefined?'空格':' '+signed(row[j]))}
-                disabled={ok||row[j]===undefined} onClick={()=>edit(i,row.filter((_,index)=>index!==j))}>
-                {j?number(row[j]):row[j]===undefined?'':signed(row[j])}
-              </button>
-            </span>)}
-            <span aria-live="polite"> = {result(row)}</span>
-          </div>
-          {checked&&!ok&&<p role="status" className="vi-feedback">{i?'從 1 到 5 是往上走。':'從 −2 到 1 是往右走。'}你現在算出負值，試著交換這一列的順序。</p>}
-        </div>;
-      })}
-      {!done&&<button className="c3-next" disabled={rows.some(r=>r.length<2)} onClick={()=>{
-        tone(rows.every(correctRow));update({checked:[true,true]});
-      }}>核對列式</button>}
-    </>} figure={<Triangle rows={rows}/>}/>
+    <p className="book-prose">從 <Tex math="A=(-2,1)"/> 到 <Tex math="B=(1,5)"/>，可以先向右走，再向上走。</p>
+    <div className="vi-demo">
+      <div className="vi-given">
+        <h3>水平分量</h3>
+        <p className="book-prose">橫坐標從 −2 變成 1，向右走了 3 格。用終點的橫坐標減去起點的橫坐標。</p>
+        <Tex display math="\underbrace{1}_{\text{終點}}-\underbrace{(-2)}_{\text{起點}}=3"/>
+      </div>
+      <Triangle active={done||!!s.example} value={value}/>
+      <div className="vi-turn">
+        {!s.example&&!done?<button className="c3-next" onClick={()=>update({example:blank(vertical)})}>換我算鉛直分量</button>:<>
+          <h3>鉛直分量</h3>
+          {done?<><p className="book-prose">縱坐標從 1 變成 5，向上走了 4 格。</p>
+            <Tex display math="5-1=4"/></>:s.example&&<>
+            <p className="book-prose">縱坐標從 1 變成 5。哪個數要放在減號前面？</p>
+            <p className="vi-instruction">依序點兩個數，或拖進空格。點格內的數可取回。</p>
+            <Differences work={s.example} terms={vertical} names="AB" setWork={example=>update({example})} tone={tone}/>
+          </>}
+        </>}
+      </div>
+    </div>
   </div>;
 }
 
@@ -90,7 +77,7 @@ export function Reverse({s,update}:WorkProps){
       </g>
     </svg>
     <div className="vi-readout" aria-live="polite">
-      <Tex math={'\\overrightarrow{'+label+'}='+pair(disp).replace(/−/g,'-')}/>
+      <Tex math={'\\overrightharpoon{'+label+'}='+pair(disp).replace(/−/g,'-')}/>
       <span>長度 {5*Math.abs(t)}</span>
     </div>
     <p className="vi-instruction">{zero?'兩點重合，沒有指定方向。':(disp[0]>0?'指向右上方。':'指向左下方。')+'交換起終點，長度不變。'}</p>
@@ -99,9 +86,9 @@ export function Reverse({s,update}:WorkProps){
         onChange={e=>update({scale:Number(e.target.value)})}/>
     </label>
     <div className="vi-actions">
-      <button className="c3-choice" onClick={()=>update({scale:0})}>讓 B 與 A 重合</button>
+      <button className="c3-choice" disabled={zero} onClick={()=>update({scale:0})}>讓 B 與 A 重合</button>
       <button className="c3-choice" disabled={zero} onClick={()=>update({swapped:!swapped})}><ArrowRightLeft size={16}/>交換起終點</button>
-      <button className="c3-link" onClick={()=>update({scale:1,swapped:false})}><RotateCcw size={15}/>復原</button>
+      <button className="c3-link" onClick={()=>update({scale:1,swapped:false})}><RotateCcw size={15}/>{zero?'回到原來的位移':'復原'}</button>
     </div>
     <figcaption><b>圖 3</b>　零向量與反向量</figcaption>
   </figure>;
@@ -142,45 +129,5 @@ export function Identify({s,update,tone,teacher}:WorkProps){
     {!done&&<button className="c3-next" disabled={!selected.length} onClick={check}>核對選取</button>}
     {hint&&!done&&<p className="vi-feedback" role="status">{hint}</p>}
     {done&&<p className="c3-solution">甲、丁都向右 2 格、向上 1 格。四支箭頭一樣長，乙的分量對調，丙的方向相反。</p>}
-  </PracticeCard>;
-}
-
-export function Numbers({s,teacher,update,tone,final=false}:WorkProps & {final?:boolean}){
-  const [hint,setHint]=useState('');
-  const {question,answers}=vectorBasics.practice[final?2:0];
-  const count=teacher?3:final?s.finalCount:s.count;
-  const labels=final?['D 的橫坐標','D 的縱坐標','向量長度']:['水平分量','鉛直分量','向量長度'];
-  function diagnose(value:number|null,i:number){
-    if(value===null)return '請填數值或完整的算式。';
-    if(Math.abs(value-answers[i])<1e-9)return null;
-    if(i===2)return value<0?'長度不能是負數。':value===answers[2]**2?'這是長度的平方，還要開平方根。':
-      final?'CD 與 AB 等長。用兩個分量算斜邊長。':'把兩個分量分別平方，再將它們的和開平方根。';
-    if(final){
-      if(value===displacement([4,1],[1,5])[i])return '你算出的是位移。要找終點，還要從 C 的對應坐標出發。';
-      return i?'縱坐標從 −1 出發，走過的鉛直分量與 AB 相同。':'先看從 A 到 B 向左走幾格，再從 C 出發走相同的格數。';
-    }
-    if(value===-answers[i])return '方向反了。請用終點 Q 的坐標減去起點 P 的坐標。';
-    return i?'從 3 走到 −9，鉛直分量應帶什麼符號？':'從 −1 走到 4，途中經過了 0。';
-  }
-  return <PracticeCard num={final?3:1} title={final?'獨立檢核　由位移找終點':'求向量的坐標與長度'} solved={count===3}>
-    <p className="book-prose"><Text s={question}/></p>
-    {answers.map((n,i)=>i<=count&&<div key={i}>
-      <div className="vi-field">
-        <span>{labels[i]}</span>
-        <InlineMathPad answers={[String(n)]} solved={i<count} display={<Tex math={String(n)}/>}
-          numberCheck={{label:labels[i],check:v=>diagnose(v,i)}} allowReveal={!final}
-          onSolved={()=>{
-            setHint('');tone(true);update(final?{finalCount:i+1,finished:i===2}:{count:i+1});
-          }} onWrong={message=>{tone(false);setHint(message??'檢查輸入的數值。');}}/>
-      </div>
-      {hint&&i===count&&<p role="status" className="vi-feedback">{hint}</p>}
-    </div>)}
-    {count>=2&&<p className="c3-solution">
-      <Tex math={final?'D=(-1,3)':'\\overrightarrow{PQ}=(5,-12)'}/>
-      {count===3&&(final?'，長度為 5。':'，長度為 13。')}
-    </p>}
-    {count===3&&<p className="c3-solution">{final?
-      <Text s="核對兩組坐標差。$\\overrightarrow{AB}=(1-4,5-1)=(-3,4)$，$\\overrightarrow{CD}=(-1-2,3-(-1))=(-3,4)$。兩個分量都相等，長度也同為 $\\sqrt{(-3)^2+4^2}=5$。"/>:
-      <Text s="由 $4-(-1)=5$、$-9-3=-12$ 得到兩個分量。長度為 $\\sqrt{5^2+(-12)^2}=13$。"/>}</p>}
   </PracticeCard>;
 }

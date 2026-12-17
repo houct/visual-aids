@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react';
-import { a,b,c,ab,compare,displacement,equal,fresh,pair,plus,signed,target,type Point,type VectorState } from './vectorModel';
+import { a,b,c,ab,compare,displacement,equal,fresh,pair,plus,signed,target,components,transfer,startC,endD,type Point,type VectorState } from './vectorModel';
 
 export const indigo='#4947be', green='#087a68', ochre='#b45714';
 const unit=38;
@@ -22,12 +22,18 @@ export function Arrow({start,end,color,wide=false}:{
   </g>;
 }
 
-function Grid(){
+const readPoint=(e:PointerEvent<SVGSVGElement>):Point=>{
+  const cursor=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
+  return [(cursor.x-39)/unit-4,4-(cursor.y-31)/unit];
+};
+
+function Grid({extra=false}:{extra?:boolean}){
   return <g fill="#77736d" fontSize="13" textAnchor="middle" className="vi-grid">
     {ticks(10).map(i=><g key={i}>
-      <path d={'M'+(39+unit*i)+' 26v276'} stroke={i===4?'#a09d95':'#e4e1da'} strokeWidth={i===4?1.6:1}/>
+      <path d={'M'+(39+unit*i)+(extra?' -12v314':' 26v276')} stroke={i===4?'#a09d95':'#e4e1da'} strokeWidth={i===4?1.6:1}/>
       <text x={39+unit*i} y="322">{signed(i-4)}</text>
     </g>)}
+    {extra&&<g><path d="M34 -7h352" stroke="#e4e1da"/><text x="16" y="-2">5</text></g>}
     {ticks(8).map(i=><g key={i}>
       <path d={'M34 '+(31+unit*i)+'h352'} stroke={i===4?'#a09d95':'#e4e1da'} strokeWidth={i===4?1.6:1}/>
       <text x="16" y={36+unit*i}>{signed(4-i)}</text>
@@ -65,10 +71,6 @@ export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
     const candidate=knot(p);
     if(explore)update({offset:candidate});
     else update({d:candidate,compared:false});
-  };
-  const readPoint=(e:PointerEvent<SVGSVGElement>):Point=>{
-    const cursor=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
-    return [(cursor.x-39)/unit-4,4-(cursor.y-31)/unit];
   };
   const down=(e:PointerEvent<SVGSVGElement>)=>{
     if(locked||e.button!==0||!e.isPrimary)return;
@@ -153,4 +155,66 @@ export function VectorPlane({state:s,update,tone,teacher}:PlaneProps) {
         </>}
     </div>
   </figure>;
+}
+
+function endpointHint(d:Point){
+  const step=components(transfer);
+  const v=displacement(startC,d);
+  if(equal(d,step))return '你把位移當成了終點坐標。這段位移要從 C 出發，從原點出發會走到別處。';
+  if(equal(v,[0,0]))return '目前還停在 C。由 A 到 B 的兩個分量都不為 0。';
+  if(equal(plus(v,step),[0,0]))return '現在畫成了回程的方向。請看從 A 到 B 的走法。';
+  if(v[0]===step[0])return '水平分量對了。保留這個橫坐標，再從 C 的高度算要往上幾格。';
+  if(v[1]===step[1])return '鉛直分量對了。保留這個高度，檢查第一個分量的正負。';
+  return '你畫出的位移是 '+pair(v)+'。請與上面的兩個分量逐一比對。';
+}
+
+export function Endpoint({state:s,teacher,tone,update}:PlaneProps){
+  const [checked,setChecked]=useState(false);
+  const done=teacher||s.placed;
+  const d=teacher?endD:s.endpoint;
+  const point=d??startC;
+  const move=([x,y]:Point)=>{
+    if(done)return;
+    setChecked(false);
+    update({endpoint:[Math.min(5,Math.max(-4,Math.round(x))),Math.min(5,Math.max(-3,Math.round(y)))]});
+  };
+  const atStart=!!d&&equal(d,startC);
+  return <div className="vi-endpoint" data-panel="endpoint">
+    {!done&&<p className="vi-instruction">從 C 出發，點格點或拖曳放置 D。也可以用方向鍵移動，每格為 1 單位。</p>}
+    <svg viewBox="0 -38 420 372" role="img" tabIndex={done?undefined:0} className={done?'':'vi-touch'}
+      aria-label={'起點 C '+pair(startC)+(d?'，終點 D '+pair(d):'，尚未選擇終點 D')}
+      onKeyDown={e=>{
+        if(done||!steps[e.key])return;
+        e.preventDefault();move(plus(point,steps[e.key]));
+      }} onPointerDown={e=>{
+        if(done||!e.isPrimary||e.button!==0)return;
+        e.currentTarget.setPointerCapture(e.pointerId);move(readPoint(e));
+      }} onPointerMove={e=>{
+        if(e.currentTarget.hasPointerCapture(e.pointerId))move(readPoint(e));
+      }}>
+      <Grid extra/>
+      {done&&<>
+        <g opacity=".65">
+          <Arrow start={px([4,1])} end={px([1,5])} color={indigo}/>
+          <Tag p={[4,1]} name="A" color={indigo}/>
+          <Tag p={[1,5]} name="B" color={indigo} above/>
+        </g>
+        <g className="vi-translate">
+          <Arrow start={px(startC)} end={px(endD)} color={indigo} wide/>
+        </g>
+      </>}
+      {d&&!atStart&&<Arrow start={px(startC)} end={px(d)} color={green}/>}
+      <circle transform={matrix(startC)} r="5" fill="white" stroke={green} strokeWidth="3"/>
+      <Tag p={startC} name={atStart?'C,D':'C'} color={green}/>
+      {d&&!atStart&&<Tag p={d} name="D" color={green} above/>}
+      {d&&!done&&<circle transform={matrix(d)} r="12" fill={green} fillOpacity=".12" stroke={green} strokeDasharray="3 3"/>}
+    </svg>
+    <div className="vi-readout" aria-live="polite">C {pair(startC)}　→　D {d?pair(d):'（　,　）'}</div>
+    {checked&&!done&&d&&<p role="status" className="vi-feedback">{endpointHint(d)}</p>}
+    {!done&&<div className="vi-actions"><button type="button" className="c3-next" disabled={!d} onClick={()=>{
+      if(!d)return;
+      const ok=equal(d,endD);
+      setChecked(true);tone(ok);if(ok)update({placed:true});
+    }}>核對終點</button></div>}
+  </div>;
 }

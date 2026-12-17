@@ -237,7 +237,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: '向量',
     en: 'Vector',
     definition: '兼具大小與方向的量。非零向量可用箭頭表示，平移整支箭頭不改變它所代表的向量。',
-    tex: '\\overrightarrow{AB}=(x_B-x_A,\\,y_B-y_A)',
+    tex: '\\overrightharpoon{AB}=(x_B-x_A,\\,y_B-y_A)',
     note: '點 A 和 B 重合時，得到零向量。',
   },
   法向量: {
