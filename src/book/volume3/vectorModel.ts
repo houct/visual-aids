@@ -96,6 +96,7 @@ export type VectorState={
   example:Draft|null;
   scale:number;
   swapped:boolean;
+  returnChoice?:number;
   first:Draft;
   firstLength:boolean;
   selected:number[];

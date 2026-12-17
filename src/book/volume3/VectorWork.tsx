@@ -1,16 +1,17 @@
 import { useState, type PointerEvent } from 'react';
-import { ReadThrough,useLink,type Links } from './VectorReading';
+import { ReadingBeat,ReadThrough,useLink,type Links } from './VectorReading';
 import { SubReveal } from '../components/TextbookLayout';
-import { Check } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { PracticeCard } from '../components/LessonBlocks';
 import { Tex } from '../components/MathFormula';
 import { Text } from '../chapter3/Text';
-import { Arrow, green, indigo, ochre } from './VectorPlane';
+import { Arrow, DragPoint, green, indigo, ochre } from './VectorPlane';
 import { arrows,stage,complete,matches,pair,signed,vertical,vectorBasics,worked,type Point,type VectorState } from './vectorModel';
 
 export type WorkProps={reached:number;advance:(n:number,changes?:Partial<VectorState>)=>void;s:VectorState;teacher:boolean;update:(changes:Partial<VectorState>)=>void;tone:(ok:boolean)=>void};
 
-function Triangle({value,links,length}:{value:number|null;links:Links;length:boolean}){
+function Triangle({value,links,length,play,replay}:{value:number|null;links:Links;length:boolean;play:number;replay:()=>void}){
+  const [initial]=useState(value);
   const {active,link}=links;
   const route=active==='route';
   const x=route||active==='x',y=route||active==='y';
@@ -25,16 +26,19 @@ function Triangle({value,links,length}:{value:number|null;links:Links;length:boo
       {active==='length'&&<path d="M76 237L220 45" className="vi-halo" stroke={indigo}/>}
       <g className="vi-horizontal"><Arrow start={A} end={corner} color={green}/></g>
       {value===null?<path d="M220 237V45" strokeDasharray="5 5" stroke={ochre} strokeWidth="2"/>:
-        <g className={value<0?'vi-down':'vi-up'}>
+        <g className={initial===value?undefined:value<0?'vi-down':'vi-up'}>
           <Arrow start={value<0?B:corner} end={value<0?corner:B} color={ochre}/>
         </g>}
-      <g key={value} className={value===4?'vi-hypotenuse':undefined}><Arrow start={A} end={B} color={indigo}/></g>
-      {length&&<g className="vi-trace" strokeWidth="9" fill="none" opacity=".55">
-        <path pathLength="1" d="M76 237H220" stroke={green}/>
-        <path pathLength="1" d="M220 237V45" stroke={ochre}/>
-        <path pathLength="1" d="M76 237L220 45" stroke={indigo}/>
+      <Arrow start={A} end={B} color={indigo}/>
+      {length&&play>0&&<g key={play} className="vi-trace" stroke="white" strokeWidth="2.5" aria-hidden="true">
+        <circle className="vi-detour" r="8" fill={green}/>
+        <circle className="vi-direct" r="8" fill={indigo}/>
       </g>}
       <g fontSize="17" fontWeight="600" fill={indigo}>
+        {length&&<g key={'totals-'+play} className={play?'vi-totals':undefined} fontSize="16">
+          <text x="12" y="53" fill={green}>路程　3<tspan fill="#475051"> + </tspan><tspan fill={ochre}>4</tspan><tspan> = 7</tspan></text>
+          <text x="12" y="81">位移大小　5</text>
+        </g>}
         <text x="10" y="226">A (−2, 1)</text><text x="202" y="28">B (1, 5)</text>
         {length&&<text x="122" y="130">5</text>}
         <text x="148" y="265" fill={green} textAnchor="middle">向右 3</text>
@@ -46,7 +50,10 @@ function Triangle({value,links,length}:{value:number|null;links:Links;length:boo
         {length&&<path {...link('length')} d="M76 237L220 45" />}
       </g>
     </svg>
-    <figcaption><b>圖 2</b>　兩個分量與位移</figcaption>
+    <figcaption><b>圖 2</b>　兩個分量與位移
+      {length&&<button type="button" className="c3-link vi-replay" onClick={replay}>
+        <RotateCcw size={14}/>重播路程與位移</button>}
+    </figcaption>
   </figure>;
 }
 
@@ -55,6 +62,7 @@ export function Components({s,teacher,update,tone,reached,advance}:WorkProps){
   const {active,link}=links;
   const done=teacher||complete(s);
   const length=reached>=stage.length;
+  const [play,setPlay]=useState(length?0:1);
   const wrong=!done&&!!s.example?.checked[0];
   const value=done?4:wrong?-4:null;
   const choose=(ok:boolean)=>{
@@ -65,7 +73,7 @@ export function Components({s,teacher,update,tone,reached,advance}:WorkProps){
     <h2 className="c3-heading">用坐標表示向量</h2>
     <p className="book-prose">從 <Tex math="A=(-2,1)"/> 到 <Tex math="B=(1,5)"/>，橫坐標和縱坐標的變化量就是向量的兩個<b>分量</b>。</p>
     <div className="vi-demo">
-      <Triangle value={value} links={links} length={length&&done}/>
+      <Triangle value={value} links={links} length={length&&done} play={play} replay={()=>setPlay(n=>n+1)}/>
       <div className="vi-notes space-y-5">
         <div className="vi-given" data-emphasis={active==='x'||active==='route'}>
           <h3>水平分量（<Tex math="x"/> 分量）</h3>
@@ -102,23 +110,23 @@ export function Components({s,teacher,update,tone,reached,advance}:WorkProps){
           </div>
           {!length&&<ReadThrough onReach={()=>advance(stage.length)}/>}
         </SubReveal>
-        {length&&<div className="vi-derive vi-distance">
+        <ReadingBeat visible={length} className="vi-derive vi-distance">
           <h3 className="vi-subhead">向量的長度</h3>
-          <p className="book-prose">沿圖 2 的兩條直角邊走，路程是 <button {...link('route')} aria-label="對照兩條直角邊，3 加 4 等於 7"><Tex math="\textcolor{#087a68}{3}+\textcolor{#b45714}{4}=7"/></button> 格。位移的大小是從 A 到 B 的直線距離，也就是<button {...link('length')}>斜邊長</button>。由畢氏定理得</p>
+          <p className="book-prose">沿圖 2 的兩條直角邊走，路程是 <button {...link('route')} aria-label="對照兩條直角邊，3 加 4 等於 7"><span key={play} className={play?'vi-route-sum':undefined}><Tex math="\textcolor{#087a68}{3}+\textcolor{#b45714}{4}=7"/></span></button> 格。位移的大小是從 A 到 B 的直線距離，也就是<button {...link('length')}>斜邊長</button>。由畢氏定理得</p>
           <button {...link('length')} className="vi-linked-math" aria-label="對照斜邊長 5">
-            <Tex display math="|\overrightharpoon{AB}|=\sqrt{\textcolor{#087a68}{3}^2+\textcolor{#b45714}{4}^2}=\textcolor{#4947be}{5}"/>
+            <span key={play} className={play?'vi-direct-sum':undefined}><Tex display math="|\overrightharpoon{AB}|=\sqrt{\textcolor{#087a68}{3}^2+\textcolor{#b45714}{4}^2}=\textcolor{#4947be}{5}"/></span>
           </button>
-        </div>}
+        </ReadingBeat>
       </div>
     </div>
-    {length&&<div className="c3-rule space-y-2 mt-5 max-w-[750px]">
+    <ReadingBeat visible={length} motion="scale" className="c3-rule space-y-2 mt-5 max-w-[750px]">
       <p className="book-prose">設 <Tex math="A=(p,q)"/>、<Tex math="B=(r,s)"/>。以<b>終點坐標減去起點坐標</b>，得到向量的水平分量和鉛直分量。</p>
       <dl className="vi-rules">
         <dt>向量的坐標</dt><dd><Tex display math="\overrightharpoon{AB}=(r-p,\,s-q)"/></dd>
         <dt>向量的長度</dt><dd><Tex display math="|\overrightharpoon{AB}|=\sqrt{(r-p)^2+(s-q)^2}"/></dd>
       </dl>
       {reached===stage.length&&<ReadThrough onReach={()=>advance(stage.origin)}/>}
-    </div>}
+    </ReadingBeat>
   </div>;
 }
 
@@ -162,7 +170,7 @@ export function ToOrigin({s,update,advance,reached}:WorkProps){
       </svg>
       <button className="c3-choice" onClick={()=>shifted?update({shifted:false}):advance(stage.position,{shifted:true})}>{shifted?'回到平移前':'把 A 移到原點'}</button>
     </div>
-    {seen&&<>
+    <ReadingBeat visible={seen} className="vi-origin-notes space-y-3">
       <p className="book-prose">兩個端點的橫坐標都加 2，縱坐標都減 1，所以兩個坐標差都不變。判斷向量是否相等，只要比較兩個分量是否分別相同。</p>
       <div className="vi-position">
         <h3 className="vi-subhead">位置向量</h3>
@@ -170,26 +178,66 @@ export function ToOrigin({s,update,advance,reached}:WorkProps){
         <button {...link('op')} className="vi-linked-math" aria-label="對照位置向量 OP"><Tex display math="\overrightharpoon{OP}=(3-0,\,4-0)=(3,4)"/></button>
         <p className="book-prose">起點在原點時，<b>終點的坐標恰好就是向量的兩個分量</b>。換了起點，同樣的位移會到達另一個終點。</p>
       </div>
-    </>}
+    </ReadingBeat>
   </div>;
 }
 
-export function Variant({s,update,advance,reached}:WorkProps){
+function ReturnCheck({s,teacher,advance,tone,reached}:WorkProps){
+  const options:Point[]=[[-3,-4],[-3,4],[3,4]];
+  const choice=teacher||reached>=stage.practice?1:s.returnChoice;
+  const [initial]=useState(choice);
+  const correct=choice===1;
+  return <div className="vi-return-check">
+    <div>
+      <p className="book-prose">若去程的位移是 <Tex math="(3,-4)"/>，沿原路回來的位移是哪一個？</p>
+      <div className="vi-actions" role="group" aria-label="選出回程的位移">
+        {options.map((v,i)=><button type="button" className="c3-choice" key={i}
+          aria-pressed={choice===i} disabled={correct} onClick={()=>{
+            tone(i===1);
+            advance(stage.reverse,{returnChoice:i});
+          }}>{pair(v)}</button>)}
+      </div>
+    </div>
+    <svg viewBox="0 0 100 106" width="100" aria-hidden="true">
+      <path d="M20 14H80V94" stroke="#b8b2a7" fill="none" strokeDasharray="4 4"/>
+      <g opacity={correct ? .35 : 1}><Arrow start={[20,14]} end={[80,94]} color={indigo}/></g>
+      {correct&&<Arrow start={[80,94]} end={[20,14]} color={green} trace={initial!==1}/>}
+    </svg>
+    <div role="status" className={correct?'vi-success':'vi-feedback'}>
+      {correct?'回程向左 3 格、向上 4 格，兩個分量都變號。':
+        choice===0?'去程向下 4 格，回程還會向下嗎？':choice===2?'去程向右 3 格，回程要往哪邊走？':null}
+    </div>
+    {correct&&reached===stage.reverse&&<ReadThrough onReach={()=>advance(stage.practice)}/>}
+  </div>;
+}
+
+export function Variant(props:WorkProps){
+  const {s,update,advance,reached,teacher}=props;
   const {link,active}=useLink();
   const seenZero=reached>=stage.returnTrip;
   const seenReverse=reached>=stage.reverse;
   const preview=active==='minus';
-  const scale=preview?1:s.scale;
-  const swapped=preview||s.swapped;
-  const ticks=Math.round(scale*20);
+  const [hint,setHint]=useState(!teacher&&!seenZero&&s.scale===1);
+  const [turning,setTurning]=useState(false);
+  const ticks=Math.round(s.scale*20);
+  const scale=ticks/20;
   const zero=ticks===0;
+  const swapped=!zero&&s.swapped;
   const origin:Point=[104,192],tip:Point=[104+117*scale,192-156*scale];
-  const sign=swapped?-1:1;
-  const disp:Point=[sign*3*ticks/20,sign*4*ticks/20];
+  const x=3*ticks/20,y=4*ticks/20;
+  const backward:Point=[-x,-y];
+  const disp:Point=swapped?backward:[x,y];
   const label=swapped?'BA':'AB';
   const move=(n:number)=>{
+    setHint(false);setTurning(false);
     if(n<=0)advance(stage.returnTrip,{scale:0,swapped:false});
     else update({scale:Math.min(20,n)/20});
+  };
+  const turn=(back:boolean)=>{
+    if(zero||back===swapped)return;
+    setTurning(true);
+    if(back)advance(stage.reverse,{swapped:true});
+    else update({swapped:false});
   };
   const follow=(e:PointerEvent<SVGCircleElement>)=>{
     const svg=e.currentTarget.ownerSVGElement!;
@@ -197,8 +245,7 @@ export function Variant({s,update,advance,reached}:WorkProps){
     // Project B onto the original segment. A short pull past A still lands on A.
     move(Math.round(20*((p.x-origin[0])*117-(p.y-origin[1])*156)/195**2));
   };
-  return <section className="vi-variant">
-    <div className="vi-compare">
+  return <div className="vi-compare">
       <div className="space-y-3">
         <h2 className="c3-heading">讓起點與終點重合</h2>
         <p className="book-prose">平移時，兩個端點一起移動，向量保持不變。現在固定起點 A，把圖 3 的 B 拖向 A，觀察分量和長度。</p>
@@ -207,21 +254,21 @@ export function Variant({s,update,advance,reached}:WorkProps){
         <svg viewBox="0 0 336 226" role="group" aria-label={label+' 的分量 '+pair(disp)+'，長度 '+ticks/4}>
           <path d="M25 192H310 M104 10V211" stroke="#d7d4cb" strokeWidth="1.4"/>
           <path d="M104 192L221 36" stroke="#9291b6" strokeDasharray="4 5" strokeWidth="2"/>
-          {swapped&&!zero&&<g transform="translate(-13 -10)" opacity=".32">
-            <Arrow start={origin} end={tip} color={indigo}/>
+          {!zero&&(swapped||turning||preview)&&<g key={'ghost-'+label} className={turning?'vi-former':undefined} opacity=".28">
+            <Arrow start={swapped?origin:tip} end={swapped?tip:origin} color={swapped?indigo:green} wide/>
           </g>}
-          {preview&&<path d="M104 192L221 36" className="vi-halo" stroke={green}/>}
-          <Arrow start={swapped?tip:origin} end={swapped?origin:tip} color={swapped?green:indigo}/>
-          {s.swapped&&s.scale===1&&<path {...link('minus')} d="M104 192L221 36" strokeWidth="26" stroke="transparent"/>}
+          {preview&&!zero&&<path d={'M104 192L'+tip.join(' ')} className="vi-halo" stroke={green}/>}
+          <Arrow key={label} start={swapped?tip:origin} end={swapped?origin:tip} color={swapped?green:indigo} trace={turning}/>
+          {seenReverse&&!zero&&<path {...link('minus')} d={'M104 192L'+tip.join(' ')} strokeWidth="26" stroke="transparent"/>}
           <g fill={indigo} fontSize="19" fontWeight="700">
             <text x="83" y="198" textAnchor="end">{zero?'A = B':'A'}</text>
             {!zero&&<text x={tip[0]+21} y={tip[1]+6}>B</text>}
           </g>
-          <circle cx={tip[0]} cy={tip[1]} r="16" stroke={indigo} fill={indigo} fillOpacity=".12"/>
+          <DragPoint at={tip} color={indigo} hint={hint}/>
           <circle className="vi-handle" cx={tip[0]} cy={tip[1]} r="26" fill="transparent"
             tabIndex={0} role="slider" aria-label="沿線段移動 B" aria-valuemin={0} aria-valuemax={5}
             aria-valuenow={ticks/4} aria-valuetext={zero?'兩點重合':'距離 A '+ticks/4+' 單位'}
-            onPointerDown={e=>{if(e.isPrimary&&e.button===0)e.currentTarget.setPointerCapture(e.pointerId);}}
+            onPointerDown={e=>{if(e.isPrimary&&e.button===0){setHint(false);e.currentTarget.setPointerCapture(e.pointerId);}}}
             onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))follow(e);}}
             onKeyDown={e=>{
               const keys:Record<string,number>={ArrowLeft:ticks-1,ArrowDown:ticks-1,ArrowRight:ticks+1,ArrowUp:ticks+1,Home:0,End:20};
@@ -229,8 +276,10 @@ export function Variant({s,update,advance,reached}:WorkProps){
               e.preventDefault();move(keys[e.key]);
             }}/>
         </svg>
-        <div className="vi-readout" aria-live="polite">
-          <Tex math={'\\overrightharpoon{'+label+'}='+pair(disp).replace(/−/g,'-')}/>
+        <div className="vi-readout vi-trip-values" aria-live="polite">
+          <span key={label} className={turning?'vi-signs':undefined}>
+            <Tex math={'\\overrightharpoon{'+label+'}='+pair(disp).replace(/−/g,'-')}/>
+          </span>
           <span>長度 {ticks/4}</span>
         </div>
         <div className="vi-actions">
@@ -238,28 +287,31 @@ export function Variant({s,update,advance,reached}:WorkProps){
           {!zero&&ticks<20&&<button className="c3-link" onClick={()=>move(20)}>回到原位</button>}
         </div>
         {seenZero&&<div className="vi-trips" role="group" aria-label="選擇行進方向">
-          <button className="c3-choice" disabled={zero} aria-pressed={!zero&&!swapped} onClick={()=>update({swapped:false})}>去程 A 到 B</button>
-          <button className="c3-choice" disabled={zero} aria-pressed={!zero&&swapped} onClick={()=>advance(stage.reverse,{swapped:true})}>回程 B 到 A</button>
+          <button className="c3-choice" disabled={zero} aria-pressed={!zero&&!swapped} onClick={()=>turn(false)}>去程 A 到 B</button>
+          <button className="c3-choice" disabled={zero} aria-pressed={swapped} onClick={()=>turn(true)}>回程 B 到 A</button>
         </div>}
         <p className="vi-instruction" role="status">{!seenZero?'讓兩點重合，看看兩個分量各是多少。':zero?'兩點重合。讓 B 回到原位，再試試回程。':swapped?'回程向左下方。淡色箭頭表示去程，兩者等長。':'去程向右上方。切換到回程，比較兩個分量。'}</p>
         <figcaption><b>圖 3</b>　{seenZero?'零向量與反向量':'移動終點 B'}</figcaption>
       </figure>
       <div className="space-y-3">
-        {seenZero&&<>
+        <ReadingBeat visible={seenZero} className="space-y-3">
           <h3 className="vi-subhead">零向量</h3>
           <p className="book-prose">當 B 與 A 重合，兩個分量都是 0。這個向量稱為<b>零向量</b>，記作 <Tex math="\overrightharpoon{0}=(0,0)"/>。它的長度為 0，沒有指定方向。</p>
           <h3 className="vi-subhead">把去程換成回程</h3>
-          <p className="book-prose">讓 B 回到原位。去程從 A 到 B，向右 3 格、向上 4 格。切換到回程，兩個分量會怎麼變？</p>
-        </>}
-        {seenReverse&&<>
-          <p className="book-prose">從原來的 B 回到 A，要向左 3 格、向下 4 格。去、回兩程的位移長度都是 5，方向相反，這兩個向量互為<b>反向量</b>。</p>
+          <p className="book-prose">{zero?'把 B 移離 A，再比較去程和回程。':
+            <>由 A 到 B，向右 {x} 格、向上 {y} 格。{!seenReverse&&'切換到回程，兩個分量會怎麼變？'}</>}</p>
+        </ReadingBeat>
+        <ReadingBeat visible={seenReverse} className="space-y-3">
+          <p className="book-prose">{zero?'此時去、回程的位移都是零向量。零向量的反向量仍是零向量。':
+            <>由 B 回到 A，向左 {x} 格、向下 {y} 格。去、回兩程的位移長度都是 {ticks/4}，方向相反，這兩個向量互為<b>反向量</b>。</>}</p>
           <p className="book-prose">在向量前加上<button {...link('minus')}>負號</button>，表示取它的反向量。兩個分量都變成相反數，長度不變。</p>
-          <button {...link('minus')} className="vi-linked-math" aria-label="對照負號與反向量"><Tex display math="-\overrightharpoon{AB}=(-3,-4)=\overrightharpoon{BA}"/></button>
-          {reached===stage.reverse&&<ReadThrough onReach={()=>advance(stage.practice)}/>}
-        </>}
+          <button {...link('minus')} className="vi-linked-math" aria-label="對照負號與反向量">
+            <Tex display math={'-\\overrightharpoon{AB}='+pair(backward).replace(/−/g,'-')+'=\\overrightharpoon{BA}'}/>
+          </button>
+        </ReadingBeat>
       </div>
-    </div>
-  </section>;
+      <ReadingBeat visible={seenReverse} className="vi-variation"><ReturnCheck {...props}/></ReadingBeat>
+    </div>;
 }
 
 export function Identify({s,update,tone,teacher}:WorkProps){

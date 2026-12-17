@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type PointerEvent, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+
+// Passages unlocked by reading should enter without initiating another scroll.
+// Already visible passages stay still on resume and in the teacher's view.
+export function ReadingBeat({visible,children,className='',id,as:Tag='div',motion='up'}:{
+  visible:boolean;children:ReactNode;className?:string;id?:string;as?:'section'|'div';motion?:'up'|'pair'|'scale';
+}){
+  const [initial]=useState(visible);
+  return visible?<Tag id={id} className={className} data-enter={initial?undefined:motion}>{children}</Tag>:null;
+}
 
 // Each figure has its own selection. Hover temporarily overrides a tapped term.
 export function useLink(){

@@ -12,7 +12,7 @@ import { complete,finished,fresh,pq,restore,solved,stage,vectorProgress,type Vec
 import { VectorPlane } from './VectorPlane';
 import { Components,Identify,Variant,ToOrigin } from './VectorWork';
 import { VectorPractice } from './VectorPractice';
-import { ReadThrough,useLink } from './VectorReading';
+import { ReadingBeat,ReadThrough,useLink } from './VectorReading';
 import './vectorBasics.css';
 
 function Guide(){
@@ -35,6 +35,7 @@ function help(s:VectorState){
   if(s.reached<stage.position)return '把 A 移到原點，對照平移前後的兩列。哪一欄沒有變？';
   if(s.reached<stage.returnTrip)return '試著讓 B 與 A 重合，觀察兩個分量。';
   if(s.reached<stage.reverse)return '讓 B 回到原位，再切換到回程，比較去、回兩程的方向和長度。';
+  if(s.reached<stage.practice&&s.returnChoice!==1)return '去程向右、向下。沿原路回來時，水平和鉛直方向各會怎麼變？';
   if(!s.firstLength)return !solved(s.first,pq)?'先看 Q 在 P 的哪個方向，再核對每個分量的正負。':'水平和鉛直位移是直角三角形的兩股，位移長度是斜邊長。';
   if(!s.identified)return '看清箭頭尖端。從起點到終點，兩個分量要分別相同。';
   return '把 A 到 B 的走法移到 C，找出終點。最後用兩組坐標差驗算。';
@@ -45,13 +46,15 @@ function Summary(){
     <h2 className="c3-heading" id="vi-summary-title">本課重點整理</h2>
     <dl className="book-prose">
       <dt>向量的意義</dt>
-      <dd>向量具有大小和方向，可以用有向線段表示。平移整支箭頭，向量不變。</dd>
-      <dt>坐標與長度</dt>
+      <dd>有向線段的方向和長度分別表示向量的方向和大小。平移整支箭頭，向量不變。</dd>
+      <dt>坐標表示</dt>
       <dd>從 <Tex math="A=(p,q)"/> 到 <Tex math="B=(r,s)"/>，用終點坐標減去起點坐標。
         <div className="vi-formulas">
           <Tex math="\overrightharpoon{AB}=(r-p,\,s-q)"/>
         </div>
-        若水平分量為 <Tex math="a"/>，鉛直分量為 <Tex math="b"/>，則
+      </dd>
+      <dt>向量的長度</dt>
+      <dd>兩個分量的平方和開根號，就得到向量的長度。
         <div className="vi-formulas">
           <Tex math="\overrightharpoon{AB}=(a,b)"/>
           <Tex math="|\overrightharpoon{AB}|=\sqrt{a^2+b^2}"/>
@@ -59,10 +62,10 @@ function Summary(){
       </dd>
       <dt>位置向量</dt>
       <dd>從原點 <Tex math="O"/> 指向 <Tex math="P=(a,b)"/> 的向量 <Tex math="\overrightharpoon{OP}=(a,b)"/> 是點 <Tex math="P"/> 的位置向量。</dd>
-      <dt>向量的關係</dt>
-      <dd>水平分量相同、鉛直分量也相同的兩個向量相等。<br/>
-        零向量為 <Tex math="\overrightharpoon{0}=(0,0)"/>，長度為 0。<br/>
-        <Tex math="(a,b)"/> 的反向量為 <Tex math="(-a,-b)"/>，長度不變。</dd>
+      <dt>特殊向量與關係</dt>
+      <dd>兩向量<b>相等</b>，當且僅當兩個分量分別相同。<br/>
+        <b>零向量</b> <Tex math="\overrightharpoon{0}=(0,0)"/> 的長度為 0，沒有指定方向。<br/>
+        <Tex math="(a,b)"/> 的<b>反向量</b>為 <Tex math="(-a,-b)"/>，長度不變。</dd>
     </dl>
   </section>;
 }
@@ -102,7 +105,7 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
     <div className="c3 vi space-y-8" key={revision+':'+teacher}>
       {teacher?<Guide/>:s.legacy>0&&<p className="vi-instruction">已保留改版前的閱讀進度，可回到前面的圖形和算式繼續操作。</p>}
       <StepReveal id="exploration" visible>
-        <EditorialRow prose={<>
+        <EditorialRow stickyFigure={false} prose={<>
           <h2 className="c3-heading">向量的意義</h2>
           <p className="book-prose">從同一個路口出發，一人向東走 3 公里，另一人向北走 3 公里。兩人的位移<b>大小</b>都是 3 公里，<b>方向</b>卻不同。</p>
           <p className="book-prose">像位移、速度、力這些兼具大小和方向的量，稱為<b>向量</b>。</p>
@@ -114,7 +117,7 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
             <dt><button {...link('size')} aria-label="對照向量的長度"><Tex math="|\overrightharpoon{AB}|"/></button></dt>
             <dd>表示這個<b>向量的大小</b>，也稱為<b>向量的長度</b>，就是線段 <Tex math="\overline{AB}"/> 的長度。</dd>
           </dl>
-          <SubReveal visible={reached>=stage.compare} className="space-y-3">
+          <SubReveal visible={reached>=stage.compare} dir="left" className="vi-displacement space-y-3">
             <h2 className="c3-heading">不同起點，相同位移</h2>
             <p className="book-prose">從 <Tex math="A=(-3,0)"/> 到 <Tex math="B=(0,2)"/>，向右 3 格、向上 2 格。把這段位移記作 <Tex math="(3,2)"/>。</p>
             <p className="book-prose">平移圖 1 的綠箭頭，起點和終點會一起移動。只要兩支箭頭<b>長度相同、方向也相同</b>，就表示相等的向量。</p>
@@ -123,26 +126,26 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
           comparing={reached>=stage.compare} startCompare={()=>advance(stage.compare)}/>}/>
       </StepReveal>
       <StepReveal id="investigation" visible={showWork} pause={900}>
-        <p className="book-prose c3-rule">點 <Tex math="(3,2)"/> 說明位置，向量 <Tex math="(3,2)"/> 描述位移。從不同的起點，向右 3 格、向上 2 格，會走到不同的終點。</p>
+        <p className="book-prose">點 <Tex math="(3,2)"/> 說明<b>位置</b>，向量 <Tex math="(3,2)"/> 描述<b>位移</b>。從不同的起點，向右 3 格、向上 2 格，會走到不同的終點。</p>
         <Components {...props}/>
       </StepReveal>
-      {reached>=stage.origin&&<section className="space-y-5">
+      <ReadingBeat as="section" visible={reached>=stage.origin} motion="pair" className="space-y-5">
         <ToOrigin {...props}/>
         {reached===stage.position&&<ReadThrough onReach={()=>advance(stage.zero)}/>}
-      </section>}
-      {reached>=stage.zero&&<Variant {...props}/>}
-      {reached>=stage.practice&&<section id="apply" className="space-y-5">
+      </ReadingBeat>
+      <ReadingBeat as="section" visible={reached>=stage.zero} motion="pair" className="vi-variant">
+        <Variant {...props}/>
+      </ReadingBeat>
+      <ReadingBeat as="section" visible={reached>=stage.practice} motion="scale" id="apply" className="space-y-5">
         <VectorPractice {...props}/>
         <StepReveal visible={teacher||s.firstLength||s.legacy>=3}>
           <Identify {...props}/>
         </StepReveal>
-      </section>}
+      </ReadingBeat>
       <StepReveal visible={showFinal} id="transfer">
         <div data-panel="transfer"><VectorPractice {...props} final/></div>
       </StepReveal>
-      {(finished(s)||teacher)&&<section className="space-y-5">
-        <h2 className="c3-heading">回看你的作圖</h2>
-        <p className="book-prose">圖 1 中，若把終點放在 <Tex math="(3,2)"/>，從 <Tex math="C=(1,-1)"/> 出發的位移就成了 <Tex math="(2,3)"/>。兩支箭頭的長度都是 <Tex math="\sqrt{13}"/>，你能用分量說明為什麼它們不能重合嗎？</p>
+      <ReadingBeat as="section" visible={finished(s)||teacher} className="space-y-5">
         <Summary/>
         {readings.filter(item=>item.lessons.some(key=>key===lesson.code)).map(item=>
           <a key={item.slug} className="c3-link" href={readingUrl(item)}>{item.series} · {item.title}<ArrowRight size={16}/></a>)}
@@ -150,7 +153,7 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
           <button className="c3-link" onClick={onBack}><ChevronLeft size={16}/>返回目錄</button>
           <button className="c3-next" onClick={()=>onSelectLesson(next.id)}>{next.code}　{next.title}<ArrowRight size={16}/></button>
         </nav>
-      </section>}
+      </ReadingBeat>
     </div>
     {!teacher&&<BearTutor toast={null} activeHelp={{hint:help(s)}}/>}
   </TextbookLayout>;

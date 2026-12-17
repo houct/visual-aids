@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, Eye, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import { GRADES } from '../../types/aid';
@@ -36,7 +36,8 @@ export function useSmartSilkScroll(ref: React.RefObject<HTMLElement | null>, vis
   const prevVisibleRef = useRef<boolean>(visible);
   const [shouldAnimate, setShouldAnimate] = useState(false);
 
-  useEffect(() => {
+  // Install the entrance class before paint so newly unlocked text never flashes at full opacity.
+  useLayoutEffect(() => {
     const justUnlocked = !prevVisibleRef.current && visible;
     prevVisibleRef.current = visible;
     if (!visible || teacherExpand) setShouldAnimate(false);
