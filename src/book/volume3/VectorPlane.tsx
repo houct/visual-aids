@@ -180,9 +180,10 @@ export function Endpoint({state:s,teacher,tone,update}:PlaneProps){
   };
   const atStart=!!d&&equal(d,startC);
   return <div className="vi-endpoint" data-panel="endpoint">
-    {!done&&<p className="vi-instruction">從 C 出發，點格點或拖曳放置 D。也可以用方向鍵移動，每格為 1 單位。</p>}
+    <p className="book-prose">同樣的位移，從 C 出發會到哪裡？</p>
+    <p className="vi-instruction">{done?'從 C 向左 3 格、向上 4 格。':'點格點或拖曳放置 D，每格 1 單位。'}</p>
     <svg viewBox="0 -38 420 372" role="img" tabIndex={done?undefined:0} className={done?'':'vi-touch'}
-      aria-label={'起點 C '+pair(startC)+(d?'，終點 D '+pair(d):'，尚未選擇終點 D')}
+      aria-label={'起點 C '+pair(startC)+(d?'，終點 D '+pair(d):'，尚未選擇終點 D')} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
       onKeyDown={e=>{
         if(done||!steps[e.key])return;
         e.preventDefault();move(plus(point,steps[e.key]));
@@ -211,10 +212,11 @@ export function Endpoint({state:s,teacher,tone,update}:PlaneProps){
     </svg>
     <div className="vi-readout" aria-live="polite">C {pair(startC)}　→　D {d?pair(d):'（　,　）'}</div>
     {checked&&!done&&d&&<p role="status" className="vi-feedback">{endpointHint(d)}</p>}
-    {!done&&<div className="vi-actions"><button type="button" className="c3-next" disabled={!d} onClick={()=>{
+    <div className="vi-actions vi-confirm">{done?<strong className="vi-ok" role="status">✓ 終點正確</strong>:
+      <button type="button" className="c3-next" disabled={!d} onClick={()=>{
       if(!d)return;
       const ok=equal(d,endD);
       setChecked(true);tone(ok);if(ok)update({placed:true});
-    }}>核對終點</button></div>}
+    }}>核對終點</button>}</div>
   </div>;
 }

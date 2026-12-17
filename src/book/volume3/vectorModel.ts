@@ -60,6 +60,28 @@ export function accepted(work:Draft,terms:Point[],i:number){
 }
 export const solved=(work:Draft,terms:Point[])=>terms.every((_,i)=>accepted(work,terms,i));
 
+export const worked=(terms:Point[]):Draft=>({
+  cards:terms.map((_,i)=>[terms.length+i,i]),checked:terms.map(()=>true),
+});
+
+// A tile is identified by its original place in the bank. A null destination
+// returns it to the bank. Only rows touched by a move lose their feedback.
+export function moveCard(work:Draft,terms:Point[],card:number,destination:number|null):Draft {
+  const cells=work.cards.flat();
+  const source=cells.indexOf(card);
+  const locked=(slot:number)=>accepted(work,terms,Math.floor(slot/2));
+  if(card<0||card>=cells.length||source===destination||(source>=0&&locked(source)))return work;
+  if(destination!==null&&(destination<0||destination>=cells.length||locked(destination)))return work;
+  if(source<0&&destination===null)return work;
+  if(source>=0)cells[source]=destination===null?null:cells[destination];
+  if(destination!==null)cells[destination]=card;
+  return {
+    cards:terms.map((_,i)=>cells.slice(2*i,2*i+2)),
+    checked:work.checked.map((flag,i)=>flag&&i!==Math.floor(source/2)&&
+      (destination===null||i!==Math.floor(destination/2))),
+  };
+}
+
 export type VectorState={
   version:2;
   offset:Point;
@@ -96,7 +118,7 @@ export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical)
 export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && s.lastLength);
 
 export function restore(saved:VectorState|OldState,previous:number):VectorState {
-  if(saved.version===2)return saved;
+  if(saved.version===2)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
   // Preserve work that still has the same meaning. Numerical answers cannot establish
   // which subtraction the reader would have chosen in the new exercises.
   const floor=Math.min(.99,previous);
@@ -110,7 +132,7 @@ export function restore(saved:VectorState|OldState,previous:number):VectorState 
     }
     const access=saved.finished || (saved.count===3&&identified)?4:saved.count?3:0;
     return {...fresh,building:!!building,built:!!built,offset:offset??fresh.offset,d:d??null,
-      compared:!!compared,scale:scale??1,swapped:!!swapped,selected:selected??[],identified:!!identified,
+      compared:!!compared,scale:Math.max(0,scale??1),swapped:!!swapped,selected:selected??[],identified:!!identified,
       example,legacy:Math.max(saved.legacy??0,access),legacyFinished:!!saved.finished,floor};
   }
   const legacy=saved.finished || saved.attempts?.some(Boolean)?4:saved.worked || saved.reasoned?3:

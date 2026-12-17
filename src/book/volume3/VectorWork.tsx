@@ -1,40 +1,45 @@
-import { useState } from 'react';
-import { ArrowRightLeft, Check, RotateCcw } from 'lucide-react';
+import { useState, type PointerEvent } from 'react';
+import { Check } from 'lucide-react';
 import { PracticeCard } from '../components/LessonBlocks';
 import { Tex } from '../components/MathFormula';
 import { Text } from '../chapter3/Text';
 import { Arrow, green, indigo, ochre } from './VectorPlane';
-import { arrows,blank,complete,matches,pair,rowValues,signed,vertical,vectorBasics,type Point,type VectorState } from './vectorModel';
-import { difference, Differences } from './VectorDifferences';
+import { arrows,complete,matches,pair,signed,vertical,vectorBasics,worked,type Point,type VectorState } from './vectorModel';
 
 export type WorkProps={s:VectorState;teacher:boolean;update:(changes:Partial<VectorState>)=>void;tone:(ok:boolean)=>void};
 
-function Triangle({active,value}:{active:boolean;value:number|null}){
+function Triangle({value}:{value:number|null}){
   const A:Point=[76,237],B:Point=[220,45],corner:Point=[220,237];
   const direction=value===null?'？':signed(value);
   return <figure data-panel="example" className="vi-triangle">
-    <svg viewBox="0 0 320 286" role="img" aria-label={'由 A 到 B，水平分量 3'+(active?'，鉛直列式的結果 '+direction:'')}>
+    <svg viewBox="0 0 320 286" role="img" aria-label={'由 A 到 B，水平分量 3，鉛直列式的結果 '+direction}>
       <path d="M76 237H220V45Z" fill="#e8f3f0"/>
       <path d="M205 237v-15h15" stroke="#747370" strokeWidth="1.5" fill="none"/>
       <g className="vi-horizontal"><Arrow start={A} end={corner} color={green}/></g>
-      {value===null?<path d="M220 237V45" strokeDasharray="5 5" stroke={active?ochre:'#bbb9b0'} strokeWidth="2"/>:
+      {value===null?<path d="M220 237V45" strokeDasharray="5 5" stroke={ochre} strokeWidth="2"/>:
         <g className={value<0?'vi-down':'vi-up'}>
           <Arrow start={value<0?B:corner} end={value<0?corner:B} color={ochre}/>
         </g>}
-      <Arrow start={A} end={B} color={indigo}/>
+      <g key={value} className={value===4?'vi-hypotenuse':undefined}><Arrow start={A} end={B} color={indigo}/></g>
       <g fontSize="17" fontWeight="600" fill={indigo}>
         <text x="10" y="226">A (−2, 1)</text><text x="202" y="28">B (1, 5)</text>
         <text x="148" y="265" fill={green} textAnchor="middle">向右 3</text>
-        {active&&<text x="231" y="150" fill={ochre}>{value===null?'鉛直 ？':(value<0?'向下 ':'向上 ')+Math.abs(value)}</text>}
+        {value===4&&<text x="126" y="132">5</text>}
+        <text x="231" y="150" fill={ochre}>{value===null?'鉛直 ？':(value<0?'向下 ':'向上 ')+Math.abs(value)}</text>
       </g>
     </svg>
-    <figcaption><b>圖 2</b>　{value===-4?'橘色箭頭是你列出的方向，和往 B 的方向相反。':'兩個分量與位移'}</figcaption>
+    <figcaption><b>圖 2</b>　兩個分量與位移</figcaption>
   </figure>;
 }
 
 export function Components({s,teacher,update,tone}:WorkProps){
   const done=teacher||complete(s);
-  const value=done?4:s.example?difference(rowValues(s.example,vertical,0)):null;
+  const wrong=!done&&!!s.example?.checked[0];
+  const value=done?4:wrong?-4:null;
+  const choose=(ok:boolean)=>{
+    tone(ok);
+    update({example:ok?worked(vertical):{cards:[[0,1]],checked:[true]}});
+  };
   return <div data-example="1">
     <h2 className="c3-heading">用坐標表示向量</h2>
     <p className="book-prose">從 <Tex math="A=(-2,1)"/> 到 <Tex math="B=(1,5)"/>，可以先向右走，再向上走。</p>
@@ -44,52 +49,114 @@ export function Components({s,teacher,update,tone}:WorkProps){
         <p className="book-prose">橫坐標從 −2 變成 1，向右走了 3 格。用終點的橫坐標減去起點的橫坐標。</p>
         <Tex display math="\underbrace{1}_{\text{終點}}-\underbrace{(-2)}_{\text{起點}}=3"/>
       </div>
-      <Triangle active={done||!!s.example} value={value}/>
+      <Triangle value={value}/>
       <div className="vi-turn">
-        {!s.example&&!done?<button className="c3-next" onClick={()=>update({example:blank(vertical)})}>換我算鉛直分量</button>:<>
-          <h3>鉛直分量</h3>
-          {done?<><p className="book-prose">縱坐標從 1 變成 5，向上走了 4 格。</p>
-            <Tex display math="5-1=4"/></>:s.example&&<>
-            <p className="book-prose">縱坐標從 1 變成 5。哪個數要放在減號前面？</p>
-            <p className="vi-instruction">依序點兩個數，或拖進空格。點格內的數可取回。</p>
-            <Differences work={s.example} terms={vertical} names="AB" setWork={example=>update({example})} tone={tone}/>
-          </>}
-        </>}
+        <h3>鉛直分量</h3>
+        <p className="book-prose">縱坐標從 1 變成 5，鉛直分量要怎麼算？</p>
+        <div className="vi-actions" role="group" aria-label="選擇鉛直分量的算式">
+          <button className="c3-choice" aria-label="5 減 1" disabled={done}
+            aria-pressed={done} onClick={()=>choose(true)}><Tex math="5-1"/></button>
+          <button className="c3-choice" aria-label="1 減 5" disabled={done}
+            aria-pressed={wrong} onClick={()=>choose(false)}><Tex math="1-5"/></button>
+        </div>
+        <div role="status" className="vi-answer">
+          {done?<Tex display math="\underbrace{5}_{\text{終點}}-\underbrace{1}_{\text{起點}}=4"/>:
+            wrong&&<p className="vi-feedback"><Tex math="1-5=-4"/>，箭頭向下。從 A 到 B 要往上走，想想哪一個數是終點的縱坐標。</p>}
+        </div>
       </div>
     </div>
   </div>;
 }
 
+export function ToOrigin(){
+  const [shifted,setShifted]=useState(false);
+  const A:Point=[64,149],B:Point=[148,37];
+  return <div className="vi-origin" data-panel="origin">
+    <div>
+      <h3 className="vi-subhead">平移後，分量會改變嗎？</h3>
+      <p className="book-prose">把圖 2 的箭頭向右移 2 格、向下移 1 格，讓起點落在原點。</p>
+      <table aria-label="平移前後的坐標與分量">
+        <thead><tr><th></th><th>起點</th><th>終點</th><th>向量</th></tr></thead>
+        <tbody>
+          <tr aria-current={!shifted}><th>平移前</th><td>(−2, 1)</td><td>(1, 5)</td><td>(3, 4)</td></tr>
+          <tr aria-current={shifted}><th>平移後</th><td>(0, 0)</td><td>(3, 4)</td><td>(3, 4)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div className="vi-origin-plot">
+      <svg viewBox="0 0 300 222" role="img"
+        aria-label={shifted?'由原點到 (3, 4)，位移 (3, 4)':'由 (−2, 1) 到 (1, 5)，位移 (3, 4)'}>
+        {Array.from({length:9},(_,i)=><path key={i} stroke="#e0ded8" d={'M'+(36+28*i)+' 9V205'+(i<8?' M36 '+(9+28*i)+'H260':'')}/>)}
+        <path d="M25 177H280 M120 5V211" stroke="#959186" strokeWidth="1.4"/>
+        <g fontSize="16" fill="#625c56"><text x="104" y="194">O</text><text x="282" y="183">x</text><text x="128" y="14">y</text></g>
+        <g opacity={shifted ? .24 : 0}><Arrow start={A} end={B} color={indigo}/></g>
+        <g className="vi-overlay" style={{transform:shifted?'translate(56px,28px)':'none'}}>
+          <Arrow start={A} end={B} color={indigo}/>
+          <g fontSize="16" fill={indigo} fontWeight="600" stroke="#fffefa" strokeWidth="4" paintOrder="stroke">
+            <text x="157" y="37">{shifted?'(3, 4)':'B (1, 5)'}</text>
+            {!shifted&&<text x="12" y="137">A (−2, 1)</text>}
+          </g>
+        </g>
+      </svg>
+      <button className="c3-choice" onClick={()=>setShifted(!shifted)}>{shifted?'回到平移前':'把 A 移到原點'}</button>
+    </div>
+    <p className="book-prose">兩個端點的橫坐標都加 2，縱坐標都減 1，所以兩個坐標差都不變。當起點在原點時，<b>終點的坐標恰好就是向量的兩個分量</b>。判斷兩個向量是否相等，只要分別比較它們的水平分量和鉛直分量。</p>
+  </div>;
+}
+
 export function Reverse({s,update}:WorkProps){
-  const {scale:t,swapped}=s;
-  const origin:Point=[180,155],tip:Point=[180+90*t,155-120*t];
-  const v:Point=[3*t,4*t],zero=t===0;
-  const disp:Point=swapped?[-v[0],-v[1]]:v;
+  const {scale,swapped}=s;
+  const ticks=Math.round(scale*20);
+  const zero=ticks===0;
+  const origin:Point=[104,192],tip:Point=[104+117*scale,192-156*scale];
+  const sign=swapped?-1:1;
+  const disp:Point=[sign*3*ticks/20,sign*4*ticks/20];
   const label=swapped?'BA':'AB';
+  const move=(n:number)=>update({scale:Math.min(20,Math.max(0,n))/20});
+  const follow=(e:PointerEvent<SVGCircleElement>)=>{
+    const svg=e.currentTarget.ownerSVGElement!;
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    // Project B onto the original segment. A short pull past A still lands on A.
+    move(Math.round(20*((p.x-origin[0])*117-(p.y-origin[1])*156)/195**2));
+  };
   return <figure data-panel="variant">
-    <svg viewBox="0 0 360 310" role="img" aria-label={label+' 的分量 '+pair(disp)+'，長度 '+signed(5*Math.abs(t))}>
-      <path d="M20 155H340 M180 12V298" stroke="#d7d4cb" strokeWidth="1.4"/>
-      <path d="M90 275L270 35" stroke="#aca9cc" strokeDasharray="4 5" strokeWidth="2"/>
-      <Arrow start={swapped?tip:origin} end={swapped?origin:tip} color={indigo}/>
+    <p className="vi-instruction">把 B 拖向 A，觀察分量和長度。</p>
+    <svg viewBox="0 0 336 226" role="group" aria-label={label+' 的分量 '+pair(disp)+'，長度 '+ticks/4}>
+      <path d="M25 192H310 M104 10V211" stroke="#d7d4cb" strokeWidth="1.4"/>
+      <path d="M104 192L221 36" stroke="#9291b6" strokeDasharray="4 5" strokeWidth="2"/>
+      {swapped&&!zero&&<g transform="translate(-13 -10)" opacity=".32">
+        <Arrow start={origin} end={tip} color={indigo}/>
+      </g>}
+      <Arrow start={swapped?tip:origin} end={swapped?origin:tip} color={swapped?green:indigo}/>
       <g fill={indigo} fontSize="19" fontWeight="700">
-        <text x={t<0?197:164} y="162" textAnchor={t<0?'start':'end'}>{zero?'A = B':'A'}</text>
-        {!zero&&<text x={tip[0]+(t>0?16:-16)} y={tip[1]+6} textAnchor="middle">B</text>}
+        <text x="83" y="198" textAnchor="end">{zero?'A = B':'A'}</text>
+        {!zero&&<text x={tip[0]+21} y={tip[1]+6}>B</text>}
       </g>
+      <circle cx={tip[0]} cy={tip[1]} r="16" stroke={indigo} fill={indigo} fillOpacity=".12"/>
+      <circle className="vi-handle" cx={tip[0]} cy={tip[1]} r="26" fill="transparent"
+        tabIndex={0} role="slider" aria-label="沿線段移動 B" aria-valuemin={0} aria-valuemax={5}
+        aria-valuenow={ticks/4} aria-valuetext={zero?'兩點重合':'距離 A '+ticks/4+' 單位'}
+        onPointerDown={e=>{if(e.isPrimary&&e.button===0)e.currentTarget.setPointerCapture(e.pointerId);}}
+        onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))follow(e);}}
+        onKeyDown={e=>{
+          const keys:Record<string,number>={ArrowLeft:ticks-1,ArrowDown:ticks-1,ArrowRight:ticks+1,ArrowUp:ticks+1,Home:0,End:20};
+          if(keys[e.key]===undefined)return;
+          e.preventDefault();move(keys[e.key]);
+        }}/>
     </svg>
     <div className="vi-readout" aria-live="polite">
       <Tex math={'\\overrightharpoon{'+label+'}='+pair(disp).replace(/−/g,'-')}/>
-      <span>長度 {5*Math.abs(t)}</span>
+      <span>長度 {ticks/4}</span>
     </div>
-    <p className="vi-instruction">{zero?'兩點重合，沒有指定方向。':(disp[0]>0?'指向右上方。':'指向左下方。')+'交換起終點，長度不變。'}</p>
-    <label className="vi-slide">沿虛線移動 B
-      <input aria-label="沿虛線移動 B" className="w-full accent-indigo-700" type="range" min="-1" max="1" step=".25" value={t}
-        onChange={e=>update({scale:Number(e.target.value)})}/>
-    </label>
     <div className="vi-actions">
-      <button className="c3-choice" disabled={zero} onClick={()=>update({scale:0})}>讓 B 與 A 重合</button>
-      <button className="c3-choice" disabled={zero} onClick={()=>update({swapped:!swapped})}><ArrowRightLeft size={16}/>交換起終點</button>
-      <button className="c3-link" onClick={()=>update({scale:1,swapped:false})}><RotateCcw size={15}/>{zero?'回到原來的位移':'復原'}</button>
+      <button className="c3-choice" onClick={()=>move(zero?20:0)}>{zero?'讓 B 回到原位':'讓 B 與 A 重合'}</button>
+      {!zero&&ticks<20&&<button className="c3-link" onClick={()=>move(20)}>回到原位</button>}
     </div>
+    <div className="vi-trips" role="group" aria-label="選擇行進方向">
+      <button className="c3-choice" disabled={zero} aria-pressed={!zero&&!swapped} onClick={()=>update({swapped:false})}>去程 A 到 B</button>
+      <button className="c3-choice" disabled={zero} aria-pressed={!zero&&swapped} onClick={()=>update({swapped:true})}>回程 B 到 A</button>
+    </div>
+    <p className="vi-instruction" role="status">{zero?'兩點重合，零向量沒有指定方向。':swapped?'回程向左下方。淡色箭頭表示去程，兩者等長。':'去程向右上方。切換到回程，比較兩個分量。'}</p>
     <figcaption><b>圖 3</b>　零向量與反向量</figcaption>
   </figure>;
 }

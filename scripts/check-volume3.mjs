@@ -43,6 +43,28 @@ for(const cards of [[[1,0],[3,2]],[[2,0],[3,1]]]){
 }
 assert.equal(solved({cards:[[3,1],[2,0]],checked:[true,true]},pq),false);
 assert.deepEqual(intro.endD,[-1,3]);
+// Test all unique arrangements of the two 1 tiles, including cross-row swaps.
+const {moveCard,worked}=intro;
+for(const terms of [pq,transfer]){
+  const initial=worked(terms);
+  assert.ok(solved(initial,terms));
+  for(let card=0;card<4;card++){
+    for(const dest of [0,1,2,3,null]){
+      assert.equal(moveCard(initial,terms,card,dest),initial);
+      const draft={...initial,checked:[false,false]};
+      const source=draft.cards.flat().indexOf(card);
+      const changed=moveCard(draft,terms,card,dest);
+      const flat=changed.cards.flat();
+      assert.equal(flat.filter(v=>v!==null).length,dest===null?3:4);
+      if(dest!==null)assert.equal(flat[dest],card);
+      assert.deepEqual(moveCard(changed,terms,card,source),draft);
+    }
+  }
+  const half={...initial,checked:[true,false]};
+  assert.equal(moveCard(half,terms,half.cards[1][0],0),half);
+  assert.equal(moveCard(half,terms,half.cards[0][0],2),half);
+}
+assert.equal(intro.restore({...intro.fresh,scale:-1},0).scale,0);
 assert.ok(arrows.every(([p,q])=>hypot(...displacement(p,q))===hypot(1,2)));
 assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
   [4-(-1),-9-3,hypot(5,-12)],[0,3],[2+1-4,-1+5-1,hypot(-3,4)],
