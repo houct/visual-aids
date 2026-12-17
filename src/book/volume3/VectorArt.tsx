@@ -37,13 +37,6 @@ function grid(x0:number,x1:number,y0:number,y1:number){
   </>;
   return {axes,mark,arrow,segment,polygon};
 }
-const path:Illustration=(v,alt,show)=>{
-  const g=grid(-1,6,-3,5),a:Point=[3,1],b:Point=alt?[-v,2*v]:[-1,show?v:2],s=add(a,b);
-  return stage(alt?'第二段改成 k 倍':'兩段路首尾相接',<>
-    {g.axes}{g.arrow(O,a)}{g.arrow(a,s,gold)}{show&&g.arrow(O,s,teal)}
-    {info('第一段',pair(a),'第二段',pair(b))}
-  </>,'終點 '+pair(s),'從原點直達終點的位移為 '+pair(s)+'。',show);
-};
 const combine:Illustration=(v,alt,show)=>{
   const g=grid(-5,7,-4,5),a:Point=[2,0],b:Point=[1,alt?v:2],s=add(a,mul(b,alt?1:v));
   return stage('斜格上的兩個方向',<>
@@ -141,7 +134,7 @@ const balance:Illustration=(v,alt,show)=>{
   </>,'合力 '+pair(s)+' 牛頓',Math.hypot(...s)===0?'回到原點，合力為零。':'綠箭頭表示還沒抵銷的力。',show);
 };
 export const vectorArt={
-  'ⅢA·3-1.2':path,'ⅢA·3-1.3':combine,
+  'ⅢA·3-1.3':combine,
   'ⅢA·3-2.1':project,'ⅢA·3-2.2':angle,'ⅢA·3-2.3':bound,
   'ⅢA·3-3.1':determinant,'ⅢA·3-3.2':land,
   'ⅢB·3-1.1':walk,'ⅢB·3-1.2':pull,'ⅢB·3-1.3':balance,

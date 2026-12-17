@@ -104,7 +104,7 @@ export const CURRICULUM: Record<GradeId, UnitDef[]> = {
     {
       name: '平面向量',
       subUnits: [
-        { name: '向量的運算與線性組合', curriculumCode: 'G-11A-5' },
+        { name: '向量的運算與線性組合', curriculumCode: 'G-11A-1' },
         { name: '向量的內積與不等式', curriculumCode: 'G-11A-6' },
         { name: '面積與二階行列式', curriculumCode: 'G-11A-6' },
       ],

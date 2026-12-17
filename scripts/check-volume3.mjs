@@ -10,6 +10,8 @@ for(const name of ['radians','sectors','graphs','models','identities','synthesis
 }
 const intro=await data('book/volume3/vectorModel');
 lessons['ⅢA·3-1.1']=intro.vectorBasics;
+const ops=await data('book/volume3/operationModel');
+lessons['ⅢA·3-1.2']=ops.operations;
 const registered=BOOK_CHAPTERS.flatMap(ch=>ch.lessons);
 assert.deepEqual(registered.map(l=>l.code).sort(),Object.keys(lessons).sort());
 assert.equal(registered.length,46);
@@ -79,7 +81,28 @@ assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
   [4-(-1),-9-3,hypot(5,-12)],[0,3],[2+1-4,-1+5-1,hypot(-3,4)],
 ]);
 console.log('PASS vector construction, component differences, equal arrows, endpoint and length');
-checkLessonData(registered.filter(l=>l.code!=='ⅢA·3-1.1'),lessons,{
+const chapter=BOOK_CHAPTERS.find(ch=>ch.slug==='vector-combinations-a');
+assert.equal(chapter.curriculumCode,'G-11A-1');
+assert.equal(chapter.lessons[1].title,'向量的加減與係數積');
+const {AIDS}=await data('data/aids');
+for(const slug of chapter.relatedAidSlugs)assert.equal(AIDS.find(a=>a.slug===slug).curriculumCode,chapter.curriculumCode);
+const {points:t,checkArrow}=ops;
+assert.deepEqual(intro.plus(t.A,t.B),t.C);
+assert.deepEqual(displacement(t.B,t.A),t.D);
+assert.deepEqual(displacement(t.P,t.Q),[-4,-3]);
+for(const [task,names,answer] of [['sum','OABC','OC'],['difference','OAB','BA'],['transfer','OPQ','PQ']]){
+  for(const from of names)for(const to of names)assert.equal(!checkArrow(task,from,to),from+to===answer);
+}
+for(let mask=0;mask<16;mask++){
+  const picked=ops.example.flatMap((_,i)=>mask&(1<<i)?[i]:[]);
+  assert.equal(!ops.factorHint(picked),mask===3);
+}
+assert.deepEqual(ops.factors.map(i=>2*ops.example[i]+ops.signs[i]*Math.abs(ops.example[i+2])),[0,7]);
+assert.equal(ops.exampleDone({...ops.initial,doubled:true,signs:[-1,-1]}),false);
+assert.equal(ops.exampleDone({...ops.initial,doubled:true,signs:[-1,1]}),true);
+assert.deepEqual(ops.operations.practice.map(p=>p.answers),[[-2+3*1,3+3*(-2)],[1,3],['P','Q']]);
+console.log('PASS vector operations, signed directions, coefficients and curriculum metadata');
+checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2'].includes(l.code)),lessons,{
   'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],
   'ⅢA·1-1.2':[[-225/180,360-225],135/180,5*180/6,-2*2.5],
   'ⅢA·1-1.3':[[6*1.5,6**2*1.5/2],5**2*2/2,8*12/2,18*2/6**2],
@@ -113,7 +136,6 @@ checkLessonData(registered.filter(l=>l.code!=='ⅢA·3-1.1'),lessons,{
   'ⅢB·2-2.1':[[10**3,.1*10**3],2*10,500/100,log(10,3000/3)],
   'ⅢB·2-2.2':[[65-35,10**((65-35)/10)],10**1,10**(-1),10*log(10,100)],
   'ⅢB·2-2.3':[[20/5,80*80/20],1000-100,180/60,32*8/2],
-  'ⅢA·3-1.2':[[2-2,2*3+1],3-5,-3*(-4),hypot(1-1,2-2)],
   'ⅢA·3-1.3':[[6/2,(7-3)/2],2/2,(3-1)/2,-4/2],
   'ⅢA·3-2.1':[[6*cos(2*pi/3),24*cos(2*pi/3)],2*5,-3*4,15/5],
   'ⅢA·3-2.2':[[dot(3,4,1,0),3/hypot(3,4)],dot(2,3,4,-1),-2*3,-4/hypot(-4,3)],

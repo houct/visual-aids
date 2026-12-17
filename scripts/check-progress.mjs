@@ -14,6 +14,28 @@ export {allChapters as BOOK_CHAPTERS} from './check-chapter3.mjs';
 export const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
 assert.equal(Object.keys(lessons).length,293);
 for (const [code,lesson] of Object.entries(lessons)) {
+  if(code==='ⅢA·3-1.2'){
+    const {initial,resume,operationProgress}=await data('book/volume3/operationModel');
+    const s={...initial},read=()=>operationProgress(s,lessonProgress);
+    assert.equal(read(),0);
+    for(const patch of [{joined:true},{sum:true},{exchanged:true},{reversed:true},{difference:true},
+        {factor:true},{doubled:true},{signs:[-1,0]},{signs:[-1,1]},{rows:[0,-1]},{rows:[0,1]},{identified:true},{transfer:true}]){
+      const before=read();
+      Object.assign(s,patch);
+      assert.ok(before<1&&read()>before);
+    }
+    assert.equal(read(),1);
+    assert.equal(operationProgress(resume({attempts:[1,0,0]},.82),lessonProgress),.82);
+    assert.equal(operationProgress(resume({finished:true},1),lessonProgress),1);
+    const v1={...initial,version:1,exchanged:true,difference:true,doubled:true,exampleHalf:true,exampleDone:false};
+    for(const key of ['signs','explored','picked','readSum','readProof'])delete v1[key];
+    const partial=resume(v1,.65);
+    assert.ok(partial.readSum&&partial.readProof);
+    assert.deepEqual(partial.signs,[0,0]);
+    assert.ok(operationProgress(partial,lessonProgress)>=.65);
+    assert.deepEqual(resume({...v1,exampleDone:true},.69).signs,[-1,1]);
+    continue;
+  }
   if(code==='ⅢA·3-1.1'){
     const {fresh,vectorProgress,restore}=await data('book/volume3/vectorModel');
     const s={...fresh}, read=()=>vectorProgress(s,lessonProgress);

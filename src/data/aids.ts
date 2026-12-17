@@ -1882,7 +1882,7 @@ export const AIDS: AidItem[] = [
     "grade": "11A",
     "unit": "平面向量",
     "subUnit": "向量的運算與線性組合",
-    "curriculumCode": "G-11A-5",
+    "curriculumCode": "G-11A-1",
     "types": [
       "demo"
     ],
@@ -1915,7 +1915,7 @@ export const AIDS: AidItem[] = [
     "grade": "11A",
     "unit": "平面向量",
     "subUnit": "向量的運算與線性組合",
-    "curriculumCode": "G-11A-5",
+    "curriculumCode": "G-11A-1",
     "types": [
       "demo"
     ],
