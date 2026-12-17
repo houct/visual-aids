@@ -7,7 +7,14 @@ import { design } from './design';
 import { vectorArt } from './VectorArt';
 import { designArt } from './DesignArt';
 
-export default guidedChapter(
+import { VectorBasics } from './VectorBasics';
+import type { ComponentProps } from 'react';
+
+const GuidedVectors = guidedChapter(
   {...combinations,...products,...determinants,...forces,...design},
   {...vectorArt,...designArt},
 );
+
+export default function VectorLesson(props:ComponentProps<typeof GuidedVectors>) {
+  return props.lesson.code==='ⅢA·3-1.1' ? <VectorBasics {...props}/> : <GuidedVectors {...props}/>;
+}

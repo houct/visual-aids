@@ -247,6 +247,13 @@ async function run({code,url},width){
     await panel('main').waitFor();
     assert.equal(await progress(),'0');
     assert.equal(await loc('article figure').count(),1);
+    if(code==='ⅢA·3-1.1'){
+      const {verifyVectorBasics}=await import('./verify-vector-basics.mjs');
+      stage='vector construction and independent work';
+      await verifyVectorBasics({page,click,progress,inspect,width});
+      console.log('PASS',tag);
+      return;
+    }
     if(fractions){
       assert.equal(await panel('main').locator('.decimal-actions').isVisible(),false);
       assert.doesNotMatch(await read('main'),/10x|100x|99x/);
@@ -1037,7 +1044,7 @@ async function run({code,url},width){
 }
 
 try{
-  for(const width of tablet?[768]:[1360,390]){
+  for(const width of tablet?[768]:process.argv.includes('--narrow')?[320]:[1360,390]){
     let i=0;
     await Promise.all(Array.from({length:Math.min(process.argv.includes('--all')?5:3,jobs.length)},async()=>{
       while(i<jobs.length)await run(jobs[i++],width);

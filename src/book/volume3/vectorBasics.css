@@ -1,0 +1,74 @@
+.vi { --vi-green:#086754; --vi-paper:#fffefa; --vi-edge:#dedbd1; }
+.vi .book-prose { max-width:42em; }
+.vi .book-prose b { color:#222855; }
+.vi .c3-choice,.vi .vi-controls button,.vi .vi-bank button,.vi .vi-slot {
+  display:inline-flex; align-items:center; justify-content:center; gap:.32rem;
+  min-width:44px; min-height:44px;
+}
+.vi button:disabled { cursor:default; }
+.vi .vi-controls button:disabled,.vi .vi-bank button:disabled,.vi .c3-next:disabled,.vi .c3-choice:disabled { opacity:.45; }
+.vi .vi-plane { background:var(--vi-paper); padding:12px 14px 16px; border:1px solid var(--vi-edge); border-radius:18px; }
+.vi-toolbar,.vi-actions,.vi-controls,.vi-readout,.vi-bank,.vi-expression,.vi-field,.vi-ok,.vi-options span {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px; justify-content:center;
+}
+.vi .vi-toolbar { justify-content:space-between; color:#25294a; font-size:16px; margin:0 0 4px; }
+.vi .vi-toolbar .c3-link { padding-inline:0; }
+@media(prefers-reduced-motion:no-preference){
+  .vi-reveal { animation:vi-draw .72s ease-out both; }
+  @keyframes vi-draw { from {clip-path:inset(0 83% 0 0)} to {clip-path:inset(0)} }
+}
+.vi-instruction { color:#57544e; line-height:1.7; font-size:15px; text-align:left; }
+.vi .vi-plane .vi-instruction { min-height:3.4em; }
+.vi svg text { user-select:none; }
+.vi .vi-touch { cursor:crosshair; touch-action:none; }
+.vi [data-shaft] { cursor:grab; }
+.vi [data-shaft]:active { cursor:grabbing; }
+.vi-grid { font-variant-numeric:tabular-nums; }
+.vi-overlay { pointer-events:none; transition:transform .75s cubic-bezier(.3,.05,.18,1), opacity .25s; }
+.vi-readout { padding:7px 4px; color:var(--vi-green); border-radius:9px; background:#eff7f3;
+  font-size:15px; min-height:40px; line-height:1.6; font-variant-numeric:tabular-nums; }
+.vi-controls,.vi-actions { margin-top:10px; }
+.vi .vi-controls button,.vi .vi-bank button,.vi .vi-slot {
+  border:1px solid #cbc8bf; border-radius:10px; background:var(--vi-paper); color:#35358a;
+  padding:4px 8px; font-weight:650;
+}
+.vi .vi-controls button:hover:enabled,.vi .vi-bank button:hover:enabled,.vi .vi-slot:hover:enabled,
+.vi .vi-options button:hover:enabled { border-color:#7574bf; background:#f5f5ff; }
+.vi .vi-success,.vi .vi-feedback { text-align:left; padding:9px 12px; margin-top:8px; border-radius:8px; font-size:15.5px; line-height:1.7; text-wrap:pretty; }
+.vi .vi-success,.vi .vi-ok { color:var(--vi-green); }
+.vi .vi-feedback { background:#fff1dd; color:#883909; }
+.vi .vi-triangle { max-width:340px; margin-top:1.6rem; }
+.vi .vi-sum { border-left:2px solid var(--vi-edge); padding-left:14px; }
+.vi-bank,.vi-expression,.vi-field { justify-content:flex-start; }
+.vi-bank { margin-bottom:7px; font-size:15px; min-height:44px; }
+.vi-expression { font-size:21px; font-weight:600; }
+.vi-expression .vi-slot { min-width:60px; padding:0 6px; background:#f0effb; border-color:#d3cff1; }
+.vi .vi-slot:empty { border:1px dashed #a09dd1; vertical-align:middle; }
+.vi .vi-slot:not(:empty):disabled { border-color:transparent; background:#e2f5eb; color:var(--vi-green); }
+.vi [data-panel=variant] .vi-instruction { min-height:3.4em; }
+.vi .vi-slide { display:flex; align-items:center; gap:1rem; font-size:.9rem; white-space:nowrap; }
+.vi .vi-slide input { min-width:0; height:44px; cursor:pointer; }
+.vi .vi-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.vi .vi-options button { padding:.25rem; border:1.5px solid var(--vi-edge); background:var(--vi-paper); border-radius:12px; }
+.vi .vi-options span { font-weight:600; gap:.2rem; }
+.vi .vi-options button[aria-pressed=true] { background:#eaf7f1; border-color:var(--vi-green); color:var(--vi-green); }
+.vi .vi-field { gap:4px; min-height:44px; }
+.vi .vi-field>span:first-child { min-width:6em; }
+.vi [data-practice] { overflow-wrap:anywhere; }
+@media (max-width:600px) {
+  .vi .vi-plane { padding:8px 8px 14px; }
+  .vi .vi-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .vi [data-practice] { padding-inline:12px; }
+  .vi .vi-triangle { margin-top:0; }
+  .vi .vi-grid { font-size:16px; }
+  .vi .vi-readout { gap:4px 7px; font-size:14px; }
+  .vi .vi-bank button { font-size:14px; padding:4px 7px; }
+  .vi .vi-field>span:first-child { min-width:0; }
+  .vi .vi-sum { padding-left:8px; }
+  .vi .vi-toolbar { font-size:14px; }
+  .vi .vi-toolbar .c3-link { font-size:13px; }
+  .vi .vi-slide { gap:8px; }
+  .vi .c3-rule { padding-inline:10px; }
+  .vi .c3-rule .katex-display { font-size:.9rem; }
+}
+@media (prefers-reduced-motion:reduce) { .vi-overlay { transition:none; } }

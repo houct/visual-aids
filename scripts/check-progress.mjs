@@ -8,12 +8,28 @@ import { lessons as electiveB } from './check-elective-b.mjs';
 import { lessons as elective } from './check-elective.mjs';
 import { lessons as volume4 } from './check-volume4.mjs';
 
-const { guidedProgress }=await data('book/progress');
+const { guidedProgress,lessonProgress }=await data('book/progress');
 const {checkpoints}=await data('book/checkpoints');
 export {allChapters as BOOK_CHAPTERS} from './check-chapter3.mjs';
 export const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
 assert.equal(Object.keys(lessons).length,293);
 for (const [code,lesson] of Object.entries(lessons)) {
+  if(code==='ⅢA·3-1.1'){
+    const {fresh,vectorProgress,restore}=await data('book/volume3/vectorModel');
+    const s={...fresh}, read=()=>vectorProgress(s,lessonProgress);
+    assert.equal(read(),0);
+    for(const patch of [{building:true},{built:true},{rows:[[1,-2],[1,5]],checked:[true,true]},
+        {rows:[[1,-2],[5,1]]},{count:1},{count:2},{count:3},{identified:true},{finalCount:1},{finalCount:2},{finished:true}]){
+      const before=read();
+      assert.ok(before<1);
+      Object.assign(s,patch);
+      assert.ok(read()>before);
+    }
+    assert.equal(read(),1);
+    assert.equal(vectorProgress(restore({attempts:[1,0,0]},.85),lessonProgress),.85);
+    assert.equal(vectorProgress(restore({finished:true},1),lessonProgress),1);
+    continue;
+  }
   const state={prediction:'',observed:false,investigated:false,reasoned:false,applying:false,worked:0,attempts:[0,0,0],finished:false};
   const progress=(content=lesson)=>guidedProgress(content,state,lesson.check?.[1]??'操作圖形',checkpoints[code]);
   const values=[progress()];

@@ -8,6 +8,8 @@ for(const name of ['radians','sectors','graphs','models','identities','synthesis
   'exponentials','logLaws','logGraphs','growth','scales','combinations','products','determinants','forces','design']){
   Object.assign(lessons,(await data('book/volume3/'+name))[name]);
 }
+const intro=await data('book/volume3/vectorModel');
+lessons['ⅢA·3-1.1']=intro.vectorBasics;
 const registered=BOOK_CHAPTERS.flatMap(ch=>ch.lessons);
 assert.deepEqual(registered.map(l=>l.code).sort(),Object.keys(lessons).sort());
 assert.equal(registered.length,46);
@@ -20,7 +22,23 @@ const tanDiff=(a,b)=>(a-b)/(1+a*b);
 const det=(a,b,c,d)=>a*d-b*c;
 const dot=(a,b,c,d)=>a*c+b*d;
 const log=(a,x)=>Math.log(x)/Math.log(a);
-checkLessonData(registered,lessons,{
+// The first vector lesson checks a construction, two differences and a set of arrows.
+const {vectorBasics,terms,correctRow,compare,target,displacement,arrows}=intro;
+assert.deepEqual(target,[4,1]);
+assert.match(compare([3,2]),/一樣長/);
+assert.match(compare([4,-1]),/水平分量對/);
+assert.match(compare([0,1]),/鉛直分量對/);
+assert.deepEqual(displacement(intro.c,target),[3,2]);
+terms.forEach((row,i)=>{
+  assert.equal(correctRow(row,i),false);
+  assert.ok(correctRow([...row].reverse(),i));
+});
+assert.ok(arrows.every(([p,q])=>hypot(...displacement(p,q))===hypot(1,2)));
+assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
+  [4-(-1),-9-3,hypot(5,-12)],[0,3],[2+1-4,-1+5-1,hypot(-3,4)],
+]);
+console.log('PASS vector construction, component differences, equal arrows, endpoint and length');
+checkLessonData(registered.filter(l=>l.code!=='ⅢA·3-1.1'),lessons,{
   'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],
   'ⅢA·1-1.2':[[-225/180,360-225],135/180,5*180/6,-2*2.5],
   'ⅢA·1-1.3':[[6*1.5,6**2*1.5/2],5**2*2/2,8*12/2,18*2/6**2],
@@ -54,7 +72,6 @@ checkLessonData(registered,lessons,{
   'ⅢB·2-2.1':[[10**3,.1*10**3],2*10,500/100,log(10,3000/3)],
   'ⅢB·2-2.2':[[65-35,10**((65-35)/10)],10**1,10**(-1),10*log(10,100)],
   'ⅢB·2-2.3':[[20/5,80*80/20],1000-100,180/60,32*8/2],
-  'ⅢA·3-1.1':[[1+2,hypot(1+2,5-1)],1-4,hypot(5,-12),0],
   'ⅢA·3-1.2':[[2-2,2*3+1],3-5,-3*(-4),hypot(1-1,2-2)],
   'ⅢA·3-1.3':[[6/2,(7-3)/2],2/2,(3-1)/2,-4/2],
   'ⅢA·3-2.1':[[6*cos(2*pi/3),24*cos(2*pi/3)],2*5,-3*4,15/5],
