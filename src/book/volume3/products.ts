@@ -1,79 +1,62 @@
-import type { Foundation } from '../foundations/types';
+import type { lessonProgress } from '../progress';
+import type { Point } from './vectorModel';
 
-export const products: Record<string, Foundation> = {
-  'ⅢA·3-2.1': {
-    prior: 'ⅢA·3-1.1',
-    intro: '一條步道朝東。你走了一段斜坡，在地圖上向西 2 格、向北 3 格。若向東為正，這段路在步道方向貢獻多少？',
-    predict: ['沿東向的有向投影為何？',['正','零','負'],2,'從終點向東西軸作垂線。'],
-    motion: ['向東分量',-4,4,3,1,-2],
-    caption: '藍箭頭長 2，綠箭頭的垂足用橙點標出。',
-    task: "移到 −2。垂足落在原點哪一側？長度能不能告訴你這個方向？",
-    observe: '有向投影是 −2。乘上藍箭頭的長度 2，得到內積 −4。內積有正負，投影線段的長度則為 2。',
-    variation: ['把綠箭頭固定為長 3，只轉方向呢？','夾角（度）',0,180,30,15],
-    check: [90,'轉到 90 度，觀察垂足。'],
-    probe: ['兩個非零向量的內積為零代表什麼？',['同向','反向','垂直'],2,'投影為零，兩方向互相垂直。','看綠箭頭沿水平軸的分量。'],
-    rule: '對非零向量，$\\vec u\\cdot\\vec v=\\lVert\\vec u\\rVert\\lVert\\vec v\\rVert\\cos\\theta$。沿 $\\vec u$ 的有向投影為內積除以 $\\lVert\\vec u\\rVert$。',
-    proof: ['夾角由 0 到 180 度，餘弦由正變負。零向量與任何向量內積皆為 0，本身沒有可用來投影的方向。'],
-    example: ['基準向量長 4，另一向量長 6，夾角 120 度。求後者的有向投影及內積。',['投影',-3,'120 度的餘弦為負一半。'],'投影 $6(-0.5)=-3$，再乘基準長 4。',['內積',-12,'保留負號。']],
-    examplePath: ['6 × cos 120°','投影 −3','內積 4 × (−3) = −12'],
-    practice: [
-      ['長 2 與 5，同向時內積？',['答案',10,'夾角為零。'],'$2\\cdot5=10$。'],
-      ['長 3 與 4，反向時內積？',['答案',-12,'夾角 180 度。'],'乘上 −1。'],
-      ['內積是 15，基準向量長 5，有向投影？',['答案',3,'除以基準長度。'],'$15/5=3$。'],
-    ],
-    transfer: ["兩箭頭的內積不為零。把基準箭頭的長度加倍，方向和另一支箭頭都不變。哪個量不變？",['有向投影','非零內積的大小'],0,"有向投影是內積除以基準向量的長度。基準向量加倍時，分子、分母同時加倍，商不變。",'垂足會移動嗎？'],
-    transferPath: ['基準長度加倍','方向不變','投影不變'],
-    teaching: '請學生用垂足位置預測內積符號。',
-    rubric: '能區別內積、有向投影和線段長度。',
+export const dot=([a,b]:Point,[c,d]:Point)=>a*c+b*d;
+export const projection=(v:Point,u:Point):Point|null=>{
+  const norm=dot(u,u);
+  if(!norm)return null;
+  const k=dot(u,v)/norm;
+  return [k*u[0],k*u[1]];
+};
+export const sameSelection=(a:number[],b:number[])=>a.length===b.length&&b.every(n=>a.includes(n));
+export const parallelCases:Point[]=[[4,6],[3,2],[-2,-3],[0,0],[-3,2]];
+export const bounds=(a:Point,r:number)=>r*Math.hypot(...a);
+
+type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:number];
+type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
+export const products:Record<string,Course>={
+  'ⅢA·3-2.1':{
+    prior:'ⅢA·3-1.4',guide:'讓垂足跨過原點，再只改基準長度。請學生分辨有向投影、線段長和內積。',
+    hint:'先看垂足在原點的哪一側，再看基準向量有多長。',
+    tasks:[['read','read',65],['project','choice',24],['product','blank',15],['base','explain',24]],
+    practice:[{answers:[-12]},{answers:[0,2]}],
   },
-  'ⅢA·3-2.2': {
-    prior: 'ⅢA·3-2.1',
-    intro: '兩支長度為 3 的箭頭共用起點。逐漸張開夾角，兩個箭頭尖端的距離和內積如何改變？',
-    predict: ['夾角從 60 度增到 120 度，內積如何變化？',['增加','減少','不變'],1,'比較兩個角的餘弦。'],
-    motion: ['夾角（度）',0,180,60,90,120,15],
-    caption: '虛線連接兩個尖端，表示差向量的長度。',
-    task: "夾角改為 120 度。兩箭頭尖端拉遠時，內積的符號怎麼變？",
-    observe: '尖端距離變長，內積從 4.5 降到 −4.5。由餘弦定理，可以從差向量的長度反推出內積。',
-    variation: ['直接讀坐標，怎麼調成直角？','第二支的水平分量',-4,3,1],
-    check: [-2,'第一支是 (1, 2)，第二支是 (x, 1)。移到 −2。'],
-    probe: ['哪個式子能驗證垂直？',['1 × (−2) ＋ 2 × 1 = 0','兩個長度相同','橫坐標相加為負'],0,'分量分別相乘再相加得到 0，且兩向量都非零。','等長不代表垂直。'],
-    rule: '若 $\\vec u=(a,b),\\vec v=(c,d)$，內積是 $ac+bd$。兩者非零時，除以長度的乘積便得到夾角餘弦。',
-    proof: ['由餘弦定理，差向量長度平方等於兩個長度平方的和減去兩倍內積。另將 $(a-c)^2+(b-d)^2$ 展開，交叉項為 $-2(ac+bd)$，比較兩式即得。','若夾角為 0 或 180 度，直接用同向或反向的長度關係也得到同一式子。'],
-    example: ['$(3,4)$ 和 $(1,0)$ 的內積與夾角餘弦？',['內積',3,'先逐分量乘加。'],'長度分別為 5、1，所以餘弦是 $3/5$。',['餘弦',0.6,'內積除以長度乘積。']],
-    examplePath: ['3 × 1 ＋ 4 × 0','內積 3，長度積 5','餘弦 0.6'],
-    practice: [
-      ['$(2,3)$ 和 $(4,-1)$ 的內積？',['答案',5,'算 8 減 3。'],'$8-3=5$。'],
-      ['$(k,2)$ 和 $(1,3)$ 垂直，求 $k$。',['答案',-6,'內積為零。'],'$k+6=0$。'],
-      ['$(-4,3)$ 與 $(1,0)$ 的夾角餘弦？',['答案',-0.8,'長度乘積是 5。'],'$-4/5=-0.8$。'],
-    ],
-    transfer: ['兩向量內積為 0，一定能量出 90 度夾角嗎？',['須先排除零向量','一定'],0,"零向量和任何向量的內積都為 0，卻沒有方向可量夾角。只有兩個長度都大於零，才能除以長度乘積求餘弦。",'檢查長度。'],
-    transferPath: ['內積為 0','檢查兩支長度','都非零才可判定直角'],
-    teaching: '用兩種算法比較內積並確認夾角是否存在。',
-    rubric: '能先驗證長度，再用分量判斷夾角。',
+  'ⅢA·3-2.2':{
+    prior:'ⅢA·3-2.1',guide:'請學生指出兩種算法中哪一段的長度相同。內積為零時，先查兩向量是否都非零。',
+    hint:'水平配水平、鉛直配鉛直。求夾角餘弦還要除以兩個長度的乘積。',
+    tasks:[['read','read',72],['pairs','choice',28],['normal','blank',20],['angle','choice',22],['line','explain',18]],
+    practice:[{answers:[-6]},{answers:[135,45]}],
   },
-  'ⅢA·3-2.3': {
-    prior: 'ⅢA·3-2.2',
-    intro: '把一支長 5 的箭頭投影到水平軸。想讓投影的絕對值盡量大，可以朝哪些方向？',
-    predict: ['哪種放法能讓投影長達到 5？',['只向右','只向左','向右或向左'],2,'有向投影取絕對值後會留下什麼？'],
-    motion: ['方向角（度）',0,180,90,45,0,15],
-    caption: '橙色線段表示水平投影。',
-    task: "轉到 0 度後再偏開一點。投影何時和原箭頭等長？",
-    observe: '同向與反向都能達到上限。垂直時投影縮成一點，長度是 0。',
-    variation: ['讓第二支向量成為第一支的倍數，包括零倍呢？','倍數 k',-2,2,1],
-    check: [0,'把 (3,4) 的倍數設為 0，比較不等式兩邊。'],
-    probe: ['此時還有等號嗎？',['有','沒有'],0,'兩邊同為零，不必先定義夾角。','分別算內積與長度積。'],
-    rule: '柯西不等式為 $(ac+bd)^2\\le(a^2+b^2)(c^2+d^2)$。等號在兩向量線性相依時成立，包含其中一支為零的情況。',
-    proof: ['非零時，用 $\\lvert\\cos\\theta\\rvert\\le1$ 限制內積大小。也可將右減左整理成 $(ad-bc)^2$，此證明包含零向量。','例如 $x^2+y^2=1$ 時，$3x+4y$ 的上限為 5。取 $(x,y)=(3/5,4/5)$ 確實達到。'],
-    example: ['已知 $x^2+y^2=4$，求 $(x,y)$ 的長度及 $3x+4y$ 的最大值。',['長度',2,'開正平方根。'],'係數向量長 5，與長 2 的向量同向可取到 10。',['最大值',10,'兩個長度相乘。']],
-    examplePath: ['長度 2 與 5','取同向','最大內積 10'],
-    practice: [
-      ['$x^2+y^2=1$，$5x+12y$ 的最大值？',['答案',13,'係數向量的長度。'],'取同向單位向量。'],
-      ['$x^2+y^2=9$，$3x+4y$ 的最小值？',['答案',-15,'讓方向相反。'],'$-3\\cdot5=-15$。'],
-      ['$(2,3)$ 和 $(4,6)$ 的內積絕對值？',['答案',26,'第二支為第一支兩倍。'],'$8+18=26$。'],
-    ],
-    transfer: ['若限制 $x,y\\ge0$ 且 $x^2+y^2=1$，$-3x-4y$ 能取到上界 5 嗎？',['能','不能'],1,"要達到 5，單位向量應指向 $(-3/5,-4/5)$，這不在允許範圍。實際上 $x,y$ 非負，原式連正數都不可能取到。",'檢查等號所需的方向。'],
-    transferPath: ['要達 5 須同向','需要兩個負分量','不符合第一象限限制'],
-    teaching: '請學生實際寫出能達上界的坐標。',
-    rubric: '能區分不等式給的上界與條件允許的最大值。',
+  'ⅢA·3-2.3':{
+    prior:'ⅢA·3-2.2',guide:'請學生先找轉彎處，再檢查餘下的一段是否垂直。改變基準長度，分清係數與投影向量。',
+    hint:'先把沿直線的部分記成基準向量的 k 倍。餘下的向量與基準向量的內積應為 0。',
+    tasks:[['foot','figure',36],['read','read',66],['factor','blank',24],['split','explain',26]],
+    practice:[{answers:[-1/5]},{answers:[1,2,4,-2]}],
+  },
+  'ⅢA·3-2.4':{
+    prior:'ⅢA·3-2.3',guide:'比較取絕對值前後的內積。檢查同向、反向，再把其中一支換成零向量。',
+    hint:'非零向量的投影什麼時候沒有縮短？若有零向量，直接代入不等式兩邊。',
+    tasks:[['read','read',75],['equal','explain',28],['parallel','blank',20],['sign','choice',17]],
+    practice:[{answers:parallelCases.flatMap((p,i)=>dot([2,3],p)**2===13*dot(p,p)?[i]:[])},{answers:[-6,-26]}],
+  },
+  'ⅢA·3-2.5':{
+    prior:'ⅢA·3-2.4',guide:'上界要有合乎條件的取等點，才是最大值。請學生為最大值和最小值各找一組坐標。',
+    hint:'把線性式的係數排成向量。先找界限，再檢查取等的方向和長度是否都合題意。',
+    tasks:[['read','read',60],['cap','blank',22],['witness','choice',20],['region','explain',26],['actual','blank',20]],
+    practice:[{answers:[26,10/13,24/13]},{answers:[-3]}],
   },
 };
+export type ProductState={
+  format:'dot-v1'; completed:string[]; picks:Record<string,number[]>; values:Record<string,number>;
+  floor:number;
+};
+export const fresh:ProductState={format:'dot-v1',completed:[],picks:{},values:{},floor:0};
+// Old checkpoints were different questions. Retain reading credit without claiming new answers.
+export function restore(s:ProductState&{finished?:boolean},progress:number):ProductState{
+  if(s.format==='dot-v1')return {...fresh,...s};
+  return {...fresh,floor:s.finished?1:Math.min(1,Math.max(0,progress))};
+}
+export function productProgress(c:Course,s:ProductState,progress:typeof lessonProgress){
+  const tasks=c.tasks.map(([id,kind,time])=>[s.completed.includes(id),kind,time] as [boolean,Task[1],number]);
+  return Math.max(s.floor,progress(tasks.every(([ok])=>ok),tasks));
+}

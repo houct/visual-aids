@@ -10,7 +10,7 @@ const target=process.argv.slice(2).filter(arg=>arg!=='--focus-only').map(Number)
 const workbook=readFileSync(new URL('../BOOK_PHASE3_AUDIT.md',import.meta.url),'utf8');
 const rows=[...workbook.matchAll(/^\| (\S+) \| .+? \| ([ABCD]) \| (.+?) \| /gm)];
 const entries=BOOK_CHAPTERS.flatMap(ch=>ch.lessons.map(l=>({code:l.code,key:ch.slug+'-'+l.id,path:ch.slug+'/'+l.id})));
-assert.equal(entries.length,299);
+assert.equal(entries.length,301);
 assert.deepEqual(rows.map(r=>r[1]),entries.map(l=>l.code));
 const chapters=[...new Set(entries.map(l=>l.code.split('-')[0]))];
 assert.equal(chapters.length,32);
@@ -90,7 +90,7 @@ try{
         await page.evaluate(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[storage,state]);
         await page.goto(site+'/'+path);
         await page.locator('article h1').waitFor();
-        if(!lesson||/^ⅢA·3-1\.[123]$/.test(code)){
+        if(!lesson||/^ⅢA·3-(1\.[123]|2\.[1-5])$/.test(code)){
           await button('老師全展').click();
           await page.locator('[data-practice]').last().waitFor();
           await inspect(code);

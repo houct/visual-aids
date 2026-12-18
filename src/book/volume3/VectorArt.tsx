@@ -36,37 +36,6 @@ function grid(x0:number,x1:number,y0:number,y1:number){
   </>;
   return {axes,mark,arrow,segment,polygon};
 }
-const project:Illustration=(v,alt,show)=>{
-  const g=grid(-4,4,-1,4),b:Point=alt?polar(3,v):[show?v:-2,3],foot:Point=[b[0],0];
-  return stage('沿向右的方向投影',<>
-    {g.axes}{g.segment(b,foot)}{g.arrow(O,[2,0])}{g.arrow(O,b,teal)}
-    {g.segment([0,-.22],[foot[0],-.22],gold,false,4)}{g.mark(foot)}
-    {info('基準長度','2','綠箭頭',pair(b))}
-  </>,`投影 ${fmt(b[0])}　內積 ${fmt(2*b[0])}`,'垂足橫坐標就是有向投影。',show);
-};
-const angle:Illustration=(v,alt,show)=>{
-  const g=grid(-4,4,-1,4),a:Point=alt?[1,2]:[3,0],b:Point=alt?[v,1]:polar(3,v);
-  const product=a[0]*b[0]+a[1]*b[1];
-  return stage('箭頭之間的距離',<>
-    {g.axes}{g.segment(a,b,gold)}{g.arrow(O,a)}{g.arrow(O,b,teal)}
-    {info('藍向量',pair(a),'綠向量',pair(b))}
-  </>,`尖端相距約 ${fmt(Math.hypot(a[0]-b[0],a[1]-b[1]))}　內積 ${fmt(product)}`,
-    Math.abs(product)<1e-8?'兩向量互相垂直。':'觀察尖端距離與內積的變化。',show);
-};
-const bound:Illustration=(v,alt,show)=>{
-  const g=alt?grid(-7,7,-8,8):grid(-6,6,-1,6),b:Point=alt?[3*v,4*v]:polar(5,v);
-  return stage(alt?'藍向量 (3, 4) 與它的倍數':'箭頭長與水平投影長',<>
-    {g.axes}
-    {alt?<>
-      {g.arrow(O,b,teal,6)}{g.arrow(O,[3,4])}
-      {info('內積絕對值',fmt(Math.abs(v)*25),'長度乘積',fmt(5*Math.hypot(...b)))}
-    </>:<>
-      {g.segment(b,[b[0],0])}{g.arrow(O,b,teal)}{g.segment(O,[b[0],0],gold,false,5)}
-      {info('箭頭長','5','投影長',fmt(Math.abs(b[0])))}
-    </>}
-  </>,alt?`倍數 ${fmt(v)}　兩邊相等`:`有向投影約 ${fmt(b[0])}`,
-    alt&&v===0?'零倍時兩邊都等於零。':'注意絕對值。',show);
-};
 const determinant:Illustration=(v,alt,show)=>{
   const g=alt?grid(-1,7,-1,6):grid(-1,6,-3,3),a:Point=alt?[2,1]:[4,0],b:Point=alt?[4,v]:[1,v];
   const d=a[0]*b[1]-a[1]*b[0];
@@ -117,7 +86,6 @@ const balance:Illustration=(v,alt,show)=>{
   </>,'合力 '+pair(s)+' 牛頓',Math.hypot(...s)===0?'回到原點，合力為零。':'綠箭頭表示還沒抵銷的力。',show);
 };
 export const vectorArt={
-  'ⅢA·3-2.1':project,'ⅢA·3-2.2':angle,'ⅢA·3-2.3':bound,
   'ⅢA·3-3.1':determinant,'ⅢA·3-3.2':land,
   'ⅢB·3-1.1':walk,'ⅢB·3-1.2':pull,'ⅢB·3-1.3':balance,
 };

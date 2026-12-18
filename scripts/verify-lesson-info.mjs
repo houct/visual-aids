@@ -21,7 +21,7 @@ const higher=electiveB?(await import('./check-elective-b.mjs')).lessons:elective
 const content = {...foundations,...geometry,...polynomials,...secondVolume,...higher};
 const sections = allChapters.filter(s=>elective?s.grade===(electiveB?'12乙':'12甲'):volume4?s.code.startsWith('Ⅳ'):volume3?s.code.startsWith('Ⅲ'):volume2?s.code.startsWith('Ⅱ·'):/^[1-4]-/.test(s.code));
 const entries = sections.flatMap(s=>s.lessons.map(l=>({ ...l, href:'#/book/'+s.slug+'/'+l.id })));
-assert.equal(entries.length,electiveB?54:elective?66:volume4?36:volume3?47:volume2?37:59);
+assert.equal(entries.length,electiveB?54:elective?66:volume4?36:volume3?49:volume2?37:59);
 assert.deepEqual(Object.values(STUDY_MINUTES),[[8,12],[12,15],[15,20],[20,25]]);
 const time = l=>'約 '+STUDY_MINUTES[l.studyTime].join('～')+' 分鐘';
 const counts = lessons=>lessons.length+' 堂微課　·　'+lessons.reduce((sum,l)=>sum+l.figureCount,0)+' 張互動圖解';
@@ -86,7 +86,7 @@ try {
       await checkWidth(l.code);
       if((volume2||volume3||volume4||elective)&&width===320){
         await page.getByRole('button',{name:'老師全展'}).click();
-        await page.locator(l.code.startsWith('ⅢA·3-1.')?'.vi-summary':'[data-panel=transfer]').waitFor();
+        await page.locator(/^ⅢA·3-[12]\./.test(l.code)?'.vi-summary':'[data-panel=transfer]').waitFor();
         await checkWidth(l.code+' expanded');
       }
       if(['3-1.1','4-1.3','4-4.4'].includes(l.code)) await shot(l.code);

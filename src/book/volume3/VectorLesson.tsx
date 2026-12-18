@@ -1,6 +1,6 @@
 import { guidedChapter } from '../foundations/guidedChapter';
 import { VectorCombinations } from './VectorCombinations';
-import { products } from './products';
+import { ProductLesson } from './ProductLesson';
 import { determinants } from './determinants';
 import { forces } from './forces';
 import { design } from './design';
@@ -13,11 +13,12 @@ import { VectorBasics } from './VectorBasics';
 import type { ComponentProps } from 'react';
 
 const GuidedVectors = guidedChapter(
-  {...products,...determinants,...forces,...design},
+  {...determinants,...forces,...design},
   {...vectorArt,...designArt},
 );
 
 export default function VectorLesson(props:ComponentProps<typeof GuidedVectors>) {
+  if(props.chapter.slug==='dot-products-a')return <ProductLesson {...props}/>;
   if(props.lesson.code==='ⅢA·3-1.3')return <VectorScale {...props}/>;
   if(props.lesson.code==='ⅢA·3-1.4')return <VectorCombinations {...props}/>;
   if(props.lesson.code==='ⅢA·3-1.2')return <VectorOperations {...props}/>;

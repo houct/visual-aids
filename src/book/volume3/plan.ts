@@ -4,7 +4,7 @@ export const thirdVolumePlan: Record<'vol-3a'|'vol-3b', Section[][]> = {
   'vol-3a': [
     [['radians-a',3],['trig-graphs-a',4],['angle-identities-a',3],['wave-sums-a',2]],
     [['exponential-graphs-a',3],['log-laws-a',3],['log-graphs-a',3]],
-    [['vector-combinations-a',4],['dot-products-a',3],['determinants-a',2]],
+    [['vector-combinations-a',4],['dot-products-a',5],['determinants-a',2]],
   ],
   'vol-3b': [
     [['sectors-b',3],['periodic-models-b',3]],

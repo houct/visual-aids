@@ -180,7 +180,7 @@ export function VectorCombinations({chapter,lesson,onBack,onNavigate,onSelectLes
         <nav aria-label="課末導覽" className="vi-actions border-t border-stone-200 pt-5">
           <button className="c3-link" onClick={()=>onSelectLesson(prev.id)}><ChevronLeft size={16}/>回顧 {prev.code}</button>
           <button className="c3-link" onClick={()=>onNavigate('#/aid/linear-combination-oblique-grid')}>延伸實驗 · 斜坐標格</button>
-          <button className="c3-next" onClick={()=>onNavigate('#/book/dot-products-a/1')}>ⅢA·3-2.1　沿指定方向前進了多少？<ArrowRight size={16}/></button>
+          <button className="c3-next" onClick={()=>onNavigate('#/book/dot-products-a/1')}>ⅢA·3-2.1　正射影與內積的意義<ArrowRight size={16}/></button>
         </nav>
       </ReadingBeat>
     </div>

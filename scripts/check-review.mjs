@@ -6,9 +6,9 @@ import {data} from './check-chapter3.mjs';
 const {checkpoints}=await data('book/checkpoints');
 const {numericValue, matchesAnswer}=await data('utils/mathExpression');
 const entries=BOOK_CHAPTERS.flatMap(section=>section.lessons).filter(l=>lessons[l.code]);
-assert.equal(entries.length,294);
+assert.equal(entries.length,296);
 const volumes=new Map();
-const customVector=/^ⅢA·3-1\.[1-4]$/;
+const customVector=/^ⅢA·3-(1\.[1-4]|2\.[1-5])$/;
 const {reasoning,classificationHint}=await data('book/volume3/combinations');
 // Count the two single-choice questions that remain in the bespoke lessons.
 // Constructions and multi-select tasks have no single correct option index.

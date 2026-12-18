@@ -44,7 +44,7 @@ try{
     await page.locator('[data-panel=main]').waitFor();
     if(lesson.code==='1-1.1'||auditControls) await shot('intro-'+lesson.code);
     await page.getByRole('button',{name:'老師全展'}).click();
-    await page.locator('[data-panel=transfer]').waitFor();
+    await page.locator(/^ⅢA·3-[12]\./.test(lesson.code)?'.vi-summary':'[data-panel=transfer]').waitFor();
     if(lesson.code==='2-2.1'){
       const keys=page.locator('details').filter({hasText:'計算機練習'}).last();
       await keys.locator('summary').click();

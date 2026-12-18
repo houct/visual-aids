@@ -18,7 +18,7 @@ lessons['ⅢA·3-1.3']=scale.scaleLesson;
 lessons['ⅢA·3-1.4']=combos.combinations;
 const registered=BOOK_CHAPTERS.flatMap(ch=>ch.lessons);
 assert.deepEqual(registered.map(l=>l.code).sort(),Object.keys(lessons).sort());
-assert.equal(registered.length,47);
+assert.equal(registered.length,49);
 for(const {code} of registered) {
   const prior=lessons[code].prior;
   if(prior.startsWith('Ⅲ'))assert.equal(prior.slice(0,2),code.slice(0,2),code+' wrong track');
@@ -151,7 +151,30 @@ for(let i=0;i<81;i++){
   assert.equal(combos.classified({...trial,verified:true}),judgments.join()==='2,0,1'&&reason===1);
 }
 console.log('PASS linear combinations, direction constraints and numbers of solutions');
-checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2','ⅢA·3-1.3','ⅢA·3-1.4'].includes(l.code)),lessons,{
+const dp=await data('book/volume3/products');
+const productLessons=BOOK_CHAPTERS.find(ch=>ch.slug==='dot-products-a').lessons;
+assert.deepEqual(productLessons.map(l=>l.id),['1','2','projection','3','5']);
+assert.deepEqual(productLessons.map(l=>dp.products[l.code].practice.map(t=>t.answers)),[
+  [[4*(-3)],[0,2]],[[-2*3],[135,45]],
+  [[dot(2,1,-2,3)/5],[1,2,4,-2]],[[0,2,3],[-6,dot(2,3,-4,-6)]],
+  [[2*hypot(5,12),10/13,24/13],[-3]],
+]);
+assert.equal(dp.projection([1,2],[0,0]),null);
+for(const u of [[1,1],[2,2],[-1,-1]])assert.deepEqual(dp.projection([1,3],u),[2,2]);
+for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)for(let c=-3;c<=3;c++)for(let d=-3;d<=3;d++){
+  const p=dp.projection([a,b],[c,d]);
+  if(p){
+    assert.ok(Math.abs(dot(a-p[0],b-p[1],c,d))<1e-9);
+    assert.ok(Math.abs(det(...p,c,d))<1e-9);
+  }
+  const gap=(a*a+b*b)*(c*c+d*d)-dp.dot([a,b],[c,d])**2;
+  assert.equal(gap,det(a,b,c,d)**2);
+}
+assert.ok(!dp.sameSelection([0,3],[0,2,3]));
+assert.ok(!dp.sameSelection([0,1,2,3],[0,2,3]));
+assert.ok(dp.sameSelection([3,2,0],[0,2,3]));
+console.log('PASS orthogonal decomposition, angles, Cauchy equality and bounds');
+checkLessonData(registered.filter(l=>!/^ⅢA·3-[12]\./.test(l.code)),lessons,{
   'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],
   'ⅢA·1-1.2':[[-225/180,360-225],135/180,5*180/6,-2*2.5],
   'ⅢA·1-1.3':[[6*1.5,6**2*1.5/2],5**2*2/2,8*12/2,18*2/6**2],
@@ -185,9 +208,6 @@ checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2','ⅢA·3-1.3'
   'ⅢB·2-2.1':[[10**3,.1*10**3],2*10,500/100,log(10,3000/3)],
   'ⅢB·2-2.2':[[65-35,10**((65-35)/10)],10**1,10**(-1),10*log(10,100)],
   'ⅢB·2-2.3':[[20/5,80*80/20],1000-100,180/60,32*8/2],
-  'ⅢA·3-2.1':[[6*cos(2*pi/3),24*cos(2*pi/3)],2*5,-3*4,15/5],
-  'ⅢA·3-2.2':[[dot(3,4,1,0),3/hypot(3,4)],dot(2,3,4,-1),-2*3,-4/hypot(-4,3)],
-  'ⅢA·3-2.3':[[Math.sqrt(4),2*hypot(3,4)],hypot(5,12),-3*hypot(3,4),dot(2,3,4,6)],
   'ⅢA·3-3.1':[[det(1,3,4,2),Math.abs(det(1,3,4,2))],det(3,0,0,4),det(0,4,3,0),6/2],
   'ⅢA·3-3.2':[[dot(3,4,-4,3),det(3,4,-4,3)/2],det(6,0,2,5)/2,hypot(8,6),4*6*sin(pi/6)/2],
   'ⅢB·3-1.1':[[6+8,hypot(-6,8)],8-3,5+5,hypot(-5,-12)],

@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+
+export async function verifyProducts({page,code,click,progress,inspect,width}){
+  const $=s=>page.locator(s);
+  const n=Number(code.at(-1));
+  const choose=name=>click(page.getByRole('button',{name,exact:true}).first());
+  const group=id=>$('[data-question="'+id+'"]');
+  const pick=(id,i)=>click(group(id).locator('.c3-choice').nth(i));
+  const confirm=id=>click(group(id).locator('.c3-next'));
+  const wrong=async(id,act,re)=>{
+    const before=await progress();
+    await act();
+    const hint=group(id).locator('.vi-feedback');
+    await hint.waitFor();
+    assert.match(await hint.innerText(),re);
+    assert.equal(await progress(),before);
+  };
+  const right=async(id,act)=>{
+    const before=await progress();
+    await act();await group(id).locator('.c3-solution').waitFor();
+    assert.ok(Number(await progress())>Number(before),id+' must advance');
+  };
+  const enter=async(id,value)=>{
+    const field=group(id).locator('math-field');
+    await click(field);
+    if(width<=768){
+      const key=k=>click($('.book-math-keys').getByRole('button',{name:k,exact:true}).first());
+      await key('清空');
+      for(const c of value)await key(c==='-'?'−':c);
+      await key('確認');
+    }else{
+      await page.waitForFunction(f=>document.activeElement===f,await field.elementHandle());
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type(value,{delay:50});
+      await page.keyboard.press('Enter');
+    }
+  };
+  const read=async()=>{
+    await $('.dp .vi-marker').first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await $('.dp-question').first().waitFor();
+  };
+  const slide=$('figure .dp-touch');
+  await inspect('initial');
+  await choose('老師全展');
+  await $('.vi-summary').waitFor();
+  assert.equal(await $('[data-practice]').count(),2);
+  assert.equal(await $('article figure').count(),1);
+  if(n===4)await click($('.dp-detail summary'));
+  await inspect('teacher');
+  await choose('全課已展開');
+  assert.equal(await progress(),'0');
+  if(n===1){
+    await slide.scrollIntoViewIfNeeded();
+    const {x,y,width:w,height:h}=await slide.boundingBox();
+    await page.mouse.move(x+w*.695,y+h*.26);
+    await page.mouse.down();
+    await page.mouse.move(x+w*.305,y+h*.26,{steps:8});
+    await page.mouse.up();
+    assert.ok(Math.abs(Number(await slide.getAttribute('aria-valuenow'))-120)<=1);
+    await choose('120°');
+    assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*−6/);
+    await choose('OA 長度 4');
+    assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*−12/);
+    await choose('90°');
+    assert.match(await $('.dp-note').innerText(),/重合/);
+    for(const val of [0,180]){await choose(val+'°');await inspect('collinear '+val);}
+    await slide.press('Home');
+    assert.equal(await slide.getAttribute('aria-valuenow'),'0');
+    await read();
+    await wrong('project',()=>pick('project',1),/絕對值/);
+    await right('project',()=>pick('project',2));
+    await wrong('product',()=>enter('product','12'),/鈍角/);
+    await right('product',()=>enter('product',width<=768?'-12':'4*(-3)'));
+    await pick('base',0);await wrong('base',()=>confirm('base'),/正方向/);
+    await pick('base',1);await wrong('base',()=>confirm('base'),/長度/);
+    await pick('base',1);await pick('base',2);await right('base',()=>confirm('base'));
+  }
+  if(n===2){
+    await choose('坐標差');
+    if(width===768)await page.waitForTimeout(5100);
+    assert.equal(await $('figure').getAttribute('data-step'),'1');
+    await choose('比較兩式');await read();
+    await pick('pairs',1);await wrong('pairs',()=>confirm('pairs'),/不同方向/);
+    assert.match((await $('.dp-draft .katex-html').innerText()).replace(/\s/g,''),/2×1/);
+    await pick('pairs',1);await pick('pairs',0);await pick('pairs',3);
+    await right('pairs',()=>confirm('pairs'));
+    await wrong('normal',()=>enter('normal','6'),/正負/);
+    await right('normal',()=>enter('normal','-6'));
+    await wrong('angle',()=>pick('angle',0),/符號/);await right('angle',()=>pick('angle',1));
+    await wrong('line',()=>pick('line',0),/反向/);await right('line',()=>pick('line',2));
+  }
+  if(n===3){
+    await choose('核對垂足');
+    await $('.vi-feedback').waitFor();
+    assert.equal(await progress(),'0');
+    await slide.press('ArrowRight');
+    await page.reload();await slide.waitFor();
+    assert.equal(await slide.getAttribute('aria-valuenow'),'2');
+    await choose('核對垂足');await $('.dp-pair .dp-after').waitFor();
+    assert.ok(Number(await progress())>0);
+    await click($('.dp-line button').last());
+    assert.match(await $('.dp-pair').innerText(),/−2/);
+    await read();
+    await wrong('factor',()=>enter('factor','-1'),/除以/);
+    await right('factor',()=>enter('factor',width<=768?'-0.2':'-1/5'));
+    await wrong('split',()=>pick('split',2),/對調/);
+    await right('split',()=>pick('split',1));
+  }
+  if(n===4){
+    for(const name of ['同向','反向','直角','零向量']){
+      await choose(name);await inspect(name);
+      assert.match(await $('.dp-note').innerText(),name==='零向量'?/不必/:name==='直角'?/小於/:/15/);
+    }
+    await read();
+    await pick('equal',2);await pick('equal',0);
+    await wrong('equal',()=>confirm('equal'),/零倍數/);
+    await page.reload();await group('equal').waitFor();
+    assert.equal(await group('equal').locator('[aria-pressed=true]').count(),2);
+    await pick('equal',3);await pick('equal',4);
+    await wrong('equal',()=>confirm('equal'),/垂直/);
+    await pick('equal',4);await right('equal',()=>confirm('equal'));
+    await wrong('parallel',()=>enter('parallel','6'),/負兩倍/);
+    await right('parallel',()=>enter('parallel','-6'));
+    await wrong('sign',()=>pick('sign',1),/反向/);
+    await right('sign',()=>pick('sign',2));
+  }
+  if(n===5){
+    await choose('同向');assert.match(await $('.dp-readout').innerText(),/1\.2, 1\.6.*10/s);
+    await choose('反向');assert.match(await $('.dp-readout').innerText(),/−10/);
+    await choose('垂直');assert.match(await $('.dp-readout').innerText(),/＝ 0/);
+    await read();
+    await wrong('cap',()=>enter('cap','13'),/半徑/);
+    await right('cap',()=>enter('cap','26'));
+    await wrong('witness',()=>pick('witness',0),/長度/);
+    await right('witness',()=>pick('witness',2));
+    await wrong('region',()=>pick('region',1),/同向/);
+    await right('region',()=>pick('region',0));
+    assert.notEqual(await progress(),'100');
+    await wrong('actual',()=>enter('actual','0'),/原點/);
+    await right('actual',()=>enter('actual','-3'));
+  }
+  await $('.vi-summary').waitFor();
+  assert.equal(await progress(),'100');
+  await inspect('completed');
+  await page.reload();await $('.vi-summary').waitFor();
+  assert.equal(await progress(),'100');
+  const route=page.url();
+  await click($('.dp nav .c3-next'));
+  await page.waitForURL('**/#/book/'+['','dot-products-a/2','dot-products-a/projection','dot-products-a/3','dot-products-a/5','determinants-a/1'][n]);
+  await $('article h1').filter({hasText:['','坐標表示與夾角','正射影向量與垂直分解','等號條件','柯西不等式的應用','交換兩條邊'][n]}).waitFor();
+  await page.goto(route);await $('.vi-summary').waitFor();
+  await click($('[title="重新閱讀本課"]'));
+  assert.equal(await progress(),'0');
+  assert.equal(await $('.vi-summary').count(),0);
+  if(n===2||n===4){
+    await page.evaluate(n=>{
+      const id=n===4?'3':'2';
+      localStorage.setItem('visual-aids-book-v1:dot-products-a-'+id,JSON.stringify({worked:1,finished:n===4}));
+      localStorage.setItem('houct_book_lesson_progress_v1',JSON.stringify({['dot-products-a:'+id]:n===4?1:.53}));
+    },n);
+    await page.reload();await $('.dp').waitFor();
+    if(n===4){
+      await page.goto(route.replace(/\/3$/,'/4'));
+      await $('article h1').filter({hasText:'等號條件'}).waitFor();
+      await $('.vi-summary').waitFor();
+      assert.equal(await progress(),'100');
+      assert.equal(await $('.dp-question .c3-solution').count(),0);
+    }else{
+      assert.equal(await progress(),'53');
+      await read();
+      assert.equal(await $('.dp-question').count(),1);
+      assert.equal(await $('.vi-summary').count(),0);
+    }
+  }
+}

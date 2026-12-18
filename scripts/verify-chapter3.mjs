@@ -247,6 +247,13 @@ async function run({code,url},width){
     await panel('main').waitFor();
     assert.equal(await progress(),'0');
     assert.equal(await loc('article figure').count(),1);
+    if(code.startsWith('ⅢA·3-2.')){
+      const {verifyProducts}=await import('./verify-products.mjs');
+      stage='plane dot products';
+      await verifyProducts({page,code,click,progress,inspect,width});
+      console.log('PASS',tag);
+      return;
+    }
     if(code==='ⅢA·3-1.3'){
       const {verifyVectorScale}=await import('./verify-vector-scale.mjs');
       stage='scalar multiplication';

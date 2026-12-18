@@ -12,8 +12,23 @@ const { guidedProgress,lessonProgress }=await data('book/progress');
 const {checkpoints}=await data('book/checkpoints');
 export {allChapters as BOOK_CHAPTERS} from './check-chapter3.mjs';
 export const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
-assert.equal(Object.keys(lessons).length,294);
+assert.equal(Object.keys(lessons).length,296);
+const dp=await data('book/volume3/products');
 for (const [code,lesson] of Object.entries(lessons)) {
+  if(code.startsWith('ⅢA·3-2.')){
+    const s={...dp.fresh,completed:[]},read=()=>dp.productProgress(lesson,s,lessonProgress);
+    assert.equal(read(),0);
+    for(const [id] of lesson.tasks){
+      const before=read();
+      assert.ok(before<1);
+      s.completed.push(id);
+      assert.ok(read()>before);
+    }
+    assert.equal(read(),1);
+    assert.equal(dp.productProgress(lesson,dp.restore({worked:1},.68),lessonProgress),.68);
+    assert.equal(dp.productProgress(lesson,dp.restore({finished:true},0),lessonProgress),1);
+    continue;
+  }
   if(code==='ⅢA·3-1.4'){
     const {initial,restore,combinationProgress}=await data('book/volume3/combinations');
     const s={...initial},read=()=>combinationProgress(s,lessonProgress);

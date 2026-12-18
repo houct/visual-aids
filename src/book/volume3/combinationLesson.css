@@ -87,6 +87,13 @@
 .vc .vc-step button:enabled:is(:hover,:active) { background:#0001; }
 .vc .vc-another { margin-top:16px; padding-top:14px; border-top:1px solid #deddd7; line-height:1.75; }
 .vc .vc-plot .vi-actions { min-height:44px; }
+.vc .depth-result { min-height:2lh; }
+@media (max-width:520px) {
+  .vc .depth-result { min-height:3lh; }
+}
+@media (max-width:360px) {
+  .vc .depth-result { min-height:4lh; }
+}
 @media (min-width:920px) {
   .vc .vc-pair { grid-template-columns:minmax(0,1fr) minmax(325px,.96fr); grid-template-rows:auto 1fr; gap:1.25rem 2rem; }
   .vc .vc-plot { grid-column:2; grid-row:1/3; }
