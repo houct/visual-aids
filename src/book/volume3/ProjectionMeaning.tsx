@@ -189,7 +189,40 @@ function Given({a,len,ontoB=false,drag=false,lit=''}:{a:number;len:number;ontoB?
 }
 
 
-function AlongOA(){
+const missing=99;
+function ProjectionCheck({complete}:{complete:boolean}){
+  const {s,pick,change,tone}=useProduct();
+  const pair=complete?[-3,3]:s.picks.signs??[missing,missing];
+  function select(i:number,value:number){
+    const next=[...pair];
+    next[i]=value;
+    change('angle',120);
+    pick('signs',next);
+    if(!next.includes(missing))tone(next[0]===-3&&next[1]===3);
+  }
+  return <div className="pm-check">
+    <p>把 B 從 60° 轉到 120°，H 仍離 O 有 3 格遠。表中哪個數會變號？</p>
+    <table aria-label="比較 60° 和 120° 的投影">
+      <thead><tr><th>夾角</th><th>有向投影 <Tex math="p"/></th><th>投影長 <Tex math="|p|"/></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">60°</th><td>3</td><td>3</td></tr>
+        <tr><th scope="row">120°</th>{pair.map((v,i)=><td key={i}>
+          <select aria-label={'120° 的'+(i?'投影長':'有向投影')} value={v} disabled={complete}
+            onChange={e=>select(i,Number(e.target.value))}>
+            <option value={missing} disabled>？</option>
+            <option value={3}>3</option><option value={0}>0</option><option value={-3}>−3</option>
+          </select>
+        </td>)}</tr>
+      </tbody>
+    </table>
+    {complete?<p className="c3-solution">120° 時，從 O 到 H 要向左走 3 格。有向投影是 −3，線段的長度仍是 3。</p>:
+      !pair.includes(missing)&&<Feedback>{pair.includes(0)?'H 和 O 重合時才會是 0。現在兩點相距幾格？':
+        pair[1]<0?'投影長量的是 O 和 H 之間的距離。距離可以是負數嗎？':
+        '從 O 朝 A 是正向。120° 時，從 O 到 H 是朝哪個方向走？'}</Feedback>}
+  </div>;
+}
+
+function AlongOA({complete}:{complete:boolean}){
   const {a,len,change}=useExample();
   const {link,active}=useLink();
   const [dragging,draggingNow]=useState(false);
@@ -197,7 +230,12 @@ function AlongOA(){
   const base=useMotion(len,650);
   const {p}=shadowOf(angle);
   const b=polar(O,angle,6*unit);
+  const conceal=!complete&&(angle===120||a===120);
   const equality=exact(angle)?'=':'\\approx';
+  const observation=conceal?'看看橙色箭頭從 O 指向哪一邊。':
+    angle===90?'H 與 O 重合，沿 OA 的位移為 0。':
+    angle===120?'三角形內的銳角是 60°。求有向投影時，要用兩向量的夾角 120°。':
+    (angle===0||angle===180?'B 在直線上，H 就是 B。':'')+(angle<90?'H 在 O 的右邊，p 為正。':'H 在 O 的左邊，p 為負。');
   function move(n:number){change('angle',clamp(n));}
   function drag(svg:SVGSVGElement,cx:number,cy:number){
     const pt=new DOMPoint(cx,cy).matrixTransform(svg.getScreenCTM()!.inverse());
@@ -206,13 +244,14 @@ function AlongOA(){
   }
   return <div className="dp-pair pm-sign">
     <div className="space-y-3">
-      <p className="book-prose">圖 2 把 OA 放回水平，取從 O 到 A 的方向為正。讓長度為 6 的 <Tex math="\overrightharpoon{OB}"/> 轉動，看看 H 怎樣移動。</p>
+      <p className="book-prose">換一個例子。圖 2 固定水平的 OA，以從 O 到 A 為正向。讓長度為 6 的 <Tex math="\overrightharpoon{OB}"/> 轉動，觀察垂足 H。</p>
       <p className="book-prose">從 O 到 H 的<button {...link('y')}>帶正負號的位移量</button>，稱為 <Tex math="\overrightharpoon{OB}"/> 在 <Tex math="\overrightharpoon{OA}"/> 方向上的<b>有向投影</b>，記作 <Tex math="p"/>。</p>
       <p>線段 <Tex math="\overline{OH}"/> 的長度稱為<b>投影長</b>，等於 <Tex math="|p|"/>。</p>
+      <p>兩個非零向量從同一點出發，所夾的角取 0° 到 180°，稱為兩向量的<b>夾角</b>。圖中 <Tex math="\theta=\angle AOB"/>。</p>
     </div>
     <figure className="pm-art" data-panel="angle">
       <svg className="dp-touch" viewBox="0 0 360 222" role="slider" aria-label="兩向量的夾角" tabIndex={0}
-        aria-valuemin={0} aria-valuemax={180} aria-valuenow={a} aria-valuetext={angle+' 度，有向投影 '+show(p)}
+        aria-valuemin={0} aria-valuemax={180} aria-valuenow={a} aria-valuetext={angle+' 度'+(conceal?'':'，有向投影 '+show(p))}
         onKeyDown={e=>{
           if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
           e.preventDefault();move(e.key==='Home'?0:e.key==='End'?180:a+(['ArrowLeft','ArrowUp'].includes(e.key)?1:-1));
@@ -230,118 +269,217 @@ function AlongOA(){
       <div className="pm-angles" role="group" aria-label="比較夾角">{[0,60,90,120,180].map(n=>
         <button key={n} aria-pressed={a===n} onClick={()=>move(n)}>{n}°</button>)}</div>
       <div className="dp-readout" data-lit={active==='y'}>
-        <span>有向投影 p {exact(angle)?'＝':'≈'} {show(p)}</span>
-        <span>投影長 {exact(angle)?'＝':'≈'} {show(Math.abs(p))}</span>
+        <span>有向投影 p {conceal?'＝ ？':(exact(angle)?'＝ ':'≈ ')+show(p)}</span>
+        <span>投影長 {conceal?'＝ ？':(exact(angle)?'＝ ':'≈ ')+show(Math.abs(p))}</span>
       </div>
-      <p className="dp-note">{angle===90?'H 與 O 重合，沿 OA 的位移為 0。':angle===120?'三角形內的銳角是 60°，兩向量的夾角卻是 120°。':
-        (angle===0||angle===180?'B 在直線上，H 就是 B。':'')+(angle<90?'H 在 O 的右邊，p 為正。':'H 在 O 的左邊，p 為負。')}</p>
-      <div className="pm-scale">
+      {complete?<div className="pm-scale">
         <span>OA 長 {show(base)}</span>
         <button className="c3-link" onClick={()=>change('shortOA',len===4?1:0)}>{len===4?'把 OA 縮短一半':'還原 OA 的長度'}</button>
-      </div>
+      </div>:<p className="dp-note">{observation}</p>}
     </figure>
     <div className="space-y-3">
-      <p>比較圖 2 的 60° 和 120°。兩次 H 都離 O 有 3 格遠，一次在右邊，一次在左邊，所以有向投影分別是 3 和 −3。</p>
-      <h3>用夾角求有向投影</h3>
-      <p>兩個非零向量從同一點出發，所夾的角取 0° 到 180°，稱為兩向量的<b>夾角</b>。圖中 <Tex math="\theta=\angle AOB"/>。</p>
-      <p className="book-prose">以 O 為原點，<Tex math="p"/> 就是 B 的橫坐標。由餘弦的定義，</p>
-      <Tex display math="\textcolor{#a34810}{p}=\textcolor{#087a68}{|\overrightharpoon{OB}|}\cos\theta"/>
-      <div className="pm-calc" data-lit={active==='y'}>
-        <Tex display math={'p=\\textcolor{#087a68}{6}\\cos '+angle+'^\\circ'+equality+'\\textcolor{#a34810}{'+Number(p.toFixed(2))+'}'}/>
-      </div>
+      <ProjectionCheck complete={complete}/>
+      <ReadingBeat visible={complete} className="space-y-3 pt-2">
+        <h3>用夾角求有向投影</h3>
+        <p className="book-prose">以 O 為原點，<Tex math="p"/> 就是 B 的橫坐標。由餘弦的定義，</p>
+        <Tex display math="\textcolor{#a34810}{p}=\textcolor{#087a68}{|\overrightharpoon{OB}|}\cos\theta"/>
+        <div className="pm-calc" data-lit={active==='y'}>
+          <Tex display math={'p=\\textcolor{#087a68}{6}\\cos '+angle+'^\\circ'+equality+'\\textcolor{#a34810}{'+Number(p.toFixed(2))+'}'}/>
+        </div>
+        <p className="dp-note">{observation}</p>
+        <p>算式裡用到了 OB 的長度，卻沒有用到 OA 的長度。即使把 OA 縮短一半，直線和正方向都沒變，垂足 H 和有向投影也就不變。</p>
+      </ReadingBeat>
     </div>
   </div>;
 }
 
+// Each pause belongs to the drawing or expression that has just appeared.
+// Scrolling past the example leaves the finished comparison, never a locked page.
+const beats=[
+  ['ready',550],['drawH',1500],['alongA',2000],['drawK',1500],['alongB',2400],
+  ['baseA',1100],['multiplyA',2100],['baseB',1100],['multiplyB',1900],['compare',0],
+] as const;
+const last=beats.length-1;
+const vector=(label:string)=>'\\overrightharpoon{'+label+'}';
+const ink=(color:string,n:string|number)=>'\\textcolor{'+color+'}{'+n+'}';
+
+function ProductRow({b,a,len,active,step,choose}:{
+  b:boolean;a:number;len:number;active:boolean;step:number;choose:()=>void;
+}){
+  const v=shadowOf(a,b,len);
+  const base=b?'OB':'OA', baseInk=b?green:indigo;
+  const projected=step>=(b?4:2),multiplied=step>=(b?8:6);
+  const projection=ink(b?indigo:green,v.moving)+'\\cos '+a+'^\\circ';
+  const eq=exact(a)?'=':'\\approx';
+  // For free angles keep the cosine exact until the last step.
+  const factor=exact(a)?ink(ochre,number(v.p)):'('+projection+')';
+  return <button className="pm-row" disabled={step!==last} aria-pressed={active} onClick={choose}
+    aria-label={'沿 '+base+(projected?'，有向投影 '+show(v.p):'')+(multiplied?'，乘積 '+show(v.product):'')}>
+    <span style={{color:baseInk}}>沿 {base}</span>
+    <span>
+      {projected&&<span className="pm-val"><small>投影</small><Tex math={projection+eq+ink(ochre,Number(v.p.toFixed(2)))}/></span>}
+      {multiplied&&<span className="pm-product"><small>乘積</small><Tex math={ink(baseInk,v.base)+'\\times'+factor+eq+Number(v.product.toFixed(2))}/></span>}
+    </span>
+  </button>;
+}
+
 function InnerProduct(){
   const {a,len,change}=useExample();
-  const {s,teacher}=useProduct();
-  const {ref,visible,passed}=useVisibleStage<HTMLElement>();
-  const {ref:heading,visible:atSwap}=useVisibleStage<HTMLHeadingElement>();
-  const [demo,setDemo]=useState(()=>!teacher&&!quiet()&&!s.completed.includes('read')&&s.values.ontoB===undefined);
-  const [reversed,showSecond]=useState(false);
-  const ontoB=s.values.ontoB===undefined?reversed:s.values.ontoB===1;
-  const base=ontoB?'OB':'OA';
-  const {p,product,moving}=shadowOf(a,ontoB,len);
-  const [switched,setSwitched]=useState(false);
+  const {s,teacher,done}=useProduct();
+  const {ref,visible,passed,bringIntoView}=useVisibleStage<HTMLElement>();
   const {active,link}=useLink();
+  const ready=teacher||done('read')||s.floor===1||s.values.ontoB!==undefined||quiet();
+  const [step,go]=useState(ready?last:0);
+  const [paused,pause]=useState(false);
+  const [switched,setSwitched]=useState(false);
+  const [beat,delay]=beats[step];
+  const final=step===last;
+  const ontoB=final?s.values.ontoB===1:step===3||step===4||step>=7;
+  const base=ontoB?'OB':'OA',other=ontoB?'OA':'OB';
+  const {p,product}=shadowOf(a,ontoB,len);
   const point=ontoB?'A':'B',foot=ontoB?'K':'H';
   const baseColor=ontoB?green:indigo;
-  const symbol=(s:string)=>'\\overrightharpoon{'+s+'}';
-  const eq=exact(a)?'=':'\\approx';
-  // No progress depends on playback. Both calculations remain readable.
-  useEffect(()=>{
-    if(!demo)return;
-    if(passed){setDemo(false);return;}
-    if(!visible||!atSwap||active)return;
-    const timer=window.setTimeout(()=>{
-      showSecond(true);setSwitched(true);setDemo(false);
-    },5200);
-    return ()=>window.clearTimeout(timer);
-  },[demo,visible,passed,atSwap,active,a,len]);
-  function switchTo(b:boolean){
-    setDemo(false);
-    change('ontoB',b?1:0);
-    if(b!==ontoB)setSwitched(true);
+  const drawing=step>0&&step<5;
+  const explanation=step===0?'兩支箭頭都留在原位。':
+    step<5?a===0||a===180?point+' 在直線 '+base+' 上，垂足 '+foot+' 就是 '+point+'。':
+      '從 '+point+' 向直線 '+base+' 作垂線，垂足是 '+foot+'。':
+    !final?'把沿 '+base+' 的有向投影乘上 '+base+' 的長度 '+(ontoB?6:len)+'。':
+      '兩個乘積'+(exact(a)?'都是':'都約為')+show(product)+'。點算式可回看作圖。';
+  const finish=(b:boolean)=>{
+    go(last);pause(false);change('ontoB',b?1:0);
+    setSwitched(final&&b!==ontoB);
+  };
+  function direction(b:boolean){
+    const term=link(b?'v':'u');
+    return <button {...term} data-lit={term['data-lit']||step>0&&ontoB===b}
+      onClick={e=>{term.onClick(e);if(final)finish(b);}}>{b?'OB':'OA'} 方向</button>;
   }
+  useEffect(()=>{
+    if(final)return;
+    if(passed||quiet()){finish(ontoB);return;}
+    if(!visible||paused)return;
+    const timeout=window.setTimeout(()=>{
+      if(step===last-1)finish(true);
+      else go(step+1);
+    },delay);
+    return ()=>window.clearTimeout(timeout);
+  },[step,visible,passed,paused,a,len]);
+  function replay(){
+    bringIntoView();pause(false);setSwitched(false);go(0);
+  }
+  const eq=exact(a)?'=':'\\approx';
   return <>
-    <div className="pm-lead space-y-3">
-      <h2 className="c3-heading">從有向投影到內積</h2>
-      <p>在圖 2 中，即使把 OA 縮短一半，直線仍是同一條，垂足 H 和有向投影都不變。</p>
-      <p>如果這支箭頭代表推力，長度就很重要了。同樣把箱子沿施力方向推動 3 公尺，推力加倍，做的功也加倍。一般來說，定力所做的功等於<b>力的大小</b>乘上<b>位移在施力方向上的有向投影</b>。</p>
-    </div>
     <div className="dp-pair pm-inner">
       <div className="space-y-3">
-        <p>向量也有這樣的乘法。選一個向量作為<b>基準向量</b>，用它的長度乘上另一個向量在這個方向上的有向投影，所得的數稱為兩向量的<b>內積</b>。</p>
-        <p className="book-prose">圖 3 沿用剛才的兩支箭頭。沿 <button {...link(ontoB?'v':'u')}>{base} 方向</button> 看，{a===0||a===180?<>{point} 在直線上，垂足 {foot} 就是 {point}。</>:<>從 {point} 作垂線，垂足是 {foot}。</>}由此得到<button {...link('y')}>有向投影</button></p>
-        <Tex display math={'p='+moving+'\\cos '+a+'^\\circ'+eq+'\\textcolor{'+ochre+'}{'+Number(p.toFixed(2))+'}'}/>
-        <Tex display math={symbol(base)+'\\cdot'+symbol(ontoB?'OA':'OB')+'=\\underbrace{\\textcolor{'+baseColor+'}{|'+symbol(base)+'|}}_{\\text{基準長}}\\times\\underbrace{\\textcolor{'+ochre+'}{p}}_{\\text{有向投影}}'}/>
-        <p>中間的點讀作「內積」。內積是一個數，稱為<b>純量</b>。</p>
+        <h2 className="c3-heading">交換投影方向</h2>
+        <p>圖 3 沿用圖 2 的兩支箭頭。這次兩支箭頭都不動，只換一個方向看。</p>
+        <p className="book-prose">沿 {direction(false)}，把 B 投影到直線 OA 上。改沿 {direction(true)}，就把 A 投影到直線 OB 上。</p>
       </div>
-      <figure ref={ref} className="pm-art pm-swap" data-panel="swap" data-base={base}>
-        <svg viewBox="0 0 360 252" role="img" aria-label={(ontoB?'A':'B')+' 投影到直線 '+base+'，夾角 '+a+' 度，有向投影 '+show(p)+'，內積 '+show(product)}>
+      <figure ref={ref} className="pm-art pm-swap" data-panel="swap" data-base={base} data-beat={beat} data-paused={!final&&(paused||!visible)}>
+        <svg viewBox="0 0 360 252" role="img" aria-label={'OA 長 '+len+'，OB 長 6，夾角 '+a+' 度。'+(final?'把 '+point+' 投影到直線 '+base+'，垂足是 '+foot+'。':'')+explanation}>
           <Given a={a} len={len} ontoB={ontoB} lit={active}/>
-          {[false,true].map(b=><g key={String(b)} aria-hidden={b!==ontoB}
-            className={b!==ontoB?'pm-out':switched?'pm-switch':''}>
-            <Drop a={a} len={len} ontoB={b} lit={active==='y'}/>
+          {step>0&&[false,true].map(b=><g key={String(b)} aria-hidden={b!==ontoB}
+            className={b!==ontoB?'pm-out':drawing||switched?'pm-switch':''}>
+            <Drop a={a} len={len} ontoB={b}/>
           </g>)}
         </svg>
-        <figcaption>圖 3　OA 長 {len}，OB 長 6
-          <button className="c3-link" onClick={()=>switchTo(!ontoB)}><ArrowLeftRight size={16}/>交換投影方向</button>
-        </figcaption>
+        <figcaption>圖 3　夾角 {a}°　<span style={{color:indigo}}>OA 長 {len}</span><span style={{color:green}}>OB 長 6</span></figcaption>
+        <p className="pm-narration" aria-live="polite">{explanation}</p>
         <div className="pm-rows" role="group" aria-label="對照兩種算法">
-          {[false,true].map(b=>{
-            const v=shadowOf(a,b,len),active=ontoB===b;
-            const baseColor=b?green:indigo,movingColor=b?indigo:green;
+          {[false,true].map(b=><ProductRow key={String(b)} b={b} a={a} len={len} active={step>0&&ontoB===b} step={step} choose={()=>finish(b)}/>)}
+        </div>
+        <div className="vi-actions">
+          {final?<><button className="c3-link" onClick={()=>finish(!ontoB)}><ArrowLeftRight size={16}/>交換投影方向</button>
+            {!quiet()&&<button className="c3-link" onClick={replay}><RotateCcw size={15}/>重播</button>}</>:
+            <><button className="c3-link" onClick={()=>pause(!paused)}>{paused?'繼續播放':'暫停'}</button>
+              <button className="c3-link" onClick={()=>finish(ontoB)}>看完整算式</button></>}
+        </div>
+      </figure>
+      <ReadingBeat visible={ready||step>=4} className={step>=4?'space-y-3':'space-y-3 pm-replaying'}>
+        <p>夾角 <Tex math="\theta"/> 不變。沿 OA 的有向投影是 <Tex math={ink(green,6)+'\\cos\\theta'}/>，沿 OB 的有向投影是 <Tex math={ink(indigo,len)+'\\cos\\theta'}/>。</p>
+        <h3>把另一支箭頭的長度也算進來</h3>
+        <p>沿 OA 看時，<Tex math="\overrightharpoon{OA}"/> 是投影的<b>基準向量</b>。把有向投影乘上 OA 的長度，就同時用到了兩支箭頭的長度。換成沿 OB 看，乘積會變嗎？</p>
+        <ReadingBeat visible={ready||final} className={'pm-reason space-y-3'+(final?'':' pm-replaying')}>
+          <p>{a===90?'兩支箭頭垂直，兩次有向投影都是 0，兩個乘積也都是 0。':
+            <>兩個有向投影不同，乘積卻{exact(a)?'都是':'都約為'} {show(product)}。寫開來看，只是 {len} 和 6 交換了相乘的順序。</>}</p>
+          <Tex display math={ink(indigo,len)+'('+ink(green,6)+'\\cos\\theta)='+ink(green,6)+'('+ink(indigo,len)+'\\cos\\theta)'}/>
+        </ReadingBeat>
+      </ReadingBeat>
+    </div>
+    <ReadingBeat visible={ready||final} className="pm-definition space-y-4">
+      <h2 className="c3-heading">內積的意義</h2>
+      <p>用一個向量的長度乘上另一個向量在這個方向上的有向投影，得到的數稱為兩向量的<b>內積</b>。中間的點讀作「內積」。</p>
+      <div className={final?'pm-example':'pm-example pm-replaying'}>
+        <p>圖 3 目前沿 {base} 方向看，<Tex math="p"/> 是 <Tex math={vector(other)}/> 在這個方向上的有向投影。</p>
+        <Tex display math={vector(base)+'\\cdot'+vector(other)+'=\\underbrace{'+ink(baseColor,'|'+vector(base)+'|')+'}_{\\text{基準長}}\\times\\underbrace{'+ink(ochre,'p')+'}_{\\text{有向投影}}'}/>
+        <Tex display math={'='+ink(baseColor,ontoB?6:len)+'\\times'+(exact(a)?ink(ochre,number(p)):'('+ink(ochre,(ontoB?len:6)+'\\cos '+a+'^\\circ')+')')+eq+Number(product.toFixed(2))}/>
+      </div>
+      <div className="c3-rule space-y-2">
+        <p>設兩個非零向量 <Tex math="\overrightharpoon{u}"/>、<Tex math="\overrightharpoon{v}"/> 的夾角為 <Tex math="\theta"/>，則</p>
+        <Tex display math="\overrightharpoon{u}\cdot\overrightharpoon{v}=|\overrightharpoon{u}|\,|\overrightharpoon{v}|\cos\theta"/>
+        <p>內積是一個<b>純量</b>。交換兩向量，內積不變，這就是<b>內積的交換律</b>。</p>
+        <Tex display math="\overrightharpoon{u}\cdot\overrightharpoon{v}=\overrightharpoon{v}\cdot\overrightharpoon{u}"/>
+      </div>
+      <p>兩向量都非零時，內積的正負取決於 <Tex math="\cos\theta"/>。夾角小於 90° 時為正，大於 90° 時為負，兩向量互相垂直時為 0。</p>
+      <p><b>零向量</b>沒有指定的方向，無法談夾角。另規定它與任何向量的內積都是 0。</p>
+      <WorkExample/>
+      <EndOfReading/>
+    </ReadingBeat>
+  </>;
+}
 
-            return <button className="pm-row" aria-pressed={active} key={String(b)}
-              aria-label={'沿 '+(b?'OB':'OA')+'，有向投影 '+show(v.p)+'，內積 '+show(v.product)} onClick={()=>switchTo(b)}>
-              <span style={{color:baseColor}}>沿 {b?'OB':'OA'}</span>
-              <span className={active&&switched?'pm-animate':''} key={active?'on':'off'}>
-                <Tex math={'\\textcolor{'+baseColor+'}{'+v.base+'}\\times(\\textcolor{'+movingColor+'}{'+v.moving+'}\\cos '+a+'^\\circ)'}/>
-                <Tex math={exact(a)?'='+v.base+'\\times\\textcolor{'+ochre+'}{'+number(v.p)+'}='+v.product:'\\approx '+Number(v.product.toFixed(2))}/>
-              </span>
-            </button>;
+function WorkExample(){
+  const {teacher}=useProduct();
+  const [angle,turn]=useState(60);
+  const a=Math.round(useMotion(angle,850));
+  const force=shadowOf(a,true).p;
+  const from:Point=[108,136],to=polar(from,a,108);
+  const end=from[0]+force*27;
+  const eq=exact(a)?'=':'\\approx';
+  return <details className="dp-detail pm-work" open={teacher}>
+    <summary>應用（選讀）　斜拉箱子時，拉力做了多少功？</summary>
+    <p>箱子沿地面向右移動 3 公尺。每次都用 4 牛頓的力拉箱子，只改變拉力的方向。拉力做的功會一樣嗎？</p>
+    <div className="pm-work-pair">
+      <figure className="pm-art">
+        <svg viewBox="0 0 352 236" role="img" aria-label={'箱子向右移動 3 公尺，拉力與水平夾角 '+a+' 度，水平分量 '+show(force)+' 牛頓'}>
+          <path d="M10 181H342" stroke="#a39d8d" strokeWidth="2"/>
+          <g fill="none" stroke="#9f998d" strokeDasharray="5 4">
+            <rect x="252" y="126" width="74" height="54" rx="4"/>
+          </g>
+          <g stroke="#876444" strokeWidth="1.7">
+            <rect x="34" y="126" width="74" height="54" rx="4" fill="#ebd5b5"/>
+            <path d="M40 133H102V173H40Z M40 133L102 173 M40 173L102 133" fill="none" opacity=".7"/>
+          </g>
+          <path d="M108 136H236" stroke="#999382" strokeDasharray="4 3"/>
+          {a>0&&a<90&&<path d={'M'+to+'V153'} stroke={ochre} strokeWidth="1.8" strokeDasharray="4 3"/>}
+          {force>0&&<Arrow start={[108,153]} end={[end,153]} color={ochre}/>}
+          <text className="pm-label" x="178" y="174" fill={ochre}>水平分量 {show(force)} N</text>
+          <Arrow start={from} end={to} color={green}/>
+          <text className="pm-label" x={to[0]+44} y={to[1]-16} fill={green}>拉力 4 N</text>
+          {a===90?<path d="M108 120h16v16" stroke={indigo} strokeWidth="1.6" fill="none"/>:
+            a>0&&<path d={'M132 136A24 24 0 0 0 '+polar(from,a,24)} fill="none" stroke={indigo}/>}
+          {a===60&&<text className="dp-letter" x="145" y="123" fill={indigo}>60°</text>}
+          <Arrow start={[71,199]} end={[289,199]} color={indigo}/>
+          <text className="pm-label" x="180" y="224" fill={indigo}>位移 3 m</text>
+        </svg>
+        <figcaption>圖 4　改變拉力方向，位移不變</figcaption>
+        <div className="vi-actions" role="group" aria-label="拉力方向">
+          {['水平拉','斜向上拉','鉛直拉'].map((label,i)=>{
+            const t=[0,60,90][i];
+            return <button className="c3-choice" key={t} aria-pressed={angle===t} onClick={()=>turn(t)}>{label}</button>;
           })}
         </div>
       </figure>
-      <div className="space-y-3">
-        <h3 ref={heading}>交換投影方向</h3>
-        <p>{a===90?'這時兩個垂足都在 O，兩次有向投影和內積都是 0。':
-          <>沿 OA 和沿 OB 投影，得到的有向投影不同。為什麼算出的內積卻相同？</>}</p>
-        <p>把兩個算式寫在一起。夾角沒變，只是長度 {len} 和 6 交換了相乘的順序。</p>
-        <Tex display math={'\\textcolor{#4947be}{'+len+'}(\\textcolor{#087a68}{6}\\cos\\theta)=\\textcolor{#087a68}{6}(\\textcolor{#4947be}{'+len+'}\\cos\\theta)'}/>
+      <div>
+        <p>定力 <Tex math="\overrightharpoon{F}"/> 所做的<b>功</b>等於力與位移 <Tex math="\overrightharpoon{s}"/> 的內積。沿位移方向看，只要把拉力的水平分量乘上位移大小。</p>
+        <Tex display math="W=\overrightharpoon{F}\cdot\overrightharpoon{s}"/>
+        <Tex display math={'=('+ink(green,4)+'\\cos '+a+'^\\circ)\\times '+ink(indigo,3)}/>
+        <Tex display math={eq+Number((3*force).toFixed(2))+'\\,\\mathrm{J}'}/>
+        <p className="dp-note">{a===90?'拉力與位移垂直，水平分量為 0，這個力沒有做功。':a===0?'拉力全部沿著位移方向，做功 12 焦耳。':
+          '水平分量'+(exact(a)?'是':'約為')+show(force)+' 牛頓，做功'+(exact(a)?'':'約')+show(force*3)+' 焦耳。'}</p>
       </div>
     </div>
-    <div className="c3-rule space-y-2">
-      <p>設兩個非零向量 <Tex math="\overrightharpoon{u}"/>、<Tex math="\overrightharpoon{v}"/> 的夾角為 <Tex math="\theta"/>，則</p>
-      <Tex display math="\overrightharpoon{u}\cdot\overrightharpoon{v}=|\overrightharpoon{u}|\,|\overrightharpoon{v}|\cos\theta"/>
-      <p>交換兩向量，內積不變，這就是<b>內積的交換律</b>。</p>
-      <Tex display math="\overrightharpoon{u}\cdot\overrightharpoon{v}=\overrightharpoon{v}\cdot\overrightharpoon{u}"/>
-    </div>
-    <p>兩向量都非零時，內積的正負取決於 <Tex math="\cos\theta"/>。夾角小於 90° 時為正，大於 90° 時為負，兩向量互相垂直時為 0。</p>
-    <p><b>零向量</b>沒有指定的方向，無法談夾角。另規定它與任何向量的內積都是 0。</p>
-  </>;
+  </details>;
 }
 
 // The two choices have different mathematical roles, even if reversing them
@@ -410,20 +548,20 @@ export function Meaning(){
   const {s,done,solve}=useProduct();
   const [started,start]=useState(()=>done('shadow')||s.floor===1||s.values.angle!==undefined);
   const crossed=done('shadow')||s.floor===1;
+  const signs=crossed||(s.picks.signs?.[0]===-3&&s.picks.signs[1]===3);
   return <section id="exploration" className="space-y-6 pm">
     <Horizontal/>
     <div className="pm-lead pm-intro space-y-3">
       <h2 className="c3-heading">有向投影與投影長</h2>
-      <p>垂足 H 告訴我們走到哪裡。要用一個數表示從 O 到 H 的位移，還得先約定正方向。</p>
+      <p>剛才固定 B，改變投影的方向。現在反過來，固定投影的方向，看看 B 移動時，垂足 H 會落在哪裡。</p>
     </div>
     {!started&&<ReadThrough onReach={()=>start(true)}/>}
     <ReadingBeat visible={started} className="pm-middle">
-      <AlongOA/>
-      {!done('shadow')&&<ReadThrough onReach={()=>solve('shadow')}/>}
+      <AlongOA complete={signs}/>
+      {signs&&!done('shadow')&&<ReadThrough onReach={()=>solve('shadow')}/>}
     </ReadingBeat>
     <ReadingBeat visible={crossed} className="pm-next space-y-6">
       <InnerProduct/>
-      <EndOfReading/>
       <After ids="read">
         <Compose/>
         <After ids="compose">
@@ -437,5 +575,4 @@ export function Meaning(){
       </After>
     </ReadingBeat>
   </section>;
-
 }

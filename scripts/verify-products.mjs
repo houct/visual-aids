@@ -44,7 +44,18 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
   await choose('老師全展');
   await $('.vi-summary').waitFor();
   assert.equal(await $('[data-practice]').count(),2);
-  assert.equal(await $('article figure').count(),n===1?3:1);
+  assert.equal(await $('article figure').count(),n===1?4:1);
+  if(n===1){
+    assert.equal(await $('.pm-swap').getAttribute('data-beat'),'compare');
+    assert.equal(await $('.pm-product').count(),2);
+    assert.equal(await $('.pm-work[open]').count(),1);
+    for(const [label,deg,joules] of [['水平拉',0,12],['鉛直拉',90,0],['斜向上拉',60,6]]){
+      await choose(label);
+      await page.waitForFunction(a=>document.querySelector('.pm-work svg[role=img]').getAttribute('aria-label').includes('夾角 '+a+' 度'),deg);
+      const work=await $('.pm-work .katex-display .katex-html').last().textContent();
+      assert.equal(work.replace(/\s/g,''),'='+joules+'J');
+    }
+  }
   if(n===4)await click($('.dp-detail summary'));
   await inspect('teacher');
   await choose('全課已展開');
@@ -76,19 +87,60 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
       await page.waitForFunction(a=>document.querySelector('.pm-sign .dp-touch').getAttribute('aria-valuetext').startsWith(a+' 度'),value);
     };
     await angle(120);
+    assert.match(await $('.dp-readout').innerText(),/？[\s\S]*？/);
+    assert.equal(await slide.getAttribute('aria-valuetext'),'120 度');
+    assert.equal(await $('.pm-calc,.pm-swap').count(),0);
+    const signs=$('.pm-check select');
+    await signs.first().selectOption('3');
+    await signs.last().selectOption('3');
+    assert.match(await $('.pm-check .vi-feedback').innerText(),/正向/);
+    await signs.last().selectOption('-3');
+    assert.match(await $('.pm-check .vi-feedback').innerText(),/距離/);
+    assert.equal(await progress(),'0');
+    await signs.first().selectOption('-3');
+    const checkOffset=()=>$('.pm-check').evaluate(el=>el.getBoundingClientRect().top+scrollY);
+    const initialOffset=await checkOffset();
+    await signs.last().selectOption('3');
+    await $('.pm-check .c3-solution').waitFor();
+    if(width<=768)assert.ok(Math.abs(await checkOffset()-initialOffset)<2,'check table moved');
     assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*投影長\s*＝\s*3/);
     assert.doesNotMatch(await $('.dp-readout').innerText(),/內積/);
     await angle(90);
-    assert.match(await $('.dp-note').innerText(),/重合/);
+    assert.match(await $('.pm-sign .dp-note').innerText(),/重合/);
     for(const val of [0,180]){await angle(val);await inspect('collinear '+val);}
     await slide.press('Home');
     assert.equal(await slide.getAttribute('aria-valuenow'),'0');
     await angle(120);
     await advance('.pm-swap');
     const fig=$('.pm-swap');
+    const phase=name=>$('.pm-swap[data-beat="'+name+'"]').waitFor();
+    const animate=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: no-preference)').matches);
+    if(animate){
+      await fig.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await phase('alongA');
+      await choose('暫停');
+      assert.equal(await $('.pm-val').count(),1);
+      assert.equal(await $('.pm-product,.pm-definition').count(),0);
+      await choose('繼續播放');
+      await phase('alongB');
+      assert.equal(await $('.pm-val').count(),2);
+      assert.equal(await $('.pm-product').count(),0);
+      await phase('multiplyA');
+      assert.equal(await $('.pm-product').count(),1);
+      await phase('compare');
+      assert.equal(await fig.getAttribute('data-base'),'OB');
+      await click(fig.getByRole('button',{name:'重播'}));
+      await phase('drawH');
+      assert.equal(await $('.pm-product').count(),0);
+      await choose('看完整算式');
+    }
+    await phase('compare');
+    assert.equal(await $('.pm-product').count(),2);
+    assert.equal(await $('.pm-work[open]').count(),0);
+    await click($('.pm-row').first());
     const math=async sel=>(await $(sel+' .katex-html').allTextContents()).join('').replace(/\s/g,'');
     const row='.pm-row[aria-pressed=true]';
-    const definition='.pm-inner > div:first-child .katex-display';
+    const definition='.pm-example';
     const points=()=>fig.locator('svg > g[transform]').evaluateAll(gs=>gs.map(g=>g.getAttribute('transform')));
     const given=await points();
     assert.equal(given.length,2);
@@ -102,6 +154,11 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     assert.match(await fig.locator(':scope > svg[role="img"]').getAttribute('aria-label'),/A 投影到直線 OB/);
     assert.match(await math(row),/6×\(−2\)=−12/);
     assert.match(await math('.pm-row[aria-pressed=false]'),/4×\(−3\)=−12/);
+    await choose('OA 方向');
+    assert.equal(await fig.getAttribute('data-base'),'OA');
+    assert.match(await math(definition),/OA⋅OB=.*OA/);
+    await choose('OB 方向');
+    assert.equal(await fig.getAttribute('data-base'),'OB');
     await inspect('reverse 120');
     await page.reload();await fig.waitFor();
     assert.equal(await fig.getAttribute('data-base'),'OB');

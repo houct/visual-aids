@@ -27,8 +27,8 @@ type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:num
 type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
 export const products:Record<string,Course>={
   'ⅢA·3-2.1':{
-    prior:'ⅢA·3-1.4',guide:'圖 1 固定 (3,4)，轉動直線，請學生指出哪一點跟著移動。圖 2 比較 60° 與 120°，再改變 OA 的長度。圖 3 沿用同一對向量。交換方向後，有向投影和內積各有什麼變化？',
-    hint:'先找出投影到哪個方向。這個方向的向量是基準，另一個向量的長度乘上夾角餘弦才是有向投影。',
+    prior:'ⅢA·3-1.4',guide:'圖 1 固定 B，圖 2 固定投影方向。比較 60° 與 120° 時，哪個量要帶負號？圖 3 先比較兩個有向投影，再看基準長乘上有向投影的結果。若夾角是 90°，哪些量會變成 0？',
+    hint:'先看垂足在原點的哪一邊，分清有向投影和線段長度。求內積時，再乘上投影所沿的向量長度。',
     tasks:[['shadow','read',65],['read','read',72],['compose','choice',34],['inverse','blank',22],['base','explain',24]],
     practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],
   },
