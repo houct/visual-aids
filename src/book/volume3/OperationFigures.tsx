@@ -8,11 +8,24 @@ import type { Links } from './VectorReading';
 import { Feedback } from './OperationFeedback';
 
 const unit=44;
+const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const screen=([x,y]:Point):Point=>[142+x*unit,167-y*unit];
 const at=(name:string)=>screen(points[name]);
 const move=([x,y]:Point)=>'translate('+x+' '+y+')';
 const shifts:Record<string,Point>={O:[-14,22],A:[17,5],B:[-13,-10],C:[15,-6],D:[14,15],P:[15,-10],Q:[-15,17]};
 const distance=(p:Point,q:Point)=>Math.hypot(...displacement(p,q));
+
+// Draw a single barb over each letter, as in the adjacent KaTeX notation.
+export function VectorTag({x,y,name,color}:{x:number;y:number;name:string;color:string}){
+  const letters=[...name],wide=name.includes('w');
+  return <g className="vo-symbol" transform={'translate('+x+' '+y+')'} fill={color} stroke={color}
+    textAnchor="middle" data-vector={name} aria-hidden>
+    {letters.map((letter,i)=><g key={i} transform={'translate('+(i-(letters.length-1)/2)*16+' 0)'}>
+      <text>{letter}</text>
+      {letter!=='+'&&letter!=='−'&&<path d={wide?'M-9 -13h18l-4 -4':'M-7 -13h14l-4 -4'}/>}
+    </g>)}
+  </g>;
+}
 const readPoint=(e:PointerEvent<SVGSVGElement>,last:boolean):Point=>{
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
   return [p.x,p.y+(last?44:0)];
@@ -58,10 +71,24 @@ function SumOrder({swap,links}:{swap:boolean;links:Links}){
   </div>;
 }
 
-function DifferenceReadout({mode,seen,done,playing,path}:{
-  mode:Props['s']['mode'];seen:boolean;done:boolean;playing:boolean;path:string;
+function Comparison({mode,seen,links}:{mode:Props['s']['mode'];seen:boolean;links:Links}){
+  return <div className="vo-comparison" aria-live="polite">
+    {(seen?[false,true]:[false]).map(diff=>{
+      const current=diff===(mode!=='sum');
+      const part=(id:string,math:string)=>current&&!(id==='neg'&&mode==='common')
+        ?<button {...links.link(id)}><Tex math={math}/></button>:<Tex math={math}/>;
+      return <div key={String(diff)} aria-current={current}>
+        <b>{diff?'差':'和'}</b>
+        <span className="vo-parts">{part('u','(3,1)')} ＋ {diff?part('neg','(1,-2)'):part('y','(-1,2)')} ＝ {part('x',diff?'(4,-1)':'(2,3)')}</span>
+      </div>;
+    })}
+  </div>;
+}
+
+function DifferenceReadout({done,playing,path}:{
+  done:boolean;playing:boolean;path:string;
 }){
-  if(mode==='common'&&!done){
+  if(!done){
     const drawn=path?displacement(points[path[0]],points[path[1]]):null;
     return <div className="vo-compare-parts" aria-live="polite">
       <span/><span>水平</span><span>鉛直</span>
@@ -72,17 +99,13 @@ function DifferenceReadout({mode,seen,done,playing,path}:{
       </span>)}
     </div>;
   }
-  if(mode==='common')return (
+  return (
     <div className="vo-verification" data-playing={playing} aria-live="polite">
       <span><Tex math="\overrightharpoon{BA}"/></span>
       <span><Tex math="=-\overrightharpoon{v}"/></span>
       <span><Tex math="+\overrightharpoon{u}"/></span>
       <span><Tex math="=\overrightharpoon{u}-\overrightharpoon{v}"/></span>
     </div>);
-  return <div className="vo-comparison" aria-live="polite">
-    <div aria-current={mode==='sum'}><b>和</b><Tex math="(3,1)+(-1,2)=(2,3)"/></div>
-    {seen&&<div aria-current={mode==='reverse'}><b>差</b><Tex math="(3,1)+(1,-2)=(4,-1)"/></div>}
-  </div>;
 }
 
 type Grab={id:number;start:Point;name:string;arrow:boolean};
@@ -91,6 +114,13 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
   const joined=teacher||s.joined,done=teacher||s[task],exchanged=teacher||s.exchanged;
   const swap=s.swapped;
   const [mode,setMode]=useState(teacher?'common':s.mode);
+  const [arriving,setArriving]=useState(false);
+  // Only the student's transition needs staging. Resume and teacher views are immediate.
+  useEffect(()=>{
+    if(!arriving)return;
+    const timer=window.setTimeout(()=>setArriving(false),900);
+    return ()=>window.clearTimeout(timer);
+  },[arriving]);
   const [replay,setReplay]=useState(0);
   const [trace,setTrace]=useState(false);
   const [touched,setTouched]=useState(false);
@@ -101,9 +131,9 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
   const grab=useRef<Grab|null>(null);
   const placing=add&&!joined;
   const common=sub&&mode==='common';
-  const drawing=!done&&(add&&joined||common||last);
+  const drawing=!done&&!arriving&&(add&&joined||common||last);
   const reverse=sub&&mode==='reverse';
-  const names=last?'OPQ':common||placing?'OAB':reverse?'OABD':'OABC';
+  const names=last?'OPQ':common||placing||reverse?'OAB':'OABC';
   const answer=add?'OC':last?'PQ':'BA';
   const path=done?answer:wrong;
   const label=add?'圖 1　接續兩段位移':sub?'圖 2　減去一個向量':'圖 4　畫出差向量';
@@ -119,7 +149,7 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
       const feedback=checkArrow(task,first,name);
       setFrom('');tone(!feedback);
       if(feedback){setWrong(first+name);setHint(feedback);}
-      else {setReplay(1);update({[task]:true});}
+      else {if(motionAllowed())setReplay(1);update({[task]:true});}
     }
   };
   const handlers={
@@ -152,68 +182,72 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
     },
     onLostPointerCapture(){grab.current=null;setDrag(null);},
   };
-  const vector=(a:string,b:string,color:string,key:string,trace=false)=>
+  const vector=(a:string,b:string,color:string,key:string,trace=false,tag?:[number,number,string])=>
     <g {...links.link(key)}>
       <path d={'M'+at(a)+'L'+at(b)} stroke={links.active===key?color:'transparent'} opacity=".18" strokeWidth="19" strokeLinecap="round"/>
       <Arrow start={at(a)} end={at(b)} color={color} trace={trace}/>
+      {tag&&<VectorTag x={tag[0]} y={tag[1]} name={tag[2]} color={color}/>}
     </g>;
   const shift=(p:Point)=>({transform:'translate('+p[0]+'px,'+p[1]+'px)'});
   const offset=placing&&drag?displacement(at('O'),drag):displacement(at('O'),at(add&&(!joined||swap)?'O':'A'));
   const showProof=common&&done&&replay>0;
   const prompt=placing?<>拖曳<b>橙箭頭的圓圈</b>，把兩段路接起來。也可以點圖上的新起點。</>:
+    common&&!done&&!from?'對照虛線 OD，依序點起點和終點，或拖曳作圖。':
     drawing?(from?'已選 '+from+' 為起點。再選終點。':add?'從出發點直達最後抵達的地方，怎麼畫？依序點起點、終點，或拖曳作圖。':
-      <>依序點起點、終點，或從起點拖到終點，畫出{last?<Tex math="\overrightharpoon{q}-\overrightharpoon{p}"/>:<Tex math="\overrightharpoon{u}-\overrightharpoon{v}"/>}。</>):
-    sub&&!common?(reverse?'橙箭頭反向，長度不變。綠箭頭表示兩向量的差。':'比較相加和相減時，第二段有什麼不同。'):
+      <>依序點起點、終點，或從起點拖到終點，畫出<Tex math="\overrightharpoon{q}-\overrightharpoon{p}"/>。</>):
+    sub&&!common?(reverse?<>從 A 接上<button {...links.link('neg')}><Tex math="-\overrightharpoon{v}"/></button> 到 D。<button {...links.link('x')}>綠箭頭 OD</button> 表示兩向量的差。</>:'比較相加和相減時，第二段有什麼不同。'):
     add?(exchanged?'現在走 O → '+(swap?'B':'A')+' → C。兩種走法的終點相同。':'綠箭頭表示全程的位移。試試先走橙箭頭。'):
     last?'從 P 到 Q，向左 4 格、向下 3 格。':'把綠箭頭 OD 平移到 B，剛好指向 A。再看從 B 經 O 到 A 的兩段路。';
-  return <figure className="vi-plane vo-board" data-panel={add?'main':task}>
+  return <figure className="vi-plane vo-board" data-panel={add?'main':task} data-mode={sub?mode:undefined} data-arriving={arriving||undefined}>
     <div className="vi-toolbar"><b>{label}</b>
       {drawing&&<button className="c3-link" onClick={()=>{setFrom('');setHint('');setWrong('');}}>重畫</button>}
       {common&&done&&<button className="c3-link vo-replay" onClick={()=>setReplay(n=>n+1)}>重看走法</button>}
     </div>
-    <p className="vi-instruction" aria-live="polite">{prompt}</p>
+    <p className="vi-instruction" aria-live="polite"><span key={sub?mode:'walk'}>{prompt}</span></p>
     <svg viewBox="0 0 364 248" className={placing||drawing?'vi-touch':''} role="img"
-      aria-label={label+'，'+(common&&done?'OABD':names).split('').map(n=>n+pair(points[n])).join('、')+
+      aria-label={label+'，'+(common||reverse?'OABD':names).split('').map(n=>n+pair(points[n])).join('、')+
+        (last?'':'，藍色 u，橙色 v')+(reverse?'，AD 是負 v':'')+(common?'，虛線 OD 表示 u 減 v':'')+
         (add&&joined?(swap?'，先走 OB 再走 BC':'，先走 OA 再走 AC'):'')+
         (path&&(!sub||common)?'，所畫箭頭 '+path:'')} {...handlers}>
-      {grid(last,reverse||common&&done)}
+      {grid(last,reverse||common)}
       <g transform={move([0,last?-44:0])}>
         {add&&exchanged&&<polygon points={['O','A','C','B'].map(n=>at(n).join(',')).join(' ')} fill={green} fillOpacity=".055"/>}
         {add&&<g>
-          {joined&&<g opacity=".35">{vector('O','B',ochre,'y')}{exchanged&&<>{vector('O','A',indigo,'u')}{vector('B','C',indigo,'u')}{vector('A','C',ochre,'y')}</>}</g>}
-          <g className="vo-slide" style={shift(displacement(at('O'),at(swap?'B':'O')))}>{vector('O','A',indigo,'u')}</g>
-          <g className={drag?'':'vo-slide'} data-grab={placing?'true':undefined} style={shift(offset)}>
+          <g className="vo-ghost" opacity=".31" pointerEvents="none" aria-hidden>
             {vector('O','B',ochre,'y')}
+            {exchanged&&<>{vector('O','A',indigo,'u')}{vector('B','C',indigo,'u')}{vector('A','C',ochre,'y')}</>}
+          </g>
+          <g className="vo-slide" style={shift(displacement(at('O'),at(swap?'B':'O')))}>{vector('O','A',indigo,'u',false,[236,160,'u'])}</g>
+          <g className={drag?'':'vo-slide'} data-grab={placing?'true':undefined} style={shift(offset)}>
+            {vector('O','B',ochre,'y',false,[95,131,'v'])}
             {placing&&<DragPoint at={at('O')} color={ochre} hint={!touched}/>}
           </g>
         </g>}
-        {sub&&<g key={replay}>
-          <g className={showProof?'vo-base':''}>
-            {vector('O','A',indigo,'u')}
-            <g opacity={common?1:.32}>{vector('O','B',ochre,'y')}</g>
+        {sub&&<g>
+          <g key={'base'+replay} className={showProof?'vo-base':''}>
+            {vector('O','A',indigo,'u',false,[236,160,'u'])}
+            <g className="vo-original">{vector('O','B',ochre,'y',false,mode==='sum'?undefined:[95,131,'v'])}</g>
           </g>
-          {!common&&<g key={mode}>
-            {vector('A',reverse?'D':'C',ochre,'y',trace)}
-            <g className="vo-second">{vector('O',reverse?'D':'C',green,'x',trace)}</g>
+          {mode==='sum'?<g key="sum">
+            {vector('A','C',ochre,'y',trace,[227,87,'v'])}
+            <g className="vo-second">{vector('O','C',green,'x',trace,[149,96,'u+v'])}</g>
+          </g>:<g key="difference">
+            <g className="vo-negative">{vector('A','D',ochre,'neg',trace&&!common,[324,151,'−v'])}</g>
+            <g className="vo-second vo-reference">{vector('O','D',green,'x',trace&&!common,[245,231,'u−v'])}</g>
+            <text className="vo-point-d" x={at('D')[0]+12} y={at('D')[1]+16} fill={green}>D</text>
           </g>}
-          {common&&done&&<>
-            <g className="vo-reference">
-              <path d={'M'+at('O')+'L'+at('D')} stroke={green} strokeWidth="2" strokeDasharray="6 5"/>
-              <path d={'M'+at('D')+'l-12 2 2 -9Z'} fill={green}/>
-              <text x={at('D')[0]+8} y={at('D')[1]+12} fill={green}>D</text>
-            </g>
-            {showProof&&<>
-              <g className="vo-moving-difference">{vector('O','D',green,'x')}</g>
-              <g className="vo-proof">
-                {vector('B','O',ochre,'y',true)}
-                <g className="vo-second">{vector('O','A',indigo,'u',true)}</g>
+          {showProof&&<>
+              <g key={'slide'+replay} className="vo-moving-difference">{vector('O','D',green,'x')}</g>
+              <g key={'steps'+replay} className="vo-proof">
+                {vector('B','O',ochre,'neg',true,[85,131,'−v'])}
+                <g className="vo-second">{vector('O','A',indigo,'u',true,[236,160,'u'])}</g>
               </g>
-            </>}
           </>}
         </g>}
         {last&&<>{vector('O','P',indigo,'u')}{vector('O','Q',ochre,'y')}</>}
         {path&&(!sub||common)&&<g key={path+replay} className={showProof?'vo-direct':''}>
-          {vector(path[0],path[1],done?green:'#ba4835','x',done&&replay>0&&!showProof)}
+          {vector(path[0],path[1],done?green:'#ba4835',done?'x':'attempt',done&&replay>0&&!showProof,
+            add&&done?[149,96,'u+v']:undefined)}
         </g>}
         {drawing&&from&&drag&&<Arrow start={at(from)} end={drag} color={green}/>}
         {names.split('').map(n=><g key={n} transform={move(at(n))} data-node={n}>
@@ -225,6 +259,7 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
         {placing&&!touched&&<DragCue/>}
       </g>
     </svg>
+    {sub&&<Comparison mode={mode} seen={teacher||s.reversed} links={links}/>}
     {(placing||drawing)&&<div className="vi-actions vo-points"><span>{from?'終點':'起點'}</span>
       {names.split('').map(n=><button key={n} className="c3-choice" aria-pressed={from===n} onClick={()=>choose(n)}>{n}</button>)}</div>}
     {hint&&!sub&&<Feedback>{hint}</Feedback>}
@@ -236,15 +271,17 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
       </div>
     </>}
     {sub&&<>
-      <DifferenceReadout key={replay} mode={mode} seen={teacher||s.reversed} done={done} playing={showProof} path={path}/>
+      {common&&!arriving&&<DifferenceReadout key={replay} done={done} playing={showProof} path={path}/>}
       {hint&&<Feedback>{hint}</Feedback>}
       <div className="vi-actions">
         {!common&&<button className="c3-choice" onClick={()=>{
           const next=reverse?'sum':'reverse';
           setTrace(true);setMode(next);update({reversed:true,mode:next});
         }}>{reverse?'還原第二段':'把第二段反向'}</button>}
-        {(s.reversed||teacher)&&<button className={common?'c3-link':'c3-next'} onClick={()=>{
+        {(reverse||common)&&<button className={common?'c3-link':'c3-next'} onClick={()=>{
           const next=common?'reverse':'common';
+          setArriving(!common&&!done&&motionAllowed());
+          setTrace(false);
           setMode(next);update({mode:next});setHint('');setFrom('');setWrong('');setReplay(0);
         }}>
           {common?'回看首尾相接':'回到共同起點作圖'}</button>}

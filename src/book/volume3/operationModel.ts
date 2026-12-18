@@ -49,7 +49,7 @@ export function checkArrow(task:Task,from:string,to:string){
 
 export type OperationState={
   version:2; joined:boolean; sum:boolean; exchanged:boolean; reversed:boolean; difference:boolean;
-  swapped:boolean; mode:'sum'|'reverse'|'common'; readSum:boolean; readProof:boolean; readLaws?:boolean;
+  swapped:boolean; mode:'sum'|'reverse'|'common'; readExchange?:boolean; readSum:boolean; readProof:boolean; readLaws?:boolean;
   k:number; explored:boolean; factor:boolean; doubled:boolean; picked:number[]; signs:number[];
   rows:number[]; selected:number[]; identified:boolean; transfer:boolean;
   legacy:number; floor:number; legacyFinished:boolean;

@@ -11,36 +11,44 @@ import { lessonProgress } from '../progress';
 import { ReadingBeat,ReadThrough,useLink } from './VectorReading';
 import { useVectorTone } from './useVectorTone';
 import { Construction } from './OperationFigures';
+import { Grouping } from './OperationGrouping';
 import { Calculate,Example,Match } from './OperationWork';
 import { Scaling } from './OperationScale';
 import { exampleDone,finished,initial,operationProgress,resume,rowsDone,type OperationState,type Props } from './operationModel';
 import './vectorBasics.css';
 import './vectorOperations.css';
 
-function Grouping(){
-  const [right,setRight]=useState(false);
-  return <details className="vo-grouping">
-    <summary>三段路怎麼相加？看加法結合律</summary>
-    <p className="book-prose">連走三段路，先合併前兩段或後兩段，都從同一點出發，到達同一個終點。</p>
-    <div className="vo-groups" data-right={right}>
-      <span><Tex math="\overrightharpoon{u}"/></span>
-      <span><Tex math="\overrightharpoon{v}"/></span>
-      <span><Tex math="\overrightharpoon{w}"/></span>
-    </div>
-    <div className="vi-actions">
-      <button className="c3-choice" onClick={()=>setRight(!right)}>{right?'改成先合併前兩段':'改成先合併後兩段'}</button>
-    </div>
-    <div className="vo-law">
-      <Tex math="(\overrightharpoon{u}+\overrightharpoon{v})+\overrightharpoon{w}"/>
-      <Tex math="=\overrightharpoon{u}+(\overrightharpoon{v}+\overrightharpoon{w})"/>
-    </div>
-  </details>;
+// The same two walks stay on the page when the student changes the order.
+function Routes({s,update}:Props){
+  return <div className="vo-routes" role="group" aria-label="切換圖 1 的走法">
+    {[false,true].map(swapped=>
+      <button key={String(swapped)} aria-pressed={s.swapped===swapped} onClick={event=>{
+        update({swapped});
+        const routes=event.currentTarget.parentElement!;
+        const plot=routes.closest('.vo-pair')?.querySelector('svg[role=img]');
+        if(!plot)return;
+        const top=plot.getBoundingClientRect().top-56;
+        if(top<0&&routes.getBoundingClientRect().bottom-top<=innerHeight)
+          window.scrollBy({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      }}>
+        <span>{swapped?'先橙後藍':'先藍後橙'}</span>
+        <span>O → {swapped?'B':'A'} → C</span>
+        <span>
+          <Tex math={swapped?'\\overrightharpoon{v}':'\\overrightharpoon{u}'}/>
+          <Tex math="+"/>
+          <Tex math={swapped?'\\overrightharpoon{u}':'\\overrightharpoon{v}'}/>
+          <Tex math="=\overrightharpoon{OC}"/>
+        </span>
+      </button>)}
+  </div>;
 }
 
 function Addition(props:Props){
   const {s,teacher}=props;
   const links=useLink(),{link}=links;
-  return <div className="vo-pair">
+  const exchanged=teacher||s.exchanged;
+  return <>
+  <div className="vo-pair">
     <div className="space-y-4">
       <h2 className="c3-heading">向量的加法</h2>
       <p className="book-prose">上一課我們看到，平移整支箭頭，所表示的向量不變。</p>
@@ -51,7 +59,7 @@ function Addition(props:Props){
       </div>
     </div>
     <Construction {...props} task="sum" links={links}/>
-    <div className="space-y-4 vo-after">
+    <div className="vo-after vo-sum-copy">
       <ReadingBeat visible={teacher||s.sum} className="space-y-3">
         <p className="book-prose">你畫的<button {...link('x')}>綠箭頭</button>表示從 O 直達 C 的位移，稱為這兩個向量的<b>和向量</b>。把兩支箭頭首尾相接來作和向量，稱為<b>三角形法</b>。</p>
         <div className="vo-equations" aria-live="polite">
@@ -61,16 +69,25 @@ function Addition(props:Props){
         </div>
         <p className="book-prose">橫向總共向右 2 格，縱向總共向上 3 格。求和向量時，<b>對應的分量分別相加</b>。</p>
       </ReadingBeat>
-      <ReadingBeat visible={teacher||s.exchanged} className="space-y-3">
+      <ReadingBeat visible={exchanged} className="space-y-3">
         <h3 className="c3-heading">平行四邊形法</h3>
-        <p className="book-prose">把兩種走法合在一起，就得到平行四邊形 OACB。由共同起點 O 指向對角頂點 C 的箭頭表示和向量。</p>
-        <p className="book-prose">無論經過 A 或 B，終點都是 C。兩個分量各自相加時都能交換順序，因此向量加法也滿足<b>交換律</b>。</p>
+        <p className="book-prose">把兩種走法疊在一起，就得到平行四邊形 OACB。每一種走法都沿著它的兩條鄰邊。</p>
+      </ReadingBeat>
+      <ReadingBeat visible={exchanged} className="vo-route-slot">
+        <Routes {...props}/>
+      </ReadingBeat>
+      <ReadingBeat visible={exchanged} className="space-y-3">
+        <p className="book-prose">無論經過 A 或 B，和向量都是由共同起點 O 指向對角頂點 C 的<button {...link('x')}>綠箭頭</button>。交換兩個向量的順序，和向量不變。這就是加法的<b>交換律</b>。</p>
+        {!teacher&&!s.readExchange&&<ReadThrough onReach={()=>props.update({readExchange:true})}/>}
         <Tex display math="\overrightharpoon{u}+\overrightharpoon{v}=\overrightharpoon{v}+\overrightharpoon{u}"/>
-        <Grouping/>
-        {!teacher&&!s.readSum&&<ReadThrough onReach={()=>props.update({readSum:true})}/>}
       </ReadingBeat>
     </div>
-  </div>;
+  </div>
+  <ReadingBeat visible={teacher||s.readExchange||s.readSum}>
+    <Grouping/>
+    {!teacher&&!s.readSum&&<ReadThrough onReach={()=>props.update({readSum:true})}/>}
+  </ReadingBeat>
+  </>;
 }
 
 function Subtraction(props:Props){
@@ -79,20 +96,17 @@ function Subtraction(props:Props){
   return <div className="vo-pair">
     <div className="space-y-4">
       <h2 className="c3-heading">向量的減法</h2>
-      <p className="book-prose">仍用剛才的兩個向量。減去 <Tex math="\overrightharpoon{v}"/>，就是加上它的反向量 <Tex math="-\overrightharpoon{v}"/>，所得的向量稱為<b>差向量</b>。</p>
+      <p className="book-prose">回到圖 1。從 O 沿<button {...links.link('u')}>藍箭頭 <Tex math="\overrightharpoon{u}"/></button> 走到 A。若要減去<button {...links.link('y')}>橙箭頭 <Tex math="\overrightharpoon{v}"/></button>，就接上它的反向量。所得的向量稱為<b>差向量</b>。</p>
       <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=\overrightharpoon{u}+(-\overrightharpoon{v})"/>
-      <p className="book-prose">{teacher?<>比較兩種畫法。先把<button {...links.link('y')}>橙箭頭</button>反向再首尾相接，或從共同起點作圖。</>:s.mode==='common'?
-        <>圖 2 的藍箭頭和<button {...links.link('y')}>橙箭頭</button>都從 O 出發。現在比較兩個終點的位置。</>:
-        s.mode==='reverse'?<>從 A 接上反向的<button {...links.link('y')}>橙箭頭</button>，終點就從 C 改到 D。</>:
-        <>在圖 2 把<button {...links.link('y')}>橙箭頭</button>反向，看看從 A 出發會走到哪裡。</>}</p>
+      <p className="book-prose">在圖 2 比較兩種走法。從 A 出發，第二段反向後，終點會從 C 移到哪裡？</p>
     </div>
     <Construction {...props} task="difference" links={links}/>
     <div className="space-y-4 vo-after">
       <ReadingBeat visible={teacher||s.reversed} className="space-y-3">
-        <p className="book-prose">從 A 出發，原本向左 1 格、向上 2 格。箭頭反向後，改成向右 1 格、向下 2 格。兩個分量都變號，<Tex math="-\overrightharpoon{v}=(1,-2)"/>。</p>
+        <p className="book-prose">原本從 A 向左 1 格、向上 2 格到 C。反向後，改成向右 1 格、向下 2 格到 D。兩個分量都變號，<Tex math="-\overrightharpoon{v}=(1,-2)"/>。</p>
         <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=(3-(-1),1-2)"/>
-        <Tex display math="=(4,-1)"/>
-        <p className="book-prose">若把兩個原向量放回共同起點 O，該怎麼連接 A、B，才能畫出同一個差向量？</p>
+        <Tex display math="=(4,-1)=\overrightharpoon{OD}"/>
+        <p className="book-prose">記住從 O 到 D 的位移。把兩個原向量放回共同起點 O，該怎麼連接 A、B，才能畫出相同的位移？</p>
       </ReadingBeat>
       <ReadingBeat visible={teacher||s.difference} className="space-y-3">
         <h3 className="c3-heading">從哪個終點出發？</h3>
