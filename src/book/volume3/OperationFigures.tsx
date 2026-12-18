@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState,type PointerEvent } from 'react';
+import { useEffect,useRef,useState,type PointerEvent,type ReactNode } from 'react';
 import { Hand } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
 import { Arrow,DragPoint,green,indigo,ochre } from './VectorPlane';
@@ -14,6 +14,17 @@ const at=(name:string)=>screen(points[name]);
 const move=([x,y]:Point)=>'translate('+x+' '+y+')';
 const shifts:Record<string,Point>={O:[-14,22],A:[17,5],B:[-13,-10],C:[15,-6],D:[14,15],P:[15,-10],Q:[-15,17]};
 const distance=(p:Point,q:Point)=>Math.hypot(...displacement(p,q));
+
+// A control follows the derivation in reading order. On a narrow screen the
+// arrows may be just above the viewport when the reader chooses a new walk.
+export function showWalk(control:HTMLButtonElement){
+  const board=control.closest('.vo-pair')?.querySelector('figure');
+  if(!board||matchMedia('(min-width:920px)').matches&&board.getBoundingClientRect().top>=0)return;
+  const target=board.dataset.panel==='difference'?board:board.querySelector('svg[role=img]');
+  if(!target)return;
+  const top=target.getBoundingClientRect().top-64;
+  if(top<0)window.scrollBy({top,behavior:motionAllowed()?'smooth':'instant'});
+}
 
 // Draw a single barb over each letter, as in the adjacent KaTeX notation.
 export function VectorTag({x,y,name,color}:{x:number;y:number;name:string;color:string}){
@@ -109,7 +120,9 @@ function DifferenceReadout({done,playing,path}:{
 }
 
 type Grab={id:number;start:Point;name:string;arrow:boolean};
-export function Construction({task,s,update,teacher,tone,links}:{task:Task;links:Links}&Props){
+export function Construction({task,s,update,teacher,tone,links,children}:{
+  task:Task;links:Links;children?:(next:ReactNode,proofStep:number)=>ReactNode;
+}&Props){
   const add=task==='sum',sub=task==='difference',last=task==='transfer';
   const joined=teacher||s.joined,done=teacher||s[task],exchanged=teacher||s.exchanged;
   const swap=s.swapped;
@@ -122,6 +135,17 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
     return ()=>window.clearTimeout(timer);
   },[arriving]);
   const [replay,setReplay]=useState(0);
+  const [proofStep,setProofStep]=useState(2);
+  const [verified,setVerified]=useState(teacher||s.difference);
+  const drawingBoard=useRef<HTMLElement>(null);
+  // Match the translation, the walk via O, and the final equality. Replaying
+  // the construction never hides the explanation the student has already read.
+  useEffect(()=>{
+    if(!sub||!replay)return;
+    const viaO=window.setTimeout(()=>setProofStep(1),2100);
+    const identity=window.setTimeout(()=>{setProofStep(2);setVerified(true);},3760);
+    return ()=>{window.clearTimeout(viaO);window.clearTimeout(identity);};
+  },[sub,replay]);
   const [trace,setTrace]=useState(false);
   const [touched,setTouched]=useState(false);
   const [from,setFrom]=useState('');
@@ -133,7 +157,7 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
   const common=sub&&mode==='common';
   const drawing=!done&&!arriving&&(add&&joined||common||last);
   const reverse=sub&&mode==='reverse';
-  const names=last?'OPQ':common||placing||reverse?'OAB':'OABC';
+  const names=last?'OPQ':common||placing?'OAB':'OABC';
   const answer=add?'OC':last?'PQ':'BA';
   const path=done?answer:wrong;
   const label=add?'圖 1　接續兩段位移':sub?'圖 2　減去一個向量':'圖 4　畫出差向量';
@@ -149,7 +173,13 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
       const feedback=checkArrow(task,first,name);
       setFrom('');tone(!feedback);
       if(feedback){setWrong(first+name);setHint(feedback);}
-      else {if(motionAllowed())setReplay(1);update({[task]:true});}
+      else {
+        if(motionAllowed()){
+          if(sub)setProofStep(0);
+          setReplay(1);
+        }
+        update({[task]:true});
+      }
     }
   };
   const handlers={
@@ -191,21 +221,33 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
   const shift=(p:Point)=>({transform:'translate('+p[0]+'px,'+p[1]+'px)'});
   const offset=placing&&drag?displacement(at('O'),drag):displacement(at('O'),at(add&&(!joined||swap)?'O':'A'));
   const showProof=common&&done&&replay>0;
+  const next=reverse&&<div className="vi-actions">
+    <button className="c3-next" onClick={e=>{
+      showWalk(e.currentTarget);
+      if(e.currentTarget.matches(':focus-visible'))drawingBoard.current?.focus({preventScroll:true});
+      setArriving(!done&&motionAllowed());
+      setTrace(false);setMode('common');update({mode:'common'});
+    }}>回到共同起點作圖</button>
+  </div>;
   const prompt=placing?<>拖曳<b>橙箭頭的圓圈</b>，把兩段路接起來。也可以點圖上的新起點。</>:
     common&&!done&&!from?'對照虛線 OD，依序點起點和終點，或拖曳作圖。':
     drawing?(from?'已選 '+from+' 為起點。再選終點。':add?'從出發點直達最後抵達的地方，怎麼畫？依序點起點、終點，或拖曳作圖。':
       <>依序點起點、終點，或從起點拖到終點，畫出<Tex math="\overrightharpoon{q}-\overrightharpoon{p}"/>。</>):
-    sub&&!common?(reverse?<>從 A 接上<button {...links.link('neg')}><Tex math="-\overrightharpoon{v}"/></button> 到 D。<button {...links.link('x')}>綠箭頭 OD</button> 表示兩向量的差。</>:'比較相加和相減時，第二段有什麼不同。'):
-    add?(exchanged?'現在走 O → '+(swap?'B':'A')+' → C。兩種走法的終點相同。':'綠箭頭表示全程的位移。試試先走橙箭頭。'):
-    last?'從 P 到 Q，向左 4 格、向下 3 格。':'把綠箭頭 OD 平移到 B，剛好指向 A。再看從 B 經 O 到 A 的兩段路。';
-  return <figure className="vi-plane vo-board" data-panel={add?'main':task} data-mode={sub?mode:undefined} data-arriving={arriving||undefined}>
+    sub&&!common?(reverse?<>從 A 出發，<button {...links.link('y')}>AC</button> 和 <button {...links.link('neg')}>AD</button> 等長、方向相反。<button {...links.link('x')}>綠箭頭 OD</button> 表示兩向量的差。</>:'仍從 O 經 A 到 C。試著把橙箭頭反向。'):
+    add?(exchanged?'現在走 O → '+(swap?'B':'A')+' → C。兩種走法的終點相同。':'從 O 經 A 到 C，也可以用一支綠箭頭表示全程的位移。'):
+    last?'從 P 到 Q，向左 4 格、向下 3 格。':
+    proofStep===0?'平移綠箭頭 OD，讓它從 B 出發。看看終點落在哪裡。':
+    proofStep===1?'再從 B 回到 O，沿藍箭頭走到 A。':'直接走 B → A，和經過 O 再到 A，位移相同。';
+  return <>
+  <figure className="vi-plane vo-board" ref={drawingBoard} tabIndex={sub?-1:undefined}
+    data-panel={add?'main':task} data-mode={sub?mode:undefined} data-arriving={arriving||undefined}>
     <div className="vi-toolbar"><b>{label}</b>
       {drawing&&<button className="c3-link" onClick={()=>{setFrom('');setHint('');setWrong('');}}>重畫</button>}
-      {common&&done&&<button className="c3-link vo-replay" onClick={()=>setReplay(n=>n+1)}>重看走法</button>}
+      {common&&done&&<button className="c3-link vo-replay" onClick={()=>{setProofStep(0);setReplay(n=>n+1);}}>重看走法</button>}
     </div>
     <p className="vi-instruction" aria-live="polite"><span key={sub?mode:'walk'}>{prompt}</span></p>
     <svg viewBox="0 0 364 248" className={placing||drawing?'vi-touch':''} role="img"
-      aria-label={label+'，'+(common||reverse?'OABD':names).split('').map(n=>n+pair(points[n])).join('、')+
+      aria-label={label+'，'+(common||reverse?names+'D':names).split('').map(n=>n+pair(points[n])).join('、')+
         (last?'':'，藍色 u，橙色 v')+(reverse?'，AD 是負 v':'')+(common?'，虛線 OD 表示 u 減 v':'')+
         (add&&joined?(swap?'，先走 OB 再走 BC':'，先走 OA 再走 AC'):'')+
         (path&&(!sub||common)?'，所畫箭頭 '+path:'')} {...handlers}>
@@ -228,8 +270,8 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
             {vector('O','A',indigo,'u',false,[236,160,'u'])}
             <g className="vo-original">{vector('O','B',ochre,'y',false,mode==='sum'?undefined:[95,131,'v'])}</g>
           </g>
+          {!common&&<g className="vo-outward">{vector('A','C',ochre,'y',false,[227,87,'v'])}</g>}
           {mode==='sum'?<g key="sum">
-            {vector('A','C',ochre,'y',trace,[227,87,'v'])}
             <g className="vo-second">{vector('O','C',green,'x',trace,[149,96,'u+v'])}</g>
           </g>:<g key="difference">
             <g className="vo-negative">{vector('A','D',ochre,'neg',trace&&!common,[324,151,'−v'])}</g>
@@ -247,7 +289,7 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
         {last&&<>{vector('O','P',indigo,'u')}{vector('O','Q',ochre,'y')}</>}
         {path&&(!sub||common)&&<g key={path+replay} className={showProof?'vo-direct':''}>
           {vector(path[0],path[1],done?green:'#ba4835',done?'x':'attempt',done&&replay>0&&!showProof,
-            add&&done?[149,96,'u+v']:undefined)}
+            add&&done?[149,96,swap?'v+u':'u+v']:undefined)}
         </g>}
         {drawing&&from&&drag&&<Arrow start={at(from)} end={drag} color={green}/>}
         {names.split('').map(n=><g key={n} transform={move(at(n))} data-node={n}>
@@ -263,13 +305,7 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
     {(placing||drawing)&&<div className="vi-actions vo-points"><span>{from?'終點':'起點'}</span>
       {names.split('').map(n=><button key={n} className="c3-choice" aria-pressed={from===n} onClick={()=>choose(n)}>{n}</button>)}</div>}
     {hint&&!sub&&<Feedback>{hint}</Feedback>}
-    {add&&done&&<>
-      <SumOrder swap={swap} links={links}/>
-      <div className="vi-actions">
-      <button className={exchanged?'c3-choice':'c3-next'} onClick={()=>update({exchanged:true,swapped:!swap})}>
-        {swap?'改走 O → A → C':exchanged?'改走 O → B → C':'交換相加順序'}</button>
-      </div>
-    </>}
+    {add&&done&&<SumOrder swap={swap} links={links}/>}
     {sub&&<>
       {common&&!arriving&&<DifferenceReadout key={replay} done={done} playing={showProof} path={path}/>}
       {hint&&<Feedback>{hint}</Feedback>}
@@ -278,14 +314,13 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
           const next=reverse?'sum':'reverse';
           setTrace(true);setMode(next);update({reversed:true,mode:next});
         }}>{reverse?'還原第二段':'把第二段反向'}</button>}
-        {(reverse||common)&&<button className={common?'c3-link':'c3-next'} onClick={()=>{
-          const next=common?'reverse':'common';
-          setArriving(!common&&!done&&motionAllowed());
-          setTrace(false);
-          setMode(next);update({mode:next});setHint('');setFrom('');setWrong('');setReplay(0);
-        }}>
-          {common?'回看首尾相接':'回到共同起點作圖'}</button>}
+        {common&&<button className="c3-link" onClick={()=>{
+          setMode('reverse');update({mode:'reverse'});setHint('');setFrom('');setWrong('');setReplay(0);setProofStep(2);
+          if(done)setVerified(true);
+        }}>回看首尾相接</button>}
       </div>
     </>}
-  </figure>;
+  </figure>
+  {children?.(next,verified?2:proofStep)}
+  </>;
 }

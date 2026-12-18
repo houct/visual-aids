@@ -63,8 +63,14 @@
 .vo .vo-symbol path { fill:none; stroke-width:1.6; }
 .vo [data-lit=true] .vo-symbol text { stroke:#fff5c8; stroke-width:7px; }
 .vo button[data-link=neg] { --ink-rgb:164 68 12; }
+.vo button[data-link=w] { --ink-rgb:136 65 138; }
 .vo button[data-link=chord] { --ink-rgb:32 96 140; }
 .vo .vo-original { opacity:.32; }
+.vo [data-mode=reverse] .vo-original { opacity:.18; }
+.vo [data-mode=reverse] .vo-outward { opacity:.48; }
+.vo [data-mode=reverse] .vo-outward path[fill=none] { stroke-dasharray:.055 .04; }
+.vo .vo-board :is(.vo-ghost,.vo-outward,.vo-original):has([data-lit=true]) { opacity:.85; }
+.vo .vo-ghost:has([data-lit=true]) [data-lit=false] { opacity:.38; }
 .vo .vo-board[data-arriving] > .vi-actions:last-child { visibility:hidden; }
 .vo [data-mode=common] .vo-original { opacity:1; }
 .vo [data-mode=common] .vo-negative { opacity:0; pointer-events:none; }
@@ -72,7 +78,7 @@
 .vo [data-mode=common] .vo-reference [pathLength] { stroke-dasharray:.036 .028; stroke-width:2.8; }
 .vo .vo-verification > span:nth-child(2) { color:#9a430a; }
 .vo .vo-verification > span:nth-child(3) { color:#4746ae; }
-.vo .vo-routes { display:grid; max-width:420px; font-size:16px; gap:4px; }
+.vo .vo-routes { display:grid; max-width:420px; font-size:16px; gap:4px; margin-inline:auto; }
 .vo .vo-routes button {
   display:grid; grid-template-columns:auto 1fr auto; align-items:center; padding:5px 12px;
   min-height:46px; border-radius:6px; color:#686559; cursor:pointer; white-space:nowrap;
@@ -86,23 +92,36 @@
 .vo .vo-routes button[aria-pressed=true] :last-child>.katex-inline-wrap:last-child { color:var(--vi-green); }
 .vo .vo-routes button>span:last-child { display:flex; align-items:center; gap:.25em; }
 .vo .vo-grouping { margin-top:2rem; border-top:1px solid var(--vi-edge); padding-top:1.6rem; }
-.vo .vo-merge { width:100%; max-width:360px; margin:auto; grid-row:1/span 2; grid-column:2; }
+.vo .vo-merge { position:relative; width:100%; max-width:380px; margin:auto; grid-row:1/span 2; grid-column:2; }
+.vo .vo-merge .vo-replay { position:absolute; left:0; top:0; display:flex; gap:.25rem; align-items:center; min-height:44px; }
+.vo .vo-merge .vo-replay svg { width:15px; }
 .vo .vo-merge svg { display:block; margin:auto; width:min(100%,280px); }
+.vo .vo-merge [data-leg] .vi-halo { opacity:0; }
+.vo .vo-merge [data-included=true] .vi-halo,.vo .vo-merge [data-leg][data-lit=true] .vi-halo { opacity:.2; }
+.vo [data-frame=merged] [data-included=true]:not([data-lit=true]) > g:not(.vo-symbol) { opacity:.58; }
+.vo [data-frame=merged] [data-included=true]:not([data-lit=true]) .vi-halo { opacity:0; }
+.vo [data-frame=merged] .vo-merge:has([data-link=chord][data-lit=true]) [data-included=true] .vi-halo { opacity:.2; }
+.vo .vo-substitute[aria-hidden=true] { visibility:hidden; }
 .vo .vo-groups { display:grid; grid-template-columns:1fr 1fr; margin:.5rem auto; border:1px solid #cbc9c0; border-radius:10px; background:#fffefa; }
 .vo .vo-groups button { min-height:44px; font-weight:600; color:#5b564e; cursor:pointer; font-size:16px; border-radius:9px; }
 .vo .vo-groups button[aria-pressed=true] { background:#e6f1f8; box-shadow:inset 0 0 0 1px #31719b; color:#174669; }
-.vo .vo-merge-steps { text-align:center; line-height:1.85; }
-.vo .vo-merge-steps button { margin-inline:.2em; }
+.vo .vo-merge-steps { text-align:center; line-height:1.7; color:#29475a; margin-top:.4rem; }
+.vo .vo-merge-steps p { text-wrap:balance; font-size:1rem; }
+.vo .vo-merge-steps > div { display:flex; flex-wrap:wrap; justify-content:center; gap:.12rem; align-items:center; min-height:45px; font-size:1.06rem; }
+.vo .vo-merge-steps button { padding:.2em .12em; }
+.vo .vo-merge-steps button[data-link=chord] { background:#e6f1f8; }
+.vo .vo-merge-steps button[data-link=chord][data-lit=true] { background:#cfe5f3; }
 .vo .vo-law { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.25em; font-size:1.15rem; }
 .vo .vo-law [aria-current] { padding:.25em; border-radius:.3em; }
 .vo .vo-law [aria-current=true] { background:#e6f1f8; color:#174669; }
 .vo .vo-return-trip { border-top:1px solid var(--vi-edge); padding-top:.85rem; }
 @media(max-width:919px) {
-  .vo .vo-route-slot { order:-1; width:100%; max-width:420px; margin-inline:auto; }
   .vo .vo-merge { grid-row:auto; grid-column:auto; }
 }
 @media(max-width:380px) {
   .vo .vo-routes button { font-size:14px; padding-inline:6px; }
+  .vo .vo-merge-steps > div { font-size:.94rem; }
+  .vo .vo-merge-steps p { min-height:3.4em; display:grid; align-items:center; }
   .vo .vo-law { font-size:1rem; }
 }
 .vo .vo-return-trip .c3-link { display:flex; margin:.25rem auto; align-items:center; }
@@ -133,7 +152,9 @@
   .vo .vo-after { grid-column:1; }
 }
 @media(min-width:920px) and (min-height:680px) {
-  .vo .vo-board { position:sticky; top:4.5rem; }
+  /* Keep OD anchored to the start of the paragraph as the drawing tools
+     appear. Only the longer proof needs a sticky companion. */
+  .vo .vo-board:not([data-panel=difference]),.vo .vo-pair:has(.vo-return-trip) .vo-board { position:sticky; top:4.5rem; }
 }
 @media(max-width:480px) {
   .vo .vo-select { font-size:.94rem; gap:4px; }
@@ -159,13 +180,16 @@
 }
 @media(prefers-reduced-motion:no-preference) {
   .vo .vo-slide,.vo .vo-order button { transition:transform .68s cubic-bezier(.22,.65,.25,1); }
-  .vo .vo-legs > g,.vo .vo-reference,.vo .vo-routes button,.vo .vo-groups button,.vo .vo-law [aria-current] {
+  .vo .vo-merge [data-merged] { transition:color .65s; }
+  .vo .vo-merge [data-leg] > g,.vo .vo-merge .vi-halo,.vo .vo-reference,.vo .vo-routes button,.vo .vo-groups button,.vo .vo-law [aria-current] {
     transition:opacity .48s,background-color .45s,color .45s;
   }
   .vo [data-panel=main] [data-node=C],.vo [data-panel=main] polygon {
     animation:vi-fade .5s .12s backwards;
   }
-  .vo .vo-original,.vo .vo-negative { transition:opacity .5s ease-in-out; }
+  .vo .vo-merge-steps p,.vo .vo-substitute[aria-hidden=false],.vo .vo-routes,.vo .vo-point-d { animation:vi-fade .4s ease-out backwards; }
+  .vo [data-frame=extend] :is([data-leg=w] .vo-symbol,.vo-letters text:last-child) { animation:vi-fade .38s .46s backwards; }
+  .vo .vo-original,.vo .vo-outward,.vo .vo-negative { transition:opacity .5s ease-in-out; }
   .vo [data-mode=common] .vo-original { transition-delay:.22s; }
   .vo [data-mode=common] .vo-reference { transition-delay:.44s; }
   .vo [data-arriving] .vo-reference [pathLength] { animation:vo-dash .42s .44s backwards; }
@@ -198,8 +222,8 @@
   .vo .vo-board .vo-proof [data-link] > .vo-symbol { animation:vi-fade .35s 2.1s backwards; }
   .vo .vo-board .vo-proof .vo-second [data-link] > .vo-symbol { animation-delay:2.92s; }
   .vo :is(.vo-proof,.vo-second) .vi-travel ~ circle { opacity:0; }
-  .vo .vo-verification[data-playing=true] > span:not(:first-child) { animation:vi-fade .45s 2.1s backwards; }
-  .vo .vo-verification[data-playing=true] > span:nth-child(3) { animation-delay:2.92s; }
+  /* Reveal both terms together so BA is never equated with BO alone. */
+  .vo .vo-verification[data-playing=true] > span:not(:first-child) { animation:vi-fade .4s 3.26s backwards; }
   .vo .vo-verification[data-playing=true] > span:nth-child(4) { animation-delay:3.76s; }
   @keyframes vo-shift {
     0% {opacity:0} 12%,26% {opacity:1; transform:none}

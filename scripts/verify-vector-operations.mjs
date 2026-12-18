@@ -35,6 +35,12 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
     }
     await page.mouse.move(...q,{steps:10});await page.mouse.up();
   };
+  const follows=async (button,selector)=>{
+    const bottom=await $(selector).evaluate(el=>el.getBoundingClientRect().bottom);
+    assert.ok(await page.getByRole('button',{name:button,exact:true}).evaluate((el,y)=>el.getBoundingClientRect().top>=y,bottom),
+      button+' should follow the derivation');
+  };
+  const motion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: no-preference)').matches);
   await inspect('initial');
   assert.doesNotMatch(await $('#exploration').innerText(),/和向量|三角形法/);
   assert.equal(await $('#investigation').count(),0);
@@ -50,12 +56,17 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   else await point('main','A');
   await panel('main').locator('[data-node=C]').waitFor();
   assert.equal(await panel('main').locator('.vo-ghost [data-link=y]').count(),1);
+  assert.match(await $('.vo-sum-copy').innerText(),/OB.*AC/s);
   assert.deepEqual(await panel('main').locator('[data-vector]').allTextContents(),['u','v']);
   await draw('main','C','O');
   assert.match(await panel('main').innerText(),/回程/);
   assert.equal(await $('#investigation').count(),0);
   await draw('main','O','C');
   assert.match(await $('#exploration').innerText(),/和向量/);
+  await follows('交換相加順序','.vo-equations');
+  assert.match(await $('.vo-equations').innerText(),/OA.*AC/s);
+  const sum=panel('main').locator('[data-vector="u+v"],[data-vector="v+u"]');
+  const fixed=await sum.evaluate(e=>e.getCTM().e);
   const resultLeft=await $('.vo-order button').last().evaluate(e=>e.getBoundingClientRect().left);
   await choose('交換相加順序');
   assert.equal(await $('.vo-order').getAttribute('data-swapped'),'true');
@@ -68,30 +79,59 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   assert.match(await $('.vo-equations').innerText(),/OB/);
   const route=$('.vo-routes button[aria-pressed=true]');
   assert.match(await route.innerText(),/O → B → C/);
-  const sum=panel('main').locator('[data-vector="u+v"]');
-  const fixed=await sum.evaluate(e=>e.getCTM().e);
+  if(width<=390){
+    const [plot,controls]=await Promise.all([panel('main').locator('svg[role=img]').boundingBox(),route.boundingBox()]);
+    assert.ok(controls.y+controls.height-plot.y<=page.viewportSize().height-64-82,'room for the header and tutor when comparing routes');
+  }
+  assert.equal(await sum.getAttribute('data-vector'),'v+u');
+  assert.match(await $('.vo-sum-copy').innerText(),/OA.*BC/s);
   await choose('改走 O → A → C');
   assert.equal(await $('.vo-order').getAttribute('data-swapped'),'false');
   assert.match(await $('.vo-equations').innerText(),/OA/);
   assert.match(await route.innerText(),/O → A → C/);
+  assert.equal(await sum.getAttribute('data-vector'),'u+v');
   await click($('.vo-routes button').last());
   assert.equal(await $('.vo-order').getAttribute('data-swapped'),'true');
   assert.equal(await sum.evaluate(e=>e.getCTM().e),fixed);
   await $('#exploration .vo-after .katex-display').last().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await readPast('.vo-grouping');
   const beforeGroup=await progress();
+  assert.match(await $('.vo-grouping').innerText(),/選經過 A/);
+  if(motion){
+    await choose('重播三段位移');
+    const frame=name=>$('.vo-grouping[data-frame="'+name+'"]').waitFor();
+    await frame('recall');
+    assert.equal(await $('.vo-merge [data-leg=w]').count(),0);
+    assert.equal(await $('.vo-merge [data-merged=OC]').getAttribute('color'),'#087a68');
+    await frame('extend');
+    assert.equal(await $('.vo-merge [data-leg=w]').count(),1);
+    assert.equal(await $('.vo-merge svg [data-link=x]').count(),0);
+    await frame('total');
+    assert.equal(await $('.vo-merge svg [data-link=x]').count(),1);
+    await frame('merged');
+    assert.equal(await $('.vo-merge [data-merged=OC]').getAttribute('color'),'#20608c');
+  }
   assert.equal(await $('[data-merged]').getAttribute('data-merged'),'OC');
+  const total=await $('.vo-merge svg [data-link=x] [pathLength]').elementHandle();
   await choose('先合併後兩段');
+  assert.deepEqual(await $('[data-included=true]').evaluateAll(els=>els.map(el=>el.dataset.leg)),['v','w']);
+  await $('[data-merged=AE]').waitFor();
+  assert.ok(await total.evaluate(el=>el.isConnected),'the same OE survives regrouping');
   assert.equal(await $('[data-merged]').getAttribute('data-merged'),'AE');
   assert.match(await $('.vo-merge-steps').innerText(),/AE/);
   assert.equal(await $('.vo-law [aria-current=true]').count(),1);
   await choose('先合併前兩段');
+  await $('[data-merged=OC]').waitFor();
+  assert.deepEqual(await $('[data-included=true]').evaluateAll(els=>els.map(el=>el.dataset.leg)),['u','v']);
   assert.match(await $('.vo-merge-steps').innerText(),/OC/);
   assert.equal(await progress(),beforeGroup);
   assert.ok(await $('.vo-groups').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await inspect('sum');
   await readPast('.vo-law');
+  const guide=await panel('difference').locator('.vo-outward [pathLength]').elementHandle();
   await choose('把第二段反向');
+  assert.ok(await guide.evaluate(el=>el.isConnected&&getComputedStyle(el).strokeDasharray!=='none'));
+  await follows('回到共同起點作圖','#investigation .vo-after .katex-inline-wrap.block:last-of-type');
   assert.match(await $('.vo-comparison [aria-current=true]').innerText(),/差/);
   await choose('還原第二段');
   assert.match(await $('.vo-comparison [aria-current=true]').innerText(),/和/);
@@ -102,7 +142,6 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   const readout=await $('.vo-comparison').innerText();
   const reference=await $('.vo-reference [pathLength]').elementHandle();
   assert.ok(await board.locator('[data-vector="−v"]').isVisible());
-  const motion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: no-preference)').matches);
   const graphTop=()=>board.locator('svg[role=img]').evaluate(el=>el.getBoundingClientRect().top+scrollY);
   const top=await graphTop();
   await choose('回到共同起點作圖');
@@ -132,10 +171,16 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   if(width>768)await drag('difference','B','A');
   else await draw('difference','B','A');
   await $('.vo-verification').waitFor();
+  if(motion){
+    assert.equal(await $('.vo-return-trip').count(),0);
+    await $('.vo-return-trip').waitFor();
+  }
   if(width===768){
     await choose('重看走法');
     const delays=await panel('difference').locator('.vo-proof .vi-travel').evaluateAll(paths=>paths.map(p=>parseFloat(getComputedStyle(p).animationDelay)));
     assert.ok(delays.length===2&&delays[0]>=2&&delays[0]<delays[1]);
+    const terms=await $('.vo-verification > span').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).animationDelay)));
+    assert.ok(terms[1]===terms[2]&&terms[1]>=delays[1]&&terms[3]>terms[2],'display a complete sum before applying commutativity');
     const ends=await panel('difference').evaluate(async el=>{
       const moving=el.querySelector('.vo-moving-difference');
       const [animation]=moving.getAnimations();

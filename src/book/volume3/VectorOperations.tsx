@@ -10,7 +10,7 @@ import { useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
 import { ReadingBeat,ReadThrough,useLink } from './VectorReading';
 import { useVectorTone } from './useVectorTone';
-import { Construction } from './OperationFigures';
+import { Construction,showWalk } from './OperationFigures';
 import { Grouping } from './OperationGrouping';
 import { Calculate,Example,Match } from './OperationWork';
 import { Scaling } from './OperationScale';
@@ -19,18 +19,23 @@ import './vectorBasics.css';
 import './vectorOperations.css';
 
 // The same two walks stay on the page when the student changes the order.
-function Routes({s,update}:Props){
+function Routes({s,teacher,update}:Props){
+  const exchanged=teacher||s.exchanged;
+  function walk(target:HTMLButtonElement,swapped:boolean){
+    showWalk(target);
+    const controls=target.parentElement?.parentElement;
+    update({swapped,exchanged:true});
+    if(!exchanged&&target.matches(':focus-visible'))requestAnimationFrame(()=>{
+      controls?.querySelector<HTMLButtonElement>('.vo-routes [aria-pressed=true]')?.focus({preventScroll:true});
+    });
+  }
+  if(!exchanged)return <div className="vi-actions">
+    <button className="c3-next" onClick={e=>walk(e.currentTarget,true)}>交換相加順序</button>
+  </div>;
   return <div className="vo-routes" role="group" aria-label="切換圖 1 的走法">
     {[false,true].map(swapped=>
-      <button key={String(swapped)} aria-pressed={s.swapped===swapped} onClick={event=>{
-        update({swapped});
-        const routes=event.currentTarget.parentElement!;
-        const plot=routes.closest('.vo-pair')?.querySelector('svg[role=img]');
-        if(!plot)return;
-        const top=plot.getBoundingClientRect().top-56;
-        if(top<0&&routes.getBoundingClientRect().bottom-top<=innerHeight)
-          window.scrollBy({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-      }}>
+      <button key={String(swapped)} aria-pressed={s.swapped===swapped}
+        aria-label={'改走 O → '+(swapped?'B':'A')+' → C'} onClick={e=>walk(e.currentTarget,swapped)}>
         <span>{swapped?'先橙後藍':'先藍後橙'}</span>
         <span>O → {swapped?'B':'A'} → C</span>
         <span>
@@ -60,21 +65,23 @@ function Addition(props:Props){
     </div>
     <Construction {...props} task="sum" links={links}/>
     <div className="vo-after vo-sum-copy">
+      <ReadingBeat visible={teacher||s.joined}>
+        <p className="book-prose">{s.swapped?'把藍箭頭平移到 B':'把橙箭頭平移到 A'}，位移不變，
+          <button {...link(s.swapped?'u':'y')}><Tex math={s.swapped?'\\overrightharpoon{OA}=\\overrightharpoon{BC}':'\\overrightharpoon{OB}=\\overrightharpoon{AC}'}/></button>。</p>
+      </ReadingBeat>
       <ReadingBeat visible={teacher||s.sum} className="space-y-3">
-        <p className="book-prose">你畫的<button {...link('x')}>綠箭頭</button>表示從 O 直達 C 的位移，稱為這兩個向量的<b>和向量</b>。把兩支箭頭首尾相接來作和向量，稱為<b>三角形法</b>。</p>
+        <p className="book-prose">兩支箭頭首尾相接，從 O 到 C 的<button {...link('x')}>綠箭頭</button>表示它們的<b>和向量</b>。這種作圖方法稱為<b>三角形法</b>。</p>
         <div className="vo-equations" aria-live="polite">
           <Tex display math={s.swapped?'\\overrightharpoon{v}+\\overrightharpoon{u}=\\overrightharpoon{OB}+\\overrightharpoon{BC}=\\overrightharpoon{OC}':
             '\\overrightharpoon{u}+\\overrightharpoon{v}=\\overrightharpoon{OA}+\\overrightharpoon{AC}=\\overrightharpoon{OC}'}/>
           <Tex display math={s.swapped?'=(-1+3,2+1)=(2,3)':'=(3+(-1),1+2)=(2,3)'}/>
         </div>
-        <p className="book-prose">橫向總共向右 2 格，縱向總共向上 3 格。求和向量時，<b>對應的分量分別相加</b>。</p>
+        <p className="book-prose"><b>對應分量相加</b>，向右 2 格、向上 3 格。</p>
+        <Routes {...props}/>
       </ReadingBeat>
       <ReadingBeat visible={exchanged} className="space-y-3">
         <h3 className="c3-heading">平行四邊形法</h3>
         <p className="book-prose">把兩種走法疊在一起，就得到平行四邊形 OACB。每一種走法都沿著它的兩條鄰邊。</p>
-      </ReadingBeat>
-      <ReadingBeat visible={exchanged} className="vo-route-slot">
-        <Routes {...props}/>
       </ReadingBeat>
       <ReadingBeat visible={exchanged} className="space-y-3">
         <p className="book-prose">無論經過 A 或 B，和向量都是由共同起點 O 指向對角頂點 C 的<button {...link('x')}>綠箭頭</button>。交換兩個向量的順序，和向量不變。這就是加法的<b>交換律</b>。</p>
@@ -84,7 +91,7 @@ function Addition(props:Props){
     </div>
   </div>
   <ReadingBeat visible={teacher||s.readExchange||s.readSum}>
-    <Grouping/>
+    <Grouping review={teacher||s.readSum}/>
     {!teacher&&!s.readSum&&<ReadThrough onReach={()=>props.update({readSum:true})}/>}
   </ReadingBeat>
   </>;
@@ -96,27 +103,35 @@ function Subtraction(props:Props){
   return <div className="vo-pair">
     <div className="space-y-4">
       <h2 className="c3-heading">向量的減法</h2>
-      <p className="book-prose">回到圖 1。從 O 沿<button {...links.link('u')}>藍箭頭 <Tex math="\overrightharpoon{u}"/></button> 走到 A。若要減去<button {...links.link('y')}>橙箭頭 <Tex math="\overrightharpoon{v}"/></button>，就接上它的反向量。所得的向量稱為<b>差向量</b>。</p>
+      <p className="book-prose">先收起剛加上的第三段 CE，回到 O → A → C。圖 2 的第一段<button {...links.link('u')}>藍箭頭 <Tex math="\overrightharpoon{u}"/></button>不動。如果從 A 朝第二段的反方向走一樣遠，會到哪裡？</p>
+      <p className="book-prose">減去<button {...links.link('y')}>橙箭頭 <Tex math="\overrightharpoon{v}"/></button>，就是加上它的反向量。所得的向量稱為<b>差向量</b>。</p>
       <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=\overrightharpoon{u}+(-\overrightharpoon{v})"/>
-      <p className="book-prose">在圖 2 比較兩種走法。從 A 出發，第二段反向後，終點會從 C 移到哪裡？</p>
     </div>
-    <Construction {...props} task="difference" links={links}/>
+    <Construction {...props} task="difference" links={links}>{(next,proofStep)=>
     <div className="space-y-4 vo-after">
       <ReadingBeat visible={teacher||s.reversed} className="space-y-3">
-        <p className="book-prose">原本從 A 向左 1 格、向上 2 格到 C。反向後，改成向右 1 格、向下 2 格到 D。兩個分量都變號，<Tex math="-\overrightharpoon{v}=(1,-2)"/>。</p>
+        <p className="book-prose">從 A 到 C 是向左 1 格、向上 2 格。反向後，從 A 向右 1 格、向下 2 格到 D。兩個分量都變號，{next?<button {...links.link('neg')}><Tex math="-\overrightharpoon{v}=(1,-2)"/></button>:<Tex math="-\overrightharpoon{v}=(1,-2)"/>}。</p>
         <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=(3-(-1),1-2)"/>
         <Tex display math="=(4,-1)=\overrightharpoon{OD}"/>
-        <p className="book-prose">記住從 O 到 D 的位移。把兩個原向量放回共同起點 O，該怎麼連接 A、B，才能畫出相同的位移？</p>
+        <p className="book-prose">把兩個向量放回共同起點 O。怎麼連接 A、B，才能畫出和<button {...links.link('x')}>綠箭頭 OD</button> 相等的向量？</p>
+        {next}
       </ReadingBeat>
       <ReadingBeat visible={teacher||s.difference} className="space-y-3">
-        <h3 className="c3-heading">從哪個終點出發？</h3>
-        <p className="book-prose">把 <Tex math="\overrightharpoon{OD}"/> 的起點移到 B，終點就落在 A。也可以分兩段走，先沿 <Tex math="-\overrightharpoon{v}"/> 回到 O，再沿 <Tex math="\overrightharpoon{u}"/> 走到 A。用加法交換律就能看出，<button {...links.link('x')}>由 B 到 A</button> 的位移正是所求。</p>
-        <Tex display math="\overrightharpoon{BA}=-\overrightharpoon{v}+\overrightharpoon{u}=\overrightharpoon{u}-\overrightharpoon{v}"/>
-        <p className="book-prose">若畫成由 A 到 B，得到的是 <Tex math="\overrightharpoon{v}-\overrightharpoon{u}=(-4,1)"/>。</p>
-        <ReturnTrip/>
-        {!teacher&&!s.readProof&&<ReadThrough onReach={()=>props.update({readProof:true})}/>}
+        <h3 className="c3-heading">為什麼從 B 出發？</h3>
+        <p className="book-prose">把綠箭頭 OD 的起點平移到 B，終點恰好落在 A。可見<button {...links.link('x')}>由 B 到 A</button> 的位移就是所求的差。</p>
+        <ReadingBeat visible={proofStep>=1}>
+          <p className="book-prose">再把 B 到 A 的路分成兩段。從 B 回到 O，走的是 <Tex math="-\overrightharpoon{v}"/>，再從 O 走到 A，走的是 <Tex math="\overrightharpoon{u}"/>。</p>
+        </ReadingBeat>
+        <ReadingBeat visible={proofStep>=2} className="space-y-3">
+          <p className="book-prose">用加法交換律，交換這兩段的順序，就得到</p>
+          <Tex display math="\overrightharpoon{BA}=-\overrightharpoon{v}+\overrightharpoon{u}=\overrightharpoon{u}-\overrightharpoon{v}"/>
+          <p className="book-prose">若畫成由 A 到 B，得到的是 <Tex math="\overrightharpoon{v}-\overrightharpoon{u}=(-4,1)"/>。</p>
+          <ReturnTrip/>
+          {!teacher&&!s.readProof&&<ReadThrough onReach={()=>props.update({readProof:true})}/>}
+        </ReadingBeat>
       </ReadingBeat>
     </div>
+    }</Construction>
   </div>;
 }
 

@@ -1,68 +1,120 @@
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { useFigureEntrance } from '../components/FigureCues';
 import { Tex } from '../components/MathFormula';
 import { Arrow,green,indigo,ochre } from './VectorPlane';
 import { useLink } from './VectorReading';
 import { VectorTag } from './OperationFigures';
 import type { Point } from './vectorModel';
 
-// Same scale in both directions. E is one unit east of C.
+// Keep the same units and orientation as O → A → C in figure 1.
 const O:Point=[40,220],A:Point=[226,158],C:Point=[164,34],E:Point=[226,34];
 const plum='#88418a',chord='#20608c';
+const legs=[
+  {name:'u',key:'u',start:O,end:A,color:indigo,x:141,y:213},
+  {name:'v',key:'y',start:A,end:C,color:ochre,x:177,y:124},
+  {name:'w',key:'w',start:C,end:E,color:plum,x:196,y:24},
+];
+type Frame='recall'|'extend'|'total'|'select'|'join'|'merged';
+const introduction:[number,Frame][]=[[1350,'extend'],[2950,'total'],[4600,'join'],[5650,'merged']];
+const regroup:[number,Frame][]=[[800,'join'],[1620,'merged']];
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Grouping(){
-  const [right,setRight]=useState(false);
+export function Grouping({review}:{review:boolean}){
+  // A later read-through or scroll must not interrupt, restart or gate the film.
+  const [skip]=useState(()=>review||reduce());
+  const {ref,visible}=useFigureEntrance(skip);
+  const [run,setRun]=useState({intro:true,right:false,play:!skip});
+  const [frame,setFrame]=useState<Frame>(skip?'merged':'recall');
   const {link,active}=useLink();
+  const {right,intro}=run;
   const pair=right?'AE':'OC';
   const [start,end]=right?[A,E]:[O,C];
-  return <div className="vo-grouping vo-pair" data-right={right}>
+  const extended=frame!=='recall';
+  const whole=extended&&frame!=='extend';
+  const merged=frame==='merged';
+  const firstSum=!whole;
+  const selected=frame==='select'||frame==='join'||merged;
+
+  useEffect(()=>{
+    if(!visible||!run.play)return;
+    if(reduce()){setFrame('merged');return;}
+    const timers=(run.intro?introduction:regroup).map(([delay,next])=>
+      window.setTimeout(()=>setFrame(next),delay));
+    return ()=>timers.forEach(t=>window.clearTimeout(t));
+    // A new run cancels the previous timeline. Its frames do not restart it.
+  },[visible,run]);
+
+  function play(intro:boolean,right=false){
+    setRun({intro,right,play:true});
+    setFrame(reduce()?'merged':intro?'recall':'select');
+  }
+  const note=frame==='recall'?'從 O 經 A 到 C，綠箭頭 OC 表示全程。':
+    frame==='extend'?'從 C 再向右走 1 格，到達 E。':
+    frame==='total'?'終點變成 E，綠箭頭 OE 表示新的全程。':
+    frame==='select'?(right?'先看 A → C → E。':'先看 O → A → C。'):
+    right?'先走 OA，再用 AE 代替後兩段。':'現在 OC 代替前兩段，再走 CE。';
+
+  return <div className="vo-grouping vo-pair" data-right={right} data-frame={frame}>
     <div className="space-y-3">
       <h3 className="c3-heading">三個向量的加法</h3>
-      <p className="book-prose">沿圖 1 的藍箭頭走到 A，再沿橙箭頭走到 C。現在多走一段，從 C 向右走 1 格到 E。把這段位移記作 <Tex math="\overrightharpoon{w}=\overrightharpoon{CE}"/>。</p>
-      <p className="book-prose">沿著 O → A → C → E 走，順序固定。可以先把哪兩段合成一支箭頭？</p>
+      <p className="book-prose">剛才兩種走法都到達 C。這裡選經過 A 的那一條，從 C 再向右走 1 格到 E。把多走的這段位移記作 <button {...link('w')}><Tex math="\overrightharpoon{w}=\overrightharpoon{CE}"/></button>。</p>
+      <p className="book-prose">沿著 O → A → C → E 走，哪兩段可以先合成一支箭頭？</p>
     </div>
     <div className="vo-merge">
-      <svg viewBox="0 0 280 248" role="img" aria-label={'依序走 OA、AC、CE，先合成 '+pair+'，總位移都是 OE'}>
-        <g className="vo-legs">
-          <g opacity={right?1:.42}><Arrow start={O} end={A} color={indigo}/></g>
-          <g opacity=".42"><Arrow start={A} end={C} color={ochre}/></g>
-          <g opacity={right ? .42 : 1}><Arrow start={C} end={E} color={plum}/></g>
-        </g>
-        <g key={pair} {...link('chord')} data-merged={pair}>
-          {active==='chord'&&<path d={'M'+start+'L'+end} className="vi-halo" stroke={chord}/>}
-          <Arrow start={start} end={end} color={chord} trace/>
-        </g>
-        <g {...link('x')}>
+      <button className="c3-link vo-replay" onClick={()=>play(true)} aria-label="重播三段位移"><RotateCcw size={15}/>重播</button>
+      <svg ref={ref} viewBox="0 0 280 248" role="img" aria-label={'依序走 OA、AC、CE。'+note}>
+        {legs.map(({name,key,start,end,color,x,y},i)=>{
+          if(i===2&&!extended)return null;
+          const included=selected&&(right?i>0:i<2);
+          return <g key={name} {...link(key)} data-leg={name} data-included={included}>
+            <path d={'M'+start+'L'+end} className="vi-halo" stroke={color}/>
+            <Arrow start={start} end={end} color={color} trace={i===2&&frame==='extend'}/>
+            <VectorTag x={x} y={y} name={name} color={color}/>
+          </g>;
+        })}
+        {frame!=='select'&&<g key={pair} {...link('chord')} data-merged={pair} color={firstSum?green:chord}>
+          {active==='chord'&&<path d={'M'+start+'L'+end} className="vi-halo" stroke="currentColor"/>}
+          <Arrow start={start} end={end} color="currentColor" trace={!intro&&frame==='join'}/>
+        </g>}
+        {whole&&<g {...link('x')}>
           {active==='x'&&<path d={'M'+O+'L'+E} className="vi-halo" stroke={green}/>}
-          <Arrow start={O} end={E} color={green}/>
-        </g>
+          <Arrow start={O} end={E} color={green} trace={frame==='total'}/>
+        </g>}
         <g className="vo-letters" fill="#393951" textAnchor="middle">
           <text x="25" y="238">O</text><text x="242" y="167">A</text>
-          <text x="150" y="28">C</text><text x="240" y="30">E</text>
-          <VectorTag x={141} y={213} name="u" color={indigo}/>
-          <VectorTag x={180} y={128} name="v" color={ochre}/>
-          <VectorTag x={196} y={24} name="w" color={plum}/>
+          <text x="150" y="28">C</text>{extended&&<text x="240" y="30">E</text>}
         </g>
       </svg>
-      <div className="vo-groups" role="group" aria-label="選擇先合併的兩段">
-        <button aria-pressed={!right} onClick={()=>setRight(false)}>先合併前兩段</button>
-        <button aria-pressed={right} onClick={()=>setRight(true)}>先合併後兩段</button>
+      <div className="vo-merge-steps" aria-live="polite" aria-atomic="true">
+        <p key={note}>{note}</p>
+        <div>
+          {frame==='recall'?<Tex math="\overrightharpoon{u}+\overrightharpoon{v}=\overrightharpoon{OC}"/>:
+            frame==='extend'?<Tex math="\overrightharpoon{w}=\overrightharpoon{CE}"/>:
+            frame==='total'?<Tex math="\overrightharpoon{OC}+\overrightharpoon{CE}=\overrightharpoon{OE}"/>:<>
+              {right&&<Tex math="\overrightharpoon{u} + "/>}
+              <button {...link('chord')}><Tex math={right?'(\\overrightharpoon{v}+\\overrightharpoon{w})':'(\\overrightharpoon{u}+\\overrightharpoon{v})'}/></button>
+              {!right&&<Tex math="+\overrightharpoon{w}"/>}
+              <span className="vo-substitute" aria-hidden={frame==='select'}>
+                <Tex math={right?'=\\overrightharpoon{OA}+\\overrightharpoon{AE}':'=\\overrightharpoon{OC}+\\overrightharpoon{CE}'}/>
+                <button {...link('x')}><Tex math="=\overrightharpoon{OE}"/></button>
+              </span>
+            </>}
+        </div>
       </div>
-      <div className="vo-merge-steps" aria-live="polite">
-        <div>{right?'從 A 經 C 到 E':'從 O 經 A 到 C'}，
-          <button {...link('chord')}><Tex math={right?'\\overrightharpoon{v}+\\overrightharpoon{w}=\\overrightharpoon{AE}':
-            '\\overrightharpoon{u}+\\overrightharpoon{v}=\\overrightharpoon{OC}'}/></button>。</div>
-        <div><Tex math={right?'\\overrightharpoon{OA}+\\overrightharpoon{AE}':'\\overrightharpoon{OC}+\\overrightharpoon{CE}'}/>
-          <button {...link('x')}><Tex math="=\overrightharpoon{OE}"/></button></div>
+      <div className="vo-groups" role="group" aria-label="選擇先合併的兩段">
+        <button aria-pressed={!right} onClick={()=>play(false,false)}>先合併前兩段</button>
+        <button aria-pressed={right} onClick={()=>play(false,true)}>先合併後兩段</button>
       </div>
     </div>
     <div className="vo-after space-y-3">
-      <p className="book-prose">先合併前兩段，就從 O 直達 C，再走到 E。先合併後兩段，就走到 A，再從 A 直達 E。</p>
-      <p className="book-prose">括號表示先合併的兩段。改變括號的位置，總位移仍是<button {...link('x')}><Tex math="\overrightharpoon{OE}"/></button>。這就是向量加法的<b>結合律</b>。</p>
+      <p className="book-prose">先合併前兩段，可以從 O 直達 C。先合併後兩段，可以從 A 直達 E。兩種算法的總位移都是<button {...link('x')}><Tex math="\overrightharpoon{OE}"/></button>。</p>
       <div className="vo-law">
         <span aria-current={!right}><Tex math="(\overrightharpoon{u}+\overrightharpoon{v})+\overrightharpoon{w}"/></span>
         <Tex math="="/>
         <span aria-current={right}><Tex math="\overrightharpoon{u}+(\overrightharpoon{v}+\overrightharpoon{w})"/></span>
       </div>
+      <p className="book-prose"><b>交換律</b>讓我們調換相加的順序。這裡三段的順序都沒變，只移動括號，改變先合併的兩段。這就是向量加法的<b>結合律</b>。</p>
     </div>
   </div>;
 }
