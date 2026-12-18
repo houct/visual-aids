@@ -44,7 +44,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
   await choose('老師全展');
   await $('.vi-summary').waitFor();
   assert.equal(await $('[data-practice]').count(),2);
-  assert.equal(await $('article figure').count(),1);
+  assert.equal(await $('article figure').count(),n===1?2:1);
   if(n===4)await click($('.dp-detail summary'));
   await inspect('teacher');
   await choose('全課已展開');
@@ -52,25 +52,71 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
   if(n===1){
     await slide.scrollIntoViewIfNeeded();
     const {x,y,width:w,height:h}=await slide.boundingBox();
-    await page.mouse.move(x+w*.695,y+h*.26);
+    await page.mouse.move(x+w*.70,y+h*.21);
     await page.mouse.down();
-    await page.mouse.move(x+w*.305,y+h*.26,{steps:8});
+    await page.mouse.move(x+w*.30,y+h*.21,{steps:8});
     await page.mouse.up();
     assert.ok(Math.abs(Number(await slide.getAttribute('aria-valuenow'))-120)<=1);
     await choose('120°');
-    assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*−6/);
-    await choose('OA 長度 4');
-    assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*−12/);
+    assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*投影長\s*＝\s*3/);
+    assert.doesNotMatch(await $('.dp-readout').innerText(),/內積/);
     await choose('90°');
     assert.match(await $('.dp-note').innerText(),/重合/);
     for(const val of [0,180]){await choose(val+'°');await inspect('collinear '+val);}
     await slide.press('Home');
     assert.equal(await slide.getAttribute('aria-valuenow'),'0');
+    await $('.pm .vi-marker').first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const fig=$('.pm-swap');
+    await fig.waitFor();
+    const math=async sel=>(await $(sel+' .katex-html').allTextContents()).join('').replace(/\s/g,'');
+    const row='.pm-row[data-current=true]';
+    assert.match(await math(row),/4×3=12/);
+    const definition='.pm-next .dp-pair > div:first-child .katex-display';
+    const points=()=>fig.locator('svg > g[transform]').evaluateAll(gs=>gs.map(g=>g.getAttribute('transform')));
+    const given=await points();
+    assert.equal(given.length,2);
+    assert.equal(await math(definition),'OA⋅OB=∣OA∣p');
+    await choose('交換投影方向');
+    assert.equal(await fig.getAttribute('data-base'),'OB');
+    assert.deepEqual(await points(),given);
+    assert.equal(await math(definition),'OB⋅OA=∣OB∣p');
+    assert.match(await fig.locator(':scope > svg[role="img"]').getAttribute('aria-label'),/A 投影到直線 OB/);
+    assert.match(await math(row),/6×2=12/);
+    assert.match(await math('.pm-row[data-current=false]'),/4×3=12/);
+    const angle=n=>click(fig.getByRole('button',{name:n+'°',exact:true}));
+    await angle(120);
+    assert.match(await math(row),/6×\(−2\)=−12/);
+    await inspect('reverse 120');
+    await page.reload();await fig.waitFor();
+    assert.equal(await fig.getAttribute('data-base'),'OB');
+    assert.match(await math(row),/6×\(−2\)=−12/);
+    await choose('交換投影方向');
+    assert.match(await math(row),/4×\(−3\)=−12/);
+    await angle(90);
+    assert.match(await math(row),/4×0=0/);
+    await choose('交換投影方向');
+    assert.match(await math(row),/6×0=0/);
+    await inspect('zero foot');
+    await angle(60);
+    await choose('交換投影方向');
+    assert.match(await math(row),/4×3=12/);
     await read();
-    await wrong('project',()=>pick('project',1),/絕對值/);
-    await right('project',()=>pick('project',2));
-    await wrong('product',()=>enter('product','12'),/鈍角/);
-    await right('product',()=>enter('product',width<=768?'-12':'4*(-3)'));
+    const fields=$('.pm-inputs select');
+    const compose=async (base,term)=>{
+      await fields.first().selectOption(String(base));
+      await fields.last().selectOption(String(term));
+      await confirm('compose');
+    };
+    await wrong('compose',()=>compose(8,0),/另一個方向/);
+    assert.match(await math('.pm-preview'),/=−20/);
+    await page.reload();await fields.first().waitFor();
+    assert.equal(await fields.first().inputValue(),'8');
+    assert.equal(await fields.last().inputValue(),'0');
+    await wrong('compose',()=>compose(5,1),/120°/);
+    await right('compose',()=>compose(5,2));
+    assert.match(await math('.pm-preview'),/−4.*−20/);
+    await wrong('inverse',()=>enter('inverse','3'),/符號/);
+    await right('inverse',()=>enter('inverse',width<=768?'-3':'-18/6'));
     await pick('base',0);await wrong('base',()=>confirm('base'),/正方向/);
     await pick('base',1);await wrong('base',()=>confirm('base'),/長度/);
     await pick('base',1);await pick('base',2);await right('base',()=>confirm('base'));
@@ -152,6 +198,19 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
   await click($('[title="重新閱讀本課"]'));
   assert.equal(await progress(),'0');
   assert.equal(await $('.vi-summary').count(),0);
+  if(n===1){
+    await page.evaluate(()=>{
+      localStorage.setItem('visual-aids-book-v1:dot-products-a-1',JSON.stringify({
+        format:'dot-v1',completed:['read','project','product','base'],values:{angle:120,length:4},picks:{},floor:0
+      }));
+    });
+    await page.reload();await $('.vi-summary').waitFor();
+    assert.equal(await progress(),'100');
+    assert.equal(await slide.getAttribute('aria-valuenow'),'120');
+    assert.equal(await $('.pm-inputs select').first().inputValue(),'0');
+    assert.equal(await group('inverse').locator('.c3-solution').count(),0);
+    assert.equal(await group('base').locator('.c3-solution').count(),1);
+  }
   if(n===2||n===4){
     await page.evaluate(n=>{
       const id=n===4?'3':'2';

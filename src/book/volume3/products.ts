@@ -12,14 +12,25 @@ export const sameSelection=(a:number[],b:number[])=>a.length===b.length&&b.every
 export const parallelCases:Point[]=[[4,6],[3,2],[-2,-3],[0,0],[-3,2]];
 export const bounds=(a:Point,r:number)=>r*Math.hypot(...a);
 
+// Project on the selected unit direction. Round only the displayed values.
+export function shadowOf(degrees:number,ontoB=false){
+  const t=degrees*Math.PI/180;
+  const cos=degrees===90 ? 0 : degrees===60 ? .5 : degrees===120 ? -.5 : Math.cos(t);
+  const sin=degrees===180?0:Math.sin(t);
+  const base=ontoB?6:4, moving=ontoB?4:6;
+  const p=moving*cos;
+  const foot:Point=ontoB?[p*cos,p*sin]:[p,0];
+  return {base,moving,p,foot,product:base*p};
+}
+
 type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:number];
 type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
 export const products:Record<string,Course>={
   'ⅢA·3-2.1':{
-    prior:'ⅢA·3-1.4',guide:'讓垂足跨過原點，再只改基準長度。請學生分辨有向投影、線段長和內積。',
-    hint:'先看垂足在原點的哪一側，再看基準向量有多長。',
-    tasks:[['read','read',65],['project','choice',24],['product','blank',15],['base','explain',24]],
-    practice:[{answers:[-12]},{answers:[0,2]}],
+    prior:'ⅢA·3-1.4',guide:'圖 1 對照 60° 和 120°，請學生指出夾角與直角三角形內角。圖 2 先固定夾角，交換基準。投影從 3 變成 2，內積為何仍是 12？再換成鈍角檢查。',
+    hint:'先找出投影到哪個方向。這個方向的向量是基準，另一個向量的長度乘上夾角餘弦才是有向投影。',
+    tasks:[['shadow','read',65],['read','read',72],['compose','choice',34],['inverse','blank',22],['base','explain',24]],
+    practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],
   },
   'ⅢA·3-2.2':{
     prior:'ⅢA·3-2.1',guide:'請學生指出兩種算法中哪一段的長度相同。內積為零時，先查兩向量是否都非零。',
@@ -52,7 +63,14 @@ export type ProductState={
 };
 export const fresh:ProductState={format:'dot-v1',completed:[],picks:{},values:{},floor:0};
 // Old checkpoints were different questions. Retain reading credit without claiming new answers.
-export function restore(s:ProductState&{finished?:boolean},progress:number):ProductState{
+export function restore(s:ProductState&{finished?:boolean},progress:number,code?:string):ProductState{
+  // In the first edition of 3-2.1 the single reading checkpoint unlocked a
+  // different example. The final comparison and the angle are still reusable.
+  if(code==='ⅢA·3-2.1'&&s.format==='dot-v1'&&s.completed.includes('read')&&!s.completed.includes('shadow')){
+    return {...fresh,floor:s.completed.includes('base')?1:Math.max(s.floor,progress),values:{angle:s.values.angle??60},
+      completed:['shadow','read',...s.completed.filter(id=>id==='base')],
+      picks:s.picks.base?{base:s.picks.base}:{}};
+  }
   if(s.format==='dot-v1')return {...fresh,...s};
   return {...fresh,floor:s.finished?1:Math.min(1,Math.max(0,progress))};
 }

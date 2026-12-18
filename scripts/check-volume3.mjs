@@ -155,10 +155,22 @@ const dp=await data('book/volume3/products');
 const productLessons=BOOK_CHAPTERS.find(ch=>ch.slug==='dot-products-a').lessons;
 assert.deepEqual(productLessons.map(l=>l.id),['1','2','projection','3','5']);
 assert.deepEqual(productLessons.map(l=>dp.products[l.code].practice.map(t=>t.answers)),[
-  [[4*(-3)],[0,2]],[[-2*3],[135,45]],
+  [[8*(-.5),5*8*(-.5)],[-18/6,0,2]],[[-2*3],[135,45]],
   [[dot(2,1,-2,3)/5],[1,2,4,-2]],[[0,2,3],[-6,dot(2,3,-4,-6)]],
   [[2*hypot(5,12),10/13,24/13],[-3]],
 ]);
+for(let a=0;a<=180;a++){
+  const t=a*Math.PI/180, A=[4,0],B=[6*Math.cos(t),6*Math.sin(t)];
+  const forward=dp.shadowOf(a),reverse=dp.shadowOf(a,true);
+  assert.ok(Math.abs(forward.product-reverse.product)<1e-10);
+  for(const [z,from,onto] of [[forward,B,A],[reverse,A,B]]){
+    const h=dp.projection(from,onto);
+    assert.ok(h.every((n,i)=>Math.abs(n-z.foot[i])<1e-10));
+    assert.ok(Math.abs(Math.hypot(...h)-Math.abs(z.p))<1e-10);
+    assert.ok(Math.abs(dp.dot(A,B)-z.product)<1e-10);
+  }
+}
+assert.deepEqual([60,90,120].map(a=>[dp.shadowOf(a).p,dp.shadowOf(a,true).p]),[[3,2],[0,0],[-3,-2]]);
 assert.equal(dp.projection([1,2],[0,0]),null);
 for(const u of [[1,1],[2,2],[-1,-1]])assert.deepEqual(dp.projection([1,3],u),[2,2]);
 for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)for(let c=-3;c<=3;c++)for(let d=-3;d<=3;d++){

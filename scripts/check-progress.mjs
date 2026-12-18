@@ -26,6 +26,14 @@ for (const [code,lesson] of Object.entries(lessons)) {
     }
     assert.equal(read(),1);
     assert.equal(dp.productProgress(lesson,dp.restore({worked:1},.68),lessonProgress),.68);
+    if(code==='ⅢA·3-2.1'){
+      const old={...dp.fresh,completed:['read','project','product','base'],values:{angle:120,length:4}};
+      const migrated=dp.restore(old,1,code);
+      assert.deepEqual(migrated.completed,['shadow','read','base']);
+      assert.equal(dp.productProgress(lesson,migrated,lessonProgress),1);
+      assert.equal(migrated.values.angle,120);
+      assert.deepEqual(dp.restore(migrated,1,code),migrated);
+    }
     assert.equal(dp.productProgress(lesson,dp.restore({finished:true},0),lessonProgress),1);
     continue;
   }

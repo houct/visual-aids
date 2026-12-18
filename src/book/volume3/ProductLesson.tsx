@@ -9,7 +9,8 @@ import { lessonProgress } from '../progress';
 import { useVectorTone } from './useVectorTone';
 import { products,fresh,restore,productProgress } from './products';
 import { ProductSession } from './ProductTasks';
-import { Meaning,Coordinates } from './ProductMeaning';
+import { Coordinates } from './ProductMeaning';
+import { Meaning } from './ProjectionMeaning';
 import { Decomposition } from './Decomposition';
 import { Inequality,Extrema } from './ProductBounds';
 import './vectorBasics.css';
@@ -20,7 +21,7 @@ const pages=[Meaning,Coordinates,Decomposition,Inequality,Extrema];
 export function ProductLesson({chapter,lesson,onBack,onNavigate,onSelectLesson}:ComponentProps<typeof GuidedLesson>){
   const key=chapter.slug+'-'+lesson.id;
   const {st:s,setSt,teacherExpand:teacher,toggleTeacher,resetSession,revision}=useLessonSession(
-    'visual-aids-book-v1:'+key,fresh,saved=>restore(saved,getBookProgressMap()[lessonProgressKey(chapter.slug,lesson.id)]??0));
+    'visual-aids-book-v1:'+key,fresh,saved=>restore(saved,getBookProgressMap()[lessonProgressKey(chapter.slug,lesson.id)]??0,lesson.code));
   const {sound,setSound,tone}=useVectorTone();
   const readingPosition=useRef(0);
   function switchView(){
