@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import { InlineMathPad } from '../components/InlineMathPad';
 import { ExampleCard,PracticeCard } from '../components/LessonBlocks';
 import { Tex } from '../components/MathFormula';
 import { Depth } from '../depth/Depth';
 import { ReadingBeat } from './VectorReading';
 import { Feedback } from './OperationFeedback';
-import { cases,classified,classificationHint,coefficientHint,combinations,counts,eqAnswers,exampleTarget,problem,ready,reasoning,type Props } from './combinations';
+import { cases,classified,classificationHint,coefficientHint,combinations,counts,eqAnswers,exampleTarget,problem,exampleDone,reasoning,type Props } from './combinations';
 
 const replace=<T,>(list:T[],index:number,value:T)=>list.map((v,i)=>i===index?value:v);
 const options=[['2s','2s + t','s + 2t'],['s + 2t','2s + t','2t']];
@@ -13,9 +13,40 @@ const reasons=[
   ['第二段也有水平分量。','', '第一段每份向右 2 格，第二段每份向右 1 格。'],
   ['第一段是水平的，鉛直分量是 0。','要比較的是高度。哪一段有鉛直分量？',''],
 ];
+function Elimination({review}:{review:boolean}){
+  const [run,setRun]=useState(review?0:1);
+  const steps=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const el=steps.current;
+    if(!run||!el)return;
+    // Only an explicit replay may nudge the work into view.
+    if(review||run>1){
+      const clearance=window.innerWidth<=768?88:32;
+      const extra=el.getBoundingClientRect().bottom+clearance-window.innerHeight;
+      if(extra>0)window.scrollBy({top:extra,behavior:'smooth'});
+    }
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.intersectionRatio<.7)return;
+      el.classList.add('vc-playing');observer.disconnect();
+    },{threshold:.7});
+    observer.observe(el);
+    return ()=>observer.disconnect();
+  },[review,run]);
+  return <div className="vc-method">
+    <div className="vi-toolbar"><b>從鉛直分量開始解</b>
+      <button className="c3-link vc-replay" onClick={()=>setRun(n=>n+1)}>重播代入</button>
+    </div>
+    <div key={run} ref={steps} className="vc-elimination" data-animate={!!run}>
+      <div><span>先求 <Tex math="t"/></span><span><Tex math="2t=6\quad\Rightarrow\quad"/><Tex className="vc-t" math="t=3"/></span></div>
+      <div>代入水平式<span><Tex math="2s+"/><Tex className="vc-t" math="3"/><Tex math="=7"/></span></div>
+      <div><span>再求 <Tex math="s"/></span><span><Tex math="2s=7-3=4\quad\Rightarrow\quad"/><Tex className="vc-s" math="s=2"/></span></div>
+      <div className="c3-solution">驗算<span><Tex className="vc-s" math="2"/><Tex math="(2,0)+"/><Tex className="vc-t" math="3"/><Tex math="(1,2)=(7,6)"/></span></div>
+    </div>
+  </div>;
+}
 export function Example({s,teacher,update,tone}:Props){
   const equations=teacher?eqAnswers:s.equations;
-  const solve=teacher?1:s.solve;
+  const [review]=useState(teacher||exampleDone(s));
   return <ExampleCard num={1} title="由分量求係數"
     problem={<>已知 <Tex math="\overrightharpoon{u}=(2,0)"/>、<Tex math="\overrightharpoon{v}=(1,2)"/>。求滿足下式的實數 <Tex math="s,t"/>。
       <Tex display math={'s\\overrightharpoon{u}+t\\overrightharpoon{v}=('+exampleTarget+')'}/></>}
@@ -38,15 +69,8 @@ export function Example({s,teacher,update,tone}:Props){
           {n>=0&&!done&&<Feedback>{reasons[i][n]}</Feedback>}
         </div>;
       })}
-      <ReadingBeat visible={teacher||ready(s)} className="space-y-3">
-        <p>由 <Tex math="2t=6"/> 得 <Tex math="t=3"/>，代入第一式得到 <Tex math="2s+3=7"/>。如何求 <Tex math="s"/>？</p>
-        <div className="vc-line"><Tex math="s="/>{['\\frac{7+3}{2}','\\frac{7-3}{2}','7-3'].map((math,i)=>
-          <button key={i} className="c3-choice" aria-pressed={solve===i} disabled={solve===1}
-            onClick={()=>{tone(i===1);update({solve:i});}}><Tex math={math}/></button>)}</div>
-        {solve===0&&<Feedback>左邊多加了 3，應該在等號兩邊同時減去 3。</Feedback>}
-        {solve===2&&<Feedback>減掉 3 得到的是 2s，還要再做什麼？</Feedback>}
-        {solve===1&&<div className="c3-solution">所以 <Tex math="s=2,t=3"/>。代回檢查
-          <Tex display math="2(2,0)+3(1,2)=(7,6)"/></div>}
+      <ReadingBeat visible={teacher||exampleDone(s)}>
+        <Elimination review={review}/>
       </ReadingBeat>
     </>}/>;
 }
@@ -57,7 +81,7 @@ export function Coefficients({s,teacher,update,tone}:Props){
   const [a,b]=draft.map((n,i)=>teacher||s.numeric[i]?combinations.practice[0].answers[i]:n);
   const done=teacher||s.numeric.every(Boolean);
   return <PracticeCard num={1} title="求兩個係數" solved={done}>
-    <p>兩段合起來恰好向下走 4 格。試填兩個係數，看看水平位移能否抵銷。兩格都要確認。</p>
+    <p>兩段合起來恰好向下走 4 格。求兩個係數，可以直接輸入算式。下表會代入試算，請分別確認兩格。</p>
     <Tex display math={'s(2,0)+t(1,2)=('+problem+')'}/>
     <div className="vc-inputs">
       {['s','t'].map((name,i)=>{
@@ -99,8 +123,9 @@ export function Directions({s,teacher,update,tone}:Props){
         if(teacher){setPreview(n);return;}
         tone(n===1);update({investigationValue:n,challenge:s.challenge||n===1});
       }}/>
-      <figcaption>圖 4　改變第二個向量的方向</figcaption>
+      <figcaption>圖 4　第一個向量改為鉛直方向</figcaption>
     </figure>
+    {!teacher&&s.challenge&&s.investigationValue!==1&&<p className="c3-solution">你已找出到不了的情形是正下。目前顯示另一個方向的走法。</p>}
   </PracticeCard>;
 }
 
@@ -136,7 +161,7 @@ export function Classification({s,teacher,update,tone}:Props){
     {feedback&&<Feedback>{feedback}</Feedback>}
     {done&&<div className="c3-solution space-y-2">
       <p>前兩式的兩個向量方向相反，仍然平行。合成後兩個分量都是 <Tex math="s-2t"/>。第一式只要 <Tex math="s-2t=3"/> 就成立，第二式無解。</p>
-      <p>第三式的兩個向量不平行，只有 <Tex math="(s,t)=(3,0)"/> 這一組解。</p>
+      <p>第三式的兩個向量不平行，只有 <Tex math="(s,t)=(3,0)"/> 這一組解。第一式也能用 <Tex math="(3,0)"/>，卻還能用 <Tex math="(5,1)"/>。找到一組解，還得判斷是否只有這一組。</p>
     </div>}
   </PracticeCard>;
 }

@@ -19,7 +19,7 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const s={...initial},read=()=>combinationProgress(s,lessonProgress);
     assert.equal(read(),0);
     for(const patch of [{built:true},{turned:true},{equations:[1,-1]},
-        {equations:[1,2]},{solve:1},{numeric:[false,true]},{numeric:[true,true]},{outside:0},{second:true},{challenge:true}]){
+        {equations:[1,2]},{numeric:[false,true]},{numeric:[true,true]},{outside:0},{second:true},{challenge:true}]){
       const before=read();
       Object.assign(s,patch);
       assert.ok(before<1&&read()>before);

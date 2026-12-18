@@ -40,14 +40,14 @@ export function coefficientHint(index:number,value:number|null){
 export type CombinationState={
   version:2; coeff:Point; built:boolean; turn:number; turned:boolean; free:Point;
   readDefinition:boolean; readUnique:boolean; height:number; outside:number; alternative:Point; second:boolean;
-  equations:number[]; solve:number; numeric:boolean[];
+  equations:number[]; numeric:boolean[];
   investigationValue?:number; challenge:boolean; judgments:number[]; reason:number; verified:boolean;
   legacy:number; legacyFinished:boolean; floor:number;
 };
 export const initial:CombinationState={
   version:2,coeff:[1,1],built:false,turn:0,turned:false,free:turnTarget,
   readDefinition:false,readUnique:false,height:2,outside:-1,alternative:[1,2],second:false,
-  equations:[-1,-1],solve:-1,numeric:[false,false],challenge:false,judgments:[-1,-1,-1],reason:-1,verified:false,
+  equations:[-1,-1],numeric:[false,false],challenge:false,judgments:[-1,-1,-1],reason:-1,verified:false,
   legacy:0,legacyFinished:false,floor:0,
 };
 type Old={
@@ -72,8 +72,7 @@ export function restore(saved:CombinationState|FirstEdition|Old,previous:number)
     investigationValue:saved.investigationValue,challenge:saved.investigationValue===1};
 }
 export const eqAnswers=[1,2];
-export const ready=(s:CombinationState)=>eqAnswers.every((answer,i)=>s.equations[i]===answer);
-export const exampleDone=(s:CombinationState)=>ready(s)&&s.solve===1;
+export const exampleDone=(s:CombinationState)=>eqAnswers.every((answer,i)=>s.equations[i]===answer);
 export const reasoning=['合成後的兩個分量必互為相反數','合成後的兩個分量必相等','水平和鉛直分量可以各自指定'];
 export function classificationHint(s:CombinationState){
   if(s.reason!==1)return '把前兩式左邊的水平分量和鉛直分量分別寫出來。兩個式子有什麼關係？';
@@ -87,7 +86,7 @@ export const finished=(s:CombinationState)=>s.legacyFinished||(s.numeric.every(B
 export function combinationProgress(s:CombinationState,credit:typeof lessonProgress){
   return Math.max(s.floor,credit(finished(s),[
     [s.built,'figure',28],[s.turned,'figure',23],[s.outside===0,'choice',18],[s.second,'figure',18],
-    [s.equations[0]===eqAnswers[0],'choice',16],[s.equations[1]===eqAnswers[1],'choice',4],[exampleDone(s),'choice',8],
+    [s.equations[0]===eqAnswers[0],'choice',16],[s.equations[1]===eqAnswers[1],'choice',4],[exampleDone(s),'read',20],
     [s.numeric[0],'blank',12],[s.numeric[1],'blank',0],[s.challenge,'figure',12],
     [classified(s),'explain',11],
   ]));
