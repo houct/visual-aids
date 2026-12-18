@@ -10,6 +10,8 @@ export const projection=(v:Point,u:Point):Point|null=>{
 };
 export const sameSelection=(a:number[],b:number[])=>a.length===b.length&&b.every(n=>a.includes(n));
 export const parallelCases:Point[]=[[4,6],[3,2],[-2,-3],[0,0],[-3,2]];
+export const arcSamples:Point[]=[[1,0],[4/5,3/5],[3/5,4/5],[0,1]];
+export const arcValue=(p:Point)=>dot([-3,-4],p);
 export const bounds=(a:Point,r:number)=>r*Math.hypot(...a);
 
 // Project on the selected unit direction. Round only the displayed values.
@@ -33,27 +35,27 @@ export const products:Record<string,Course>={
     practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],
   },
   'ⅢA·3-2.2':{
-    prior:'ⅢA·3-2.1',guide:'請學生指出兩種算法中哪一段的長度相同。內積為零時，先查兩向量是否都非零。',
+    prior:'ⅢA·3-2.1',guide:'在「比較兩式」停下，請學生指出同一段 AB 的長度平方，說明消去共同項後還要做什麼。課末反轉第二支箭頭，辨認改變的是哪個角。',
     hint:'水平配水平、鉛直配鉛直。求夾角餘弦還要除以兩個長度的乘積。',
     tasks:[['read','read',72],['pairs','choice',28],['normal','blank',20],['angle','choice',22],['line','explain',18]],
     practice:[{answers:[-6]},{answers:[135,45]}],
   },
   'ⅢA·3-2.3':{
-    prior:'ⅢA·3-2.2',guide:'請學生先找轉彎處，再檢查餘下的一段是否垂直。改變基準長度，分清係數與投影向量。',
+    prior:'ⅢA·3-2.2',guide:'請學生先指出轉彎處，用內積驗證第二段垂直。把基準從 (1,1) 換成 (2,2)，再換成 (−1,−1)。投影係數和有向投影各怎麼變？垂足為什麼不動？',
     hint:'先把沿直線的部分記成基準向量的 k 倍。餘下的向量與基準向量的內積應為 0。',
     tasks:[['foot','figure',36],['read','read',66],['factor','blank',24],['split','explain',26]],
     practice:[{answers:[-1/5]},{answers:[1,2,4,-2]}],
   },
   'ⅢA·3-2.4':{
-    prior:'ⅢA·3-2.3',guide:'比較取絕對值前後的內積。檢查同向、反向，再把其中一支換成零向量。',
+    prior:'ⅢA·3-2.3',guide:'先切換銳角和鈍角，比較有向投影與投影長。反向與垂直各會讓哪個量等於 0？再讓學生說明為什麼零向量也符合等號。',
     hint:'非零向量的投影什麼時候沒有縮短？若有零向量，直接代入不等式兩邊。',
     tasks:[['read','read',75],['equal','explain',28],['parallel','blank',20],['sign','choice',17]],
     practice:[{answers:parallelCases.flatMap((p,i)=>dot([2,3],p)**2===13*dot(p,p)?[i]:[])},{answers:[-6,-26]}],
   },
   'ⅢA·3-2.5':{
-    prior:'ⅢA·3-2.4',guide:'上界要有合乎條件的取等點，才是最大值。請學生為最大值和最小值各找一組坐標。',
+    prior:'ⅢA·3-2.4',guide:'先請學生把長 13 的向量縮放到半徑為 2 的圓上。換成受限圓弧，為何原本的取等點失效？從四個候選點提出猜想，再用所有點都滿足的關係說明。',
     hint:'把線性式的係數排成向量。先找界限，再檢查取等的方向和長度是否都合題意。',
-    tasks:[['read','read',60],['cap','blank',22],['witness','choice',20],['region','explain',26],['actual','blank',20]],
+    tasks:[['read','read',60],['cap','blank',22],['witness','choice',20],['region','explain',26],['actual','explain',10]],
     practice:[{answers:[26,10/13,24/13]},{answers:[-3]}],
   },
 };

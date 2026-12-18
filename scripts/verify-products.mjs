@@ -232,7 +232,13 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await choose('坐標差');
     if(width===768)await page.waitForTimeout(5100);
     assert.equal(await $('figure').getAttribute('data-step'),'1');
-    await choose('比較兩式');await read();
+    await choose('比較兩式');
+    for(const [name,state] of [['消去共同項','true'],['還原共同項','false']]){
+      await choose(name);
+      assert.equal(await $('.dp-board').getAttribute('data-cancel'),state);
+      await inspect(name);
+    }
+    await read();
     await pick('pairs',1);await wrong('pairs',()=>confirm('pairs'),/不同方向/);
     assert.match((await $('.dp-draft .katex-html').innerText()).replace(/\s/g,''),/2×1/);
     await pick('pairs',1);await pick('pairs',0);await pick('pairs',3);
@@ -241,6 +247,10 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await right('normal',()=>enter('normal','-6'));
     await wrong('angle',()=>pick('angle',0),/符號/);await right('angle',()=>pick('angle',1));
     await wrong('line',()=>pick('line',0),/反向/);await right('line',()=>pick('line',2));
+    await choose('反轉第二支箭頭');
+    await $('svg[aria-label*="反向後，向量夾角 45"]').waitFor();
+    await choose('還原第二支箭頭');
+    await $('svg[aria-label*="原來兩向量夾角 135"]').waitFor();
   }
   if(n===3){
     await choose('核對垂足');
@@ -249,10 +259,19 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await slide.press('ArrowRight');
     await page.reload();await slide.waitFor();
     assert.equal(await slide.getAttribute('aria-valuenow'),'2');
+    assert.equal(await $('.dp-right-angle').count(),0);
     await choose('核對垂足');await $('.dp-pair .dp-after').waitFor();
+    await $('.dp-right-angle').waitFor();
     assert.ok(Number(await progress())>0);
-    await click($('.dp-line button').last());
-    assert.match(await $('.dp-pair').innerText(),/−2/);
+    const unit=i=>click($('.dp-units button').nth(i));
+    await unit(1);
+    assert.match(await $('.dp-factor').innerText(),/走一次/);
+    await unit(2);
+    assert.match(await $('.dp-factor').innerText(),/−2/);
+    const proof=await $('.dp-pair .dp-after .katex-html').allTextContents();
+    assert.match(proof.join('').replace(/\s/g,''),/\(−1,−1\)⋅\(−1,1\)=0/);
+    if(!await $('.dp-derive').count())await $('.dp .vi-marker').first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await $('.dp-derive').waitFor();
     await read();
     await wrong('factor',()=>enter('factor','-1'),/除以/);
     await right('factor',()=>enter('factor',width<=768?'-0.2':'-1/5'));
@@ -260,9 +279,12 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await right('split',()=>pick('split',1));
   }
   if(n===4){
-    for(const name of ['同向','反向','直角','零向量']){
-      await choose(name);await inspect(name);
-      assert.match(await $('.dp-note').innerText(),name==='零向量'?/不必/:name==='直角'?/小於/:/15/);
+    for(const name of ['鈍角','同向','反向','直角','零向量']){
+      await choose(name);
+      await $('.dp-range[data-moving=false]').waitFor();
+      assert.ok((await $('.dp-current').innerText()).includes(name));
+      await inspect(name);
+      assert.match(await $('.dp-note').innerText(),name==='零向量'?/不必/:name==='直角'||name==='鈍角'?/小於/:/15/);
     }
     await read();
     await pick('equal',2);await pick('equal',0);
@@ -278,19 +300,44 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await right('sign',()=>pick('sign',2));
   }
   if(n===5){
+    const height=async()=>Math.round((await $('.dp-readout').boundingBox()).height);
+    const initialHeight=await height();
+    await slide.press('ArrowLeft');
+    assert.equal(await slide.getAttribute('aria-valuenow'),'5');
+    assert.equal(await height(),initialHeight);
     await choose('同向');assert.match(await $('.dp-readout').innerText(),/1\.2, 1\.6.*10/s);
+    assert.match(await slide.getAttribute('aria-valuetext'),/有向投影 2，內積 10/);
     await choose('反向');assert.match(await $('.dp-readout').innerText(),/−10/);
     await choose('垂直');assert.match(await $('.dp-readout').innerText(),/＝ 0/);
+    assert.equal(await height(),initialHeight);
     await read();
     await wrong('cap',()=>enter('cap','13'),/半徑/);
     await right('cap',()=>enter('cap','26'));
-    await wrong('witness',()=>pick('witness',0),/長度/);
-    await right('witness',()=>pick('witness',2));
+    const part=n=>click($('.dp-bank').getByRole('button',{name:n,exact:true}));
+    const changeNum=async n=>{await click($('.dp-ratio button').first());await part(n);};
+    await part('1');await part('13');
+    await page.reload();await group('witness').waitFor();
+    assert.equal(await $('.dp-ratio button').last().innerText(),'13');
+    await wrong('witness',()=>confirm('witness'),/長度/);
+    await changeNum('−2');
+    await wrong('witness',()=>confirm('witness'),/反向/);
+    await changeNum('2');
+    await right('witness',()=>confirm('witness'));
     await wrong('region',()=>pick('region',1),/同向/);
     await right('region',()=>pick('region',0));
     assert.notEqual(await progress(),'100');
-    await wrong('actual',()=>enter('actual','0'),/原點/);
-    await right('actual',()=>enter('actual','-3'));
+    const candidate=i=>click(group('actual').locator('.dp-options button').nth(i));
+    const sign=i=>click(group('actual').locator('.dp-line button').nth(i));
+    await candidate(3);await sign(2);
+    assert.equal(await $('.dp-sample').last().innerText(),'−4');
+    await wrong('actual',()=>confirm('actual'),/端點/);
+    await candidate(0);await sign(1);
+    await wrong('actual',()=>confirm('actual'),/分量/);
+    await page.reload();await group('actual').waitFor();
+    assert.equal(await group('actual').locator('[aria-pressed=true]').count(),2);
+    assert.equal(await $('.dp-sample').last().innerText(),'−4');
+    assert.equal(await $('.dp-sample').first().innerText(),'−3');
+    await sign(2);await right('actual',()=>confirm('actual'));
   }
   await $('.vi-summary').waitFor();
   assert.equal(await progress(),'100');

@@ -186,6 +186,21 @@ for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)for(let c=-3;c<=3;c++)for(let d=-3;d
   const gap=(a*a+b*b)*(c*c+d*d)-dp.dot([a,b],[c,d])**2;
   assert.equal(gap,det(a,b,c,d)**2);
 }
+// A point must satisfy both the length constraint and the equality condition.
+const [cap,wx,wy]=dp.products['ⅢA·3-2.5'].practice[0].answers;
+assert.equal(dp.bounds([5,12],2),cap);
+assert.ok(Math.abs(hypot(wx,wy)-2)<1e-12);
+assert.ok(Math.abs(dp.dot([5,12],[wx,wy])-cap)<1e-12);
+assert.deepEqual(dp.arcSamples,[[1,0],[.8,.6],[.6,.8],[0,1]]);
+for(const [i,p] of dp.arcSamples.entries()){
+  assert.ok(Math.abs(hypot(...p)-1)<1e-12);
+  assert.ok(Math.abs(dp.arcValue(p)-[-3,-4.8,-5,-4][i])<1e-12);
+}
+for(let i=0;i<=90;i++){
+  const p=[cos(pi*i/180),sin(pi*i/180)];
+  assert.ok(dp.arcValue(p)<=-3+1e-12);
+  assert.equal(Math.abs(dp.arcValue(p)+3)<1e-12,i===0);
+}
 assert.ok(!dp.sameSelection([0,3],[0,2,3]));
 assert.ok(!dp.sameSelection([0,1,2,3],[0,2,3]));
 assert.ok(dp.sameSelection([3,2,0],[0,2,3]));
