@@ -13,11 +13,11 @@ export const parallelCases:Point[]=[[4,6],[3,2],[-2,-3],[0,0],[-3,2]];
 export const bounds=(a:Point,r:number)=>r*Math.hypot(...a);
 
 // Project on the selected unit direction. Round only the displayed values.
-export function shadowOf(degrees:number,ontoB=false){
+export function shadowOf(degrees:number,ontoB=false,oa=4){
   const t=degrees*Math.PI/180;
   const cos=degrees===90 ? 0 : degrees===60 ? .5 : degrees===120 ? -.5 : Math.cos(t);
   const sin=degrees===180?0:Math.sin(t);
-  const base=ontoB?6:4, moving=ontoB?4:6;
+  const base=ontoB?6:oa, moving=ontoB?oa:6;
   const p=moving*cos;
   const foot:Point=ontoB?[p*cos,p*sin]:[p,0];
   return {base,moving,p,foot,product:base*p};
@@ -27,7 +27,7 @@ type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:num
 type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
 export const products:Record<string,Course>={
   'ⅢA·3-2.1':{
-    prior:'ⅢA·3-1.4',guide:'圖 1 對照 60° 和 120°，請學生指出夾角與直角三角形內角。圖 2 先固定夾角，交換基準。投影從 3 變成 2，內積為何仍是 12？再換成鈍角檢查。',
+    prior:'ⅢA·3-1.4',guide:'圖 1 固定 (3,4)，轉動直線，請學生指出哪一點跟著移動。圖 2 比較 60° 與 120°，再改變 OA 的長度。圖 3 沿用同一對向量。交換方向後，有向投影和內積各有什麼變化？',
     hint:'先找出投影到哪個方向。這個方向的向量是基準，另一個向量的長度乘上夾角餘弦才是有向投影。',
     tasks:[['shadow','read',65],['read','read',72],['compose','choice',34],['inverse','blank',22],['base','explain',24]],
     practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],

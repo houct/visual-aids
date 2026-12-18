@@ -159,9 +159,10 @@ assert.deepEqual(productLessons.map(l=>dp.products[l.code].practice.map(t=>t.ans
   [[dot(2,1,-2,3)/5],[1,2,4,-2]],[[0,2,3],[-6,dot(2,3,-4,-6)]],
   [[2*hypot(5,12),10/13,24/13],[-3]],
 ]);
-for(let a=0;a<=180;a++){
-  const t=a*Math.PI/180, A=[4,0],B=[6*Math.cos(t),6*Math.sin(t)];
-  const forward=dp.shadowOf(a),reverse=dp.shadowOf(a,true);
+for(const length of [2,4])for(let a=0;a<=180;a++){
+  const t=a*Math.PI/180, A=[length,0],B=[6*Math.cos(t),6*Math.sin(t)];
+  const forward=dp.shadowOf(a,false,length),reverse=dp.shadowOf(a,true,length);
+  assert.equal(forward.p,dp.shadowOf(a).p);
   assert.ok(Math.abs(forward.product-reverse.product)<1e-10);
   for(const [z,from,onto] of [[forward,B,A],[reverse,A,B]]){
     const h=dp.projection(from,onto);
