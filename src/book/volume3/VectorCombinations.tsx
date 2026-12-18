@@ -21,7 +21,7 @@ function Compose(props:Props){
   return <><div className="vc-pair">
     <div className="space-y-3">
       <h2 className="c3-heading">從原點走到指定的點</h2>
-      <p className="book-prose">上一課由兩段位移求和。這次指定終點 <Tex math="P=(1,4)"/>，找出兩個向量各要取幾倍。</p>
+      <p className="book-prose">上一課看到，一個非零向量的實數倍只能沿一條直線移動。現在多給一個方向，指定終點 <Tex math="P=(1,4)"/>，找出兩個向量各要取幾倍。</p>
       <div className="vi-formulas">
         <button {...links.link('u')}><Tex math="\overrightharpoon{u}=(2,0)"/></button>
         <button {...links.link('y')}><Tex math="\overrightharpoon{v}=(1,2)"/></button>
@@ -152,7 +152,7 @@ export function VectorCombinations({chapter,lesson,onBack,onNavigate,onSelectLes
   const {sound,setSound,tone}=useVectorTone();
   const update=(patch:Partial<CombinationState>)=>setSt(old=>({...old,...patch}));
   const props={s,teacher,update,tone};
-  const prev=chapter.lessons![1];
+  const prev=chapter.lessons![2];
   const started=teacher||s.legacy>=4;
   return <TextbookLayout chapter={chapter} lesson={lesson} progress={combinationProgress(s,lessonProgress)}
     soundOn={sound} onToggleSound={()=>setSound(!sound)} teacherExpand={teacher} onToggleTeacherExpand={toggleTeacher}

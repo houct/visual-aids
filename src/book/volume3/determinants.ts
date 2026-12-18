@@ -2,7 +2,7 @@ import type { Foundation } from '../foundations/types';
 
 export const determinants: Record<string, Foundation> = {
   'ⅢA·3-3.1': {
-    prior: 'ⅢA·3-1.3',
+    prior: 'ⅢA·3-1.4',
     intro: '以 $(4,0)$ 和 $(1,h)$ 為鄰邊畫平行四邊形。把第二支箭頭從橫軸上方移到下方，什麼量能記住方向？',
     predict: ['從 $h=2$ 改到 $h=-2$，實際面積怎麼變？',['變負','不變','變為 0'],1,'底一樣，高的長度一樣嗎？'],
     motion: ['有向高度 h',-3,3,2,1,-2],

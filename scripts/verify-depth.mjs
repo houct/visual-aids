@@ -10,7 +10,7 @@ const target=process.argv.slice(2).filter(arg=>arg!=='--focus-only').map(Number)
 const workbook=readFileSync(new URL('../BOOK_PHASE3_AUDIT.md',import.meta.url),'utf8');
 const rows=[...workbook.matchAll(/^\| (\S+) \| .+? \| ([ABCD]) \| (.+?) \| /gm)];
 const entries=BOOK_CHAPTERS.flatMap(ch=>ch.lessons.map(l=>({code:l.code,key:ch.slug+'-'+l.id,path:ch.slug+'/'+l.id})));
-assert.equal(entries.length,298);
+assert.equal(entries.length,299);
 assert.deepEqual(rows.map(r=>r[1]),entries.map(l=>l.code));
 const chapters=[...new Set(entries.map(l=>l.code.split('-')[0]))];
 assert.equal(chapters.length,32);
@@ -33,7 +33,7 @@ const expected={
   'Ⅱ·4-3.1':[4,'相切'],
   'ⅢA·1-4.2':[0,'振幅才是 7'],
   'ⅢA·2-1.1':[[6,12,24,25.5].indexOf(Math.sqrt(3*48)),'都乘 4'],
-  'ⅢA·3-1.3':[1,'只能在縱軸上'],
+  'ⅢA·3-1.4':[1,'只能在縱軸上'],
   'ⅢB·1-2.3':[0,'降到最低點'],
   'ⅢB·2-2.3':[1,'翻倍'],
   'ⅢB·3-1.2':[180,'等長反向'],
@@ -90,14 +90,14 @@ try{
         await page.evaluate(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[storage,state]);
         await page.goto(site+'/'+path);
         await page.locator('article h1').waitFor();
-        if(!lesson){
+        if(!lesson||/^ⅢA·3-1\.[123]$/.test(code)){
           await button('老師全展').click();
           await page.locator('[data-practice]').last().waitFor();
           await inspect(code);
           await button('全課已展開').click();
           continue;
         }
-        const combinations=code==='ⅢA·3-1.3';
+        const combinations=code==='ⅢA·3-1.4';
         const answers=page.locator(combinations?'#transfer select':'#transfer .c3-choice');
         await answers.first().waitFor();
         const before=await progress();

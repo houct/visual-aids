@@ -60,7 +60,7 @@ function unit(slug: string, code: string, title: string, curriculumCode: string,
 }
 
 // Keep existing URLs and local progress keys stable when inserting a lesson.
-type Topic = [title:string, goal:string, time:StudyTime, experiment?:string, routeId?:string];
+type Topic = [title:string, goal:string, time:StudyTime, experiment?:string, routeId?:string, counts?:{figures:number;practice:number}];
 const chapterUnits: Record<string,string> = {
   '1':'數與式','2':'指數與常用對數','4':'多項式',
   'Ⅱ·1':'數列與級數','Ⅱ·2':'數據分析','Ⅱ·3':'排列組合與機率','Ⅱ·4':'三角比',
@@ -83,16 +83,16 @@ const chapterUnits: Record<string,string> = {
   '乙下·3':'線性規劃',
 };
 function foundation(slug:string, code:string, title:string, curriculumCode:string, rows:Topic[], grade:GradeId='10'):BookChapterMeta {
-  const lessons = rows.map(([name, goal, studyTime, aid, routeId],i):BookLessonMeta => ({
+  const lessons = rows.map(([name, goal, studyTime, aid, routeId, counts],i):BookLessonMeta => ({
     id:routeId??String(i+1), code:`${code}.${i+1}`, title:name, subtitle:goal, summary:goal,
-    studyTime, practice: { count: 3, unit: '題' }, figureCount:4, sections:[], tags:[title,curriculumCode], status:'live',
+    studyTime, practice: { count: counts?.practice??3, unit: '題' }, figureCount:counts?.figures??4, sections:[], tags:[title,curriculumCode], status:'live',
     relatedAidSlugs:aid?[aid]:[],
   }));
   return {
     slug, code, title, grade, unit:chapterUnits[code.split('-')[0]],
     subUnit:title, curriculumCode, status:'live', sections:[], lessons,
     subtitle:rows[0][1], summary:rows.map(r=>r[1]).join(''),
-    figureCount:4*lessons.length,
+    figureCount:lessons.reduce((sum,l)=>sum+l.figureCount,0),
     relatedAidSlugs:lessons.flatMap(l=>l.relatedAidSlugs ?? []),
   };
 }
@@ -375,8 +375,10 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
   ],'11A'),
   foundation('vector-combinations-a','ⅢA·3-1','向量的運算與線性組合','G-11A-1',[
     ['向量的意義與坐標表示','用有向線段表示向量，由起終點求分量和長度，認識位置向量、零向量與反向量。','inquiry'],
-    ['向量的加減與係數積','用三角形法與平行四邊形法作和向量，辨認差向量的方向，並以分量計算向量的加減與係數積。','reasoning','vector-addition-geometry'],
-    ['向量的線性組合','用兩個向量合成指定位移，求出係數，並判斷係數有唯一一組、無限多組或無解。','reasoning','linear-combination-oblique-grid'],
+    ['向量的加法與減法','用三角形法與平行四邊形法作和向量，辨認差向量的方向，並以分量計算向量的和與差。','inquiry','vector-addition-geometry','2',{figures:3,practice:2}],
+    // Keep existing bookmarks and stored answers for linear combinations on /3.
+    ['向量的係數積','觀察實數倍如何改變向量的方向與長度，運用分配律，判斷一個向量的實數倍能到達哪些點。','basic',undefined,'scale',{figures:2,practice:3}],
+    ['向量的線性組合','用兩個向量合成指定位移，求出係數，並判斷係數有唯一一組、無限多組或無解。','reasoning','linear-combination-oblique-grid','3'],
   ],'11A'),
   foundation('dot-products-a','ⅢA·3-2','向量的內積與不等式','G-11A-6',[
     ['沿指定方向前進了多少？','從投影理解內積，辨認正負和垂直。','inquiry'],
@@ -701,7 +703,8 @@ export function getBookChapter(slug: string): BookChapterMeta | undefined {
 }
 
 export function getBookLesson(slug: string, lessonId: string): BookLessonMeta | undefined {
-  return getBookChapter(slug)?.lessons?.find((l) => l.id === lessonId);
+  const id=slug==='vector-combinations-a'&&lessonId==='4'?'3':lessonId;
+  return getBookChapter(slug)?.lessons?.find((l) => l.id === id);
 }
 
 export function getLiveChaptersForSubUnit(grade: GradeId, unit: string, subUnit: string): BookChapterMeta[] {

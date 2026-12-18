@@ -16,7 +16,7 @@ export const cases=[
   {b:[2,-2],p:[3,3],answer:1},
 ];
 export const combinations={
-  prior:'ⅢA·3-1.2',
+  prior:'ⅢA·3-1.3',
   practice:[{answers:decompose(problem)},{answers:[1]},{answers:cases.map(c=>c.answer)}],
 };
 export function destinationHint(coeff:Point){

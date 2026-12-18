@@ -160,7 +160,7 @@ export function Construction({task,s,update,teacher,tone,links,children}:{
   const names=last?'OPQ':common||placing?'OAB':'OABC';
   const answer=add?'OC':last?'PQ':'BA';
   const path=done?answer:wrong;
-  const label=add?'圖 1　接續兩段位移':sub?'圖 2　減去一個向量':'圖 4　畫出差向量';
+  const label=add?'圖 1　接續兩段位移':sub?'圖 2　減去一個向量':'圖 3　畫出差向量';
   const closest=(p:Point)=>names.split('').find(n=>distance(p,at(n))<=24)??'';
   const choose=(name:string,first=from)=>{
     setWrong('');setHint('');

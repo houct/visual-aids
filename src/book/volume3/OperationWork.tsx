@@ -6,7 +6,7 @@ import { Arrow,green,indigo } from './VectorPlane';
 import { Feedback } from './OperationFeedback';
 import { pair,signed,type Point } from './vectorModel';
 import { ReadingBeat } from './VectorReading';
-import { choices,correctRows,example,exampleDone,factorHint,factors,signs,multiples,operations,rowsDone,values,type Props } from './operationModel';
+import { choices,correctRows,example,exampleDone,factorHint,factors,signs,multiples,scaleLesson,rowsDone,values,type ScaleProps as Props } from './scaleModel';
 
 export function Example({s,teacher,update,tone}:Props){
   const [hint,setHint]=useState('');
@@ -71,7 +71,7 @@ export function Example({s,teacher,update,tone}:Props){
 
 export function Calculate({s,teacher,update,tone}:Props){
   const done=teacher||rowsDone(s);
-  return <PracticeCard num={1} title="分量的列式" solved={done}>
+  return <PracticeCard num={2} title="分量的列式" solved={done}>
     <p className="book-prose">計算 <Tex math="(-2,3)+3(1,-2)"/>。分別選出水平與鉛直分量的算式。</p>
     {choices.map((items,i)=>{
       const j=teacher?correctRows[i]:s.rows[i],ok=j===correctRows[i];
@@ -95,7 +95,7 @@ export function Calculate({s,teacher,update,tone}:Props){
 
 export function Match({s,teacher,update,tone}:Props){
   const [hint,setHint]=useState('');
-  const done=teacher||s.identified,answers=operations.practice[1].answers;
+  const done=teacher||s.identified,answers=scaleLesson.practice[0].answers;
   const selected=done?answers:s.selected;
   const pixel=([x,y]:Point):Point=>[12+23*x,104-23*y];
   const check=()=>{
@@ -104,7 +104,7 @@ export function Match({s,teacher,update,tone}:Props){
       selected.length!==answers.length?'還有符合的箭頭。平移後，兩個分量都不變。':'';
     tone(!error);setHint(error);if(!error)update({identified:true});
   };
-  return <PracticeCard num={2} title="負係數與箭頭" solved={done}>
+  return <PracticeCard num={1} title="負係數與箭頭" solved={done}>
     <p className="book-prose">已知 <Tex math="\overrightharpoon{a}=(2,-2)"/>，選出所有表示 <Tex math="-\frac32\overrightharpoon{a}"/> 的箭頭。每格為 1 單位。</p>
     <div className="vi-options" role="group" aria-label="選取所有符合的箭頭">
       {multiples.map(([a,b],i)=>{

@@ -13,10 +13,12 @@ lessons['ⅢA·3-1.1']=intro.vectorBasics;
 const ops=await data('book/volume3/operationModel');
 lessons['ⅢA·3-1.2']=ops.operations;
 const combos=await data('book/volume3/combinations');
-lessons['ⅢA·3-1.3']=combos.combinations;
+const scale=await data('book/volume3/scaleModel');
+lessons['ⅢA·3-1.3']=scale.scaleLesson;
+lessons['ⅢA·3-1.4']=combos.combinations;
 const registered=BOOK_CHAPTERS.flatMap(ch=>ch.lessons);
 assert.deepEqual(registered.map(l=>l.code).sort(),Object.keys(lessons).sort());
-assert.equal(registered.length,46);
+assert.equal(registered.length,47);
 for(const {code} of registered) {
   const prior=lessons[code].prior;
   if(prior.startsWith('Ⅲ'))assert.equal(prior.slice(0,2),code.slice(0,2),code+' wrong track');
@@ -85,7 +87,15 @@ assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
 console.log('PASS vector construction, component differences, equal arrows, endpoint and length');
 const chapter=BOOK_CHAPTERS.find(ch=>ch.slug==='vector-combinations-a');
 assert.equal(chapter.curriculumCode,'G-11A-1');
-assert.equal(chapter.lessons[1].title,'向量的加減與係數積');
+assert.deepEqual(chapter.lessons.map(l=>[l.id,l.title,l.figureCount,l.practice.count]),[
+  ['1','向量的意義與坐標表示',4,3],['2','向量的加法與減法',3,2],
+  ['scale','向量的係數積',2,3],['3','向量的線性組合',4,3],
+]);
+assert.equal(chapter.figureCount,13);
+for(const [i,l] of chapter.lessons.entries()){
+  if(i)assert.equal(lessons[l.code].prior,chapter.lessons[i-1].code);
+  assert.equal(lessons[l.code].practice.length,l.practice.count);
+}
 const {AIDS}=await data('data/aids');
 for(const slug of chapter.relatedAidSlugs)assert.equal(AIDS.find(a=>a.slug===slug).curriculumCode,chapter.curriculumCode);
 const {points:t,checkArrow}=ops;
@@ -95,16 +105,18 @@ assert.deepEqual(displacement(t.P,t.Q),[-4,-3]);
 for(const [task,names,answer] of [['sum','OABC','OC'],['difference','OAB','BA'],['transfer','OPQ','PQ']]){
   for(const from of names)for(const to of names)assert.equal(!checkArrow(task,from,to),from+to===answer);
 }
+assert.deepEqual(ops.operations.practice.map(p=>p.answers),[[[-1,1],[-3,5]],['P','Q']]);
 for(let mask=0;mask<16;mask++){
-  const picked=ops.example.flatMap((_,i)=>mask&(1<<i)?[i]:[]);
-  assert.equal(!ops.factorHint(picked),mask===3);
+  const picked=scale.example.flatMap((_,i)=>mask&(1<<i)?[i]:[]);
+  assert.equal(!scale.factorHint(picked),mask===3);
+  assert.equal(!scale.reachHint(picked),mask===11);
 }
-assert.deepEqual(ops.factors.map(i=>2*ops.example[i]+ops.signs[i]*Math.abs(ops.example[i+2])),[0,7]);
-assert.equal(ops.exampleDone({...ops.initial,doubled:true,signs:[-1,-1]}),false);
-assert.equal(ops.exampleDone({...ops.initial,doubled:true,signs:[-1,1]}),true);
-assert.deepEqual(ops.operations.practice.map(p=>p.answers),[[-2+3*1,3+3*(-2)],[1,3],['P','Q']]);
-console.log('PASS vector operations, signed directions, coefficients and curriculum metadata');
-assert.equal(chapter.lessons[2].title,'向量的線性組合');
+assert.deepEqual(scale.factors.map(i=>2*scale.example[i]+scale.signs[i]*Math.abs(scale.example[i+2])),[0,7]);
+assert.equal(scale.exampleDone({...scale.start,doubled:true,signs:[-1,-1]}),false);
+assert.equal(scale.exampleDone({...scale.start,doubled:true,signs:[-1,1]}),true);
+assert.deepEqual(scale.scaleLesson.practice.map(p=>p.answers),[[1,3],[-2+3*1,3+3*(-2)],[0,1,3]]);
+assert.equal(lessons['ⅢA·3-3.1'].prior,'ⅢA·3-1.4');
+console.log('PASS vector operations, scalar multiples, reachable points and stable lesson IDs');
 assert.deepEqual(combos.decompose(combos.target),[-.5,2]);
 assert.deepEqual(combos.decompose(combos.turnTarget),[1,2]);
 assert.deepEqual(combos.decompose(combos.exampleTarget),[2,3]);
@@ -134,7 +146,7 @@ for(let i=0;i<81;i++){
   assert.equal(combos.classified({...trial,verified:true}),judgments.join()==='2,0,1'&&reason===1);
 }
 console.log('PASS linear combinations, direction constraints and numbers of solutions');
-checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2','ⅢA·3-1.3'].includes(l.code)),lessons,{
+checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2','ⅢA·3-1.3','ⅢA·3-1.4'].includes(l.code)),lessons,{
   'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],
   'ⅢA·1-1.2':[[-225/180,360-225],135/180,5*180/6,-2*2.5],
   'ⅢA·1-1.3':[[6*1.5,6**2*1.5/2],5**2*2/2,8*12/2,18*2/6**2],

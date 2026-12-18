@@ -119,7 +119,7 @@ export function Directions({s,teacher,update,tone}:Props){
   const [preview,setPreview]=useState(1);
   return <PracticeCard num={2} title="判斷能否到達指定點" solved={teacher||s.challenge}>
     <figure>
-      <Depth code="ⅢA·3-1.3" preview={teacher} answer={teacher?preview:s.investigationValue} choose={n=>{
+      <Depth code="ⅢA·3-1.4" preview={teacher} answer={teacher?preview:s.investigationValue} choose={n=>{
         if(teacher){setPreview(n);return;}
         tone(n===1);update({investigationValue:n,challenge:s.challenge||n===1});
       }}/>

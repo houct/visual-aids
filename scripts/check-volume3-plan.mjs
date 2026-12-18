@@ -51,8 +51,8 @@ try {
         assert.equal(section.subUnit,unit.name);
         assert.equal(section.curriculumCode,unit.curriculumCode);
         for(const [n,l] of section.lessons.entries()){
-          assert.equal(l.id,String(n+1));
-          assert.equal(l.code,code+'.'+l.id);
+          assert.equal(l.id,section.slug==='vector-combinations-a'?['1','2','scale','3'][n]:String(n+1));
+          assert.equal(l.code,code+'.'+(n+1));
           assert.ok(l.title.trim() && l.summary.trim(),l.code);
           for(const aid of l.relatedAidSlugs){
             const item=AIDS.find(a=>a.slug===aid);

@@ -248,6 +248,13 @@ async function run({code,url},width){
     assert.equal(await progress(),'0');
     assert.equal(await loc('article figure').count(),1);
     if(code==='ⅢA·3-1.3'){
+      const {verifyVectorScale}=await import('./verify-vector-scale.mjs');
+      stage='scalar multiplication';
+      await verifyVectorScale({page,click,progress,inspect,width});
+      console.log('PASS',tag);
+      return;
+    }
+    if(code==='ⅢA·3-1.4'){
       const {verifyVectorCombinations}=await import('./verify-vector-combinations.mjs');
       stage='vector combinations';
       await verifyVectorCombinations({page,click,progress,inspect,width});
@@ -1026,7 +1033,7 @@ async function run({code,url},width){
     assert.equal(await progress(),'100');
     if(['ⅢA·3-3.2','ⅢB·3-2.2'].includes(code)){
       const review=loc('[aria-label="第三冊 '+code[1]+'學習紀錄"]');
-      assert.ok((await review.innerText()).includes('已完成 1 / '+(code[1]==='A'?29:17)));
+      assert.ok((await review.innerText()).includes('已完成 1 / '+(code[1]==='A'?30:17)));
     }
     if(['ⅣA·4-3.3','ⅣB·2-2.3'].includes(code)){
       const review=loc('[aria-label="第四冊 '+code[1]+'學習紀錄"]');

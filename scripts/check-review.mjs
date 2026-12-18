@@ -6,14 +6,31 @@ import {data} from './check-chapter3.mjs';
 const {checkpoints}=await data('book/checkpoints');
 const {numericValue, matchesAnswer}=await data('utils/mathExpression');
 const entries=BOOK_CHAPTERS.flatMap(section=>section.lessons).filter(l=>lessons[l.code]);
-assert.equal(entries.length,293);
+assert.equal(entries.length,294);
 const volumes=new Map();
+const customVector=/^ⅢA·3-1\.[1-4]$/;
+const {reasoning,classificationHint}=await data('book/volume3/combinations');
+// Count the two single-choice questions that remain in the bespoke lessons.
+// Constructions and multi-select tasks have no single correct option index.
+const vectorChoices={
+  probe:[null,['右上','正下','左上'],lessons['ⅢA·3-1.4'].practice[1].answers[0]],
+  transfer:[null,reasoning,reasoning.findIndex((_,reason)=>!classificationHint({
+    reason,judgments:lessons['ⅢA·3-1.4'].practice[2].answers,
+  }))],
+};
+assert.equal(vectorChoices.transfer[2],1);
 let fields=0;
 for(const {code,title} of entries){
   const volume=code.includes('·')?code.split('·')[0]:'Ⅰ';
   if(!volumes.has(volume))volumes.set(volume,[]);
   volumes.get(volume).push(code);
   const d=lessons[code];
+  // The custom vector lessons use constructions and multi-part checks, verified in check-volume3.
+  if(customVector.test(code)){
+    assert.equal(d.practice.length,entries.find(l=>l.code===code).practice.count);
+    if(process.argv.includes('--list'))console.log([code,title,d.prior,'作圖與分項檢核'].join('\t'));
+    continue;
+  }
   for(const part of ['predict','probe','transfer']){
     const [question,choices,key,,,hints]=d[part];
     assert.ok(question.trim()&&Number.isInteger(key)&&choices[key],code+' '+part);
@@ -38,7 +55,8 @@ for(const part of ['probe','transfer']){
   for(const [name,volume] of volumes){
     const groups={};
     for(const code of volume){
-      const [,choices,key]=lessons[code][part];
+      if(customVector.test(code)&&code!=='ⅢA·3-1.4'){last=-1;run=0;continue;}
+      const [,choices,key]=code==='ⅢA·3-1.4'?vectorChoices[part]:lessons[code][part];
       const n=choices.length;
       (groups[n]??=Array(n).fill(0))[key]++;
       (totals[n]??=Array(n).fill(0))[key]++;

@@ -225,8 +225,9 @@ export async function verifyVectorCombinations({page,click,progress,inspect,widt
       assert.equal((await progress())==='100',finished);
       assert.equal(await $('#transfer select:disabled').count(),0);
     }
-    await click($('.vc nav .c3-link').first());await $('.vo').waitFor();
-    await choose('老師全展');await click($('.vo nav .c3-next'));
+    await click($('.vc nav .c3-link').first());await $('.vs').waitFor();
+    assert.match(page.url(),/\/scale$/);
+    await choose('老師全展');await click($('.vs nav .c3-next'));
     await $('.vc .vi-summary').waitFor();
     assert.equal(await progress(),'100');
   }

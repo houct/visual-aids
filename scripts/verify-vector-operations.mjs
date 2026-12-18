@@ -48,7 +48,7 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   assert.equal(await progress(),'0');
   await choose('老師全展');
   await $('.vi-summary').waitFor();
-  assert.equal(await $('article figure').count(),4);
+  assert.equal(await $('article figure').count(),3);
   await inspect('teacher');
   await choose('全課已展開');
   assert.equal(await progress(),'0');
@@ -195,71 +195,20 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
     assert.equal(await $('.vo-moving-difference').isVisible(),false);
   }
   await readPast('.vo-return-trip');
-  const slider=$('#scale input');
-  await slider.waitFor();
-  assert.equal(await slider.inputValue(),'2');
-  assert.equal(await $('#scale [data-copy]').count(),1);
-  assert.doesNotMatch(await $('#scale').innerText(),/正係數保持方向/);
-  const before=await progress();
-  for(const [n,word] of [[0,'零向量'],[-1,'反向量'],[-1.5,'反向'],[1,'同向'],[.5,'一半']]){
-    await slider.fill(String(n));
-    assert.match(await panel('scale').locator('.vo-direction').innerText(),new RegExp(word));
-    assert.equal(await progress(),before);
-  }
-  await inspect('scale');
-  await choose('核對箭頭');
-  await visibleFeedback($('#scale'));
-  await slider.fill('-1.5');
-  assert.equal(await progress(),before);
-  assert.equal(await $('[data-example]').count(),0);
-  await choose('核對箭頭');
-  await $('.vo-laws').waitFor();
-  await readPast('.vo-laws');
-  await choose('各段加倍');
-  assert.match(await $('.vo-method').innerText(),/6,2/);
-  await inspect('distributive laws');
-  await readPast('.vo-laws > .katex-inline-wrap:last-of-type');
-  const term=i=>click($('.vo-term').nth(i));
-  await term(0);await choose('核對列式');
-  await visibleFeedback($('.vo-work'));
-  assert.match(await $('.vo-work .vi-feedback').innerText(),/鉛直/);
-  await term(1);await term(3);await choose('核對列式');
-  assert.match(await $('.vo-work .vi-feedback').innerText(),/第二個向量/);
-  assert.ok(await $('.vo-expand > span').evaluateAll(rows=>rows.every(row=>{
-    const [a,b]=row.querySelectorAll('button');
-    return Math.abs(a.getBoundingClientRect().top-b.getBoundingClientRect().top)<2;
-  })));
-  assert.equal(await $('.vo-signs').count(),0);
-  await inspect('wrong factor');
-  await term(3);await choose('核對列式');
-  const sign=i=>$('.vo-signs select').nth(i);
-  const initialWork=await progress();
-  await sign(0).selectOption('-1');
-  await sign(1).selectOption('-1');
-  await visibleFeedback($('.vo-work'));
-  assert.match(await $('.vo-work .vi-feedback').innerText(),/減去負數/);
-  assert.equal(await $('.vo-answer').count(),0);
-  assert.equal(await sign(0).isDisabled(),true);
-  assert.ok(Number(await progress())>Number(initialWork));
-  await page.reload();
-  await $('.vo-signs').waitFor();
-  assert.equal(await slider.inputValue(),'-1.5');
-  assert.equal(await sign(0).isDisabled(),true);
-  assert.equal(await sign(1).inputValue(),'-1');
-  await sign(1).selectOption('1');
-  await $('.vo-answer').waitFor();
-  await inspect('example');
-  const row=i=>$('#apply select').nth(i);
-  await row(0).selectOption('1');
-  await visibleFeedback($('#apply'));
-  assert.equal(await $('.vi-options').count(),0);
-  await row(0).selectOption('0');await row(1).selectOption('1');
-  const mark=i=>click($('.vi-options button').nth(i));
-  await mark(0);await choose('核對選取');
-  await visibleFeedback($('[data-practice="2"]'));
-  await mark(0);await mark(1);await choose('核對選取');
+  await $('[data-practice="1"]').waitFor();
+  assert.equal(await $('#scale,[data-example],#transfer').count(),0);
+  const pick=(i,j)=>click($('.vo-arithmetic').nth(i).locator('button').nth(j));
+  await pick(0,0);await visibleFeedback($('#apply'));
+  await pick(0,2);
+  const earned=await progress();
+  await pick(1,1);await visibleFeedback($('#apply'));
+  assert.match(await $('#apply .vi-feedback').innerText(),/交換相減/);
+  assert.equal(await progress(),earned);
   assert.equal(await $('#transfer').count(),0);
-  await mark(3);await choose('核對選取');
+  await page.reload();
+  await $('#apply .vi-feedback').waitFor();
+  assert.equal(await progress(),earned);
+  await pick(1,0);
   await point('transfer','Q');
   // Reproduce a wrong answer with the point buttons flush against the viewport bottom.
   await panel('transfer').locator('.vo-points').evaluate(e=>e.scrollIntoView({block:'end',behavior:'instant'}));
@@ -283,7 +232,7 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
         JSON.stringify({observed:true,attempts:[1,0,0],finished:f})),finished);
       await page.reload();await $('#transfer').waitFor();
       assert.equal((await progress())==='100',finished);
-      assert.equal(await $('.vo-term:disabled').count(),0);
+      assert.equal(await $('.vo-arithmetic button:disabled').count(),0);
     }
   }
 }

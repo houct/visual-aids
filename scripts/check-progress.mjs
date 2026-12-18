@@ -12,9 +12,9 @@ const { guidedProgress,lessonProgress }=await data('book/progress');
 const {checkpoints}=await data('book/checkpoints');
 export {allChapters as BOOK_CHAPTERS} from './check-chapter3.mjs';
 export const lessons={...foundations,...geometry,...polynomials,...volume2,...volume3,...volume4,...elective,...electiveB};
-assert.equal(Object.keys(lessons).length,293);
+assert.equal(Object.keys(lessons).length,294);
 for (const [code,lesson] of Object.entries(lessons)) {
-  if(code==='ⅢA·3-1.3'){
+  if(code==='ⅢA·3-1.4'){
     const {initial,restore,combinationProgress}=await data('book/volume3/combinations');
     const s={...initial},read=()=>combinationProgress(s,lessonProgress);
     assert.equal(read(),0);
@@ -47,7 +47,7 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const s={...initial},read=()=>operationProgress(s,lessonProgress);
     assert.equal(read(),0);
     for(const patch of [{joined:true},{sum:true},{exchanged:true},{reversed:true},{difference:true},
-        {factor:true},{doubled:true},{signs:[-1,0]},{signs:[-1,1]},{rows:[0,-1]},{rows:[0,1]},{identified:true},{transfer:true}]){
+        {computed:[2,-1]},{computed:[2,0]},{transfer:true}]){
       const before=read();
       Object.assign(s,patch);
       assert.ok(before<1&&read()>before);
@@ -59,9 +59,27 @@ for (const [code,lesson] of Object.entries(lessons)) {
     for(const key of ['signs','explored','picked','readSum','readProof'])delete v1[key];
     const partial=resume(v1,.65);
     assert.ok(partial.readSum&&partial.readProof);
-    assert.deepEqual(partial.signs,[0,0]);
+    assert.deepEqual(partial.computed,[-1,-1]);
     assert.ok(operationProgress(partial,lessonProgress)>=.65);
-    assert.deepEqual(resume({...v1,exampleDone:true},.69).signs,[-1,1]);
+    assert.equal(operationProgress(resume({...v1,version:2,transfer:true},1),lessonProgress),1);
+    continue;
+  }
+  if(code==='ⅢA·3-1.3'){
+    const {start,inheritScale,scaleProgress}=await data('book/volume3/scaleModel');
+    const s={...start},read=()=>scaleProgress(s,lessonProgress);
+    assert.equal(read(),0);
+    for(const patch of [{viewed:true},{identified:true},{readLaws:true},{doubled:true},{signs:[-1,0]},
+        {signs:[-1,1]},{rows:[0,-1]},{rows:[0,1]}]){
+      const before=read();
+      Object.assign(s,patch);
+      assert.ok(read()>before&&read()<1);
+    }
+    s.targets=[0,1,3];assert.ok(read()<1);s.verified=true;assert.equal(read(),1);
+    assert.equal(inheritScale({joined:true}),start);
+    const migrated=inheritScale({...s,factor:true});
+    assert.equal(migrated.verified,false);
+    assert.ok(scaleProgress(migrated,lessonProgress)<1);
+    assert.deepEqual(inheritScale({doubled:true,exampleDone:true}).signs,[-1,1]);
     continue;
   }
   if(code==='ⅢA·3-1.1'){
