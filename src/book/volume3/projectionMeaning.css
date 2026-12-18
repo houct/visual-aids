@@ -1,5 +1,5 @@
 .dp #exploration.pm > :is(.pm-next,.pm-middle) { max-width:none; }
-.pm-next > :not(.dp-pair), .pm .pm-lead { max-width:760px; }
+.pm-next > :not(.dp-pair,.pm-second), .pm .pm-definition, .pm .pm-lead { max-width:760px; }
 .pm .pm-lead b { color:#222958; }
 .pm .pm-start b { white-space:nowrap; }
 .pm .pm-calc { padding:.12em; }
@@ -44,6 +44,24 @@
 .pm .pm-art .dp-note { min-height:3.3em; text-align:center; text-wrap:balance; font-size:16px; color:#42404c; line-height:1.65; }
 .pm .pm-scale { margin:0 auto; min-height:3.52em; border-top:1px solid var(--vi-edge); max-width:325px; color:var(--dp-blue); }
 .pm .pm-replaying { visibility:hidden; }
+.pm .pm-second { padding-top:1.6rem; }
+.pm .pm-art .vi-actions { gap:1.4rem; }
+.pm .pm-build b { text-wrap:pretty; }
+.pm .pm-build .book-prose b { white-space:nowrap; }
+.pm .pm-building {
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline;
+  max-width:340px; margin:.25rem auto; padding:.65rem 0; min-height:5.2rem;
+  border-block:1px solid var(--vi-edge); line-height:1.25; font-size:18px;
+}
+.pm .pm-building .katex { font-size:1.18em; }
+.pm .pm-building .pm-factor { display:flex; justify-content:end; gap:.4em; padding-right:.3em; color:var(--dp-blue); }
+.pm .pm-building .pm-result { text-align:left; padding-left:.23em; }
+.pm .pm-building .pm-constant { padding-inline:3px; }
+.pm .pm-building .pm-constant[data-lit=true] { background:#fbefe5; }
+.pm .pm-building .pm-factor[data-lit=true] { background:#eeedfa; }
+.pm .pm-product .pm-total { margin-left:.15em; }
+.pm .pm-factor-text .katex-display { padding:.35rem 0; }
+.pm .pm-reason .katex-display { margin-block:0; }
 .pm .pm-example > p { margin-bottom:.7em; }
 .pm .pm-narration { text-align:center; min-height:3.1em; margin:.45em 0; font-size:16px; line-height:1.55; text-wrap:balance; }
 .pm .pm-rows { max-width:345px; margin:.4rem auto 0; border-block:1px solid var(--vi-edge); }
@@ -58,7 +76,6 @@
 .pm .pm-row small { flex:none; font:500 14px system-ui,sans-serif; color:#595660; }
 .pm .pm-row > span:last-child { align-self:start; }
 .pm .pm-row[disabled] { opacity:1; }
-.pm .pm-swap .vi-actions { gap:1.4rem; }
 .pm .pm-row + .pm-row { border-top:1px solid var(--vi-edge); }
 .pm .pm-swap[data-base=OA] .pm-row[aria-pressed=true] { background:#f0eff9; border-left-color:var(--dp-blue); }
 .pm .pm-swap[data-base=OB] .pm-row[aria-pressed=true] { background:#e7f3ef; border-left-color:#118374; }
@@ -79,7 +96,7 @@
   .pm .pm-art { position:sticky; top:4.5rem; }
 }
 @media(max-width:520px){
-  .pm .pm-next,.pm .pm-intro { padding-top:1rem; }
+  .pm .pm-next,.pm .pm-intro,.pm .pm-second { padding-top:1rem; }
   .pm .dp-pair { row-gap:1rem; }
   .pm .pm-art figcaption,.pm .pm-scale { column-gap:.65rem; }
 }
@@ -97,6 +114,8 @@
   .pm .pm-row :is(.pm-val,.pm-product) { gap:.35em; }
   .pm .pm-row .katex { font-size:1.05rem; }
   .pm .pm-angles button { padding:0 .28rem; }
+  .pm .pm-building { font-size:16px; }
+  .pm .pm-art .vi-actions { gap:.8rem; }
   .pm .pm-check table { font-size:16px; }
   .pm .pm-work .c3-choice { padding:.3rem .45rem; font-size:15px; }
 }
@@ -106,8 +125,10 @@
   .pm .pm-switch .pm-trace { animation:pm-draw .68s ease .2s backwards; }
   .pm .pm-switch .pm-foot { animation:pm-show .4s ease .72s backwards; }
   .pm .pm-switch .pm-measure { animation:pm-extend .5s ease .95s backwards; }
-  .pm .pm-swap:not([data-beat=compare]) :is(.pm-val,.pm-product) { animation:pm-show .55s ease backwards; }
-  .pm .pm-swap[data-paused=true] * { animation-play-state:paused; }
+  .pm .pm-swap:not([data-beat=compare]) .pm-row:last-child :is(.pm-val,.pm-product,.pm-total) { animation:pm-show .55s ease backwards; }
+  .pm .pm-building :is(.pm-factor,.pm-result) > * { animation:pm-show .42s ease backwards; }
+  .pm .pm-weight[data-beat=unit] .pm-result > * { animation-delay:.75s; }
+  .pm .pm-art[data-paused=true] * { animation-play-state:paused; }
   @keyframes pm-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
   @keyframes pm-extend { from { transform:scaleX(0); } to { transform:scaleX(1); } }
   .pm .pm-row { transition:background .48s,border-color .48s; }

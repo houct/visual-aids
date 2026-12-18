@@ -27,7 +27,7 @@ type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:num
 type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
 export const products:Record<string,Course>={
   'ⅢA·3-2.1':{
-    prior:'ⅢA·3-1.4',guide:'圖 1 固定 B，圖 2 固定投影方向。比較 60° 與 120° 時，哪個量要帶負號？圖 3 先比較兩個有向投影，再看基準長乘上有向投影的結果。若夾角是 90°，哪些量會變成 0？',
+    prior:'ⅢA·3-1.4',guide:'圖 2 留在 120°。圖 3（甲）讓學生解釋，沿 OA 投影，為什麼 OA 加倍時垂足不動，乘積卻加倍？換成只把 OB 加倍，改變的又是哪個因數？圖 3（乙）再交換投影方向，比較兩個乘積。',
     hint:'先看垂足在原點的哪一邊，分清有向投影和線段長度。求內積時，再乘上投影所沿的向量長度。',
     tasks:[['shadow','read',65],['read','read',72],['compose','choice',34],['inverse','blank',22],['base','explain',24]],
     practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],
