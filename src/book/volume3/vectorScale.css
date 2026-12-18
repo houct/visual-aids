@@ -1,6 +1,6 @@
 .vs .vs-movie svg text { font:italic bold 19px Georgia,serif; }
 .vs .vs-replay { min-height:44px; display:inline-flex; align-items:center; gap:4px; }
-.vs .vs-stops { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+.vs .vs-stops { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
 .vs .vs-stops .c3-choice { padding:6px 1px; }
 .vs .c3-choice[aria-pressed=true]:enabled { color:#086754; border-color:#087a68; background:#eff7f3; }
 .vs .vs-movie .vo-direction { font-size:16px; min-height:3.15em; }
@@ -9,6 +9,14 @@
 .vs .vs-movie .vi-readout { min-height:54px; font-size:1.12rem; }
 .vs .vs-movie .vi-readout button { font-weight:400; min-height:40px; }
 .vs .vs-movie .vi-instruction { min-height:0; }
+.vs .vs-shadow { pointer-events:none; }
+.vs .vs-shadow path[fill=none] { stroke-dasharray:.047 .037; }
+.vs .vs-shadow circle { display:none; }
+.vs .vs-movie .vs-point { font:600 16px Georgia,serif; paint-order:stroke; stroke:var(--vi-paper); stroke-width:4; }
+.vs .vs-movie .vs-copy { pointer-events:none; }
+@media (prefers-reduced-motion:no-preference){
+  .vs .vs-shadow { animation:vi-fade .48s ease-out backwards; }
+}
 .vs .vs-return { color:var(--vi-green); background:#eaf4ee; padding:.13em .32em; border-radius:.25em; }
 .vs .vs-return:is(:hover,:focus-visible,[aria-pressed=true]) { background:#d5ede3; }
 .vs .vo-after h3:not(:first-child),.vs .vo-laws h3 { margin-top:1.55rem; }
@@ -17,17 +25,19 @@
 .vs-equations > div { display:flex; align-items:baseline; justify-content:center; min-height:2.4em; }
 .vs-equations > div:last-child { min-height:1.8em; }
 .vs-equations [data-at] { display:inline-block; }
-.vs-equations [data-at]:first-child { margin-right:.12em; }
-.vs-calcs .vs-factor:nth-child(4) { margin-left:.15em; }
+.vs-equations[data-waiting=true] [data-at] { visibility:hidden; }
+.vs-equations .vs-operand { border-radius:.28em; padding:0 .08em; }
 .vs-equations .vs-factor { color:#4947be; }
-.vs-equations .vs-result,.vs-equations .vs-common,.vs-stack { color:#086754; }
-.vs-equations .vs-result { margin-left:.22em; }
-.vs-equations .vs-back { color:#a44812; }
-.vs-equations .vs-stack { display:inline-grid; }
-.vs-stack > span { grid-area:1/1; }
-.vs-collect [data-symbol].vs-common { background:#e6f4ee; border-radius:.16em; }
-.vs-collect .vs-equations > div:first-child { min-height:2.9em; }
-.vs-collect .vs-equations > div:last-child { min-height:2.2em; }
+.vs-equations .vs-result { margin-left:.22em; color:var(--vi-green); }
+.vs-equations > div:nth-child(2) > span:is(:first-child,:nth-child(4)) { margin-inline:.24em; }
+.vs .vo-laws .vs-collect { margin-top:1.9rem; }
+.vs .vs-collect > .katex-inline-wrap { padding-block:.5em; }
+.vs .vs-scope { display:grid; grid-template-columns:max-content 1fr; align-items:baseline; gap:.45rem .7rem; }
+.vs-scope > span:last-child { grid-column:1/-1; }
+@media (max-width:370px){
+  .vs .vs-scope { grid-template-columns:1fr; gap:.24rem; }
+  .vs-scope .katex-inline-wrap { padding-left:.55em; }
+}
 .vs .vs-targets { display:grid; gap:.5rem; grid-template-columns:1fr 1fr; max-width:390px; }
 .vs .vs-targets .c3-choice { padding-inline:4px; }
 .vs .vs-compare { max-width:420px; margin-inline:auto; }
@@ -35,8 +45,9 @@
 .vs .vs-caption { min-height:6.6rem; margin:.6em 0 0; padding:.45em .75em; background:#eff6f2; color:#085749; font-size:16px; line-height:1.6; }
 .vs .vs-caption .katex-display { margin:.25rem 0; }
 @media (prefers-reduced-motion:reduce){ .vs .vs-replay { display:none; } }
-@media (max-width:490px){
-  .vs .vs-stops { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:495px),(min-width:920px) and (max-width:1230px){
+  .vs .vs-stops { display:flex; flex-wrap:wrap; }
+  .vs .vs-stops .c3-choice { flex:1 0 22%; }
 }
 @media (max-width:380px){
   .vs-equations { font-size:1rem; }

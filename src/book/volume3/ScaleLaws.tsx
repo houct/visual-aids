@@ -1,102 +1,89 @@
-import { useEffect,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
+import { useLayoutEffect,useRef,useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
 import { ReadThrough } from './VectorReading';
 import { useVisibleStage } from './useVisibleStage';
 import type { ScaleProps } from './scaleModel';
 
-// Lay out the final equations first. Matching symbols travel between their
-// actual typeset positions, including when the reader changes the font size.
-function FormulaFilm({title,review,children,className,waiting=false,onBusy}:{
-  title:string;review:boolean;children:ReactNode;className:string;waiting?:boolean;onBusy?:(busy:boolean)=>void;
-}){
-  const {ref,visible}=useVisibleStage<HTMLDivElement>();
-  const [run,replay]=useState(()=>review||matchMedia('(prefers-reduced-motion: reduce)').matches?0:1);
-  const [complete,setComplete]=useState(!run);
-  const films=useRef<Animation[]>([]);
+function Distribution({review}:{review:boolean}){
+  const {ref,visible,passed,bringIntoView}=useVisibleStage<HTMLDivElement>();
+  const [complete,setComplete]=useState(()=>review||matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [run,replay]=useState(0);
+  const started=useRef(false);
+
   useLayoutEffect(()=>{
     const el=ref.current;
-    if(!el||!run)return;
-    const parts=el.querySelectorAll<HTMLElement>('[data-at]');
-    const animations=Array.from(parts,part=>{
-      const source=part.dataset.from&&el.querySelector<HTMLElement>('[data-symbol="'+part.dataset.from+'"]');
-      const start=source?source.getBoundingClientRect():null,end=part.getBoundingClientRect();
-      const transform=start?'translate('+(start.left-end.left)+'px,'+(start.top-end.top)+'px)':'translateY(-3px)';
-      const animation=part.animate([
+    if(!el||complete)return;
+    // Once a derivation has started, leaving it restores the fully typeset
+    // expression. Returning readers never find a number frozen in transit.
+    if(!visible){
+      if(started.current||(passed&&!run))setComplete(true);
+      return;
+    }
+    started.current=true;
+    const animations:Animation[]=[];
+    const origin=el.querySelector<HTMLElement>('[data-symbol=two]')!.getBoundingClientRect();
+    for(const part of el.querySelectorAll<HTMLElement>('[data-at]')){
+      const delay=Number(part.dataset.at);
+      const duration=part.dataset.from?1050:420;
+      const end=part.getBoundingClientRect();
+      const transform=part.dataset.from?'translate('+(origin.left-end.left)+'px,'+(origin.top-end.top)+'px)':'none';
+      animations.push(part.animate([
         {opacity:0,transform},{opacity:1,offset:.24},{opacity:1,transform:'translate(0,0)'},
-      ],{duration:start?1150:550,delay:Number(part.dataset.at),easing:'ease-in-out',fill:'backwards'});
-      animation.pause();
-      return animation;
-    });
-    films.current=animations;
+      ],{duration,delay,easing:'ease-in-out',fill:'backwards'}));
+      if(part.dataset.from){
+        const vector=part.nextElementSibling!;
+        animations.push(vector.animate([
+          {backgroundColor:'transparent'},{backgroundColor:'#e5e6fa',offset:.25},
+          {backgroundColor:'#e5e6fa',offset:.7},{backgroundColor:'transparent'},
+        ],{delay:delay+duration-180,duration:1320}));
+      }
+    }
     animations[animations.length-1].onfinish=()=>setComplete(true);
     return ()=>{for(const animation of animations)animation.cancel();};
-  },[run,ref]);
-  useEffect(()=>{
-    const playing=!!run&&visible&&!waiting&&!complete;
-    if(!complete)for(const animation of films.current){
-      if(animation.playState==='finished')continue;
-      if(playing)animation.play();else animation.pause();
-    }
-    onBusy?.(playing);
-  },[visible,waiting,run,complete,onBusy]);
-  return <div className={'vo-law-example '+className} ref={ref}>
-    <div className="vi-toolbar"><b>{title}</b>
-      <button className="c3-link vs-replay" onClick={()=>{
-        if(!visible)ref.current?.scrollIntoView({block:'center',behavior:'smooth'});
-        setComplete(false);replay(n=>n+1);
-      }}><RotateCcw size={15}/>{onBusy?'重播算式':'重播合併'}</button>
-    </div>
-    <div className="vs-equations" data-complete={complete} key={run}>{children}</div>
-  </div>;
-}
+  },[ref,visible,passed,complete,run]);
 
-export function Laws({s,teacher,update}:ScaleProps){
-  const [busy,setBusy]=useState(false);
-  const review=teacher||s.readLaws;
-  return <div className="vo-laws space-y-3">
-    <h2 className="c3-heading">係數積的分配律</h2>
-    <p className="book-prose">上一課的兩段位移 <Tex math="\overrightharpoon{u}=(3,1)"/> 和 <Tex math="\overrightharpoon{v}=(-1,2)"/>，合起來是 <Tex math="(2,3)"/>。把總位移加倍，得到 <Tex math="2(2,3)=(4,6)"/>。</p>
-    <FormulaFilm title="把兩段位移各自加倍" className="vs-calcs" review={review} onBusy={setBusy}>
+  return <div className="vo-law-example vs-calcs">
+    <div className="vi-toolbar"><b>把兩段位移各自加倍</b>
+      <button className="c3-link vs-replay" onClick={()=>{
+        bringIntoView();
+        started.current=false;
+        setComplete(false);replay(n=>n+1);
+      }}><RotateCcw size={15}/>重播算式</button>
+    </div>
+    <div ref={ref} className="vs-equations" data-complete={complete} data-waiting={!visible&&!complete}>
       <div>
         <span data-symbol="two" className="vs-factor"><Tex math="2"/></span><Tex math="[(3,1)+(-1,2)]"/>
       </div>
       <div>
-        <span data-at="2630"><Tex math="="/></span>
-        <span data-at="1100" data-from="two" className="vs-factor"><Tex math="2"/></span>
-        <span data-at="950"><Tex math="(3,1)+"/></span>
-        <span data-at="1550" data-from="two" className="vs-factor"><Tex math="2"/></span>
-        <span data-at="950"><Tex math="(-1,2)"/></span>
+        <span data-at="3990"><Tex math="="/></span>
+        <span data-at="1300" data-from="two" className="vs-factor"><Tex math="2"/></span>
+        <span data-at="800" className="vs-operand"><Tex math="(3,1)"/></span>
+        <span data-at="800"><Tex math="+"/></span>
+        <span data-at="2920" data-from="two" className="vs-factor"><Tex math="2"/></span>
+        <span data-at="800" className="vs-operand"><Tex math="(-1,2)"/></span>
       </div>
       <div>
-        <span data-at="3600"><Tex math="=(6,2)+(-2,4)"/></span>
-        <span data-at="4500" className="vs-result"><Tex math="=(4,6)"/></span>
+        <span data-at="6500"><Tex math="=(6,2)+(-2,4)"/></span>
+        <span data-at="7800" className="vs-result"><Tex math="=(4,6)"/></span>
       </div>
-    </FormulaFilm>
-    <p className="book-prose">兩種走法都到達 <Tex math="(4,6)"/>。換成任意實數 <Tex math="k"/>，對水平和鉛直分量分別運用實數的分配律，就得到</p>
+    </div>
+  </div>;
+}
+
+export function Laws({s,teacher,update}:ScaleProps){
+  return <div className="vo-laws space-y-3">
+    <h2 className="c3-heading">係數積的分配律</h2>
+    <p className="book-prose">沿用上一課的 <Tex math="\overrightharpoon{u}=(3,1)"/> 和 <span className="whitespace-nowrap"><Tex math="\overrightharpoon{v}=(-1,2)"/>。</span>先求和得到 <span className="whitespace-nowrap"><Tex math="(2,3)"/>，</span>再加倍得到 <span className="whitespace-nowrap"><Tex math="2(2,3)=(4,6)"/>。</span></p>
+    <Distribution review={teacher||s.readLaws}/>
+    <p className="book-prose">兩種算法都得到 <span className="whitespace-nowrap"><Tex math="(4,6)"/>。</span>把 2 換成<span className="whitespace-nowrap">任意實數 <Tex math="k"/>，</span>對兩個分量分別用分配律，可得</p>
     <Tex display math="k(\overrightharpoon{u}+\overrightharpoon{v})=k\overrightharpoon{u}+k\overrightharpoon{v}"/>
-    <h3 className="c3-heading">合併同一向量的倍數</h3>
-    <p className="book-prose">沿著 <Tex math="\overrightharpoon{a}"/> 走三次，再反向走一次，相當於沿原方向走兩次。兩項都有相同的向量，可以把係數加起來。</p>
-    <FormulaFilm title="把相同的向量提出來" className="vs-collect" review={review} waiting={busy}>
-      <div>
-        <span data-symbol="three" className="vs-factor"><Tex math="3"/></span>
-        <span data-symbol="first" className="vs-common"><Tex math="\overrightharpoon{a}"/></span>
-        <Tex math="+("/><span data-symbol="back" className="vs-back"><Tex math="-1"/></span><Tex math=")"/>
-        <span data-symbol="last" className="vs-common"><Tex math="\overrightharpoon{a}"/></span>
-      </div>
-      <div>
-        <span data-at="3530"><Tex math="="/></span><span data-at="950"><Tex math="("/></span>
-        <span data-at="2250" data-from="three" className="vs-factor"><Tex math="3"/></span>
-        <span data-at="2450" data-from="back" className="vs-back"><Tex math="-1"/></span>
-        <span data-at="950"><Tex math=")"/></span>
-        <span className="vs-stack">
-          <span data-at="1100" data-from="first" aria-hidden="true"><Tex math="\overrightharpoon{a}"/></span>
-          <span data-at="1100" data-from="last"><Tex math="\overrightharpoon{a}"/></span>
-        </span>
-        <span className="vs-result" data-at="4050"><Tex math="=2\overrightharpoon{a}"/></span>
-      </div>
-    </FormulaFilm>
-    <Tex display math="m\overrightharpoon{a}+n\overrightharpoon{a}=(m+n)\overrightharpoon{a}"/>
+    <div className="vs-collect">
+      <p className="book-prose">如果兩項都是<b>同一個向量</b>的倍數，就可以把係數相加。沿原方向走三次，再反向走一次，合起來等於沿原方向走兩次。</p>
+      <Tex display math="3\textcolor{#087a68}{\overrightharpoon{a}}+(-1)\textcolor{#087a68}{\overrightharpoon{a}}=(3-1)\textcolor{#087a68}{\overrightharpoon{a}}=2\overrightharpoon{a}"/>
+      <p className="book-prose">一般而言，對任意實數 <Tex math="m"/>、<Tex math="n"/>，都有</p>
+      <Tex display math="m\overrightharpoon{a}+n\overrightharpoon{a}=(m+n)\overrightharpoon{a}"/>
+    </div>
     {!teacher&&!s.readLaws&&<ReadThrough onReach={()=>update({readLaws:true})}/>}
   </div>;
 }

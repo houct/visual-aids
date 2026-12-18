@@ -112,12 +112,17 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
     assert.equal(await $('.vo-merge svg [data-link=x]').count(),0);
     await frame('total');
     assert.equal(await $('.vo-merge svg [data-link=x]').count(),1);
+    await frame('select');
+    assert.match(await $('.vo-substitute').innerText(),/\+/);
     await frame('merged');
+    assert.match(await $('.vo-substitute').innerText(),/OC/);
     assert.equal(await $('.vo-merge [data-merged=OC]').getAttribute('color'),'#20608c');
     const fixedTotal=await $('.vo-merge svg [data-link=x] [pathLength]').elementHandle();
     await frame('restore');
     assert.equal(await $('.vo-merge [data-merged]').count(),0);
     await $('.vo-grouping[data-frame=merged][data-right=true]').waitFor();
+    assert.match(await $('.vo-substitute').innerText(),/AE/);
+    await $('.vo-law').waitFor();
     assert.ok(await fixedTotal.evaluate(el=>el.isConnected));
     assert.equal(await $('[data-merged]').getAttribute('data-merged'),'AE');
     assert.deepEqual(await $('[data-included=true]').evaluateAll(els=>els.map(el=>el.dataset.leg)),['v','w']);
@@ -141,6 +146,16 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   assert.ok(await $('.vo-groups').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await inspect('sum');
   await readPast('.vo-law');
+  if(motion){
+    // Looking back from subtraction, just the two grouping buttons are visible.
+    await panel('difference').waitFor();
+    await $('.vo-groups').evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-90,behavior:'instant'}));
+    await choose('先合併後兩段');
+    await $('.vo-grouping[data-frame=select][data-right=true]').waitFor();
+    await $('.vo-grouping[data-frame=merged][data-right=true]').waitFor();
+    assert.ok(await $('.vo-merge').evaluate(el=>el.getBoundingClientRect().top>=48));
+    assert.match(await $('.vo-substitute').innerText(),/AE/);
+  }
   const guide=await panel('difference').locator('.vo-outward [pathLength]').elementHandle();
   await choose('把第二段反向');
   assert.ok(await guide.evaluate(el=>el.isConnected&&getComputedStyle(el).strokeDasharray!=='none'));

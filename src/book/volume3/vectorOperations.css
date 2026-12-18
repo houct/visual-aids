@@ -81,7 +81,7 @@
 .vo .vo-routes button:nth-child(2)[aria-pressed=true] :last-child>.katex-inline-wrap:first-child { color:#a44812; }
 .vo .vo-routes button[aria-pressed=true] :last-child>.katex-inline-wrap:last-child { color:var(--vi-green); }
 .vo .vo-routes button>span:last-child { display:flex; align-items:center; gap:.25em; }
-.vo .vo-grouping { margin-top:2rem; border-top:1px solid var(--vi-edge); padding-top:1.6rem; }
+.vo .vo-grouping { position:relative; margin-top:2rem; border-top:1px solid var(--vi-edge); padding-top:1.6rem; }
 .vo .vo-merge { position:relative; width:100%; max-width:380px; margin:auto; grid-row:1/span 2; grid-column:2; }
 .vo .vo-merge .vo-replay { position:absolute; left:0; top:0; display:flex; gap:.25rem; align-items:center; min-height:44px; }
 .vo .vo-merge .vo-replay svg { width:15px; }
@@ -91,7 +91,12 @@
 .vo [data-frame=merged] [data-included=true]:not([data-lit=true]) > g:not(.vo-symbol) { opacity:.58; }
 .vo [data-frame=merged] [data-included=true]:not([data-lit=true]) .vi-halo { opacity:0; }
 .vo [data-frame=merged] .vo-merge:has([data-link=chord][data-lit=true]) [data-included=true] .vi-halo { opacity:.2; }
-.vo .vo-substitute[aria-hidden=true] { visibility:hidden; }
+.vo .vo-group-end { position:absolute; bottom:0; }
+.vo .vo-grouping .vo-beat[aria-hidden=true] { visibility:hidden; }
+.vo .vo-walk { display:inline-flex; width:7em; align-items:center; justify-content:center; gap:.2em; }
+.vo .vo-substitute { width:4.35em; }
+.vo .vo-substitute > span { display:block; }
+.vo .vo-grouping:has(.vo-substitute[data-lit=true]) [data-included=true] .vi-halo { opacity:.22; }
 .vo .vo-groups { display:grid; grid-template-columns:1fr 1fr; margin:.5rem auto; border:1px solid #cbc9c0; border-radius:10px; background:#fffefa; }
 .vo .vo-groups button { min-height:44px; font-weight:600; color:#5b564e; cursor:pointer; font-size:16px; border-radius:9px; }
 .vo .vo-groups button[aria-pressed=true] { background:#e6f1f8; box-shadow:inset 0 0 0 1px #31719b; color:#174669; }
@@ -173,7 +178,10 @@
   .vo [data-panel=main] [data-node=C],.vo [data-panel=main] polygon {
     animation:vi-fade .5s .12s backwards;
   }
-  .vo .vo-merge-steps p,.vo .vo-substitute[aria-hidden=false],.vo .vo-routes,.vo .vo-point-d { animation:vi-fade .4s ease-out backwards; }
+  .vo .vo-merge-steps p,.vo .vo-routes,.vo .vo-point-d { animation:vi-fade .4s ease-out backwards; }
+  .vo .vo-substitute > span { animation:vi-fade .34s ease-out backwards; }
+  .vo .vo-beat { transition:opacity .55s; }
+  .vo .vo-beat[aria-hidden=true] { opacity:0; }
   .vo [data-frame=extend] :is([data-leg=w] .vo-symbol,.vo-letters text:last-child) { animation:vi-fade .38s .46s backwards; }
   .vo .vo-original,.vo .vo-outward,.vo .vo-negative { transition:opacity .5s ease-in-out; }
   .vo [data-mode=common] .vo-original { transition-delay:.22s; }

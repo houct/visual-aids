@@ -1,8 +1,8 @@
-import { useLayoutEffect,useRef } from 'react';
+import { useLayoutEffect,useRef,type ReactNode } from 'react';
 
 // Keep the student's answer in view. Only reveal the part of the hint that
 // would otherwise fall outside the viewport or behind the sticky header.
-export function Feedback({children}:{children:string}){
+export function Feedback({children}:{children:ReactNode}){
   const note=useRef<HTMLParagraphElement>(null);
   useLayoutEffect(()=>{
     const frame=requestAnimationFrame(()=>{

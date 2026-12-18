@@ -88,8 +88,7 @@ function Addition(props:Props){
     </div>
   </div>
   <ReadingBeat visible={teacher||s.readExchange||s.readSum}>
-    <Grouping review={teacher||s.readSum}/>
-    {!teacher&&!s.readSum&&<ReadThrough onReach={()=>props.update({readSum:true})}/>}
+    <Grouping review={teacher||s.readSum} onRead={()=>props.update({readSum:true})}/>
   </ReadingBeat>
   </>;
 }

@@ -3,7 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import { useVisibleStage } from './useVisibleStage';
 import { Tex } from '../components/MathFormula';
 import { Arrow,green,indigo,ochre } from './VectorPlane';
-import { useLink } from './VectorReading';
+import { ReadThrough,useLink } from './VectorReading';
 import { VectorTag } from './OperationFigures';
 import type { Point } from './vectorModel';
 
@@ -18,18 +18,20 @@ const legs=[
 type Frame='recall'|'extend'|'total'|'select'|'join'|'merged'|'restore';
 type Step={frame:Frame;hold?:number;right?:boolean};
 const merge=(right:boolean,hold?:number):Step[]=>[
-  {frame:'select',hold:1150,right},{frame:'join',hold:850,right},{frame:'merged',right,hold},
+  {frame:'select',hold:1550,right},{frame:'join',hold:800,right},{frame:'merged',right,hold},
 ];
 const introduction:Step[]=[
   {frame:'recall',hold:1700},{frame:'extend',hold:1850},{frame:'total',hold:1900},
-  ...merge(false,2400),{frame:'restore',hold:1450},
+  ...merge(false,3000),{frame:'restore',hold:1550},
   ...merge(true),
 ];
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Grouping({review}:{review:boolean}){
-  const {ref,visible}=useVisibleStage<HTMLDivElement>();
+export function Grouping({review,onRead}:{review:boolean;onRead:()=>void}){
+  const {ref,visible,passed,bringIntoView}=useVisibleStage<HTMLDivElement>();
   const [steps,setSteps]=useState<Step[]>(()=>review||reduce()?[{frame:'merged'}]:introduction);
+  // Keep explanations once seen, including when the student replays a walk.
+  const [revealed,reveal]=useState(()=>review||reduce()?2:0);
   const [{frame,hold,right=false}]=steps;
   const {link,active}=useLink();
   const pair=right?'AE':'OC';
@@ -41,13 +43,35 @@ export function Grouping({review}:{review:boolean}){
   const selected=frame==='select'||frame==='join'||merged;
 
   useEffect(()=>{
+    // Settle on crossing the upper edge, not on a replay initiated below it.
+    if(!passed)return;
+    setSteps(current=>current[0].hold?[{frame:'merged',right:current[0].right}]:current);
+    reveal(2);
+  },[passed]);
+
+  useEffect(()=>{
     if(!visible||!hold)return;
     const timer=window.setTimeout(()=>setSteps(steps.slice(1)),hold);
     return ()=>window.clearTimeout(timer);
   },[visible,steps,hold]);
 
+  useEffect(()=>{
+    if(merged)reveal(n=>right||!hold?2:Math.max(1,n));
+  },[merged,right,hold]);
+
+  // A reader can scroll straight to the text without waiting for the movie.
+  useEffect(()=>{
+    if(revealed===2)return;
+    const readingAhead=()=>{
+      if((ref.current?.getBoundingClientRect().top??Infinity)<40||
+         scrollY+innerHeight>=document.documentElement.scrollHeight-4)reveal(2);
+    };
+    window.addEventListener('scroll',readingAhead,{passive:true});
+    return ()=>window.removeEventListener('scroll',readingAhead);
+  },[revealed,ref]);
+
   function play(intro:boolean,right=false){
-    if(!visible)ref.current?.scrollIntoView({block:'center',behavior:reduce()?'instant':'smooth'});
+    bringIntoView();
     setSteps(reduce()?[{frame:'merged',right}]:intro?[...introduction]:merge(right));
   }
   const note=frame==='recall'?'從 O 經 A 到 C，綠箭頭 OC 表示全程。':
@@ -61,7 +85,7 @@ export function Grouping({review}:{review:boolean}){
     <div className="space-y-3">
       <h3 className="c3-heading">三個向量的加法</h3>
       <p className="book-prose">剛才兩種走法都到達 C。這裡選經過 A 的那一條，從 C 再向右走 1 格到 E。把多走的這段位移記作 <button {...link('w')}><Tex math="\overrightharpoon{w}=\overrightharpoon{CE}"/></button>。</p>
-      <p className="book-prose">沿著 O → A → C → E 走，哪兩段可以先合成一支箭頭？</p>
+      <p className="book-prose">保持 O → A → C → E 的順序不變，可以先把哪兩段合成一支箭頭？</p>
     </div>
     <div className="vo-merge" ref={ref}>
       <button className="c3-link vo-replay" onClick={()=>play(true)} aria-label="重播三段位移"><RotateCcw size={15}/>重播</button>
@@ -93,14 +117,19 @@ export function Grouping({review}:{review:boolean}){
         <div>
           {frame==='recall'?<Tex math="\overrightharpoon{u}+\overrightharpoon{v}=\overrightharpoon{OC}"/>:
             frame==='extend'?<Tex math="\overrightharpoon{w}=\overrightharpoon{CE}"/>:
-            frame==='total'||frame==='restore'?<Tex math="\overrightharpoon{u}+\overrightharpoon{v}+\overrightharpoon{w}=\overrightharpoon{OE}"/>:<>
-              {right&&<Tex math="\overrightharpoon{u} + "/>}
-              <button {...link('chord')}><Tex math={right?'(\\overrightharpoon{v}+\\overrightharpoon{w})':'(\\overrightharpoon{u}+\\overrightharpoon{v})'}/></button>
-              {!right&&<Tex math="+\overrightharpoon{w}"/>}
-              <span className="vo-substitute" aria-hidden={frame==='select'}>
-                <Tex math={right?'=\\overrightharpoon{OA}+\\overrightharpoon{AE}':'=\\overrightharpoon{OC}+\\overrightharpoon{CE}'}/>
-                <button {...link('x')}><Tex math="=\overrightharpoon{OE}"/></button>
+            <>
+              <span className="vo-walk">
+                {!selected?<Tex math="\overrightharpoon{u}+\overrightharpoon{v}+\overrightharpoon{w}"/>:<>
+                  {right&&<Tex math="\overrightharpoon{u}\,+"/>}
+                  <button {...link('chord')} className="vo-substitute">
+                    <span key={merged?pair:'terms'}>
+                      <Tex math={merged?'\\overrightharpoon{'+pair+'}':right?'(\\overrightharpoon{v}+\\overrightharpoon{w})':'(\\overrightharpoon{u}+\\overrightharpoon{v})'}/>
+                    </span>
+                  </button>
+                  {!right&&<Tex math="+\,\overrightharpoon{w}"/>}
+                </>}
               </span>
+              <button {...link('x')}><Tex math="=\overrightharpoon{OE}"/></button>
             </>}
         </div>
       </div>
@@ -110,13 +139,18 @@ export function Grouping({review}:{review:boolean}){
       </div>
     </div>
     <div className="vo-after space-y-3">
-      <p className="book-prose">先合併前兩段，可以從 O 直達 C。先合併後兩段，可以從 A 直達 E。兩種算法的總位移都是<button {...link('x')}><Tex math="\overrightharpoon{OE}"/></button>。</p>
-      <div className="vo-law">
-        <span aria-current={selected&&!right}><Tex math="(\overrightharpoon{u}+\overrightharpoon{v})+\overrightharpoon{w}"/></span>
-        <Tex math="="/>
-        <span aria-current={right}><Tex math="\overrightharpoon{u}+(\overrightharpoon{v}+\overrightharpoon{w})"/></span>
+      <p className="book-prose vo-beat" aria-hidden={revealed<1}>前兩段從 O 到 C，<Tex math="\overrightharpoon{u}+\overrightharpoon{v}=\overrightharpoon{OC}"/>。</p>
+      <p className="book-prose vo-beat" aria-hidden={revealed<2}>後兩段從 A 到 E，<Tex math="\overrightharpoon{v}+\overrightharpoon{w}=\overrightharpoon{AE}"/>。</p>
+      <div className="vo-beat space-y-3" aria-hidden={revealed<2}>
+        <p className="book-prose">兩種算法的總位移都是<button {...link('x')} disabled={revealed<2}><Tex math="\overrightharpoon{OE}"/></button>。</p>
+        <div className="vo-law">
+          <span aria-current={selected&&!right}><Tex math="(\overrightharpoon{u}+\overrightharpoon{v})+\overrightharpoon{w}"/></span>
+          <Tex math="="/>
+          <span aria-current={right}><Tex math="\overrightharpoon{u}+(\overrightharpoon{v}+\overrightharpoon{w})"/></span>
+        </div>
+        <p className="book-prose"><b>交換律</b>改變相加的順序。這裡的三段路順序不變，只改變先合併的兩段。這就是向量加法的<b>結合律</b>。</p>
       </div>
-      <p className="book-prose"><b>交換律</b>讓我們調換相加的順序。這裡三段的順序都沒變，只移動括號，改變先合併的兩段。這就是向量加法的<b>結合律</b>。</p>
     </div>
+    {!review&&revealed===2&&<div className="vo-group-end"><ReadThrough onReach={onRead}/></div>}
   </div>;
 }

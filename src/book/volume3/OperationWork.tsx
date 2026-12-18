@@ -39,7 +39,11 @@ export function Example({s,teacher,update,tone}:Props){
       <span>− ({term(2)}, {term(3)})</span>
     </div>
     {!doubled&&<button className="c3-next" disabled={!picked.length} onClick={check}>核對列式</button>}
-    {hint&&!doubled&&<Feedback>{hint}</Feedback>}
+    {hint&&!doubled&&<Feedback>{picked.length===4?<span className="vs-scope">
+      <span>你列的是</span><Tex math="2(\overrightharpoon{a}-\overrightharpoon{b})=2\overrightharpoon{a}-\textcolor{#a44812}{2}\overrightharpoon{b}"/>
+      <span>題目是</span><Tex math="2\overrightharpoon{a}-\overrightharpoon{b}"/>
+      <span>加了外面的括號，第二個向量也乘了 2。原題的 2 乘到哪裡為止？</span>
+    </span>:hint}</Feedback>}
     <ReadingBeat visible={doubled} className="vo-steps">
       <div className="vo-line"><Tex math="=(2,6)-(2,-1)"/></div>
       <p>兩個向量的對應分量相減。注意鉛直分量，減去負數等於加上它的相反數。</p>

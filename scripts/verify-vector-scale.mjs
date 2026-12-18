@@ -29,9 +29,14 @@ export async function verifyVectorScale({page,click,progress,inspect,width}){
     assert.match(await $('.vs-movie .vi-readout').innerText(),/−1/);
   }else assert.ok(!(await $('.vs-movie .vs-replay').isVisible()));
   const before=await progress();
-  for(const [n,word] of [['0','零向量'],['−1','反向量'],['負二分之三','反向'],['1','同向'],['二分之一','一半']]){
+  for(const [n,word] of [['0','零向量'],['−1','反向量'],['負二分之三','反向'],['二分之三','同向'],['1','同向'],['二分之一','一半']]){
     await choose('係數 '+n);
     assert.ok((await $('.vo-direction').innerText()).includes(word));
+    if(n.endsWith('二分之三')){
+      const ends=await $('.vs-shadow .vs-point').allTextContents();
+      assert.deepEqual(ends.map(s=>s.replaceAll(' ','')),['(−6,−3)','(6,3)']);
+      assert.equal(await $('.vs-shadow .vs-point[fill="#087a68"]').first().textContent(),ends[Number(n==='二分之三')]);
+    }else assert.equal(await $('.vs-shadow').count(),0);
     assert.equal(await progress(),before);
   }
   await read('.vo-after > .katex-inline-wrap:last-of-type');
@@ -48,21 +53,29 @@ export async function verifyVectorScale({page,click,progress,inspect,width}){
   if(motion){
     await $('.vs-calcs .vs-replay').evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
     await choose('重播算式');
-    await page.waitForFunction(()=>document.querySelector('.vs-calcs').getBoundingClientRect().bottom<=innerHeight-16);
+    await page.waitForFunction(()=>document.querySelector('.vs-calcs [data-from=two]').getAnimations().length);
     const travels=await $('.vs-calcs [data-from=two]').evaluateAll(parts=>parts.map(el=>{
       const animation=el.getAnimations()[0];
       return [animation.effect.getTiming().delay,...animation.effect.getKeyframes().map(f=>f.transform)];
     }));
     assert.ok(travels.length===2&&travels[0][0]<travels[1][0]&&travels[0][1]!==travels[1][1]);
+    // Reading past the title while the second 2 is moving must not freeze it.
+    await page.waitForFunction(()=>(document.querySelectorAll('.vs-calcs [data-from=two]')[1].getAnimations()[0]?.currentTime??0)>3020);
+    await $('.vs-calcs').evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-14,behavior:'instant'}));
     await $('.vs-calcs [data-complete=true]').waitFor();
+    assert.ok(await $('.vs-calcs [data-at]').evaluateAll(parts=>parts.every(el=>
+      getComputedStyle(el).opacity==='1'&&getComputedStyle(el).transform==='none'&&getComputedStyle(el).visibility==='visible')));
   }
   await inspect('distributive laws');
   await read('.vs-collect');
-  await $('.vs-collect [data-complete=true]').waitFor();
-  assert.equal(await $('.vs-stack [data-from]').count(),2);
+  assert.equal(await $('.vs-collect .katex-display').count(),2);
+  assert.equal(await $('.vs-collect [data-from],.vs-collect button').count(),0);
   const term=i=>click($('.vo-term').nth(i));
   await term(0);await choose('核對列式');await expectHint(/鉛直/);
   await term(1);await term(3);await choose('核對列式');await expectHint(/第二個向量/);
+  await term(2);await choose('核對列式');await expectHint(/括號/);
+  assert.equal(await $('.vs-scope .katex').count(),2);
+  await term(2);
   assert.equal(await $('.vo-answer').count(),0);
   assert.ok(await $('.vo-expand > span').evaluateAll(rows=>rows.every(row=>{
     const [a,b]=row.querySelectorAll('button');

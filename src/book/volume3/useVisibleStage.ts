@@ -1,10 +1,10 @@
 import { useEffect,useRef,useState } from 'react';
 
-// A diagram and its explanation share a viewport. Pause when the reader
-// moves away. On short screens use the available height as the threshold.
+// Wait for a clear view on entry. Once the reader is following a diagram,
+// scrolling its title under the header must not interrupt the current step.
 export function useVisibleStage<T extends HTMLElement>(){
   const ref=useRef<T>(null);
-  const [visible,setVisible]=useState(false);
+  const [stage,setStage]=useState({visible:false,passed:false});
   useEffect(()=>{
     const el=ref.current;
     if(!el)return;
@@ -12,7 +12,13 @@ export function useVisibleStage<T extends HTMLElement>(){
     const measure=()=>{
       const {top,bottom,height}=el.getBoundingClientRect();
       const view=Math.min(bottom,innerHeight-16)-Math.max(top,52);
-      setVisible(!document.hidden&&view>=.94*Math.min(height,innerHeight-68));
+      const fit=Math.min(height,innerHeight-68);
+      setStage(old=>{
+        const passed=bottom<=52+.45*fit;
+        const threshold=(old.visible||top<52) ? .45 : .92;
+        const visible=!document.hidden&&!passed&&fit>0&&view>=threshold*fit;
+        return visible===old.visible&&passed===old.passed?old:{visible,passed};
+      });
     };
     const queue=()=>{
       cancelAnimationFrame(frame);
@@ -32,5 +38,13 @@ export function useVisibleStage<T extends HTMLElement>(){
       document.removeEventListener('visibilitychange',measure);
     };
   },[]);
-  return {ref,visible};
+  // Only an explicit replay or cross-reference should move the page.
+  function bringIntoView(){
+    const el=ref.current;
+    if(!el)return;
+    const {top,bottom}=el.getBoundingClientRect();
+    if(top<52||bottom>innerHeight-16)
+      el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  return {ref,...stage,bringIntoView};
 }
