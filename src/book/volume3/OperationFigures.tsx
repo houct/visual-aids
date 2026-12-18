@@ -230,7 +230,7 @@ export function Construction({task,s,update,teacher,tone,links,children}:{
     }}>回到共同起點作圖</button>
   </div>;
   const prompt=placing?<>拖曳<b>橙箭頭的圓圈</b>，把兩段路接起來。也可以點圖上的新起點。</>:
-    common&&!done&&!from?'對照虛線 OD，依序點起點和終點，或拖曳作圖。':
+    common&&!done&&!from?'在 A、B 之間畫出與虛線 OD 相等的向量。依序點起點、終點，或拖曳作圖。':
     drawing?(from?'已選 '+from+' 為起點。再選終點。':add?'從出發點直達最後抵達的地方，怎麼畫？依序點起點、終點，或拖曳作圖。':
       <>依序點起點、終點，或從起點拖到終點，畫出<Tex math="\overrightharpoon{q}-\overrightharpoon{p}"/>。</>):
     sub&&!common?(reverse?<>從 A 出發，<button {...links.link('y')}>AC</button> 和 <button {...links.link('neg')}>AD</button> 等長、方向相反。<button {...links.link('x')}>綠箭頭 OD</button> 表示兩向量的差。</>:'仍從 O 經 A 到 C。試著把橙箭頭反向。'):

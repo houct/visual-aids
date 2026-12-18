@@ -106,14 +106,19 @@ for(const [task,names,answer] of [['sum','OABC','OC'],['difference','OAB','BA'],
   for(const from of names)for(const to of names)assert.equal(!checkArrow(task,from,to),from+to===answer);
 }
 assert.deepEqual(ops.operations.practice.map(p=>p.answers),[[[-1,1],[-3,5]],['P','Q']]);
+for(const [i,row] of ops.results.entries()){
+  const [x,y]=row[ops.answerRows[i]];
+  assert.ok(row.some(([a,b])=>a===x&&b!==y),'both components must be checked');
+}
 for(let mask=0;mask<16;mask++){
   const picked=scale.example.flatMap((_,i)=>mask&(1<<i)?[i]:[]);
   assert.equal(!scale.factorHint(picked),mask===3);
   assert.equal(!scale.reachHint(picked),mask===11);
 }
-assert.deepEqual(scale.factors.map(i=>2*scale.example[i]+scale.signs[i]*Math.abs(scale.example[i+2])),[0,7]);
-assert.equal(scale.exampleDone({...scale.start,doubled:true,signs:[-1,-1]}),false);
-assert.equal(scale.exampleDone({...scale.start,doubled:true,signs:[-1,1]}),true);
+assert.deepEqual(scale.factors.map(i=>2*scale.example[i]-scale.example[i+2]),[0,7]);
+assert.equal(scale.exampleDone({...scale.start,doubled:true,signs:[-1,0]}),true);
+assert.equal(scale.exampleDone({...scale.start,signs:[-1,1]}),false);
+assert.deepEqual(scale.targets,[[6,3],[-10,-5],[-10,-2],[0,0]]);
 assert.deepEqual(scale.scaleLesson.practice.map(p=>p.answers),[[1,3],[-2+3*1,3+3*(-2)],[0,1,3]]);
 assert.equal(lessons['ⅢA·3-3.1'].prior,'ⅢA·3-1.4');
 console.log('PASS vector operations, scalar multiples, reachable points and stable lesson IDs');

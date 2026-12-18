@@ -11,7 +11,8 @@ import { ReadingBeat } from './VectorReading';
 import { useVectorTone } from './useVectorTone';
 import { Arrow,green,ochre } from './VectorPlane';
 import { pair,type Point } from './vectorModel';
-import { Scaling,Laws } from './OperationScale';
+import { Scaling } from './OperationScale';
+import { Laws } from './ScaleLaws';
 import { Calculate,Example,Match } from './OperationWork';
 import { Feedback } from './OperationFeedback';
 import { start,scaleLesson,targets,scaleProgress,exampleDone,finished,rowsDone,reachHint,type ScaleProps,type ScaleState } from './scaleModel';
@@ -19,9 +20,9 @@ import './vectorBasics.css';
 import './vectorOperations.css';
 import './vectorScale.css';
 
-const project=([x,y]:Point):Point=>[157+18*x,108-18*y];
+const project=([x,y]:Point):Point=>[193+14.5*x,102-14.5*y];
 const names=['A','B','C','D'];
-const captions=['2(4,2)=(8,4)','-\\tfrac32(4,2)=(-6,-3)','4k=-6\\Rightarrow k=-\\tfrac32','0(4,2)=(0,0)'];
+const captions=['\\tfrac32(4,2)=(6,3)','-\\tfrac52(4,2)=(-10,-5)','4k=-10\\Rightarrow k=-\\tfrac52','0(4,2)=(0,0)'];
 function Reach({teacher,s,update,tone}:ScaleProps){
   const [feedback,setFeedback]=useState('');
   const [focus,setFocus]=useState(2);
@@ -44,14 +45,14 @@ function Reach({teacher,s,update,tone}:ScaleProps){
     {!done&&<button className="c3-next" disabled={!selected.length} onClick={check}>核對終點</button>}
     {feedback&&<Feedback>{feedback}</Feedback>}
     <ReadingBeat visible={done} className="space-y-3">
-      <p className="c3-solution">A、B、D 都能到達。B 和 C 的橫坐標同為 −6，為什麼只能到 B？</p>
+      <p className="c3-solution">A、B、D 都能到達。B 和 C 的橫坐標同為 −10，為什麼只能到 B？</p>
       <figure className="vi-plane vs-compare" data-panel="transfer">
         <b>圖 2　同一向量的所有實數倍</b>
         <p className="vi-instruction">點選各點的代號，比較對應的係數與終點。</p>
-        <svg viewBox="0 0 344 204" role="img" aria-label={'比較 '+names[focus]+pair(pt)+(focus===2?'，要到左方 6 格，只能到 B，不能到 C':'，在通過原點的直線上')}>
-          <path d="M12 108H333 M157 12V194" stroke="#bbb6ad" strokeWidth="1.3"/>
-          <path d="M13 180L331 21" stroke={green} strokeDasharray="5 4" strokeWidth="2"/>
-          {focus===2&&<path d="M49 54V162" stroke={ochre} strokeDasharray="4 4" strokeWidth="2"/>}
+        <svg viewBox="0 0 344 208" role="img" aria-label={'比較 '+names[focus]+pair(pt)+(focus===2?'，向左 10 格，只能到 B，不能到 C':'，在通過原點的直線上')}>
+          <path d="M12 102H333 M193 12V194" stroke="#bbb6ad" strokeWidth="1.3"/>
+          <path d={'M'+project([-12,-6])+'L'+project([9,4.5])} stroke={green} strokeDasharray="5 4" strokeWidth="2"/>
+          {focus===2&&<path d={'M'+project(targets[2])+'L'+project(targets[1])} stroke={ochre} strokeDasharray="4 4" strokeWidth="2"/>}
           <Arrow key={focus} start={project([0,0])} end={project(focus===2?targets[1]:pt)} color={green} trace/>
           {targets.map((p,i)=><g key={i} transform={'translate('+project(p)+')'} fill={i===2?ochre:green}>
             <circle r={focus===i?6:3.5}/>
@@ -62,8 +63,8 @@ function Reach({teacher,s,update,tone}:ScaleProps){
           aria-pressed={focus===i} onClick={()=>setFocus(i)}>{name}</button>)}</div>
         <div aria-live="polite" className="vs-caption">
           <Tex display math={captions[focus]}/>
-          {focus===2?'此時 2k 等於 −3，終點是 B。要到 C 卻需要 2k 等於 3。':
-            ['兩個分量都加倍。','負係數讓位移反向。','','D 就是原點。取零倍，留在原地。'][focus]}
+          {focus===2?'用這個倍數，鉛直分量是 −5，終點落在 B。若要到 C，鉛直分量卻得是 −2。':
+            ['兩個分量都乘上二分之三。','兩個分量都乘上負二分之五。','','D 就是原點。取零倍，留在原地。'][focus]}
         </div>
       </figure>
       <p className="book-prose">無論怎麼改變 <Tex math="k"/>，終點 <Tex math="(4k,2k)"/> 的橫坐標總是縱坐標的 2 倍。這些點恰好排成通過原點的一條直線。</p>
@@ -112,7 +113,7 @@ export function VectorScale({chapter,lesson,onBack,onSelectLesson}:ComponentProp
             <dt>可達範圍</dt><dd>從原點出發，一個非零向量的所有實數倍，能到達的點恰好落在它所決定的直線上。</dd>
           </dl>
         </section>
-        <p className="book-prose">如果再給一個不同方向的向量，把兩段位移接起來，能到達平面上任意一點嗎？</p>
+        <p className="book-prose">只改變一個向量的倍數，終點只能在一條直線上。如果再給一個不平行的向量，分別調整兩個向量的倍數再相加，能到達平面上任意一點嗎？</p>
         <nav aria-label="課末導覽" className="vi-actions border-t border-stone-200 pt-5">
           <button className="c3-link" onClick={()=>onSelectLesson(prev.id)}><ChevronLeft size={16}/>回顧 {prev.code}</button>
           <button className="c3-next" onClick={()=>onSelectLesson(next.id)}>{next.code}　{next.title}<ArrowRight size={16}/></button>

@@ -2,11 +2,16 @@ import type { Point } from './vectorModel';
 import type { lessonProgress } from '../progress';
 
 export const points:Record<string,Point>={O:[0,0],A:[3,1],B:[-1,2],C:[2,3],D:[4,-1],P:[3,1],Q:[-1,-2]};
-export const results:Point[]=[[-3,5],[3,-5],[-1,1]];
+// Keep the first three indices stable for saved choices. Each row includes
+// a distractor with the correct x and the wrong operation on y.
+export const results:Point[][]=[
+  [[-3,5],[3,-5],[-1,1],[-1,5]],
+  [[-3,5],[3,-5],[-1,1],[-3,1]],
+];
 export const answerRows=[2,0];
 export const operations={
   prior:'ⅢA·3-1.1',
-  practice:[{answers:answerRows.map(n=>results[n])},{answers:['P','Q']}] as const,
+  practice:[{answers:answerRows.map((n,i)=>results[i][n])},{answers:['P','Q']}] as const,
 };
 export type Task='sum'|'difference'|'transfer';
 export function checkArrow(task:Task,from:string,to:string){

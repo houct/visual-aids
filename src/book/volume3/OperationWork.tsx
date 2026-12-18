@@ -6,11 +6,11 @@ import { Arrow,green,indigo } from './VectorPlane';
 import { Feedback } from './OperationFeedback';
 import { pair,signed,type Point } from './vectorModel';
 import { ReadingBeat } from './VectorReading';
-import { choices,correctRows,example,exampleDone,factorHint,factors,signs,multiples,scaleLesson,rowsDone,values,type ScaleProps as Props } from './scaleModel';
+import { choices,correctRows,example,factorHint,factors,multiples,scaleLesson,rowsDone,values,type ScaleProps as Props } from './scaleModel';
 
 export function Example({s,teacher,update,tone}:Props){
   const [hint,setHint]=useState('');
-  const doubled=teacher||s.doubled,done=teacher||exampleDone(s);
+  const doubled=teacher||s.doubled;
   const picked=doubled?factors:s.picked;
   const term=(i:number)=>{
     const on=picked.includes(i);
@@ -29,19 +29,6 @@ export function Example({s,teacher,update,tone}:Props){
     tone(!error);setHint(error);
     if(!error)update({doubled:true});
   }
-  function sign(i:number){
-    const value=teacher?signs[i]:s.signs[i],right=value===signs[i];
-    return <select aria-label={(i?'鉛直':'水平')+'分量去括號後的運算符號'} disabled={right} value={value}
-      onChange={e=>{
-        const n=Number(e.target.value);
-        tone(n===signs[i]);
-        update({signs:s.signs.map((v,j)=>i===j?n:v)});
-      }}>
-      <option value="0" disabled>？</option><option value="1">＋</option><option value="-1">−</option>
-    </select>;
-  }
-  const signError=s.signs[0]===1?'水平分量要減去的是正數 2，看看原式中兩個向量之間的符號。':
-    s.signs[1]===-1?'鉛直分量是 6 減去負數 −1。去掉括號後，6 會增加還是減少？':'';
   return <ExampleCard num={1} title="先求係數積，再相減" problem={<>
     已知 <Tex math="\overrightharpoon{a}=(1,3)"/>、<Tex math="\overrightharpoon{b}=(2,-1)"/>，求 <Tex math="2\overrightharpoon{a}-\overrightharpoon{b}"/>。
   </>} solution={<div className="vo-work">
@@ -55,16 +42,12 @@ export function Example({s,teacher,update,tone}:Props){
     {hint&&!doubled&&<Feedback>{hint}</Feedback>}
     <ReadingBeat visible={doubled} className="vo-steps">
       <div className="vo-line"><Tex math="=(2,6)-(2,-1)"/></div>
-      <p>把對應的分量相減，再決定去掉括號後的符號。</p>
-      <div className="vo-line"><Tex math="=(2-2,\,6\underbrace{-(-1)}_{\text{減去負數}})"/></div>
-      <div className="vo-line vo-signs">
-        <span><Tex math={done?'=':'\\overset{?}{=}'}/>(2</span>{sign(0)}<span>2,　6</span>{sign(1)}<span>1)</span>
+      <p>兩個向量的對應分量相減。注意鉛直分量，減去負數等於加上它的相反數。</p>
+      <div className="vo-line"><Tex math="=(2-2,\,6\textcolor{#a44812}{-(-1)})"/></div>
+      <div className="vo-line vo-answer">
+        <Tex math="=(2-2,\,6\textcolor{#087a68}{+1})"/>
+        <Tex className="c3-solution" math="=(0,7)"/>
       </div>
-      {signError&&!teacher&&<Feedback>{signError}</Feedback>}
-      <ReadingBeat visible={done} className="vo-answer">
-        <div className="vo-line c3-solution" role="status"><Tex math="=(0,7)"/></div>
-        <p>減去 <Tex math="-1"/> 等於加上 <Tex math="1"/>，所以鉛直分量由 6 增加到 7。</p>
-      </ReadingBeat>
     </ReadingBeat>
   </div>}/>;
 }
@@ -100,7 +83,7 @@ export function Match({s,teacher,update,tone}:Props){
   const pixel=([x,y]:Point):Point=>[12+23*x,104-23*y];
   const check=()=>{
     const error=selected.includes(0)?'甲的長度符合，但負係數會改變方向。':
-      selected.includes(2)?'丙的方向符合。比較格數，長度有變成原來的 1.5 倍嗎？':
+      selected.includes(2)?'丙的方向符合。比較格數，長度有變成原來的二分之三倍嗎？':
       selected.length!==answers.length?'還有符合的箭頭。平移後，兩個分量都不變。':'';
     tone(!error);setHint(error);if(!error)update({identified:true});
   };

@@ -80,10 +80,8 @@ function Addition(props:Props){
       </ReadingBeat>
       <ReadingBeat visible={exchanged} className="space-y-3">
         <h3 className="c3-heading">平行四邊形法</h3>
-        <p className="book-prose">把兩種走法疊在一起，就得到平行四邊形 OACB。每一種走法都沿著它的兩條鄰邊。</p>
-      </ReadingBeat>
-      <ReadingBeat visible={exchanged} className="space-y-3">
-        <p className="book-prose">無論經過 A 或 B，和向量都是由共同起點 O 指向對角頂點 C 的<button {...link('x')}>綠箭頭</button>。交換兩個向量的順序，和向量不變。這就是加法的<b>交換律</b>。</p>
+        <p className="book-prose">兩條路徑圍成平行四邊形 OACB。從共同起點 O 指向對角頂點 C 的<button {...link('x')}>綠箭頭</button>就是和向量。</p>
+        <p className="book-prose">交換相加的順序，終點仍是 C，和向量不變。這就是加法的<b>交換律</b>。</p>
         {!teacher&&!s.readExchange&&<ReadThrough onReach={()=>props.update({readExchange:true})}/>}
         <Tex display math="\overrightharpoon{u}+\overrightharpoon{v}=\overrightharpoon{v}+\overrightharpoon{u}"/>
       </ReadingBeat>
@@ -99,6 +97,7 @@ function Addition(props:Props){
 function Subtraction(props:Props){
   const {s,teacher}=props;
   const links=useLink();
+  const common=teacher||s.mode==='common';
   return <div className="vo-pair">
     <div className="space-y-4">
       <h2 className="c3-heading">向量的減法</h2>
@@ -109,10 +108,12 @@ function Subtraction(props:Props){
     <Construction {...props} task="difference" links={links}>{(next,proofStep)=>
     <div className="space-y-4 vo-after">
       <ReadingBeat visible={teacher||s.reversed} className="space-y-3">
-        <p className="book-prose">從 A 到 C 是向左 1 格、向上 2 格。反向後，從 A 向右 1 格、向下 2 格到 D。兩個分量都變號，{next?<button {...links.link('neg')}><Tex math="-\overrightharpoon{v}=(1,-2)"/></button>:<Tex math="-\overrightharpoon{v}=(1,-2)"/>}。</p>
+        {common&&!s.difference&&!teacher&&<p className="book-prose vo-task">現在兩支箭頭都從 O 出發。連接 A、B 時，哪一端要當起點，才能和<button {...links.link('x')}>虛線 OD</button> 同向、等長？</p>}
+        {!common&&<p className="book-prose">從 A 到 C 是向左 1 格、向上 2 格。反向後，從 A 向右 1 格、向下 2 格到 D。兩個分量都變號，{next?<button {...links.link('neg')}><Tex math="-\overrightharpoon{v}=(1,-2)"/></button>:<Tex math="-\overrightharpoon{v}=(1,-2)"/>}。</p>}
+        {common&&<p className="book-prose">把第二段反向後，<Tex math="-\overrightharpoon{v}=(1,-2)"/>。因此</p>}
         <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=(3-(-1),1-2)"/>
         <Tex display math="=(4,-1)=\overrightharpoon{OD}"/>
-        <p className="book-prose">把兩個向量放回共同起點 O。怎麼連接 A、B，才能畫出和<button {...links.link('x')}>綠箭頭 OD</button> 相等的向量？</p>
+        {next&&<p className="book-prose">若把兩個向量放回共同起點 O，能不能直接連接 A、B，畫出和<button {...links.link('x')}>綠箭頭 OD</button> 相等的向量？</p>}
         {next}
       </ReadingBeat>
       <ReadingBeat visible={teacher||s.difference} className="space-y-3">
@@ -159,14 +160,15 @@ function Components({s,teacher,update,tone}:Props){
       return <div className="space-y-2" key={sign}>
         <div className="vi-actions vo-arithmetic" role="group" aria-label={i?'差向量的坐標':'和向量的坐標'}>
           <Tex math={'\\overrightharpoon{u}'+sign+'\\overrightharpoon{v}='}/>
-          <div className="vi-actions">{results.map((p,n)=>
+          <div className="vi-actions">{results[i].map((p,n)=>
             <button key={n} className="c3-choice" aria-pressed={chosen===n} disabled={correct}
               onClick={()=>{tone(n===answer);update({computed:s.computed.map((v,j)=>i===j?n:v)});}}>
               <Tex math={'('+p+')'}/>
             </button>)}</div>
         </div>
         {correct?<p className="c3-solution"><Tex math={i?'(-2-1,3-(-2))=(-3,5)':'(-2+1,3+(-2))=(-1,1)'}/></p>:
-          chosen>=0&&<Feedback>{!i?'求和時，兩個水平分量相加，兩個鉛直分量也相加。':
+          chosen>=0&&<Feedback>{chosen===3?(i?'水平分量正確。鉛直分量是 3 減去負數 −2，結果會比 3 大還是小？':'水平分量正確。鉛直分量加上 −2，代表往上走還是往下走？'):
+            !i?'求和時，兩個水平分量相加，兩個鉛直分量也相加。':
             chosen===1?'這是從第一支箭頭的終點走向第二支。交換相減順序，兩個分量都會變號。':'這是和向量。減去第二支箭頭時，要把它的兩個分量都變號再相加。'}</Feedback>}
       </div>;
     })}
@@ -237,7 +239,7 @@ export function VectorOperations({chapter,lesson,onBack,onNavigate,onSelectLesso
       <ReadingBeat as="section" id="transfer" visible={started||computed(s)}><Transfer {...props}/></ReadingBeat>
       <ReadingBeat as="section" visible={teacher||finished(s)} className="space-y-5">
         <Summary/>
-        <p className="book-prose">把同一支箭頭首尾相接兩次，方向不變，長度加倍。下一課再看，乘上分數或負數時，箭頭會怎麼變。</p>
+        <p className="book-prose">沿同一支箭頭連走兩次，位移是原來的兩倍。若反過來走一次，就得到反向量。下一課，我們用「倍數」把這兩種走法連起來。</p>
         <nav aria-label="課末導覽" className="vi-actions border-t border-stone-200 pt-5">
           <button className="c3-link" onClick={()=>onSelectLesson(prev.id)}><ChevronLeft size={16}/>回顧 {prev.code}</button>
           <button className="c3-link" onClick={()=>onNavigate('#/aid/vector-addition-geometry')}>延伸實驗 · 向量加法幾何意義</button>

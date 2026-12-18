@@ -98,18 +98,31 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   const beforeGroup=await progress();
   assert.match(await $('.vo-grouping').innerText(),/選經過 A/);
   if(motion){
+    await readPast('.vo-merge');
+    // A reader may see only the replay link at the bottom of the viewport.
+    await $('.vo-merge .vo-replay').evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
     await choose('重播三段位移');
     const frame=name=>$('.vo-grouping[data-frame="'+name+'"]').waitFor();
     await frame('recall');
     assert.equal(await $('.vo-merge [data-leg=w]').count(),0);
     assert.equal(await $('.vo-merge [data-merged=OC]').getAttribute('color'),'#087a68');
     await frame('extend');
+    assert.ok(await $('.vo-merge').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     assert.equal(await $('.vo-merge [data-leg=w]').count(),1);
     assert.equal(await $('.vo-merge svg [data-link=x]').count(),0);
     await frame('total');
     assert.equal(await $('.vo-merge svg [data-link=x]').count(),1);
     await frame('merged');
     assert.equal(await $('.vo-merge [data-merged=OC]').getAttribute('color'),'#20608c');
+    const fixedTotal=await $('.vo-merge svg [data-link=x] [pathLength]').elementHandle();
+    await frame('restore');
+    assert.equal(await $('.vo-merge [data-merged]').count(),0);
+    await $('.vo-grouping[data-frame=merged][data-right=true]').waitFor();
+    assert.ok(await fixedTotal.evaluate(el=>el.isConnected));
+    assert.equal(await $('[data-merged]').getAttribute('data-merged'),'AE');
+    assert.deepEqual(await $('[data-included=true]').evaluateAll(els=>els.map(el=>el.dataset.leg)),['v','w']);
+    await choose('先合併前兩段');
+    await $('[data-merged=OC]').waitFor();
   }
   assert.equal(await $('[data-merged]').getAttribute('data-merged'),'OC');
   const total=await $('.vo-merge svg [data-link=x] [pathLength]').elementHandle();
@@ -151,6 +164,8 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
     assert.ok(await reference.evaluate(el=>el.getAnimations().some(a=>a.animationName==='vo-dash')));
   }
   await board.locator('.vo-points').waitFor();
+  assert.match(await board.locator('.vi-instruction').innerText(),/A、B.*虛線 OD/);
+  assert.doesNotMatch(await $('#investigation .vo-after').innerText(),/從 A 到 C/);
   assert.ok(Math.abs(await graphTop()-top)<2,'OD stays in place throughout the transition');
   assert.equal(await board.locator('.vo-original').evaluate(el=>getComputedStyle(el).opacity),'1');
   assert.equal(await board.locator('.vo-negative').evaluate(el=>getComputedStyle(el).opacity),'0');
@@ -199,12 +214,17 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   assert.equal(await $('#scale,[data-example],#transfer').count(),0);
   const pick=(i,j)=>click($('.vo-arithmetic').nth(i).locator('button').nth(j));
   await pick(0,0);await visibleFeedback($('#apply'));
+  await pick(0,3);await visibleFeedback($('#apply'));
+  assert.match(await $('#apply .vi-feedback').innerText(),/鉛直分量加上/);
   await pick(0,2);
   const earned=await progress();
   await pick(1,1);await visibleFeedback($('#apply'));
   assert.match(await $('#apply .vi-feedback').innerText(),/交換相減/);
   assert.equal(await progress(),earned);
   assert.equal(await $('#transfer').count(),0);
+  await pick(1,3);await visibleFeedback($('#apply'));
+  assert.match(await $('#apply .vi-feedback').innerText(),/減去負數/);
+  assert.equal(await progress(),earned);
   await page.reload();
   await $('#apply .vi-feedback').waitFor();
   assert.equal(await progress(),earned);

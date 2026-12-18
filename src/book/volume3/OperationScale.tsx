@@ -1,85 +1,91 @@
 import { useEffect,useRef,useState } from 'react';
-import { Pause,RotateCcw } from 'lucide-react';
-import { useFigureEntrance } from '../components/FigureCues';
+import { Pause,Play,RotateCcw } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
 import { Arrow,green,indigo } from './VectorPlane';
 import { pair,signed,type Point } from './vectorModel';
 import { ReadThrough,useLink } from './VectorReading';
+import { useVisibleStage } from './useVisibleStage';
 import type { ScaleProps } from './scaleModel';
 
 const at=(n:number):Point=>[180+74*n,118-37*n];
 const reference=(n:number):Point=>[at(n)[0]-12,at(n)[1]-24];
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stops=[2,1,.5,0,-1,-1.5];
+const coefficient=(k:number)=>k===.5?'\\tfrac12':k===-1.5?'-\\tfrac32':String(k);
+const label=(k:number)=>k===.5?'二分之一':k===-1.5?'負二分之三':signed(k);
 function describe(k:number){
-  if(k===0)return '箭頭縮成一點，得到零向量，沒有指定方向。';
+  if(k===2)return '把兩支藍箭頭接起來，方向不變，長度加倍。';
   if(k===1)return '兩支箭頭同向、等長，表示相等向量。';
-  if(k===-1)return '與原向量反向、等長，得到反向量。';
-  if(k===.5)return '方向不變，長度是原來的一半。';
-  if(k===2)return '把兩支藍箭頭接起來，長度是原來的 2 倍。';
+  if(k===.5)return '只走一半，向右 2 格、向上 1 格。';
+  if(k===0)return '留在原點，箭頭縮成一點。零向量沒有指定方向。';
+  if(k===-1)return '走一樣遠，方向相反。這就是上一課的反向量。';
+  if(k===-1.5)return '反向，長度變成原來的二分之三倍。向左 6 格、向下 3 格。';
   return (k>0?'同向':'反向')+'，長度是原來的 '+Math.abs(k)+' 倍。';
+}
+function equation(k:number){
+  const a='\\overrightharpoon{a}';
+  if(k===-1)return '(-1)'+a+'=-'+a+'=(-4,-2)';
+  if(k===0)return '0'+a+'=\\overrightharpoon{0}=(0,0)';
+  return coefficient(k)+'(4,2)=('+(4*k)+','+2*k+')';
 }
 
 export function Scaling({s,teacher,update}:ScaleProps){
-  const links=useLink(),{link,active}=links;
-  const [automatic]=useState(()=>!teacher&&!s.viewed&&!s.carried&&!reduced());
-  const {ref,visible}=useFigureEntrance(!automatic);
-  const [playing,setPlaying]=useState(automatic);
-  const [run,replay]=useState(0);
-  const [paused,setPaused]=useState(false);
-  const offset=useRef(0);
+  const {link,active}=useLink();
+  const {ref,visible}=useVisibleStage<HTMLElement>();
+  const [playback,setPlayback]=useState(()=>!teacher&&!s.viewed&&!s.carried&&s.k===2&&!reduced()?'auto':'idle');
+  const playing=playback==='auto';
   const [k,show]=useState(s.k);
-  const [moving,setMoving]=useState(false);
-  // Only the picture interpolates. The text, component values and highlighted
-  // coefficient are read at each stop, without flashing strings of decimals.
   const [sample,setSample]=useState(k);
+  const moving=sample!==k;
   const remember=useRef(update);
   remember.current=update;
+  // Keep the formula still at each stop. Give zero and the return journey
+  // time to register before extending the arrow in the opposite direction.
   useEffect(()=>{
-    if(!visible||!playing)return;
+    if(!visible||!playing){setSample(k);return;}
+    const next=stops[stops.indexOf(k)+1];
+    if(next===undefined){
+      setPlayback('idle');
+      remember.current({k});
+      return;
+    }
     let frame=0,start:number|undefined;
-    const initial=offset.current;
-    const next=(now:number)=>{
+    function move(now:number){
       start??=now;
-      const time=initial+(now-start)/1550,i=Math.floor(time);
-      offset.current=time;
-      const n=stops[i];
-      if(i>=stops.length-1){
-        const last=stops[stops.length-1];
-        show(last);setSample(last);setMoving(false);setPlaying(false);
-        remember.current({k:last});return;
-      }
-      const t=Math.max(0,(time-i-.58)/.42);
-      setMoving(t>0);show(n);
-      setSample(n+(stops[i+1]-n)*t*t*(3-2*t));
-      frame=requestAnimationFrame(next);
-    };
-    frame=requestAnimationFrame(next);
-    return ()=>cancelAnimationFrame(frame);
-  },[visible,playing,run]);
+      const t=Math.min(1,(now-start)/820);
+      if(t===1){show(next);setSample(next);return;}
+      setSample(k+(next-k)*t*t*(3-2*t));
+      frame=requestAnimationFrame(move);
+    }
+    const timer=setTimeout(()=>{frame=requestAnimationFrame(move);},k===0||k===-1||k===2?3500:2350);
+    return ()=>{clearTimeout(timer);cancelAnimationFrame(frame);};
+  },[visible,playing,k]);
   function select(n:number){
-    setPlaying(false);setPaused(false);show(n);setSample(n);setMoving(false);update({k:n});
+    setPlayback('idle');show(n);setSample(n);update({k:n});
+  }
+  function toggle(){
+    if(playing&&visible){select(k);setPlayback('paused');return;}
+    if(playback==='idle'){show(2);setSample(2);}
+    if(!visible)ref.current?.scrollIntoView({block:'center',behavior:'smooth'});
+    setPlayback('auto');
   }
   return <div className="vo-pair">
     <div className="space-y-3">
-      <h2 className="c3-heading">從兩倍到實數倍</h2>
-      <p className="book-prose">沿 <button {...link('u')}><Tex math="\overrightharpoon{a}=(4,2)"/></button> 連走兩次，向右走了 8 格，向上走了 4 格。</p>
+      <h2 className="c3-heading">從連走兩次到反向走</h2>
+      <p className="book-prose">沿 <button {...link('u')}><Tex math="\overrightharpoon{a}=(4,2)"/></button> 連走兩次，合起來向右 8 格、向上 4 格。這段位移可以寫成</p>
       <Tex display math="\overrightharpoon{a}+\overrightharpoon{a}=2\overrightharpoon{a}=(8,4)"/>
-      <p className="book-prose">只走一半，位移是 <Tex math="\tfrac12(4,2)=(2,1)"/>。一般來說，把向量的兩個分量都乘上<b>同一個實數</b> <Tex math="k"/>，得到的向量 <button {...link('x')}><Tex math="k\overrightharpoon{a}"/></button> 稱為<b>係數積</b>。</p>
-      <Tex display math="k(x,y)=(kx,ky)"/>
+      <p className="book-prose">只走一半，兩個分量也都減半。若停在原地，或是反向走，位移又會怎麼變？</p>
+      <p className="book-prose">用 <Tex math="k"/> 表示倍數。圖 1 的<button {...link('x')}>綠箭頭 <Tex math="k\overrightharpoon{a}"/></button> 表示原向量的 <Tex math="k"/> 倍。</p>
     </div>
-    <figure className="vi-plane vo-board vs-movie" data-panel="main">
+    <figure ref={ref} className="vi-plane vo-board vs-movie" data-panel="main" data-playing={playing&&visible}>
       <div className="vi-toolbar"><b>圖 1　向量的伸縮與反向</b>
-        <button className="c3-link vs-replay" onClick={()=>{
-          if(playing){offset.current=Math.floor(offset.current);select(k);setPaused(true);}
-          else {
-            if(!paused){offset.current=0;show(2);setSample(2);}
-            setPaused(false);setPlaying(true);replay(n=>n+1);
-          }
-        }}>{playing?<Pause size={15}/>:<RotateCcw size={15}/>}{playing?'暫停':paused?'繼續播放':'重播'}</button>
+        <button className="c3-link vs-replay" onClick={toggle}>
+          {playing&&visible?<><Pause size={15}/>暫停</>:playback==='idle'?<><RotateCcw size={15}/>重播</>:
+            <><Play size={15}/>{playing?'播放':'繼續播放'}</>}
+        </button>
       </div>
-      <p className="vi-instruction">藍箭頭表示原向量。看綠箭頭如何變化，也可以點選下方的倍數。</p>
-      <svg ref={ref} viewBox="0 0 360 226" role="img" aria-label={'係數 '+k+'，向量 '+pair([4*k,2*k])+'。'+describe(k)}>
+      <p className="vi-instruction">藍箭頭是原向量。點選倍數，可停在那一步對照。</p>
+      <svg viewBox="0 0 360 226" role="img" aria-label={'係數 '+label(k)+'，向量 '+pair([4*k,2*k])+'。'+describe(k)}>
         <path d="M12 118H348 M180 13V210" stroke="#c7c2b7"/>
         <path d="M24 196L336 40" stroke="#aaa59b" strokeDasharray="5 5"/>
         {[-2,-1,0,1,2].map(n=><circle key={n} cx={at(n)[0]} cy={at(n)[1]} r="3" fill="#b2ada5"/>)}
@@ -103,63 +109,29 @@ export function Scaling({s,teacher,update}:ScaleProps){
         </g>
         <text x="189" y="146" fill="#393951">O</text>
       </svg>
-      <div className="vi-readout" data-moving={moving}><Tex math={k+'(4,2)=('+(4*k)+','+2*k+')'}/></div>
-      <p className="vo-direction" data-moving={moving}>{describe(k)}</p>
+      <div className="vi-readout" data-moving={moving}>
+        <button {...link('x')}><Tex math={equation(k)}/></button>
+      </div>
+      <p className="vo-direction" data-moving={moving} aria-live={playing?'off':'polite'}>{describe(k)}</p>
       <div className="vi-actions vs-stops" role="group" aria-label="選擇係數">
-        {stops.map(n=><button key={n} className="c3-choice" aria-label={'係數 '+signed(n)}
-          aria-pressed={n===k&&!moving} onClick={()=>select(n)}>{n===.5?'½':signed(n)}</button>)}
+        {stops.map(n=><button key={n} className="c3-choice" aria-label={'係數 '+label(n)}
+          aria-pressed={n===k&&!moving} onClick={()=>select(n)}><Tex math={coefficient(n)}/></button>)}
       </div>
     </figure>
     <div className="vo-after space-y-3">
-      <h3 className="c3-heading">負號改變方向</h3>
-      <p className="book-prose">取 <Tex math="k=-\tfrac32"/>，原來向右 4 格、向上 2 格，現在向左 6 格、向下 3 格。</p>
-      <Tex display math="-\tfrac32(4,2)=(-6,-3)"/>
-      <p className="book-prose">方向相反，長度仍是原來的 <Tex math="\tfrac32"/> 倍。對非零向量，正倍同向，負倍反向，零倍得到零向量。長度的倍數取<b>係數的絕對值</b>。</p>
+      <h3 className="c3-heading">負一倍就是反向量</h3>
+      <p className="book-prose">沿用上一課的記法，去程的位移是 <Tex math="\overrightharpoon{a}"/>，回程就是
+        <button className="vs-return" aria-label="在圖 1 對照負一倍" aria-pressed={k===-1&&!moving} onClick={()=>{
+          select(-1);
+          if(!visible)ref.current?.scrollIntoView({block:'center',behavior:reduced()?'instant':'smooth'});
+        }}><Tex math="-\overrightharpoon{a}"/></button>。兩個分量都變號，正好是各乘上 <Tex math="-1"/>。</p>
+      <Tex display math="(-1)(4,2)=(-4,-2)=-\overrightharpoon{a}"/>
+      <h3 className="c3-heading">係數積</h3>
+      <p className="book-prose">把向量 <Tex math="\overrightharpoon{a}"/> 的兩個分量都乘上<b>同一個實數</b> <Tex math="k"/>，得到的向量稱為兩者的<b>係數積</b>，記作 <Tex math="k\overrightharpoon{a}"/>。</p>
+      <Tex display math="k(x,y)=(kx,ky)"/>
+      <p className="book-prose">對非零向量，正倍同向，負倍反向，零倍得到零向量。負號改變方向，長度的倍數只看<b>係數的絕對值</b>。</p>
       <Tex display math="|k\overrightharpoon{a}|=|k|\,|\overrightharpoon{a}|"/>
       {!teacher&&!s.viewed&&<ReadThrough onReach={()=>update({viewed:true})}/>}
     </div>
-  </div>;
-}
-
-export function Laws({s,teacher,update}:ScaleProps){
-  const ref=useRef<HTMLDivElement>(null);
-  const [run,setRun]=useState(teacher||s.readLaws?0:1);
-  const combine=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    const el=ref.current;
-    if(!el||!run||reduced())return;
-    if(run>1||teacher||s.readLaws){
-      const offset=el.getBoundingClientRect().bottom+88-innerHeight;
-      if(offset>0)window.scrollBy({top:offset,behavior:'smooth'});
-    }
-    const observer=new IntersectionObserver(entries=>{
-      for(const e of entries)if(e.intersectionRatio>=.65){
-        e.target.classList.add('vs-play');observer.unobserve(e.target);
-      }
-    },{threshold:.65});
-    observer.observe(el);
-    if(combine.current)observer.observe(combine.current);
-    return ()=>observer.disconnect();
-  },[run]);
-  return <div className="vo-laws space-y-3">
-    <h2 className="c3-heading">係數積的分配律</h2>
-    <p className="book-prose">先走 <Tex math="\overrightharpoon{u}=(3,1)"/>，再走 <Tex math="\overrightharpoon{v}=(-1,2)"/>。把總位移加倍，和把每一段各自加倍，會走到同一點。</p>
-    <div className="vo-law-example">
-      <div className="vi-toolbar"><b>比較兩種算法</b><button className="c3-link vs-replay" onClick={()=>setRun(n=>n+1)}>重播算式</button></div>
-      <div ref={ref} key={run} className="vs-calcs" data-animate={!!run}>
-        <div><span>先合併</span><Tex math="\textcolor{#4947be}{2}[(3,1)+(-1,2)]"/></div>
-        <div><span/><Tex math="=\textcolor{#4947be}{2}(2,3)=\textcolor{#087a68}{(4,6)}"/></div>
-        <div><span>各自加倍</span><Tex math="\textcolor{#4947be}{2}(3,1)+\textcolor{#4947be}{2}(-1,2)"/></div>
-        <div><span/><Tex math="=(6,2)+(-2,4)=\textcolor{#087a68}{(4,6)}"/></div>
-      </div>
-    </div>
-    <p className="book-prose">把 2 換成任意實數 <Tex math="k"/> 也成立。兩個分量各自運用實數的分配律，就得到</p>
-    <Tex display math="k(\overrightharpoon{u}+\overrightharpoon{v})=k\overrightharpoon{u}+k\overrightharpoon{v}"/>
-    <p className="book-prose">如果兩段都是同一個向量的倍數，就可以合併係數。例如沿原方向走 3 份，再反向走 1 份，合起來是 2 份。</p>
-    <div ref={combine} className="vs-collect" data-animate={!!run}>
-      <div><Tex display math="\textcolor{#4947be}{3}\overrightharpoon{a}+\textcolor{#a44812}{(-1)}\overrightharpoon{a}=(\textcolor{#4947be}{3}\textcolor{#a44812}{-1})\overrightharpoon{a}=2\overrightharpoon{a}"/></div>
-      <div><Tex display math="\textcolor{#4947be}{m}\overrightharpoon{a}+\textcolor{#a44812}{n}\overrightharpoon{a}=(\textcolor{#4947be}{m}+\textcolor{#a44812}{n})\overrightharpoon{a}"/></div>
-    </div>
-    {!teacher&&!s.readLaws&&<ReadThrough onReach={()=>update({readLaws:true})}/>}
   </div>;
 }

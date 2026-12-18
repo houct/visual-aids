@@ -20,55 +20,61 @@ export async function verifyVectorScale({page,click,progress,inspect,width}){
   await choose('全課已展開');
   assert.equal(await progress(),'0');
   if(motion){
+    if(width<=390)assert.equal(await $('.vs-movie').getAttribute('data-playing'),'false');
     await read('.vs-movie');
     await choose('暫停');
     await choose('繼續播放');
-    await page.waitForFunction(()=>document.querySelector('.vs-movie svg[role=img]').getAttribute('aria-label').includes('零向量'));
+    await page.waitForFunction(()=>document.querySelector('.vs-movie svg[role=img]').getAttribute('aria-label').includes('零向量'),null,{timeout:16500});
     await page.waitForFunction(()=>document.querySelector('.vs-movie svg[role=img]').getAttribute('aria-label').includes('反向量'));
+    assert.match(await $('.vs-movie .vi-readout').innerText(),/−1/);
   }else assert.ok(!(await $('.vs-movie .vs-replay').isVisible()));
   const before=await progress();
-  for(const [n,word] of [['0','零向量'],['−1','反向量'],['−1.5','反向'],['1','同向'],['½','一半']]){
-    await choose('係數 '+(n==='½'?'0.5':n));
+  for(const [n,word] of [['0','零向量'],['−1','反向量'],['負二分之三','反向'],['1','同向'],['二分之一','一半']]){
+    await choose('係數 '+n);
     assert.ok((await $('.vo-direction').innerText()).includes(word));
     assert.equal(await progress(),before);
   }
+  await read('.vo-after > .katex-inline-wrap:last-of-type');
+  await choose('在圖 1 對照負一倍');
+  assert.match(await $('.vo-direction').innerText(),/反向量/);
+  assert.equal(await $('.vs-stops button[aria-pressed=true]').getAttribute('aria-label'),'係數 −1');
   await read('.vo-after > .katex-inline-wrap:last-of-type');
   const mark=i=>click($('.vi-options button').nth(i));
   await mark(0);await choose('核對選取');await expectHint(/負係數/);
   await mark(0);await mark(1);await choose('核對選取');await expectHint(/還有/);
   assert.equal(await $('#reason').count(),0);
   await mark(3);await choose('核對選取');
-  await read('.vo-law-example');
+  await read('.vs-calcs');
   if(motion){
-    await $('.vs-calcs.vs-play').waitFor();
-    await $('.vo-law-example .vs-replay').evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+    await $('.vs-calcs .vs-replay').evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
     await choose('重播算式');
-    await $('.vs-calcs.vs-play').waitFor();
-    await page.waitForFunction(()=>document.querySelector('.vs-calcs').getBoundingClientRect().bottom<=innerHeight-70);
-    const delays=await $('.vs-calcs > div').evaluateAll(rows=>rows.map(el=>parseFloat(getComputedStyle(el).animationDelay)));
-    assert.ok(delays.length===4&&delays.every((d,i)=>!i||d>delays[i-1]));
+    await page.waitForFunction(()=>document.querySelector('.vs-calcs').getBoundingClientRect().bottom<=innerHeight-16);
+    const travels=await $('.vs-calcs [data-from=two]').evaluateAll(parts=>parts.map(el=>{
+      const animation=el.getAnimations()[0];
+      return [animation.effect.getTiming().delay,...animation.effect.getKeyframes().map(f=>f.transform)];
+    }));
+    assert.ok(travels.length===2&&travels[0][0]<travels[1][0]&&travels[0][1]!==travels[1][1]);
+    await $('.vs-calcs [data-complete=true]').waitFor();
   }
   await inspect('distributive laws');
   await read('.vs-collect');
+  await $('.vs-collect [data-complete=true]').waitFor();
+  assert.equal(await $('.vs-stack [data-from]').count(),2);
   const term=i=>click($('.vo-term').nth(i));
   await term(0);await choose('核對列式');await expectHint(/鉛直/);
   await term(1);await term(3);await choose('核對列式');await expectHint(/第二個向量/);
-  assert.equal(await $('.vo-signs').count(),0);
+  assert.equal(await $('.vo-answer').count(),0);
   assert.ok(await $('.vo-expand > span').evaluateAll(rows=>rows.every(row=>{
     const [a,b]=row.querySelectorAll('button');
     return Math.abs(a.getBoundingClientRect().top-b.getBoundingClientRect().top)<2;
   })));
-  await term(3);await choose('核對列式');
-  const sign=i=>$('.vo-signs select').nth(i);
   const work=await progress();
-  await sign(0).selectOption('-1');await sign(1).selectOption('-1');
-  await expectHint(/減去負數/);
-  assert.equal(await $('.vo-answer').count(),0);
+  await term(3);await choose('核對列式');
+  await $('.vo-answer').waitFor();
+  assert.equal(await $('.vo-work select').count(),0);
+  assert.match(await $('.vo-work').innerText(),/減去負數/);
   assert.ok(Number(await progress())>Number(work));
-  await page.reload();await $('.vo-signs').waitFor();
-  assert.equal(await sign(0).isDisabled(),true);
-  assert.equal(await sign(1).inputValue(),'-1');
-  await sign(1).selectOption('1');
+  await page.reload();
   await $('.vo-answer').waitFor();await inspect('example');
   const row=i=>$('#apply select').nth(i);
   await row(0).selectOption('1');await expectHint(/水平分量/);
@@ -80,6 +86,7 @@ export async function verifyVectorScale({page,click,progress,inspect,width}){
   assert.notEqual(await progress(),'100');
   await select(2);await choose('核對終點');
   await $('.vi-summary').waitFor();
+  assert.match(await $('.vs-caption').innerText(),/−5.*−2/);
   assert.equal(await progress(),'100');
   await inspect('finished');
   for(const n of ['D','B','A','C']){
@@ -114,13 +121,13 @@ async function checkSplit(page){
   const link=page.locator('.book-index a[aria-current][href="#/book/vector-combinations-a/scale"]');
   await link.waitFor();
   await link.click();
-  await page.locator('.vo-signs').waitFor();
-  assert.equal(await page.locator('.vo-signs select').first().inputValue(),'-1');
+  await page.locator('.vo-answer').waitFor();
+  assert.equal(await page.locator('.vo-term[aria-pressed=true]').count(),2);
   assert.equal(await page.locator('.vi-summary').count(),0);
   await page.locator('[title="重新閱讀本課"]').click();
   await page.reload();
   await page.locator('.vs-movie').waitFor();
-  assert.equal(await page.locator('.vo-signs').count(),0);
+  assert.equal(await page.locator('.vo-answer').count(),0);
   const section=root+'#/book/vector-combinations-a/';
   await page.goto(section+'2');
   await page.locator('.vo-arithmetic').first().waitFor();

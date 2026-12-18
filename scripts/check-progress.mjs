@@ -68,8 +68,7 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const {start,inheritScale,scaleProgress}=await data('book/volume3/scaleModel');
     const s={...start},read=()=>scaleProgress(s,lessonProgress);
     assert.equal(read(),0);
-    for(const patch of [{viewed:true},{identified:true},{readLaws:true},{doubled:true},{signs:[-1,0]},
-        {signs:[-1,1]},{rows:[0,-1]},{rows:[0,1]}]){
+    for(const patch of [{viewed:true},{identified:true},{readLaws:true},{doubled:true},{rows:[0,-1]},{rows:[0,1]}]){
       const before=read();
       Object.assign(s,patch);
       assert.ok(read()>before&&read()<1);
@@ -79,7 +78,8 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const migrated=inheritScale({...s,factor:true});
     assert.equal(migrated.verified,false);
     assert.ok(scaleProgress(migrated,lessonProgress)<1);
-    assert.deepEqual(inheritScale({doubled:true,exampleDone:true}).signs,[-1,1]);
+    assert.ok(inheritScale({doubled:true,signs:[-1,0]}).doubled);
+    assert.equal(scaleProgress({...s,signs:[0,0]},lessonProgress),1);
     continue;
   }
   if(code==='ⅢA·3-1.1'){
