@@ -15,15 +15,15 @@ function read(e:PointerEvent<SVGSVGElement>):Point{
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
   return [(p.x-150)/25,(154-p.y)/25];
 }
-function Grid(){
+function Grid({extended=false}:{extended?:boolean}){
   return <g fill="#736f66" fontSize="14" aria-hidden>
     <g stroke="#e2e0d9" strokeWidth="1">
-      {units(13).map(i=><path key={i} d={'M'+(25+25*i)+' 22V211'}/>)}
-      {units(8).map(i=><path key={i} d={'M18 '+(29+i*25)+'H336'}/>)}
+      {units(13).map(i=><path key={i} d={'M'+(25+25*i)+' 22V'+(extended?263:211)}/>)}
+      {units(extended?10:8).map(i=><path key={i} d={'M18 '+(29+i*25)+'H336'}/>)}
     </g>
-    <path d="M15 154H342l-7 -4m7 4 -7 4 M150 216V13l-4 7m4 -7 4 7" fill="none" stroke="#9e9a92" strokeWidth="1.5"/>
-    {[-4,-2,0,2,4,6].map(n=><text key={n} x={150+25*n} y="229" textAnchor="middle">{signed(n)}</text>)}
-    {[-2,0,2,4].map(n=><text key={n} x="19" y={159-25*n} textAnchor="end">{signed(n)}</text>)}
+    <path d={'M15 154H342l-7 -4m7 4 -7 4 M150 '+(extended?267:216)+'V13l-4 7m4 -7 4 7'} fill="none" stroke="#9e9a92" strokeWidth="1.5"/>
+    {[-4,-2,0,2,4,6].map(n=><text key={n} x={150+25*n} y={extended?284:229} textAnchor="middle">{signed(n)}</text>)}
+    {(extended?[-4,-2,0,2,4]:[-2,0,2,4]).map(n=><text key={n} x="19" y={159-25*n} textAnchor="end">{signed(n)}</text>)}
     <text x="346" y="159">x</text><text x="160" y="19">y</text>
   </g>;
 }
@@ -115,15 +115,17 @@ export function Build({s,update,tone,teacher,links}:Props&{links:Links}){
         <DragPoint at={pixel(joint)} color={indigo} hint={!touched&&!done}/>}
       <DragPoint at={pixel(end)} color={ochre} hint={!touched&&!done}/>
     </TouchPlot>
-    <div className="vc-result" aria-live="polite">
-      <button {...links.link('u')}><Tex math={'('+2*u+',0)'}/></button>
-      <span>＋</span><button {...links.link('y')}><Tex math={'('+v+','+2*v+')'}/></button>
-      <Tex math={'=('+end.join(',')+')'}/>
-    </div>
     <div className="vc-steppers">
       <Stepper name="s" label="水平係數" value={u} min={-2} max={2} step={.5} change={n=>set([n,v])}/>
       <Stepper name="t" label="斜向係數" value={v} min={-1} max={2.5} step={.5} change={n=>set([u,n])}/>
     </div>
+    <div className="vc-amounts" aria-live="polite">
+      <span>水平</span><span><button {...links.link('u')}><Tex math="2s"/></button> ＋ <button {...links.link('y')}><Tex math="t"/></button></span>
+      <span><Tex math={'='+2*u+(v<0?'-':'+')+Math.abs(v)}/></span><strong key={'x'+end[0]}>= {signed(end[0])}</strong>
+      <span>鉛直</span><button {...links.link('y')}><Tex math="2t"/></button>
+      <span><Tex math={'=2\\times '+(v<0?'('+v+')':v)}/></span><strong key={'y'+end[1]}>= {signed(end[1])}</strong>
+    </div>
+    <div className="vi-readout">終點 {pair(end)}　目標 P {pair(target)}</div>
     <div className="vi-actions">{done&&correct?<span className="c3-solution">兩段接起來，終點就在 P。</span>:
       <button className="c3-next" onClick={check}>核對終點</button>}</div>
     {hint&&<Feedback>{hint}</Feedback>}
@@ -133,13 +135,12 @@ export function Build({s,update,tone,teacher,links}:Props&{links:Links}){
 export function TurningPoint({s,teacher,update,tone,links}:Props&{links:Links}){
   const done=teacher||s.turned;
   const [hint,setHint]=useState('');
-  const [point,setPoint]=useState(turnTarget);
-  const p=done?(teacher?point:s.free):turnTarget;
+  const p=done?s.free:turnTarget;
   const [u,v]=decompose(p);
   const x=done?2*u:s.turn;
   const joint:Point=[x,0];
   const choose=(n:number)=>{setHint('');update({turn:fit(Math.round(n),-3,5)});};
-  const change=(q:Point)=>{if(teacher)setPoint(q);else update({free:q});};
+  const change=(q:Point)=>update({free:q});
   const check=()=>{
     const ok=x===2;tone(ok);
     if(ok)update({turned:true});
@@ -172,23 +173,30 @@ export function TurningPoint({s,teacher,update,tone,links}:Props&{links:Links}){
   </figure>;
 }
 
-function useHeight(flat:boolean){
-  const [height,setHeight]=useState(flat?0:2);
-  useEffect(()=>{
-    const goal=flat?0:2;
-    if(height===goal)return;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){setHeight(goal);return;}
-    const start=performance.now(),from=height;
-    let id:number;
-    function frame(now:number){
-      const time=Math.min(1,(now-start)/900);
-      setHeight(time===1?goal:from+(goal-from)*time*time*(3-2*time));
-      if(time<1)id=requestAnimationFrame(frame);
-    }
-    id=requestAnimationFrame(frame);
-    return ()=>cancelAnimationFrame(id);
-  },[flat]);
-  return height;
+// Dragging changes the component directly. Animate only a switch between the three reference positions.
+function useInclination({s,teacher,update}:Props){
+  const [sample,setSample]=useState<number|null>(teacher?0:null);
+  const frame=useRef(0);
+  const h=sample??s.height;
+  useEffect(()=>()=>cancelAnimationFrame(frame.current),[]);
+  const change=(value:number)=>{
+    cancelAnimationFrame(frame.current);
+    setSample(null);
+    update({height:value});
+  };
+  const move=(to:number)=>{
+    cancelAnimationFrame(frame.current);
+    if(h===to||matchMedia('(prefers-reduced-motion: reduce)').matches){change(to);return;}
+    const start=performance.now();
+    const step=(now:number)=>{
+      const f=Math.min(1,(now-start)/700);
+      if(f===1){change(to);return;}
+      setSample(Math.round((h+(to-h)*f*f*(3-2*f))*20)/20);
+      frame.current=requestAnimationFrame(step);
+    };
+    frame.current=requestAnimationFrame(step);
+  };
+  return {h,move,change};
 }
 
 // Offset the two horizontal legs so an opposite second leg never hides the first.
@@ -209,36 +217,70 @@ function HorizontalSum({a,b}:{a:number;b:number}){
     <circle cx={px(end)} cy="65" r="5" fill={end===4?green:ochre}/>
   </svg>;
 }
-export function Parallel({s,teacher,update,tone}:Props){
-  const [preview,setPreview]=useState(true);
-  const flat=teacher?preview:s.collapsed;
-  const h=useHeight(flat);
+export function Parallel(props:Props){
+  const {s,teacher,update,tone}=props;
+  const {h,move,change}=useInclination(props);
   const trial=teacher||s.outside===0;
   const end=combine([1,2],h);
+  const drag=useRef<number|null>(null);
+  const track=(e:PointerEvent<SVGSVGElement>)=>{
+    const [,y]=read(e);
+    change(fit(Math.round(y*10)/20,-2,2));
+  };
+  const keyStep=(key:string)=>{
+    if(key==='ArrowUp'||key==='ArrowRight')change(fit(Math.round(h*20+5)/20,-2,2));
+    else if(key==='ArrowDown'||key==='ArrowLeft')change(fit(Math.round(h*20-5)/20,-2,2));
+    else if(key==='Home')change(-2);
+    else if(key==='End')change(2);
+    else return false;
+    return true;
+  };
   return <figure className="vi-plane vc-plot" data-panel="parallel">
-    <div className="vi-toolbar"><b>圖 3　兩個方向變成平行</b></div>
-    <p className="vi-instruction">箭頭固定取一份藍向量、兩份橙向量。小點是其他幾組整數係數的終點。</p>
-    <svg viewBox="0 0 364 236" role="img" aria-label={'第二向量的鉛直分量 '+Number(h.toFixed(2))+'，Q (4, 4)，R (4, 0)'}>
-      <Grid/>
-      {units(7).map(i=><g key={i}>{units(4).map(j=>{
-        const point=combine([i-3,j-1],h);
-        return point[0]>=-5&&point[0]<=7&&<circle key={j} transform={at(point)} r="3.2" fill={green} opacity=".44"/>;
-      })}</g>)}
+    <div className="vi-toolbar"><b>圖 3　改變橙向量的方向</b></div>
+    <p className="vi-instruction">上下拖曳橙圈，或選下方的方向。小點表示幾組整數係數的終點。</p>
+    <svg viewBox="0 0 364 292" className="vc-incline" role="group"
+      aria-label={'橙向量 (1, '+signed(h)+')，終點 '+pair(end)+'，Q (4, 4)，R (4, 0)'}
+      onPointerDown={e=>{
+        if(!e.isPrimary||e.button!==0||Math.abs(read(e)[0]-4)>1.1)return;
+        drag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);
+        if(Math.abs(read(e)[1]-end[1])>.7)track(e);
+      }}
+      onPointerMove={e=>{if(drag.current===e.pointerId)track(e);}}
+      onLostPointerCapture={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+      <Grid extended/>
+      <path d="M250 54V254" stroke={ochre} strokeDasharray="4 4" strokeWidth="1.5"/>
+      {units(5).map(j=>{
+        const t=j-2;
+        return <g key={j}>
+          <path d={'M25 '+(154-25*t*h)+'h300'} stroke={green} strokeWidth="1.6" opacity=".25"/>
+          {units(7).map(i=>{
+            const point=combine([i-3,t],h);
+            return point[0]>=-5&&point[0]<=7&&<circle key={i} transform={at(point)} r="3.5" fill={green} opacity=".6"/>;
+          })}
+        </g>;
+      })}
       <Goal point={turnTarget} name="Q"/><Goal point={[4,0]} name="R"/>
       <Arrow start={pixel(O)} end={pixel([2,0])} color={indigo}/>
       <Arrow start={pixel([2,0])} end={pixel(end)} color={ochre}/>
+      <DragPoint at={pixel(end)} color={ochre} hint={!teacher&&s.height===2}/>
+      <path d="M250 39V269" stroke="transparent" strokeWidth="52" className="vc-rail" aria-hidden="true"/>
+      <circle transform={at(end)} r="19" tabIndex={0} role="slider" className="vc-handle"
+        aria-orientation="vertical" aria-label="橙向量的鉛直分量" aria-valuemin={-2} aria-valuemax={2} aria-valuenow={h}
+        onKeyDown={e=>{if(keyStep(e.key))e.preventDefault();}}/>
     </svg>
-    <div className="vi-readout">{h===0||h===2?<Tex math={h===0?'(2,0)+2(1,0)=(4,0)':'(2,0)+2(1,2)=(4,4)'}/>:<>終點的高度約為 {(2*h).toFixed(1)}</>}</div>
-    <div className="vi-actions"><button className="c3-choice" onClick={()=>{
-      if(teacher)setPreview(!flat);else update({collapsed:!flat});
-    }}>{flat?'恢復斜向':'把第二個向量改成水平'}</button></div>
-    {flat&&h===0&&<div className="vc-another">
-      <p>兩個向量都水平了。改變係數，還能從原點到 Q 嗎？</p>
+    <div className="vc-slope"><span>橙向量 (1, {signed(h)})</span><span>終點 {pair(end)}</span></div>
+    <div className="vi-actions">{[2,0,-2].map((n,i)=>
+      <button key={i} className="c3-choice" aria-pressed={h===n} onClick={()=>move(n)}>{['右上','水平','右下'][i]}</button>
+    )}</div>
+    <p className="vc-observe" aria-live="polite">{h===0?'所有小點都落在橫軸上，箭頭停在 R。':
+      h===2?'此時橙向量是 (1, 2)，箭頭停在 Q。':h<0?'箭頭指向右下方，小點又分散到橫軸兩側。':'越接近水平，幾排小點就靠得越近。'}</p>
+    <div className="vc-another">
+      <p>當橙向量<b>恰好水平</b>時，改變兩個係數，還能從原點到 Q 嗎？</p>
       <div className="vi-actions">{['到不了','可以，增加第二個係數'].map((label,i)=>
         <button className="c3-choice" key={i} disabled={trial} aria-pressed={trial?i===0:s.outside===i}
-          onClick={()=>{tone(i===0);update({outside:i});}}>{label}</button>)}</div>
-      {!trial&&s.outside===1&&<Feedback>第二個向量的鉛直分量現在是 0。乘上任何實數後，能增加高度嗎？</Feedback>}
-    </div>}
+          onClick={()=>{move(0);tone(i===0);update({outside:i});}}>{label}</button>)}</div>
+      {!trial&&s.outside===1&&<Feedback>水平向量的鉛直分量是 0。乘上任何實數後，能增加高度嗎？</Feedback>}
+    </div>
   </figure>;
 }
 

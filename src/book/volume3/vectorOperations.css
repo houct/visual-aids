@@ -20,6 +20,16 @@
 .vo .vo-after h3 { font-size:1.14rem; }
 .vo .vo-after > div+div { padding-top:.4rem; }
 .vo #scale .vi-actions { gap:5px; }
+.vo #scale .vi-instruction { min-height:0; text-align:center; }
+.vo .vo-laws { max-width:760px; }
+.vo .vo-law-example { padding:.2rem 0 .6rem; border-block:1px solid var(--vi-edge); }
+.vo .vo-method { padding-block:.35rem; }
+.vo .vo-law-example .c3-choice[aria-pressed=true] { color:#086754; border-color:#087a68; background:#eff7f3; }
+.vo .vo-law-example .katex-display { margin:.5em 0; }
+.vo #scale .vo-board .vi-actions:last-child { min-height:44px; }
+@media(prefers-reduced-motion:no-preference) {
+  .vo .vo-method { animation:bookReveal .45s ease-out; }
+}
 .vo .vo-direction { color:#086754; text-align:center; margin:.5em auto; line-height:1.55; min-height:3.1em; text-wrap:balance; display:grid; align-items:center; }
 .vo .vo-slider { display:grid; grid-template-columns:6.4rem 1fr; align-items:center; font-variant-numeric:tabular-nums; }
 .vo .vo-slider input { accent-color:#087a68; height:40px; width:100%; }
@@ -39,6 +49,9 @@
 .vo .vo-order[data-swapped=true] button:first-child { transform:translateX(calc(var(--term) + var(--gap))); }
 .vo .vo-order[data-swapped=true] button:nth-child(3) { transform:translateX(calc(-1 * (var(--term) + var(--gap)))); }
 .vo .vo-comparison > div { gap:.65rem; color:#696960; }
+.vo .vo-compare-parts { display:grid; grid-template-columns:1.6fr 1fr 1fr; align-items:center; text-align:center; font-size:15px; line-height:1.85; font-variant-numeric:tabular-nums; }
+.vo .vo-compare-parts b { color:var(--vi-green); background:#edf7f3; }
+.vo .vo-compare-parts [data-miss=true] { color:#9b3916; font-weight:700; }
 .vo .vo-comparison [aria-current=true] { color:#076350; background:#eff7f3; box-shadow:inset 3px 0 #0c816e; }
 .vo .vo-board .vo-reference { opacity:.65; }
 .vo .vo-reference text { font:italic 600 19px Georgia,serif; }
@@ -100,7 +113,7 @@
   .vo .vo-select output { min-width:2.6rem; }
   .vo .vo-board .vi-readout .katex { font-size:1rem; }
   .vo .vo-board .vi-actions { gap:5px; }
-  .vo #scale .vi-actions { display:grid; grid-template-columns:repeat(3,1fr); }
+  .vo #scale .vo-presets { display:grid; grid-template-columns:repeat(3,1fr); }
 }
 @media(max-width:370px) {
   .vo .vo-work .vo-expand { flex-direction:column; align-items:flex-start; gap:.45rem; }

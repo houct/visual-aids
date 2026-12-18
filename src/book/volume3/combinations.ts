@@ -4,6 +4,7 @@ import type { lessonProgress } from '../progress';
 // Coordinates in the usual rectangular grid, and coefficients in the two given directions.
 export const combine=([s,t]:Point,h=2):Point=>[2*s+t,h*t];
 export const decompose=([x,y]:Point):Point=>[(x-y/2)/2,y/2];
+export const splitAt=([x,y]:Point):Point=>[x-y/2,0];
 export const target:Point=[1,4];
 export const turnTarget:Point=[4,4];
 export const exampleTarget:Point=[7,6];
@@ -37,24 +38,33 @@ export function coefficientHint(index:number,value:number|null){
 }
 
 export type CombinationState={
-  version:1; coeff:Point; built:boolean; turn:number; turned:boolean; free:Point;
-  collapsed:boolean; outside:number; alternative:Point; second:boolean;
+  version:2; coeff:Point; built:boolean; turn:number; turned:boolean; free:Point;
+  readDefinition:boolean; readUnique:boolean; height:number; outside:number; alternative:Point; second:boolean;
   equations:number[]; solve:number; numeric:boolean[];
-  investigationValue?:number; challenge:boolean; judgments:number[];
+  investigationValue?:number; challenge:boolean; judgments:number[]; reason:number; verified:boolean;
   legacy:number; legacyFinished:boolean; floor:number;
 };
 export const initial:CombinationState={
-  version:1,coeff:[1,1],built:false,turn:0,turned:false,free:turnTarget,
-  collapsed:false,outside:-1,alternative:[1,2],second:false,
-  equations:[-1,-1],solve:-1,numeric:[false,false],challenge:false,judgments:[-1,-1,-1],
+  version:2,coeff:[1,1],built:false,turn:0,turned:false,free:turnTarget,
+  readDefinition:false,readUnique:false,height:2,outside:-1,alternative:[1,2],second:false,
+  equations:[-1,-1],solve:-1,numeric:[false,false],challenge:false,judgments:[-1,-1,-1],reason:-1,verified:false,
   legacy:0,legacyFinished:false,floor:0,
 };
 type Old={
   observed?:boolean;investigated?:boolean;reasoned?:boolean;applying?:boolean;worked?:number;
   attempts?:number[];finished?:boolean;investigationValue?:number;
 };
-export function restore(saved:CombinationState|Old,previous:number):CombinationState{
-  if('version' in saved)return {...initial,...saved};
+type FirstEdition=Omit<CombinationState,'version'|'readDefinition'|'readUnique'|'height'|'reason'|'verified'>&{version:1;collapsed:boolean};
+export function restore(saved:CombinationState|FirstEdition|Old,previous:number):CombinationState{
+  if('version' in saved){
+    if(saved.version===2)return {...initial,...saved};
+    const {collapsed,...old}=saved;
+    const completed=old.numeric.every(Boolean)&&old.challenge&&cases.every((c,i)=>old.judgments[i]===c.answer);
+    // Preserve the former order of unlocked work without claiming a new explanation was given.
+    return {...initial,...old,version:2,height:collapsed?0:2,readDefinition:old.built,readUnique:old.turned,
+      legacy:Math.max(old.legacy,old.second?3:old.turned?2:0),legacyFinished:old.legacyFinished||previous===1||completed,
+      floor:Math.max(old.floor,Math.min(.99,previous))};
+  }
   const legacy=saved.finished||saved.attempts?.some(Boolean)?4:saved.worked||saved.applying?3:
     saved.reasoned||saved.investigated?2:saved.observed?1:0;
   // The previous version asked for individual components. Do not infer new constructions from them.
@@ -64,14 +74,22 @@ export function restore(saved:CombinationState|Old,previous:number):CombinationS
 export const eqAnswers=[1,2];
 export const ready=(s:CombinationState)=>eqAnswers.every((answer,i)=>s.equations[i]===answer);
 export const exampleDone=(s:CombinationState)=>ready(s)&&s.solve===1;
-export const classified=(s:CombinationState)=>cases.every((c,i)=>s.judgments[i]===c.answer);
+export const reasoning=['合成後的兩個分量必互為相反數','合成後的兩個分量必相等','水平和鉛直分量可以各自指定'];
+export function classificationHint(s:CombinationState){
+  if(s.reason!==1)return '把前兩式左邊的水平分量和鉛直分量分別寫出來。兩個式子有什麼關係？';
+  if(s.judgments[0]!==cases[0].answer||s.judgments[1]!==cases[1].answer)
+    return '前兩式只有目標不同。先比較目標的兩個分量，再想想，任選一個係數後，另一個能不能補足？';
+  if(s.judgments[2]!==cases[2].answer)return '比較第一式和第三式。第二個向量換了方向，兩條直線還會重合嗎？';
+  return '';
+}
+export const classified=(s:CombinationState)=>s.verified&&!classificationHint(s);
 export const finished=(s:CombinationState)=>s.legacyFinished||(s.numeric.every(Boolean)&&s.challenge&&classified(s));
 export function combinationProgress(s:CombinationState,credit:typeof lessonProgress){
   return Math.max(s.floor,credit(finished(s),[
     [s.built,'figure',28],[s.turned,'figure',23],[s.outside===0,'choice',18],[s.second,'figure',18],
     [s.equations[0]===eqAnswers[0],'choice',16],[s.equations[1]===eqAnswers[1],'choice',4],[exampleDone(s),'choice',8],
     [s.numeric[0],'blank',12],[s.numeric[1],'blank',0],[s.challenge,'figure',12],
-    ...cases.map(({answer},i):[boolean,'choice',number]=>[s.judgments[i]===answer,'choice',5]),
+    [classified(s),'explain',11],
   ]));
 }
 export type Props={

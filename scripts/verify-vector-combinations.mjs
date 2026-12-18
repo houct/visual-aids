@@ -17,12 +17,14 @@ export async function verifyVectorCombinations({page,click,progress,inspect,widt
     }else{
       await page.waitForFunction(f=>document.activeElement===f,await el.elementHandle());
       await page.keyboard.press('Control+a');
-      await page.keyboard.type(value);
+      await page.keyboard.type(value,{delay:60});
+      await page.waitForFunction(f=>!!f.value,await el.elementHandle());
       await page.keyboard.press('Enter');
     }
   };
-  const drag=async(a,b)=>{
-    const svg=panel('main').locator('svg[role=img]');
+  const readPast=selector=>$(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const drag=async(a,b,key='main')=>{
+    const svg=panel(key).locator('svg').first();
     await svg.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const [from,to]=await svg.evaluate((el,points)=>points.map(([x,y])=>{
       const p=new DOMPoint(150+25*x,154-25*y).matrixTransform(el.getScreenCTM());
@@ -63,30 +65,38 @@ export async function verifyVectorCombinations({page,click,progress,inspect,widt
   assert.match(await read('main'),/終點 \(1, 4\)/);
   assert.equal(await progress(),'0');
   await choose('核對終點');
+  await readPast('.vc-definition');
+  if(width>768){
+    const figureBottom=await panel('main').evaluate(el=>el.getBoundingClientRect().bottom);
+    assert.ok(figureBottom<=await $('.vc-definition').evaluate(el=>el.getBoundingClientRect().top),'graph stays above definition');
+  }
   await panel('turn').waitFor();await inspect('built');
   await repeat('A 的橫坐標增加',4);await choose('核對轉彎處');
   await isWrong('#investigation',/直上/);
   await repeat('A 的橫坐標減少',2);await choose('核對轉彎處');
-  await panel('parallel').waitFor();
+  await $('.vc-current').waitFor();
   await click(panel('turn').locator('.c3-choice').nth(1));
   assert.match(await read('turn'),/A \(1, 0\).*Q \(0, −2\)/);
+  assert.match(await $('.vc-current').innerText(),/反向走/);
+  assert.match(await $('.vc-legs').innerText(),/0.5/);
+  if(width<=768){
+    const term=$('.vc-legs [data-link=y]');
+    await $('.vc-current').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
+    await readPast('.vc-legs');
+    await click(term);
+    await page.waitForFunction(()=>{
+      const arrow=document.querySelector('[data-panel=turn] svg [data-link=y][data-lit=true]');
+      const word=document.querySelector('.vc-legs [data-link=y][data-lit=true]');
+      return arrow&&word&&arrow.ownerSVGElement.getBoundingClientRect().top>=50&&word.getBoundingClientRect().bottom<=innerHeight;
+    },null,{timeout:3000});
+  }
   await click(panel('turn').locator('.c3-choice').last());
   assert.match(await read('turn'),/A \(3, 0\).*Q \(3, 0\)/);
+  assert.match(await $('.vc-current').innerText(),/不用走/);
   await inspect('zero second leg');
-  await choose('把第二個向量改成水平');
-  await choose('可以，增加第二個係數');
-  await isWrong('#reason',/乘上任何實數/);
-  await choose('到不了');
-  await choose('核對另一組');await isWrong('#reason',/原來/);
-  await repeat('第一個係數增加',2);
-  assert.match(await $('.vc-strip').getAttribute('aria-label'),/第二段到 8/);
-  await choose('核對另一組');await isWrong('#reason',/超過/);
-  await repeat('第二個係數減少',4);
-  await choose('核對另一組');
+  await readPast('#investigation .vc-proof');
   await $('[data-example]').waitFor();
-  assert.match(await $('.vc-strip').getAttribute('aria-label'),/第二段到 4/);
-  assert.ok(await panel('alternative').locator('.vc-step button').first().isDisabled());
-  await inspect('parallel and opposite legs');
+  assert.equal(await panel('parallel').count(),0);
   await pick('[data-example]',0,0);await isWrong('[data-example]',/水平分量/);
   await pick('[data-example]',0,1);
   const partial=await progress();
@@ -101,17 +111,61 @@ export async function verifyVectorCombinations({page,click,progress,inspect,widt
   await field('t').waitFor();await inspect('example');
   await enter('s','0');await isWrong('#apply',/抵銷/);
   await enter('t','-2');await field('t').waitFor({state:'detached'});
+  assert.deepEqual(await $('.vc-sub b').allInnerTexts(),['−2','−4']);
   assert.equal(await $('[data-depth]').count(),0);
   await enter('s','1');
+  assert.deepEqual(await $('.vc-sub b').allInnerTexts(),['0','−4']);
+  await panel('parallel').waitFor();
+  const handle=$('.vc-handle');
+  const expectHeight=async n=>{
+    await page.waitForFunction(n=>document.querySelector('.vc-handle')?.getAttribute('aria-valuenow')===String(n),n,{timeout:3500})
+      .catch(async()=>assert.equal(await handle.getAttribute('aria-valuenow'),String(n),'orange vector height'));
+  };
+  await readPast('.vc-incline');
+  await $('#reason').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
+  await drag([4,4],[4,-2],'parallel');
+  await expectHeight(-1);
+  await handle.press('ArrowUp');await expectHeight(-.75);
+  await click(panel('parallel').getByRole('button',{name:'水平',exact:true}));
+  await expectHeight(0);
+  await click(panel('parallel').getByRole('button',{name:'右下',exact:true}));
+  await expectHeight(-2);
+  await inspect('negative height');
+  await choose('可以，增加第二個係數');
+  await isWrong('#reason',/乘上任何實數/);
+  await expectHeight(0);
+  await choose('到不了');
+  await choose('核對另一組');await isWrong('#reason',/原來/);
+  await repeat('第一個係數增加',2);
+  assert.match(await $('.vc-strip').getAttribute('aria-label'),/第二段到 8/);
+  await choose('核對另一組');await isWrong('#reason',/超過/);
+  await repeat('第二個係數減少',4);
+  await choose('核對另一組');
+  assert.match(await $('.vc-strip').getAttribute('aria-label'),/第二段到 4/);
+  assert.ok(await panel('alternative').locator('.vc-step button').first().isDisabled());
+  await inspect('parallel and opposite legs');
   await $('[data-depth]').waitFor();
-  await choose('右下');assert.match(await $('.depth-result').innerText(),/負一倍/);
+  await click($('.depth-options button').nth(2));assert.match(await $('.depth-result').innerText(),/負一倍/);
   assert.equal(await $('#transfer').count(),0);
   await choose('正右');await $('#transfer').waitFor();
-  await pick('#transfer',0,1);await isWrong('#transfer',/負兩倍/);
+  const pending=await progress();
+  await pick('#transfer',0,1);
   await pick('#transfer',0,2);await pick('#transfer',1,0);
   assert.notEqual(await progress(),'100');
   assert.equal(await $('.vi-summary').count(),0);
   await pick('#transfer',2,1);
+  assert.equal(await progress(),pending);
+  assert.equal(await $('#transfer select:disabled').count(),0);
+  assert.ok(await $('#transfer .c3-next').isDisabled());
+  await click($('#transfer input').first());
+  await choose('一起核對三式與理由');await isWrong('#transfer',/水平分量/);
+  assert.equal(await progress(),pending);
+  await click($('#transfer input').nth(1));
+  await pick('#transfer',1,1);
+  await choose('一起核對三式與理由');await isWrong('#transfer',/目標不同/);
+  assert.equal(await progress(),pending);
+  await pick('#transfer',1,0);
+  await choose('一起核對三式與理由');
   await $('.vi-summary').waitFor();
   assert.equal(await progress(),'100');
   await inspect('finished');

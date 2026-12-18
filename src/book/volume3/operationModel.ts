@@ -42,21 +42,21 @@ export function checkArrow(task:Task,from:string,to:string){
   const [start,end]=task==='difference'?['B','A']:operations.practice[2].answers;
   if(from===start&&to===end)return '';
   if(from===end&&to===start)return task==='difference'
-    ?'你畫的是從 A 到 B 的位移，水平分量為 −4。對照算式，所求的水平分量是幾？'
+    ?'水平分量一個是 4，一個是 −4。再看鉛直分量，兩支箭頭的方向有什麼關係？'
     :'這支箭頭表示 p 減 q。想一想，回到原點時要沿哪支箭頭反向走？';
   return '從原點出發或走回原點，只走了其中一段。試著直接連接兩支箭頭的尖端。';
 }
 
 export type OperationState={
   version:2; joined:boolean; sum:boolean; exchanged:boolean; reversed:boolean; difference:boolean;
-  swapped:boolean; mode:'sum'|'reverse'|'common'; readSum:boolean; readProof:boolean;
+  swapped:boolean; mode:'sum'|'reverse'|'common'; readSum:boolean; readProof:boolean; readLaws?:boolean;
   k:number; explored:boolean; factor:boolean; doubled:boolean; picked:number[]; signs:number[];
   rows:number[]; selected:number[]; identified:boolean; transfer:boolean;
   legacy:number; floor:number; legacyFinished:boolean;
 };
 export const initial:OperationState={
   version:2,joined:false,sum:false,exchanged:false,reversed:false,difference:false,
-  swapped:false,mode:'sum',readSum:false,readProof:false,
+  swapped:false,mode:'sum',readSum:false,readProof:false,readLaws:false,
   k:2,explored:false,factor:false,doubled:false,picked:[],signs:[0,0],
   rows:[-1,-1],selected:[],identified:false,transfer:false,legacy:0,floor:0,legacyFinished:false,
 };
@@ -66,11 +66,11 @@ type FirstDraft=Omit<OperationState,'version'|'readSum'|'readProof'|'explored'|'
   version:1; exampleDone:boolean; exampleHalf:boolean; work:unknown;
 };
 export function resume(saved:OperationState|FirstDraft|Old,previous:number):OperationState{
-  if('version' in saved&&saved.version===2)return {...initial,...saved};
+  if('version' in saved&&saved.version===2)return {...initial,...saved,readLaws:saved.readLaws??saved.factor};
   if('version' in saved&&saved.version===1){
     // A partially filled coordinate bank cannot establish either new sign choice.
     const {work,exampleDone,exampleHalf,...old}=saved;
-    return {...initial,...old,version:2,readSum:old.exchanged,readProof:old.difference,
+    return {...initial,...old,version:2,readSum:old.exchanged,readProof:old.difference,readLaws:old.factor,
       explored:old.factor||old.k!==1,picked:old.doubled?factors:[],signs:exampleDone?signs:[0,0],
       rows:old.rows.map((v,i)=>v===correctRows[i]?v:-1),
       floor:Math.max(old.floor,Math.min(.99,previous))};

@@ -2,7 +2,7 @@ import { useEffect,useRef,useState,type PointerEvent } from 'react';
 import { Hand } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
 import { Arrow,DragPoint,green,indigo,ochre } from './VectorPlane';
-import { pair,plus,displacement,type Point } from './vectorModel';
+import { pair,signed,plus,displacement,type Point } from './vectorModel';
 import { checkArrow,points,type Task,type Props } from './operationModel';
 import type { Links } from './VectorReading';
 import { Feedback } from './OperationFeedback';
@@ -58,16 +58,27 @@ function SumOrder({swap,links}:{swap:boolean;links:Links}){
   </div>;
 }
 
-function DifferenceReadout({mode,seen,done,playing}:{
-  mode:Props['s']['mode'];seen:boolean;done:boolean;playing:boolean;
+function DifferenceReadout({mode,seen,done,playing,path}:{
+  mode:Props['s']['mode'];seen:boolean;done:boolean;playing:boolean;path:string;
 }){
-  if(mode==='common')return done?
+  if(mode==='common'&&!done){
+    const drawn=path?displacement(points[path[0]],points[path[1]]):null;
+    return <div className="vo-compare-parts" aria-live="polite">
+      <span/><span>水平</span><span>鉛直</span>
+      <b>所求的差</b>{points.D.map((n,i)=><b key={i}>{signed(n)}</b>)}
+      <span>{drawn?'你畫的 '+path[0]+'→'+path[1]:'你的箭頭'}</span>
+      {points.D.map((goal,i)=><span key={i} data-miss={!!drawn&&drawn[i]!==goal}>
+        {drawn?signed(drawn[i]):'？'}
+      </span>)}
+    </div>;
+  }
+  if(mode==='common')return (
     <div className="vo-verification" data-playing={playing} aria-live="polite">
       <span><Tex math="\overrightharpoon{BA}"/></span>
       <span><Tex math="=-\overrightharpoon{v}"/></span>
       <span><Tex math="+\overrightharpoon{u}"/></span>
       <span><Tex math="=\overrightharpoon{u}-\overrightharpoon{v}"/></span>
-    </div>:null;
+    </div>);
   return <div className="vo-comparison" aria-live="polite">
     <div aria-current={mode==='sum'}><b>和</b><Tex math="(3,1)+(-1,2)=(2,3)"/></div>
     {seen&&<div aria-current={mode==='reverse'}><b>差</b><Tex math="(3,1)+(1,-2)=(4,-1)"/></div>}
@@ -216,7 +227,7 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
     </svg>
     {(placing||drawing)&&<div className="vi-actions vo-points"><span>{from?'終點':'起點'}</span>
       {names.split('').map(n=><button key={n} className="c3-choice" aria-pressed={from===n} onClick={()=>choose(n)}>{n}</button>)}</div>}
-    {hint&&<Feedback>{hint}</Feedback>}
+    {hint&&!sub&&<Feedback>{hint}</Feedback>}
     {add&&done&&<>
       <SumOrder swap={swap} links={links}/>
       <div className="vi-actions">
@@ -225,7 +236,8 @@ export function Construction({task,s,update,teacher,tone,links}:{task:Task;links
       </div>
     </>}
     {sub&&<>
-      <DifferenceReadout key={replay} mode={mode} seen={teacher||s.reversed} done={done} playing={showProof}/>
+      <DifferenceReadout key={replay} mode={mode} seen={teacher||s.reversed} done={done} playing={showProof} path={path}/>
+      {hint&&<Feedback>{hint}</Feedback>}
       <div className="vi-actions">
         {!common&&<button className="c3-choice" onClick={()=>{
           const next=reverse?'sum':'reverse';

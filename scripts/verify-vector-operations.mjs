@@ -48,6 +48,7 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   const resultLeft=await $('.vo-order button').last().evaluate(e=>e.getBoundingClientRect().left);
   await choose('交換相加順序');
   assert.equal(await $('.vo-order').getAttribute('data-swapped'),'true');
+  assert.match(await $('#exploration .book-prose').nth(1).innerText(),/先沿橙箭頭走到 B/);
   await $('.vo-order').evaluate(async el=>{
     await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));
   });
@@ -76,6 +77,8 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   await draw('difference','A','B');
   await visibleFeedback(panel('difference'));
   assert.match(await panel('difference').innerText(),/水平分量/);
+  assert.deepEqual(await $('.vo-compare-parts [data-miss=true]').allInnerTexts(),['−4','1']);
+  assert.ok(await $('.vo-compare-parts').evaluate(e=>e.getBoundingClientRect().top>=48));
   assert.equal(await $('#scale').count(),0);
   if(width>768)await drag('difference','B','A');
   else await draw('difference','B','A');
@@ -110,11 +113,18 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
     assert.equal(await progress(),before);
   }
   await inspect('scale');
-  const pick=(parent,i)=>click($(parent+' .vi-turn button').nth(i));
-  await pick('#scale',1);
+  await choose('核對箭頭');
   await visibleFeedback($('#scale'));
+  await slider.fill('-1.5');
+  assert.equal(await progress(),before);
   assert.equal(await $('[data-example]').count(),0);
-  await pick('#scale',2);
+  await choose('核對箭頭');
+  await $('.vo-laws').waitFor();
+  await readPast('.vo-laws');
+  await choose('各段加倍');
+  assert.match(await $('.vo-method').innerText(),/6,2/);
+  await inspect('distributive laws');
+  await readPast('.vo-laws > .katex-inline-wrap:last-of-type');
   const term=i=>click($('.vo-term').nth(i));
   await term(0);await choose('核對列式');
   await visibleFeedback($('.vo-work'));
@@ -139,7 +149,7 @@ export async function verifyVectorOperations({page,click,progress,inspect,width}
   assert.ok(Number(await progress())>Number(initialWork));
   await page.reload();
   await $('.vo-signs').waitFor();
-  assert.equal(await slider.inputValue(),'0.5');
+  assert.equal(await slider.inputValue(),'-1.5');
   assert.equal(await sign(0).isDisabled(),true);
   assert.equal(await sign(1).inputValue(),'-1');
   await sign(1).selectOption('1');

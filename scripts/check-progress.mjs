@@ -18,14 +18,26 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const {initial,restore,combinationProgress}=await data('book/volume3/combinations');
     const s={...initial},read=()=>combinationProgress(s,lessonProgress);
     assert.equal(read(),0);
-    for(const patch of [{built:true},{turned:true},{outside:0},{second:true},{equations:[1,-1]},
-        {equations:[1,2]},{solve:1},{numeric:[false,true]},{numeric:[true,true]},{challenge:true},
-        {judgments:[2,-1,-1]},{judgments:[2,0,-1]},{judgments:[2,0,1]}]){
+    for(const patch of [{built:true},{turned:true},{equations:[1,-1]},
+        {equations:[1,2]},{solve:1},{numeric:[false,true]},{numeric:[true,true]},{outside:0},{second:true},{challenge:true}]){
       const before=read();
       Object.assign(s,patch);
       assert.ok(before<1&&read()>before);
     }
+    const before=read();
+    for(const patch of [{judgments:[2,-1,-1]},{judgments:[2,0,1]},{reason:1}]){
+      Object.assign(s,patch);
+      assert.equal(read(),before);
+    }
+    s.verified=true;
     assert.equal(read(),1);
+    const legacy=restore({...initial,version:1,collapsed:true,turned:true,built:true,second:true},.66);
+    assert.ok(legacy.readUnique&&legacy.readDefinition);
+    assert.equal(legacy.height,0);
+    assert.equal(combinationProgress(legacy,lessonProgress),.66);
+    const completed=restore({...s,version:1,collapsed:false,verified:false,reason:-1},0);
+    assert.equal(combinationProgress(completed,lessonProgress),1);
+    assert.equal(completed.verified,false);
     assert.equal(combinationProgress(restore({attempts:[1,0,0]},.81),lessonProgress),.81);
     assert.equal(combinationProgress(restore({finished:true},1),lessonProgress),1);
     continue;

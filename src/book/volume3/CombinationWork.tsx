@@ -5,7 +5,7 @@ import { Tex } from '../components/MathFormula';
 import { Depth } from '../depth/Depth';
 import { ReadingBeat } from './VectorReading';
 import { Feedback } from './OperationFeedback';
-import { cases,classified,coefficientHint,combinations,counts,eqAnswers,exampleTarget,problem,ready,type Props } from './combinations';
+import { cases,classified,classificationHint,coefficientHint,combinations,counts,eqAnswers,exampleTarget,problem,ready,reasoning,type Props } from './combinations';
 
 const replace=<T,>(list:T[],index:number,value:T)=>list.map((v,i)=>i===index?value:v);
 const options=[['2s','2s + t','s + 2t'],['s + 2t','2s + t','2t']];
@@ -53,24 +53,42 @@ export function Example({s,teacher,update,tone}:Props){
 
 export function Coefficients({s,teacher,update,tone}:Props){
   const [feedback,setFeedback]=useState('');
+  const [draft,setDraft]=useState<(number|null)[]>([null,null]);
+  const [a,b]=draft.map((n,i)=>teacher||s.numeric[i]?combinations.practice[0].answers[i]:n);
   const done=teacher||s.numeric.every(Boolean);
   return <PracticeCard num={1} title="求兩個係數" solved={done}>
-    <p>兩段合起來恰好向下走 4 格。求 <Tex math="s,t"/>。</p>
+    <p>兩段合起來恰好向下走 4 格。試填兩個係數，看看水平位移能否抵銷。兩格都要確認。</p>
     <Tex display math={'s(2,0)+t(1,2)=('+problem+')'}/>
     <div className="vc-inputs">
       {['s','t'].map((name,i)=>{
         const answer=String(combinations.practice[0].answers[i]);
         return <div className="vc-line" key={name}><Tex math={name+'='}/>
           <InlineMathPad answers={[answer]} display={<Tex math={answer}/>} solved={teacher||s.numeric[i]}
-            allowReveal={false} numberCheck={{label:'係數 '+name,check:value=>coefficientHint(i,value)}}
+            allowReveal={false} numberCheck={{label:'係數 '+name,check:value=>coefficientHint(i,value),
+              preview:value=>{setFeedback('');setDraft(old=>replace(old,i,value));}}}
             onSolved={()=>{tone(true);setFeedback('');update({numeric:replace(s.numeric,i,true)});}}
             onWrong={hint=>{tone(false);setFeedback(hint??'');}}/>
         </div>;
       })}
     </div>
+    <Substitution a={a} b={b}/>
     {feedback&&<Feedback>{feedback}</Feedback>}
     {done&&<p className="c3-solution">由 <Tex math="2t=-4"/> 得 <Tex math="t=-2"/>。斜向這段向左 2 格，第一段要向右 2 格才能抵銷，所以 <Tex math="s=1"/>。</p>}
   </PracticeCard>;
+}
+
+function Substitution({a,b}:{a:number|null;b:number|null}){
+  const show=(n:number)=>Number(n.toPrecision(8)).toString().replace('-','−');
+  const horizontal=a===null||b===null?null:2*a+b;
+  const vertical=b===null?null:2*b;
+  const part=(n:number|null)=>n===null?'□':show(n);
+  return <div className="vc-sub" aria-live="polite">
+    <span>分量</span><span>代入</span><span>結果</span><span>目標</span>
+    <span>水平</span><span>{part(a===null?null:2*a)} {b!==null&&b<0?'−':'+'} {part(b===null?null:Math.abs(b))}</span>
+    <b>{part(horizontal)}</b><span>0</span>
+    <span>鉛直</span><span>2 × {b!==null&&b<0?'('+part(b)+')':part(b)}</span>
+    <b>{part(vertical)}</b><span>−4</span>
+  </div>;
 }
 
 export function Directions({s,teacher,update,tone}:Props){
@@ -86,32 +104,38 @@ export function Directions({s,teacher,update,tone}:Props){
   </PracticeCard>;
 }
 
-const hints=[
-  '第二個向量是第一個向量的負兩倍。試試先向前走三份，或只走一份再反向用第二個向量。',
-  '兩個向量都沿著直線 y = x。目標的兩個分量相等嗎？',
-  '這兩個向量不平行。即使只用第一個就能到達，也要把第二個係數算進去。',
-];
 export function Classification({s,teacher,update,tone}:Props){
   const done=teacher||classified(s);
+  const [feedback,setFeedback]=useState('');
+  const complete=s.judgments.every(n=>n>=0)&&s.reason!==-1;
+  const check=()=>{
+    const error=classificationHint(s);
+    setFeedback(error);tone(!error);
+    if(!error)update({verified:true});
+  };
   return <PracticeCard num={3} title="獨立檢核　係數有幾組？" solved={done}>
-    <p>固定第一個向量 <Tex math="(1,1)"/>。下面各式中，實數對 <Tex math="(s,t)"/> 各有幾組解？</p>
-    {cases.map(({b,p,answer},i)=>{
-      const value=teacher?answer:s.judgments[i];
-      return <div key={i}>
-        <label className="vc-line vc-case">
-          <Tex math={'s(1,1)+t('+b+')=('+p+')'}/>
-          <select value={value} disabled={value===answer} aria-label={'第 '+(i+1)+' 式的解數'} onChange={e=>{
-            const next=Number(e.target.value);tone(next===answer);update({judgments:replace(s.judgments,i,next)});
-          }}>
-            <option disabled value={-1}>選擇組數</option>
-            {counts.map((item,j)=><option key={j} value={j}>{item}</option>)}
-          </select>
-        </label>
-        {value>=0&&value!==answer&&<Feedback>{hints[i]}</Feedback>}
-      </div>;
-    })}
+    <p>固定第一個向量 <Tex math="(1,1)"/>。比較三式中改變的條件，判斷實數對 <Tex math="(s,t)"/> 各有幾組解。</p>
+    {cases.map(({b,p,answer},i)=>
+      <label key={i} className="vc-line vc-case">
+        <Tex math={'s(1,1)+t('+b+')=('+p+')'}/>
+        <select value={teacher?answer:s.judgments[i]} disabled={done} aria-label={'第 '+(i+1)+' 式的解數'} onChange={e=>{
+          setFeedback('');update({judgments:replace(s.judgments,i,Number(e.target.value))});
+        }}>
+          <option disabled value={-1}>選擇組數</option>
+          {counts.map((item,j)=><option key={j} value={j}>{item}</option>)}
+        </select>
+      </label>)}
+    <fieldset className="vc-reasons" disabled={done}>
+      <legend>前兩式左邊的向量有什麼共同性質？</legend>
+      {reasoning.map((text,i)=><label key={i}>
+        <input type="radio" name="combination-reason" checked={(teacher?1:s.reason)===i}
+          onChange={()=>{setFeedback('');update({reason:i});}}/>{text}
+      </label>)}
+    </fieldset>
+    {!done&&<button className="c3-next" disabled={!complete} onClick={check}>一起核對三式與理由</button>}
+    {feedback&&<Feedback>{feedback}</Feedback>}
     {done&&<div className="c3-solution space-y-2">
-      <p>前兩式的兩個向量方向相反，仍然平行。合成後兩個分量必相等。第一式只要 <Tex math="s-2t=3"/> 就成立，第二式無解。</p>
+      <p>前兩式的兩個向量方向相反，仍然平行。合成後兩個分量都是 <Tex math="s-2t"/>。第一式只要 <Tex math="s-2t=3"/> 就成立，第二式無解。</p>
       <p>第三式的兩個向量不平行，只有 <Tex math="(s,t)=(3,0)"/> 這一組解。</p>
     </div>}
   </PracticeCard>;

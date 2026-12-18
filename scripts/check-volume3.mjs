@@ -110,6 +110,7 @@ assert.deepEqual(combos.decompose(combos.turnTarget),[1,2]);
 assert.deepEqual(combos.decompose(combos.exampleTarget),[2,3]);
 for(let x=-3;x<=5;x++)for(let y=-2;y<=4;y++){
   const [s,t]=combos.decompose([x,y]);
+  assert.deepEqual(combos.splitAt([x,y]),[2*s,0]);
   assert.equal(2*s+t,x);
   assert.equal(2*t,y);
 }
@@ -126,6 +127,12 @@ assert.deepEqual(combos.combinations.practice[0].answers,[1,-2]);
 assert.ok(combos.coefficientHint(0,0));
 assert.ok(combos.coefficientHint(1,2));
 assert.equal(combos.coefficientHint(1,-2),null);
+for(let i=0;i<81;i++){
+  const judgments=[i%3,Math.floor(i/3)%3,Math.floor(i/9)%3],reason=Math.floor(i/27);
+  const trial={...combos.initial,judgments,reason};
+  assert.ok(!combos.classified(trial));
+  assert.equal(combos.classified({...trial,verified:true}),judgments.join()==='2,0,1'&&reason===1);
+}
 console.log('PASS linear combinations, direction constraints and numbers of solutions');
 checkLessonData(registered.filter(l=>!['ⅢA·3-1.1','ⅢA·3-1.2','ⅢA·3-1.3'].includes(l.code)),lessons,{
   'ⅢA·1-1.1':[[1.2*100,120/80],6/4,8*.75,9/2],

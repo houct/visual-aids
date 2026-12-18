@@ -44,7 +44,7 @@ function Addition(props:Props){
     <div className="space-y-4">
       <h2 className="c3-heading">向量的加法</h2>
       <p className="book-prose">上一課我們看到，平移整支箭頭，所表示的向量不變。</p>
-      <p className="book-prose">現在從 O 出發，先走<button {...link('u')}>藍箭頭</button>所表示的位移，再走<button {...link('y')}>橙箭頭</button>所表示的位移。</p>
+      <p className="book-prose">現在從 O 出發，先沿<button {...link(s.swapped?'y':'u')}>{s.swapped?'橙':'藍'}箭頭</button>走到 {s.swapped?'B':'A'}，再接上<button {...link(s.swapped?'u':'y')}>{s.swapped?'藍':'橙'}箭頭</button>。</p>
       <div className="vo-given">
         <button {...link('u')}><Tex math="\overrightharpoon{u}=\overrightharpoon{OA}=(3,1)"/></button>
         <button {...link('y')}><Tex math="\overrightharpoon{v}=\overrightharpoon{OB}=(-1,2)"/></button>
@@ -81,12 +81,15 @@ function Subtraction(props:Props){
       <h2 className="c3-heading">向量的減法</h2>
       <p className="book-prose">仍用剛才的兩個向量。減去 <Tex math="\overrightharpoon{v}"/>，就是加上它的反向量 <Tex math="-\overrightharpoon{v}"/>，所得的向量稱為<b>差向量</b>。</p>
       <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=\overrightharpoon{u}+(-\overrightharpoon{v})"/>
-      <p className="book-prose">在圖 2 把<button {...links.link('y')}>橙箭頭</button>反向，看看從 A 出發會走到哪裡。</p>
+      <p className="book-prose">{teacher?<>比較兩種畫法。先把<button {...links.link('y')}>橙箭頭</button>反向再首尾相接，或從共同起點作圖。</>:s.mode==='common'?
+        <>圖 2 的藍箭頭和<button {...links.link('y')}>橙箭頭</button>都從 O 出發。現在比較兩個終點的位置。</>:
+        s.mode==='reverse'?<>從 A 接上反向的<button {...links.link('y')}>橙箭頭</button>，終點就從 C 改到 D。</>:
+        <>在圖 2 把<button {...links.link('y')}>橙箭頭</button>反向，看看從 A 出發會走到哪裡。</>}</p>
     </div>
     <Construction {...props} task="difference" links={links}/>
     <div className="space-y-4 vo-after">
       <ReadingBeat visible={teacher||s.reversed} className="space-y-3">
-        <p className="book-prose">相加時，從 A 向左 1 格、向上 2 格到 C。相減時，改成向右 1 格、向下 2 格到 D。兩個分量都變號，<Tex math="-\overrightharpoon{v}=(1,-2)"/>。</p>
+        <p className="book-prose">從 A 出發，原本向左 1 格、向上 2 格。箭頭反向後，改成向右 1 格、向下 2 格。兩個分量都變號，<Tex math="-\overrightharpoon{v}=(1,-2)"/>。</p>
         <Tex display math="\overrightharpoon{u}-\overrightharpoon{v}=(3-(-1),1-2)"/>
         <Tex display math="=(4,-1)"/>
         <p className="book-prose">若把兩個原向量放回共同起點 O，該怎麼連接 A、B，才能畫出同一個差向量？</p>
@@ -161,7 +164,7 @@ function help(s:OperationState){
   if(!s.sum)return '整趟從哪裡出發？經過轉彎的地方，最後停在哪裡？';
   if(!s.exchanged)return '交換相加順序，看看兩種走法的終點。';
   if(!s.difference)return '先把第二段反向，再回到共同起點。看水平分量的正負，決定箭頭向左還是向右。';
-  if(!s.factor)return '先判斷方向有沒有改變，再算新分量除以原分量。';
+  if(!s.factor)return '先看目標箭頭指向哪一邊。把目標的水平分量除以原來的水平分量，可以求出係數。';
   if(!exampleDone(s))return '看看係數 2 緊接著哪一個括號。相減時，想一想減去負數會變大還是變小。';
   if(!rowsDone(s))return '只有第二個向量要乘以 3。';
   if(!s.identified)return '負號決定方向，係數的絕對值決定長度的倍數。';
@@ -189,7 +192,7 @@ export function VectorOperations({chapter,lesson,onBack,onNavigate,onSelectLesso
       <StepReveal id="exploration" visible><Addition {...props}/></StepReveal>
       <ReadingBeat as="section" id="investigation" visible={teacher||s.readSum||s.legacy>=1}><Subtraction {...props}/></ReadingBeat>
       <ReadingBeat visible={teacher||s.readProof||s.legacy>=2}><Scaling {...props}/></ReadingBeat>
-      <ReadingBeat visible={teacher||s.factor||s.legacy>=3} motion="scale"><Example {...props}/></ReadingBeat>
+      <ReadingBeat visible={teacher||s.readLaws||s.legacy>=3} motion="scale"><Example {...props}/></ReadingBeat>
       <ReadingBeat as="section" id="apply" visible={started||exampleDone(s)}><Calculate {...props}/></ReadingBeat>
       <ReadingBeat visible={started||rowsDone(s)}><Match {...props}/></ReadingBeat>
       <ReadingBeat as="section" id="transfer" visible={started||s.identified}><Transfer {...props}/></ReadingBeat>

@@ -36,6 +36,8 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong,fracti
   const field=useRef<MathfieldElement>(null);
   const trigger=useRef<HTMLSpanElement>(null);
   const pad=useRef<HTMLDivElement>(null);
+  const preview=useRef(numberCheck?.preview);
+  preview.current=numberCheck?.preview;
 
   useLayoutEffect(()=>{
     const mf=field.current!;
@@ -46,6 +48,7 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong,fracti
     const edit=()=>{
       setEmpty(!mf.value);
       setWrong(false);
+      preview.current?.(mf.errors.length?null:numericValue(mf.getValue('ascii-math').replace(/-:/g,'/')));
     };
     mf.addEventListener('input',edit);
     return ()=>mf.removeEventListener('input',edit);
@@ -174,7 +177,7 @@ export default function MathAnswerField({answers,onFocus,onSolved,onWrong,fracti
       <div ref={pad} className="book-math-keys fixed z-[999] select-none" style={{width:touch?228:148}}
         onPointerDown={event=>event.preventDefault()}>
         {touch ? <TouchKeys insert={insert} symbols={symbols} toggle={()=>setSymbols(!symbols)} submit={submit}
-          clear={()=>{field.current!.value='';setWrong(false);setEmpty(true);}}
+          clear={()=>{field.current!.value='';setWrong(false);setEmpty(true);preview.current?.(null);}}
           backspace={()=>field.current!.executeCommand('deleteBackward')}
           move={()=>{
             const mf=field.current!;

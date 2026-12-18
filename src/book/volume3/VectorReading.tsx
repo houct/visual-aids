@@ -36,7 +36,7 @@ export function useLink(){
         // Bring the illustration into view only when the reader requests a comparison.
         const target=e.currentTarget;
         if(pinned===id||!(target instanceof HTMLButtonElement))return;
-        const diagram=target.closest('#exploration,.vi-origin')?.querySelector('svg[role=img]');
+        const diagram=target.closest('#exploration,.vi-origin,.vo-pair,.vc-pair')?.querySelector('svg[role=img]');
         if(!diagram)return;
         const box=diagram.getBoundingClientRect(),word=target.getBoundingClientRect();
         const offset=box.top<52?box.top-52:Math.max(0,box.bottom-innerHeight+12);

@@ -7,78 +7,97 @@ import { Tex } from '../components/MathFormula';
 import { StepReveal,TextbookLayout } from '../components/TextbookLayout';
 import { useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
-import { ReadingBeat,useLink } from './VectorReading';
+import { ReadingBeat,ReadThrough,useLink } from './VectorReading';
 import { useVectorTone } from './useVectorTone';
 import { Build,TurningPoint,Parallel,Alternative } from './CombinationPlots';
 import { Example,Coefficients,Directions,Classification } from './CombinationWork';
-import { exampleDone,finished,initial,combinationProgress,restore,type CombinationState,type Props } from './combinations';
+import { decompose,splitAt,turnTarget,exampleDone,finished,initial,combinationProgress,restore,type CombinationState,type Props } from './combinations';
 import './vectorBasics.css';
 import './combinationLesson.css';
 
 function Compose(props:Props){
+  const {s,teacher,update}=props;
   const links=useLink();
-  return <div className="vc-pair">
-    <div className="space-y-4">
-      <h2 className="c3-heading">把兩個向量各乘一個數，再相加</h2>
-      <p className="book-prose">上一課把兩段位移首尾相接。現在給定兩個向量，一個水平，一個斜向。</p>
+  return <><div className="vc-pair">
+    <div className="space-y-3">
+      <h2 className="c3-heading">從原點走到指定的點</h2>
+      <p className="book-prose">兩段位移都可以伸縮、反向。這樣就能走到平面上任何一點嗎？</p>
       <div className="vi-formulas">
         <button {...links.link('u')}><Tex math="\overrightharpoon{u}=(2,0)"/></button>
         <button {...links.link('y')}><Tex math="\overrightharpoon{v}=(1,2)"/></button>
       </div>
-      <p className="book-prose">取任意兩個實數 <Tex math="s,t"/>，把 <button {...links.link('u')}><Tex math="s\overrightharpoon{u}"/></button> 和 <button {...links.link('y')}><Tex math="t\overrightharpoon{v}"/></button> 相加，所得的向量</p>
-      <Tex display math="s\overrightharpoon{u}+t\overrightharpoon{v}"/>
-      <p className="book-prose">稱為這兩個向量的<b>線性組合</b>。其中 <Tex math="s,t"/> 稱為<b>係數</b>。</p>
-      <p className="book-prose">圖 1 從原點出發。調整兩個係數，讓終點落在 <b><Tex math="P=(1,4)"/></b>。係數可以是負數，也可以是分數。</p>
+      <p className="book-prose">先試著到 <b><Tex math="P=(1,4)"/></b>。從原點出發，取藍箭頭的 <button {...links.link('u')}><Tex math="s"/></button> 倍，再接上橙箭頭的 <button {...links.link('y')}><Tex math="t"/></button> 倍。兩個係數都可以取負數或分數。</p>
     </div>
     <Build {...props} links={links}/>
-    <ReadingBeat visible={props.teacher||props.s.built} className="space-y-3">
-      <h3>為什麼第一段要向左走？</h3>
-      <p className="book-prose">只有斜向這一段能改變高度。要向上 4 格，得走兩份，這一段也會向右 2 格。要讓終點的橫坐標是 1，第一段就得先向左 1 格，也就是反向走半份。</p>
+    <ReadingBeat visible={teacher||s.built} className="space-y-3">
+      <h3>為什麼要先向左走？</h3>
+      <p className="book-prose">要到 P，只有橙箭頭能提供向上 4 格的位移。取它的 2 倍，也會向右走 2 格。終點只要向右 1 格，所以藍箭頭得反向走半份。</p>
       <Tex display math="-\tfrac12(2,0)+2(1,2)=(1,4)"/>
-      <p className="book-prose">終點的坐標是 <Tex math="(1,4)"/>，兩個係數卻是 <Tex math="(-\tfrac12,2)"/>。前者記錄位置，後者記錄兩個向量各取幾倍。</p>
+      <p className="book-prose">這個走法用的係數是 <Tex math="(-\tfrac12,2)"/>。它們記錄兩個向量各取幾倍，終點的坐標則是 <Tex math="(1,4)"/>。</p>
     </ReadingBeat>
-  </div>;
+  </div>
+    <ReadingBeat visible={teacher||s.built} className="vc-proof vc-definition space-y-2">
+      <p className="book-prose">像這樣，把兩個向量各乘一個實數再相加，所得的向量稱為它們的<b>線性組合</b>。一般地，<Tex math="s,t"/> 可以取任意實數。</p>
+      <Tex display math="s\overrightharpoon{u}+t\overrightharpoon{v}=s(2,0)+t(1,2)"/>
+      <Tex display math="=(2s+t,\,2t)"/>
+      {!teacher&&!s.readDefinition&&<ReadThrough onReach={()=>update({readDefinition:true})}/>}
+    </ReadingBeat>
+  </>;
 }
 
 function Unique(props:Props){
+  const {s,teacher,update}=props;
   const links=useLink();
-  return <div className="vc-pair">
+  const done=teacher||s.turned;
+  const q=done?s.free:turnTarget;
+  const [u,v]=decompose(q);
+  const joint=splitAt(q);
+  const second=[v,2*v];
+  return <><div className="vc-pair">
     <div className="space-y-3">
-      <h2 className="c3-heading">給定終點，係數只有一組嗎？</h2>
-      <p className="book-prose">改以 <Tex math="Q=(4,4)"/> 為終點。第一段沿 <button {...links.link('u')}>橫軸</button> 走到 A，第二段要沿著 <button {...links.link('y')}><Tex math="\overrightharpoon{v}=(1,2)"/></button> 的方向走到 Q。</p>
-      <p className="book-prose">過 Q 畫一條平行於 <Tex math="\overrightharpoon{v}"/> 的直線。在圖 2 中，A 應該放在哪裡？</p>
+      <h2 className="c3-heading">指定終點後，走法有幾種？</h2>
+      {done?<p className="book-prose">讓終點 Q 在平面上移動。從 Q 沿橙色虛線往回看，和橫軸相交的地方就是轉彎處 A。</p>:<>
+        <p className="book-prose">把終點從 <Tex math="P=(1,4)"/> 改到 <Tex math="Q=(4,4)"/>。兩點一樣高，第二段仍要向上走 4 格。第一段該在哪裡停下來？</p>
+        <p className="book-prose">轉彎處 A 在<button {...links.link('u')}>橫軸</button>上。同時，過 Q 畫一條平行於 <button {...links.link('y')}><Tex math="\overrightharpoon{v}=(1,2)"/></button> 的直線，A 也要在這條直線上。</p>
+      </>}
     </div>
     <TurningPoint {...props} links={links}/>
-    <ReadingBeat visible={props.teacher||props.s.turned} className="space-y-3">
+    <ReadingBeat visible={done} className="space-y-3 vc-current">
       <h3>從交點讀出兩個係數</h3>
-      <p className="book-prose">當 <Tex math="Q=(4,4)"/> 時，交點是 <Tex math="A=(2,0)"/>。以 A 為分界，分別比較兩段位移和原來的向量。</p>
+      <p className="book-prose">當 <Tex math={'Q=('+q+')'}/> 時，交點是 <Tex math={'A=('+joint+')'}/>。把兩段位移分開看。</p>
       <div className="vc-legs">
-        <button {...links.link('u')}><Tex math="\overrightharpoon{OA}=(2,0)=1\overrightharpoon{u}"/></button>
-        <button {...links.link('y')}><Tex math="\overrightharpoon{AQ}=(2,4)=2\overrightharpoon{v}"/></button>
+        <button {...links.link('u')}><Tex math={'\\overrightharpoon{OA}=('+joint+')='+u+'\\overrightharpoon{u}'}/></button>
+        <button {...links.link('y')}><Tex math={'\\overrightharpoon{AQ}=('+second+')='+v+'\\overrightharpoon{v}'}/></button>
       </div>
-      <p className="book-prose">所以 <Tex math="s=1"/>、<Tex math="t=2"/>。</p>
-      <p className="book-prose">試著把 Q 移到橫軸下方。轉彎處仍是兩直線的交點，第二段改成沿反方向走。</p>
+      <p className="book-prose">{u===0&&v===0?'Q 就在原點，兩段都不用走。':v===0?'A 與 Q 重合，第二段不用走，所以 t = 0。':
+        u===0?'交點 A 就在原點，第一段不用走，所以 s = 0。':<>
+          {u<0?'第一段向左，藍箭頭反向。':'第一段向右，藍箭頭同向。'}{v<0?'Q 在橫軸下方，橙箭頭要反向走。':'Q 在橫軸上方，橙箭頭同向。'}</>}</p>
+      <Tex display math={u+'(2,0)'+(v<0?'−':'+')+Math.abs(v)+'(1,2)=('+q+')'}/>
     </ReadingBeat>
-    <ReadingBeat visible={props.teacher||props.s.turned} className="vc-proof space-y-2">
+  </div>
+    <ReadingBeat visible={done} className="vc-proof space-y-2">
       <h3>為什麼只有一組？</h3>
       <p className="book-prose">換成任意兩個<b>不平行的非零向量</b>，仍然可以這樣作圖。過原點沿第一個向量畫直線，過指定的終點沿第二個向量畫直線，兩線必定恰交於一點。</p>
-      <p className="book-prose">轉彎處只有一個，兩段位移就都確定了。每一段都是對應向量的唯一一個實數倍，所以<b>任意目標向量都恰有一組係數</b>。若其中一段恰好不用走，對應的係數就是 0。</p>
+      <p className="book-prose">轉彎處只有一個，兩段位移就都確定了。每一段都是對應向量的唯一一個實數倍，所以<b>任意目標向量都恰有一組係數</b>。</p>
+      {!teacher&&!s.readUnique&&<ReadThrough onReach={()=>update({readUnique:true})}/>}
     </ReadingBeat>
-  </div>;
+  </>;
 }
 
 function Flat(props:Props){
   const {teacher,s}=props;
   return <div className="vc-pair">
     <div className="space-y-3">
-      <h2 className="c3-heading">兩個向量平行時</h2>
-      <p className="book-prose">回到 <Tex math="Q=(4,4)"/>。先保持 <Tex math="s=1,t=2"/>，把第二個向量從 <Tex math="(1,2)"/> 改成 <Tex math="(1,0)"/>。觀察圖 3 的終點怎麼移動。</p>
+      <h2 className="c3-heading">兩個向量平行時，還能走到哪裡？</h2>
+      <p className="book-prose">剛才的走法靠兩條直線相交。現在固定藍向量 <Tex math="(2,0)"/>，把橙向量改成 <Tex math="(1,h)"/>。試著讓它從向右上方，經過水平，再轉向右下方。</p>
+      <p className="book-prose">圖 3 先固定 <Tex math="s=1,t=2"/>。觀察箭頭的終點和其他小點，尤其留意兩個向量恰好平行的那一刻。</p>
     </div>
     <Parallel {...props}/>
     <ReadingBeat visible={teacher||s.outside===0} className="space-y-3">
-      <p className="book-prose">兩個向量都變成水平方向後，無論係數取什麼實數，鉛直分量都是 0。</p>
-      <Tex display math="s(2,0)+t(1,0)=(2s+t,0)"/>
-      <p className="book-prose">要到 <Tex math="Q=(4,4)"/>，鉛直分量必須是 4，因此<b>無解</b>。</p>
+      <h3>關鍵在鉛直分量</h3>
+      <Tex display math="s(2,0)+t(1,h)=(2s+t,ht)"/>
+      <p className="book-prose">只要 <Tex math="h\ne 0"/>，取 <Tex math="t=4/h"/> 就能到達高度 4，再調整 <Tex math="s"/> 就能到 Q。即使橙向量朝下，取負倍數也能往上走。</p>
+      <p className="book-prose">唯有 <Tex math="h=0"/> 時，鉛直分量一定是 0。這時要到 <Tex math="Q=(4,4)"/>，就<b>無解</b>。</p>
     </ReadingBeat>
   </div>;
 }
@@ -87,12 +106,12 @@ function OnLine(props:Props){
   return <div className="vc-pair">
     <div className="space-y-3">
       <h3>如果終點就在這條直線上呢？</h3>
-      <p className="book-prose">仍用 <Tex math="(2,0)"/> 和 <Tex math="(1,0)"/>，改以 <Tex math="R=(4,0)"/> 為終點。圖 3 用的是 <Tex math="s=1,t=2"/>。試著找出另一組係數。</p>
+      <p className="book-prose">取兩個水平向量 <Tex math="(2,0)"/> 和 <Tex math="(1,0)"/>，改以 <Tex math="R=(4,0)"/> 為終點。除了 <Tex math="s=1,t=2"/>，還能怎麼走？</p>
     </div>
     <Alternative {...props}/>
     <ReadingBeat visible={props.teacher||props.s.second} className="space-y-3">
       <p className="book-prose">到 R 只要滿足 <Tex math="2s+t=4"/>。任取一個實數 <Tex math="s"/>，再取 <Tex math="t=4-2s"/> 就可以，所以有<b>無限多組</b>係數。</p>
-      <p className="book-prose">一般而言，兩個非零向量平行時，只能到達通過原點、沿這個方向的直線上的點。要到其中任一點，都能先任選第一段，再用第二段補足。</p>
+      <p className="book-prose">兩個非零向量平行時，能走到的點都在通過原點的同一直線上。要到這條直線上的任一點，都能先任選第一段，再用第二段補足。</p>
     </ReadingBeat>
   </div>;
 }
@@ -115,10 +134,10 @@ function Summary(){
 function help(s:CombinationState){
   if(!s.built)return '先看高度。哪一段能把終點送到上方 4 格？';
   if(!s.turned)return '從 Q 沿橙色虛線往回走，在哪裡碰到橫軸？';
-  if(s.outside!==0)return '把第二個向量改成水平。兩段都沒有鉛直分量時，終點能離開橫軸嗎？';
-  if(!s.second)return '把第一個係數加 1，第二段要少走幾格才能抵銷？';
   if(!exampleDone(s))return '先把兩個向量的水平分量相加，再對鉛直分量做同一件事。';
   if(!s.numeric.every(Boolean))return '鉛直分量只含有一個未知數，可以先從這裡下手。';
+  if(s.outside!==0)return '把第二個向量改成水平。兩段都沒有鉛直分量時，終點能離開橫軸嗎？';
+  if(!s.second)return '把第一個係數加 1，第二段要少走幾格才能抵銷？';
   if(!s.challenge)return '係數可以取負數。向下的箭頭也能反向走。';
   return '先看兩個向量是否平行。如果平行，再看目標是不是也在這條直線上。';
 }
@@ -142,14 +161,14 @@ export function VectorCombinations({chapter,lesson,onBack,onNavigate,onSelectLes
         <p>獨立檢核　能用分量求兩個係數，再根據方向與目標位置判斷解的個數。提醒學生區分終點坐標和係數。</p>
       </details>:s.legacy>0&&<p className="vi-instruction">已保留改版前的閱讀進度。新作圖與列式可從頭試做。</p>}
       <StepReveal id="exploration" visible><Compose {...props}/></StepReveal>
-      <ReadingBeat as="section" id="investigation" visible={teacher||s.built||s.legacy>=1}><Unique {...props}/></ReadingBeat>
-      <ReadingBeat as="section" id="reason" visible={teacher||s.turned||s.legacy>=2} className="space-y-6">
+      <ReadingBeat as="section" id="investigation" visible={teacher||s.readDefinition||s.legacy>=1}><Unique {...props}/></ReadingBeat>
+      <ReadingBeat visible={teacher||s.readUnique||s.legacy>=3} motion="scale"><Example {...props}/></ReadingBeat>
+      <ReadingBeat as="section" id="apply" visible={started||exampleDone(s)}><Coefficients {...props}/></ReadingBeat>
+      <ReadingBeat as="section" id="reason" visible={teacher||s.numeric.every(Boolean)||s.legacy>=2} className="space-y-6">
         <Flat {...props}/>
         <ReadingBeat visible={teacher||s.outside===0}><OnLine {...props}/></ReadingBeat>
       </ReadingBeat>
-      <ReadingBeat visible={teacher||s.second||s.legacy>=3} motion="scale"><Example {...props}/></ReadingBeat>
-      <ReadingBeat as="section" id="apply" visible={started||exampleDone(s)}><Coefficients {...props}/></ReadingBeat>
-      <ReadingBeat visible={started||s.numeric.every(Boolean)}><Directions {...props}/></ReadingBeat>
+      <ReadingBeat visible={started||(s.second&&s.numeric.every(Boolean))}><Directions {...props}/></ReadingBeat>
       <ReadingBeat as="section" id="transfer" visible={started||s.challenge}><Classification {...props}/></ReadingBeat>
       <ReadingBeat as="section" visible={teacher||finished(s)} className="space-y-5">
         <Summary/>

@@ -4,7 +4,7 @@ import { AnswerContext, BookMotionContext } from './TextbookLayout';
 // Load the editor only when an unsolved numeric answer is actually shown.
 const MathAnswerField = lazy(()=>import('./MathAnswerField'));
 
-export type NumberCheck = { label:string; check:(value:number|null)=>string|null };
+export type NumberCheck = { label:string; check:(value:number|null)=>string|null; preview?:(value:number|null)=>void };
 
 interface InlineMathPadProps {
   answers: string[];

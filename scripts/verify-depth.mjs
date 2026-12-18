@@ -174,10 +174,13 @@ try{
         }
         if(combinations){
           const earned=await progress();
-          await answers.first().selectOption('0');
+          for(const [i,n] of [0,0,1].entries())await answers.nth(i).selectOption(String(n));
+          await page.locator('#transfer input').nth(1).check();
+          await button('一起核對三式與理由').click();
           await page.locator('#transfer p[role=status]').first().waitFor();
           assert.equal(await progress(),earned);
           for(const [i,n] of [2,0,1].entries())await answers.nth(i).selectOption(String(n));
+          await button('一起核對三式與理由').click();
           assert.notEqual(await progress(),'100',code+' still needs both coefficients');
           await inspect(code);
           await page.locator('[title="重新閱讀本課"]').click();
