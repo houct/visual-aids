@@ -51,19 +51,20 @@ function Unique(props:Props){
   const links=useLink();
   const done=teacher||s.turned;
   const q=done?s.free:turnTarget;
+  const original=q[0]===turnTarget[0]&&q[1]===turnTarget[1];
   const [u,v]=decompose(q);
   const joint=splitAt(q);
   const second=[v,2*v];
   return <><div className="vc-pair">
     <div className="space-y-3">
       <h2 className="c3-heading">指定終點後，係數有幾組？</h2>
-      <p className="book-prose">仍然先走藍色這一段，再走橙色這一段。把終點從 <Tex math="P=(1,4)"/> 向右移 3 格，到 <Tex math="Q=(4,4)"/>。高度沒變，第二段仍要向上 4 格。</p>
+      <p className="book-prose">{original?<>把終點從 <Tex math="P=(1,4)"/> 向右移 3 格，到 <Tex math="Q=(4,4)"/>。高度沒變，第二段仍要向上 4 格。</>:<>現在的終點是 <Tex math={'Q=('+q+')'}/>。第一段只能水平移動，所以第二段的鉛直分量必須是 <Tex math={String(q[1])}/>。</>}</p>
       <p className="book-prose">第一段在<button {...links.link('u')}>橫軸</button>上的 A 點停下。A 應該在哪裡，才能讓第二段恰好是 <button {...links.link('y')}><Tex math="\overrightharpoon{v}=(1,2)"/></button> 的實數倍？</p>
     </div>
     <TurningPoint {...props} links={links}/>
     <ReadingBeat visible={done} className="space-y-3 vc-current">
       <h3>從終點往回找 A</h3>
-      <p className="book-prose">要到 <Tex math="(4,4)"/>，第二段仍是 <Tex math="(2,4)"/>。所以 A 也跟著向右移 3 格，從 <Tex math="(-1,0)"/> 移到 <Tex math="(2,0)"/>。</p>
+      <p className="book-prose">{original?<>要到 <Tex math="(4,4)"/>，第二段仍是 <Tex math="(2,4)"/>。所以 A 也跟著向右移 3 格，從 <Tex math="(-1,0)"/> 移到 <Tex math="(2,0)"/>。</>:<>從高度決定第二段的倍數 <Tex math={'t='+q[1]+'/2='+v}/>。從 Q 扣掉第二段的位移 <Tex math={'('+second+')'}/>，就回到 <Tex math={'A=('+joint+')'}/>。</>}</p>
       <p className="book-prose">無論 Q 移到哪裡，過 Q 畫一條平行於橙向量的直線，它與橫軸的交點就是 A。圖中這兩段位移分別是</p>
       <div className="vc-legs">
         <button {...links.link('u')}><Tex math={'\\overrightharpoon{OA}=('+joint+')='+u+'\\overrightharpoon{u}'}/></button>

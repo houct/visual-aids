@@ -55,7 +55,7 @@ function Addition(props:Props){
   <div className="vo-pair">
     <div className="space-y-4">
       <h2 className="c3-heading">向量的加法</h2>
-      <p className="book-prose">上一課我們看到，平移整支箭頭，所表示的向量不變。</p>
+      <p className="book-prose">上一課把整支箭頭平移，位移不變。這次要把兩段位移接起來，看看最後走到哪裡。</p>
       <p className="book-prose">現在從 O 出發，先沿<button {...link(s.swapped?'y':'u')}>{s.swapped?'橙':'藍'}箭頭</button>走到 {s.swapped?'B':'A'}，再接上<button {...link(s.swapped?'u':'y')}>{s.swapped?'藍':'橙'}箭頭</button>。</p>
       <div className="vo-given">
         <button {...link('u')}><Tex math="\overrightharpoon{u}=\overrightharpoon{OA}=(3,1)"/></button>
@@ -117,9 +117,10 @@ function Subtraction(props:Props){
       </ReadingBeat>
       <ReadingBeat visible={teacher||s.difference} className="space-y-3">
         <h3 className="c3-heading">為什麼從 B 出發？</h3>
-        <p className="book-prose">把綠箭頭 OD 的起點平移到 B，終點恰好落在 A。可見<button {...links.link('x')}>由 B 到 A</button> 的位移就是所求的差。</p>
+        <p className="book-prose">把綠箭頭 OD 的起點平移到 B，終點恰好落在 A。用上一課的「終點減起點」檢查<button {...links.link('x')}>由 B 到 A</button> 的位移，正好是</p>
+        <Tex display math="\overrightharpoon{BA}=(3-(-1),1-2)=(4,-1)"/>
         <ReadingBeat visible={proofStep>=1}>
-          <p className="book-prose">再把 B 到 A 的路分成兩段。從 B 回到 O，走的是 <Tex math="-\overrightharpoon{v}"/>，再從 O 走到 A，走的是 <Tex math="\overrightharpoon{u}"/>。</p>
+          <p className="book-prose">換一組坐標也會如此嗎？把 B 到 A 分成兩段。從 B 回到 O，走的是 <Tex math="-\overrightharpoon{v}"/>，再從 O 走到 A，走的是 <Tex math="\overrightharpoon{u}"/>。</p>
         </ReadingBeat>
         <ReadingBeat visible={proofStep>=2} className="space-y-3">
           <p className="book-prose">用加法交換律，交換這兩段的順序，就得到</p>

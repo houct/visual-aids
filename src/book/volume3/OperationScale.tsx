@@ -127,7 +127,10 @@ export function Scaling({s,teacher,update}:ScaleProps){
       <div className="vi-readout" data-moving={moving}>
         <button {...link('x')}><Tex math={equation(k)}/></button>
       </div>
-      <p className="vo-direction" data-moving={moving} aria-live={playing?'off':'polite'}>{describe(k)}</p>
+      <div className="vo-direction" data-moving={moving} aria-live={playing?'off':'polite'}>
+        {Math.abs(k)===1.5?<>{k<0?'反向':'同向'}，與虛線箭頭等長。<br/>
+          <Tex math={k<0?'|-\\tfrac32|=\\tfrac32':'|\\tfrac32|=\\tfrac32'}/>，長度是原來的 <Tex math="\tfrac32"/> 倍。</>:describe(k)}
+      </div>
       <div className="vi-actions vs-stops" role="group" aria-label="選擇係數">
         {presets.map(n=><button key={n} className="c3-choice" aria-label={'係數 '+label(n)}
           aria-pressed={n===k&&!moving} onClick={()=>select(n)}><Tex math={coefficient(n)}/></button>)}
@@ -143,7 +146,7 @@ export function Scaling({s,teacher,update}:ScaleProps){
       <Tex display math="k(x,y)=(kx,ky)"/>
       <h3 className="c3-heading">方向與長度</h3>
       <p className="book-prose">比較圖 1 的 <button {...referenceLink(1.5)}><Tex math="\tfrac32\overrightharpoon{a}"/></button> 和 <button {...referenceLink(-1.5)}><Tex math="-\tfrac32\overrightharpoon{a}"/></button>。兩支箭頭從 O 指向相反的方向，長度卻都是原來的 <Tex math="\tfrac32"/> 倍。</p>
-      <p className="book-prose">對非零向量，正倍同向，負倍反向，零倍得到零向量。求長度時，倍數取<b>係數的絕對值</b>。</p>
+      <p className="book-prose">對非零向量，正倍同向，負倍反向，零倍得到零向量。長度不會是負數，所以要把原長乘上<b>係數的絕對值</b>。</p>
       <Tex display math="|k\overrightharpoon{a}|=|k|\,|\overrightharpoon{a}|"/>
       {!teacher&&!s.viewed&&<ReadThrough onReach={()=>update({viewed:true})}/>}
     </div>

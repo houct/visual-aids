@@ -107,7 +107,8 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
           <SubReveal visible={reached>=stage.compare} dir="left" className="vi-displacement space-y-3">
             <h2 className="c3-heading">不同起點，相同位移</h2>
             <p className="book-prose">從 <Tex math="A=(-3,0)"/> 到 <Tex math="B=(0,2)"/>，向右 3 格、向上 2 格。把這段位移記作 <Tex math="(3,2)"/>。</p>
-            <p className="book-prose">平移圖 1 的綠箭頭，起點和終點會一起移動。只要兩支箭頭<b>長度相同、方向也相同</b>，就表示相等的向量。</p>
+            <p className="book-prose">平移整支箭頭，起點和終點會一起移動。只要兩支箭頭<b>長度相同、方向也相同</b>，就表示相等的向量。</p>
+            <p className="book-prose">若只想說明這段位移，可以用一個字母加上箭號來記，譬如 <Tex math="\overrightharpoon{u}=\overrightharpoon{AB}=(3,2)"/>。</p>
           </SubReveal>
         </>} figure={<VectorPlane state={s} teacher={teacher} update={update} tone={tone} links={links}
           comparing={reached>=stage.compare} startCompare={()=>advance(stage.compare)}/>}/>
