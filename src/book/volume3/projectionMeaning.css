@@ -8,7 +8,21 @@
 .pm .pm-check table { width:100%; max-width:415px; text-align:center; margin:.85rem auto; font-size:17px; }
 .pm .pm-check :is(td,th) { border-block:1px solid var(--vi-edge); padding:.35rem .12rem; }
 .pm .pm-check th { color:#34334f; font-weight:600; }
-.pm .pm-check td:nth-child(2) { color:var(--dp-orange); }
+.pm .pm-check td:nth-child(3) { color:var(--dp-orange); }
+.pm .pm-check [aria-current=true] { background:#efeffa80; }
+.pm .pm-check th .katex-inline-wrap { display:block; }
+.pm .pm-check td:nth-child(2) { white-space:nowrap; font-size:.92em; }
+.pm .pm-ruler { font:550 16px system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.pm .pm-sign .pm-ruler text { paint-order:stroke; stroke:var(--vi-paper); stroke-width:3px; }
+.pm .pm-sign button[data-link=acute] { --ink-rgb:164 68 12; }
+.pm .pm-sign .dp-readout > span { padding:0 .2rem; border-radius:4px; }
+.pm .pm-sign .dp-readout > span[data-lit=true] { background:#fbefe5; }
+.pm .pm-sign .dp-readout > span:last-child[data-lit=true] { background:#eae8e2; }
+.pm .pm-sign .pm-art .dp-readout { display:grid; grid-template-columns:auto auto; justify-content:center; gap:0 .8rem; min-height:3em; }
+.pm .pm-sign .pm-art .dp-readout > span { display:flex; align-items:center; justify-content:center; white-space:nowrap; }
+.pm .pm-sign .pm-art .dp-note { display:grid; align-items:center; }
+.pm .pm-sign .pm-art :is(.dp-note,.pm-scale) { min-height:3.5rem; }
+.pm .pm-sign .book-prose b { white-space:nowrap; }
 .pm .pm-check select {
   min-width:4.1rem; min-height:44px; background:#fffefa; border:1px solid #9692bd; border-radius:.5rem;
   padding:0 .45rem; font-weight:550; color:var(--dp-blue); cursor:pointer;
@@ -39,7 +53,6 @@
   gap:.15rem 1rem; color:var(--dp-orange); font-variant-numeric:tabular-nums; font-size:17px;
   min-height:3.7em; align-content:center;
 }
-.pm .pm-art .dp-readout[data-lit=true] { background:#fbefe5; }
 .pm .pm-art .dp-readout span:last-child { color:#363342; }
 .pm .pm-art .dp-note { min-height:3.3em; text-align:center; text-wrap:balance; font-size:16px; color:#42404c; line-height:1.65; }
 .pm .pm-scale { margin:0 auto; min-height:3.52em; border-top:1px solid var(--vi-edge); max-width:325px; color:var(--dp-blue); }
@@ -116,7 +129,11 @@
   .pm .pm-angles button { padding:0 .28rem; }
   .pm .pm-building { font-size:16px; }
   .pm .pm-art .vi-actions { gap:.8rem; }
-  .pm .pm-check table { font-size:16px; }
+  .pm .pm-check table { font-size:15px; }
+  .pm .pm-check select { min-width:3.6rem; padding-inline:.2rem; }
+  .pm .pm-check td:nth-child(2) { font-size:14px; }
+  .pm .pm-sign .pm-art .dp-readout { font-size:15px; gap:0 .55rem; }
+  .pm .pm-sign .dp-readout > span { padding:0; }
   .pm .pm-work .c3-choice { padding:.3rem .45rem; font-size:15px; }
 }
 .pm .pm-out { visibility:hidden; opacity:0; }

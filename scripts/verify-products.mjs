@@ -48,6 +48,9 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
   if(n===1){
     assert.equal(await $('.pm-weight').getAttribute('data-beat'),'complete');
     assert.equal(await $('.pm-swap').getAttribute('data-beat'),'compare');
+    // Measurements have capped ends, no separate vector arrowheads.
+    assert.equal(await $('.pm-weight .pm-measure path').count(),1);
+    assert.equal(await $('.pm-swap .pm-measure path').count(),2);
     assert.equal(await $('.pm-product').count(),2);
     assert.equal(await $('.pm-work[open]').count(),1);
     for(const [label,deg,joules] of [['水平拉',0,12],['鉛直拉',90,0],['斜向上拉',60,6]]){
@@ -77,10 +80,15 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await page.waitForFunction(x=>document.querySelector('.pm-start svg circle[cx]').getAttribute('cx')===x,x0);
     await advance('.pm-sign');
     await slide.scrollIntoViewIfNeeded();
-    const {x,y,width:w,height:h}=await slide.boundingBox();
-    await page.mouse.move(x+w*.70,y+h*.23);
+    // Aim at B on the semicircle, independently of the scale below it.
+    const [start,end]=await slide.evaluate(svg=>[60,120].map(a=>{
+      const t=a*Math.PI/180;
+      const pt=new DOMPoint(180+144*Math.cos(t),176-144*Math.sin(t)).matrixTransform(svg.getScreenCTM());
+      return [pt.x,pt.y];
+    }));
+    await page.mouse.move(...start);
     await page.mouse.down();
-    await page.mouse.move(x+w*.30,y+h*.23,{steps:8});
+    await page.mouse.move(...end,{steps:8});
     await page.mouse.up();
     assert.ok(Math.abs(Number(await slide.getAttribute('aria-valuenow'))-120)<=1);
     const angle=async value=>{
@@ -89,12 +97,32 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     };
     await angle(120);
     assert.match(await $('.dp-readout').innerText(),/？[\s\S]*？/);
-    assert.equal(await slide.getAttribute('aria-valuetext'),'120 度');
+    assert.equal(await slide.getAttribute('aria-valuetext'),'120 度，H 在 O 的左方');
+    assert.equal(await slide.locator('.pm-measure').count(),0);
+    assert.equal(await slide.getByText('60°',{exact:true}).count(),0);
+    assert.equal(await slide.getByText('120°',{exact:true}).count(),1);
+    assert.equal(await slide.locator('.pm-ruler').getByText('−3',{exact:true}).count(),0);
+    const markerX=()=>slide.locator('.pm-coordinate').getAttribute('cx');
+    assert.equal(await markerX(),'108');
+    assert.equal(await slide.locator('.pm-foot circle').getAttribute('cx'),await markerX());
+    await angle(60);
+    assert.equal(await markerX(),'252');
+    await angle(90);
+    assert.equal(await markerX(),'180');
+    await angle(120);
     assert.equal(await $('.pm-calc,.pm-swap').count(),0);
     const signs=$('.pm-check select');
     await signs.first().selectOption('3');
+    await page.reload();await signs.first().waitFor();
+    assert.equal(await signs.first().inputValue(),'3');
+    assert.equal(await signs.last().inputValue(),'99');
+    assert.equal(await markerX(),'108');
+    assert.match(await $('.dp-readout').innerText(),/？[\s\S]*？/);
     await signs.last().selectOption('3');
     assert.match(await $('.pm-check .vi-feedback').innerText(),/正向/);
+    await angle(60);
+    assert.equal(await $('.pm-check .vi-feedback').count(),0);
+    await angle(120);
     await signs.last().selectOption('-3');
     assert.match(await $('.pm-check .vi-feedback').innerText(),/距離/);
     assert.equal(await progress(),'0');
@@ -106,11 +134,18 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     if(width<=768)assert.ok(Math.abs(await checkOffset()-initialOffset)<2,'check table moved');
     assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*投影長\s*＝\s*3/);
     assert.doesNotMatch(await $('.dp-readout').innerText(),/內積/);
+    assert.equal(await slide.locator('.pm-ruler').getByText('−3',{exact:true}).count(),1);
+    assert.equal(await slide.getByText('60°',{exact:true}).count(),0);
+    await click($('.pm-sign [data-link=acute]'));
+    await slide.getByText('60°',{exact:true}).waitFor();
+    await inspect('compare angles');
     await angle(90);
-    assert.match(await $('.pm-sign .dp-note').innerText(),/重合/);
+    assert.match(await slide.getAttribute('aria-valuetext'),/重合/);
+    assert.equal(await slide.getByText('60°',{exact:true}).count(),0);
     for(const val of [0,180]){await angle(val);await inspect('collinear '+val);}
     await slide.press('Home');
-    assert.equal(await slide.getAttribute('aria-valuenow'),'0');
+    await page.waitForFunction(()=>document.querySelector('.pm-sign .dp-touch').getAttribute('aria-valuenow')==='0');
+    assert.equal(await markerX(),'324');
     await angle(120);
     await advance('.pm-weight');
     const first=$('.pm-weight'),fig=$('.pm-swap');
@@ -186,16 +221,16 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await page.reload();await fig.waitFor();
     assert.equal(await fig.getAttribute('data-base'),'OB');
     assert.match(await math(row),/6×\(−2\)=−12/);
-    await choose('改看 OA 長 2');
+    await choose('改看基準長 2');
     await $('.pm-building[data-moving=false] .pm-result .katex').waitFor();
-    await page.waitForFunction(()=>document.querySelector('.pm-scale').innerText.includes('OA 長 2'));
+    await page.waitForFunction(()=>document.querySelector('.pm-scale .katex-html').textContent.replace(/\s/g,'').endsWith('=2'));
     assert.match(await math('.pm-building'),/2×.*−3.*=−6/);
-    assert.match(await $('.pm-scale').innerText(),/OA 長 2/);
+    assert.match(await math('.pm-scale'),/OA.*=2/);
     assert.match(await math(row),/6×\(−1\)=−6/);
     assert.match(await math('.pm-calc'),/120∘=−3/);
     await click($('.pm-row').first());
     assert.match(await math(row),/2×\(−3\)=−6/);
-    await choose('還原 OA 的長度');
+    await choose('還原藍箭頭的長度');
     await $('.pm-building[data-moving=false] .pm-result .katex').waitFor();
     await angle(90);
     assert.match(await math('.pm-building'),/4×.*=0.*=0/);
