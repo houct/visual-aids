@@ -21,11 +21,11 @@
 }
 .pm .pm-triad button { font-size:.94em; white-space:nowrap; color:#47434d; }
 .pm .pm-triad button + button { border-left:1px solid var(--vi-edge); }
-.pm .pm-triad button span { display:block; color:var(--dp-orange); font-weight:600; }
+.pm .pm-triad button > span { display:block; color:var(--dp-orange); font-weight:600; }
 .pm .pm-triad button:last-child span { color:#454554; }
 .pm .pm-triad button[data-lit=true] { background:#fbefe5; }
 .pm .pm-triad button:last-child[data-lit=true] { background:#eae8e2; }
-.pm .pm-sign .book-prose button[data-link=foot] { --ink-rgb:164 68 12; }
+.pm .pm-sign button:is([data-link=foot],[data-link=shadow]) { --ink-rgb:164 68 12; }
 .pm .pm-sign .book-prose button[data-link=route] { --ink-rgb:69 69 84; }
 .pm .pm-pocket { display:none; }
 .pm .pm-comparison { width:100%; font-size:16px; }

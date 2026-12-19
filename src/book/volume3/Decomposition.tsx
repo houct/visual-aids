@@ -33,21 +33,21 @@ function FindFoot(){
   }
   function check(){
     if(test===0){report('');solve('foot');}
-    else {tone(false);report(test>0?'內積為正，第二段在斜線方向還有正的分量。第一段沿斜線走得夠遠嗎？':'內積為負，第二段在斜線方向的分量已經反向。第一段會不會走得太遠？');}
+    else {tone(false);report(test>0?'內積為正，第二段在基準方向上的投影量也為正。第一段沿斜線走得夠遠嗎？':'內積為負，第二段在基準方向上的投影量也為負。第一段會不會走得太遠？');}
   }
   const foot=projection(target,u)!;
   return <div className="dp-pair dp-split">
     <div className="space-y-3">
       <h2 className="c3-heading">在斜線上找轉彎處</h2>
       <p>從 O 到 B 的位移是 <Tex math="(1,3)"/>。這次先沿著直線 <Tex math="y=x"/> 走，轉一個直角，再走到 B。該在哪裡轉彎？</p>
-      <p>移動轉彎處 H。<button {...link('u')}>第一段 OH</button> 留在斜線上，<button {...link('y')}>第二段 HB</button> 的方向會跟著變。</p>
+      <p>移動轉彎處 H。<button {...link('u')}>第一段 <Tex math="\overrightharpoon{OH}"/></button> 留在斜線上，<button {...link('y')}>第二段 <Tex math="\overrightharpoon{HB}"/></button> 的方向會跟著變。</p>
       <p>{ok?'圖中選用的方向向量是':'這條斜線的一個方向向量是'} <Tex math={'\\overrightharpoon{u}=('+u+')'}/>。要檢查第二段是否垂直，只要看它和 <Tex math="\overrightharpoon{u}"/> 的內積是否為 0。</p>
     </div>
     <figure className="vi-plane" data-panel="main">
       <b>圖 1　沿斜線與垂直斜線的兩段位移</b>
-      <p className="vi-instruction">{ok?'換一支紫紅色的基準向量，比較走到 H 所需的倍數。':'拖曳 H，或點選斜線上的格點。每格為 1 單位。'}</p>
+      <p className="vi-instruction">{ok?'改變紫紅色的基準向量，觀察正射影、投影量和投影長。':'拖曳 H，或點選斜線上的格點。每格為 1 單位。'}</p>
       <svg viewBox="0 0 330 278" className={ok?'':'dp-touch'} role={ok?'img':'slider'} tabIndex={ok?undefined:0}
-        aria-label={'H '+pair(h)+'，HB '+pair(rest)} aria-valuemin={ok?undefined:-1} aria-valuemax={ok?undefined:3} aria-valuenow={ok?undefined:n}
+        aria-label={ok?'正射影 OH 即平行分量 '+pair(h)+'，垂直分量 HB '+pair(rest):'H '+pair(h)+'，向量 HB '+pair(rest)} aria-valuemin={ok?undefined:-1} aria-valuemax={ok?undefined:3} aria-valuenow={ok?undefined:n}
         onPointerDown={e=>{if(ok)return;e.currentTarget.setPointerCapture(e.pointerId);drag(e.currentTarget,e.clientX,e.clientY);}}
         onPointerMove={e=>{if(!ok&&e.currentTarget.hasPointerCapture(e.pointerId))drag(e.currentTarget,e.clientX,e.clientY);}}
         onKeyDown={e=>{
@@ -72,14 +72,18 @@ function FindFoot(){
         {!ok&&<DragPoint at={[x,y]} color={indigo} hint={s.values.h===undefined}/>}
       </svg>
       <div className="dp-readout vi-readout" aria-live="polite">
-        <span className="dp-blue"><Tex math={'H=('+h+')'}/></span><span className="dp-orange"><Tex math={'\\overrightharpoon{HB}=('+rest+')'}/></span>
+        <span className="dp-blue"><Tex math={(ok?'\\overrightharpoon{OH}':'H')+'=('+h+')'}/></span><span className="dp-orange"><Tex math={'\\overrightharpoon{HB}=('+rest+')'}/></span>
       </div>
       {ok?<div className="space-y-2">
         <div className="dp-line dp-units" role="group" aria-label="選擇基準向量">{[1,2,-1].map(m=>
           <button key={m} className="c3-choice" aria-pressed={base===m} onClick={()=>change('base',m)}>{pair([m,m])}</button>)}</div>
         <div aria-live="polite" className="dp-factor">
           <Tex display math={'\\textcolor{#4947be}{\\overrightharpoon{OH}}='+2/base+'\\,\\textcolor{'+basisInk+'}{('+u+')}=\\textcolor{#4947be}{('+foot+')}'} />
-          <p className="dp-note">{base===1?'沿基準向量走兩次。':base===2?'基準向量加倍，沿同一方向走一次就到 H。':'基準方向反過來，係數也要變號才能走到 H。'}</p>
+          <div className="dp-projections">
+            <span>投影量 <Tex math={base<0?'p=-2\\sqrt{2}':'p=2\\sqrt{2}'}/></span>
+            <span>投影長 <Tex math="|p|=2\sqrt{2}"/></span>
+          </div>
+          <p className="dp-note">{base===1?'沿基準向量走兩次，就到達 H。':base===2?'基準長加倍，走一次就到 H。投影量不變。':'正向反過來，投影量變號。藍箭頭仍從 O 指向 H，投影長不變。'}</p>
         </div>
       </div>:<>
         <div className="dp-line" role="group" aria-label="選擇 H 的橫坐標"><span style={{width:'100%',textAlign:'center'}}>H 的橫坐標</span>{candidates.map(i=>
@@ -92,12 +96,12 @@ function FindFoot(){
       <h3>先驗證直角，再把兩段接回去</h3>
       <p>取 <Tex math="H=(2,2)"/>，第二段是 <Tex math="(1,3)-(2,2)=(-1,1)"/>。用目前的基準向量來驗算。
         <Tex display math={'\\textcolor{'+basisInk+'}{('+u+')}\\cdot\\textcolor{#b45714}{(-1,1)}=0'}/>所以第二段與斜線垂直，H 正是垂足。</p>
-      <Tex display math="(1,3)=\textcolor{#4947be}{(2,2)}+\textcolor{#b45714}{(-1,1)}"/>
-      <p>藍色的第一段就是 <Tex math="\overrightharpoon{OB}"/> 在這條直線上的<b>正射影向量</b>。它從 O 指向垂足 H。</p>
-      <h3>同一段 OH，是基準向量的幾倍？</h3>
-      <p>用 <Tex math="k\overrightharpoon{u}"/> 表示第一段。圖中另畫的紫紅色箭頭，表示所選的基準向量。</p>
-      <p>目前的基準是 <Tex math={'('+u+')'}/>，所以 <Tex math={'k='+2/base}/>。{base===-1?'方向反過來，負號把它轉回朝向 H 的方向。':'基準向量的長度改變，所需的倍數也跟著改變。'}垂足 H 和投影向量始終不變。</p>
-      <p>這時沿基準方向的<b>有向投影</b>是 <Tex math={base<0?'-2\\sqrt{2}':'2\\sqrt{2}'}/>，也就是係數乘上基準長。</p>
+      <p>把 <Tex math="\overrightharpoon{OB}"/> 分解成兩個向量。<button {...link('u')}>平行分量 <Tex math="\overrightharpoon{OH}"/></button> 就是它在基準向量上的<b>正射影</b>，剩下的<button {...link('y')}>垂直分量 <Tex math="\overrightharpoon{HB}"/></button> 與基準向量垂直。</p>
+      <Tex display math="(1,3)=\underbrace{\textcolor{#4947be}{(2,2)}}_{\text{平行分量}}+\underbrace{\textcolor{#b45714}{(-1,1)}}_{\text{垂直分量}}"/>
+      <h3>正射影是基準向量的幾倍？</h3>
+      <p>把正射影寫成 <Tex math="\overrightharpoon{OH}=k\overrightharpoon{u}"/>，其中的倍數 <Tex math="k"/> 稱為<b>投影係數</b>。</p>
+      <p>目前的基準向量是 <Tex math={'('+u+')'}/>，所以 <Tex math={'k='+2/base}/>。{base===-1?'要從 O 走到 H，得逆著基準向量走，因此係數和投影量都是負的。':'從 O 到 H 與基準向量同向，因此係數和投影量都是正的。'}</p>
+      <p>把係數乘上基準向量，得到正射影。把係數乘上基準向量的<b>長度</b>，得到投影量。</p>
       <Tex display math={'p=k|\\overrightharpoon{u}|='+2/base+'\\times'+(base===2?'2':'')+'\\sqrt{2}='+(base<0?'-':'')+'2\\sqrt{2}'}/>
     </After>
   </div>;
@@ -113,9 +117,9 @@ export function Decomposition(){
       {!derive&&<ReadThrough onReach={()=>show(true)}/>}
       <ReadingBeat visible={derive} className="dp-derive space-y-4">
         <h2 className="c3-heading">從垂直條件求係數</h2>
-        <p>把原向量記作 <Tex math="\overrightharpoon{v}"/>，選定非零的基準向量 <Tex math="\overrightharpoon{u}"/>。第一段沿著基準所在的直線，從原向量扣掉這一段，就得到第二段。</p>
-        <Tex display math="\overrightharpoon{v}=\underbrace{\textcolor{#4947be}{k\overrightharpoon{u}}}_{\text{沿直線}}+\underbrace{\textcolor{#b45714}{(\overrightharpoon{v}-k\overrightharpoon{u})}}_{\text{垂直方向}}"/>
-        <p>橙色的第二段與基準垂直，或恰好是零向量。在這兩種情況下，內積都等於 0。</p>
+        <p>把原向量記作 <Tex math="\overrightharpoon{v}"/>，選定非零的基準向量 <Tex math="\overrightharpoon{u}"/>。從原向量中減去平行分量，就得到垂直分量。</p>
+        <Tex display math="\overrightharpoon{v}=\underbrace{\textcolor{#4947be}{k\overrightharpoon{u}}}_{\text{平行分量}}+\underbrace{\textcolor{#b45714}{(\overrightharpoon{v}-k\overrightharpoon{u})}}_{\text{垂直分量}}"/>
+        <p>橙色的垂直分量與基準垂直，或恰好是零向量。在這兩種情況下，內積都等於 0。</p>
         <Tex display math="\overrightharpoon{u}\cdot\textcolor{#b45714}{(\overrightharpoon{v}-k\overrightharpoon{u})}=0"/>
         <div className="dp-algebra">
           <span>分配律</span><Tex math="\overrightharpoon{u}\cdot\overrightharpoon{v}-k(\overrightharpoon{u}\cdot\overrightharpoon{u})=0"/>
@@ -124,33 +128,33 @@ export function Decomposition(){
         <p>這裡用到 <Tex math="\overrightharpoon{u}\cdot\overrightharpoon{u}=|\overrightharpoon{u}|^2"/>。基準長不為 0，可以把兩邊同除以它的平方。</p>
         <div className="c3-rule space-y-2">
           <Tex display math="k=\frac{\overrightharpoon{u}\cdot\overrightharpoon{v}}{|\overrightharpoon{u}|^2}"/>
-          <p><b>投影係數</b> k 是一個數。乘回基準向量，才是<b>正射影向量</b> <Tex math="k\overrightharpoon{u}"/>。</p>
+          <p>將<b>投影係數</b> <Tex math="k"/> 乘回基準向量，得到<b>正射影</b> <Tex math="k\overrightharpoon{u}"/>。</p>
         </div>
         <details className="dp-detail">
-          <summary>有向投影 p 和投影係數 k 有什麼不同？</summary>
-          <p>沿基準方向走的有向距離是 p。一個基準向量的長度是 <Tex math="|\overrightharpoon{u}|"/>，所以所需的倍數是 <Tex math="k=p/|\overrightharpoon{u}|"/>。</p>
+          <summary>投影量 p 和投影係數 k 有什麼不同？</summary>
+          <p>以基準向量的方向為正向，投影量 <Tex math="p"/> 表示走了多少單位，係數 <Tex math="k"/> 表示走了幾個基準長。同向時兩者都為正，反向時都為負，正射影是零向量時兩者都為 0。</p>
           <Tex display math="p=\frac{\overrightharpoon{u}\cdot\overrightharpoon{v}}{|\overrightharpoon{u}|},\qquad k=\frac{p}{|\overrightharpoon{u}|}"/>
         </details>
         <EndOfReading/>
       </ReadingBeat>
       <After ids="read">
-        <PracticeCard num={1} title="投影落在反方向" solved={done('factor')}>
-          <p>把 <Tex math="\overrightharpoon{v}=(-2,3)"/> 投影到 <Tex math="\overrightharpoon{u}=(2,1)"/> 所在的直線上。若投影向量為 <Tex math="k\overrightharpoon{u}"/>，求 k。可以直接輸入算式。</p>
+        <PracticeCard num={1} title="由內積求投影係數" solved={done('factor')}>
+          <p>把 <Tex math="\overrightharpoon{v}=(-2,3)"/> 投影到 <Tex math="\overrightharpoon{u}=(2,1)"/> 所在的直線上。若正射影為 <Tex math="k\overrightharpoon{u}"/>，求 k。可以直接輸入算式。</p>
           <Fill id="factor" label="投影係數" math="k=" answer={answers[0][0]} display="-\tfrac15"
-            hint={n=>n===-1?'這是內積。還要除以基準向量的長度平方。':n!==null&&n>0?'計算 (−2) × 2 ＋ 3 × 1，注意符號。':'分母用基準向量兩個分量的平方和。'}
-            solution={<><Tex math="k=(-4+3)/5=-\tfrac15"/>，正射影向量為 <Tex math="(-\tfrac25,-\tfrac15)"/>，方向和基準相反。</>}/>
+            hint={n=>n===-1?'這是內積。還要除以基準向量的長度平方。':n!==null&&n>0?'計算 (−2) × 2 ＋ 3 × 1，注意符號。':'分母是基準向量的水平分量與鉛直分量的平方和。'}
+            solution={<><Tex math="k=(-4+3)/5=-\tfrac15"/>，正射影為 <Tex math="(-\tfrac25,-\tfrac15)"/>，方向和基準相反。</>}/>
         </PracticeCard>
         <After ids="factor">
           <PracticeCard num={2} title="獨立檢核　兩段都要符合條件" solved={done('split')}>
-            <p>把 <Tex math="(5,0)"/> 分解。第一段沿 <Tex math="(1,2)"/> 所在的直線，第二段垂直於這條直線。哪一組符合？</p>
+            <p>把 <Tex math="(5,0)"/> 分解。以 <Tex math="(1,2)"/> 為基準，先寫平行分量，再寫垂直分量。哪一組符合？</p>
             <Choose id="split" label="垂直分解" answer={1}
               items={['(2,4)+(3,-4)','(1,2)+(4,-2)','(4,-2)+(1,2)'].map(m=><Tex key={m} math={m}/>)}
               hints={['兩段的和正確。再算第二段與 (1,2) 的內積。','','兩段的角色對調了。哪一段與 (1,2) 平行？']}
-              solution="第一段是 (1, 2)，第二段是 (4, −2)。兩段相加得到 (5, 0)，而且 4 − 4 ＝ 0。"/>
+              solution="平行分量是 (1, 2)，垂直分量是 (4, −2)。兩段相加得到 (5, 0)，而且 4 − 4 ＝ 0。"/>
           </PracticeCard>
           <After ids="split"><Notes>
-            <dt>沿直線</dt><dd>以非零向量 <Tex math="\overrightharpoon{u}"/> 為基準，求出係數 <Tex math="k=(\overrightharpoon{u}\cdot\overrightharpoon{v})/|\overrightharpoon{u}|^2"/>，第一段為 <Tex math="k\overrightharpoon{u}"/>。</dd>
-            <dt>垂直分解</dt><dd>第二段為 <Tex math="\overrightharpoon{v}-k\overrightharpoon{u}"/>。確認兩段相加回到原向量，且第二段和基準的內積為 0。</dd>
+            <dt>平行分量</dt><dd>以非零向量 <Tex math="\overrightharpoon{u}"/> 為基準，求出係數 <Tex math="k=(\overrightharpoon{u}\cdot\overrightharpoon{v})/|\overrightharpoon{u}|^2"/>，正射影為 <Tex math="k\overrightharpoon{u}"/>。</dd>
+            <dt>垂直分量</dt><dd>垂直分量為 <Tex math="\overrightharpoon{v}-k\overrightharpoon{u}"/>。確認兩個分量相加回到原向量，且垂直分量和基準的內積為 0。</dd>
           </Notes></After>
         </After>
       </After>

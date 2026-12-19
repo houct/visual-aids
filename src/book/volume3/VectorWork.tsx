@@ -71,7 +71,7 @@ export function Components({s,teacher,update,tone,reached,advance}:WorkProps){
   };
   return <div data-example="1">
     <h2 className="c3-heading">用坐標表示向量</h2>
-    <p className="book-prose">從 <Tex math="A=(-2,1)"/> 到 <Tex math="B=(1,5)"/>，橫坐標和縱坐標的變化量就是向量的兩個<b>分量</b>。</p>
+    <p className="book-prose">從 <Tex math="A=(-2,1)"/> 到 <Tex math="B=(1,5)"/>，用兩個數記錄橫坐標和縱坐標的變化量，這兩個數就是向量的<b>分量</b>。</p>
     <div className="vi-demo">
       <Triangle value={value} links={links} length={length&&done} play={play} replay={()=>setPlay(n=>n+1)}/>
       <div className="vi-notes space-y-5">
@@ -251,7 +251,7 @@ export function Variant(props:WorkProps){
         <p className="book-prose">平移時，兩個端點一起移動，向量保持不變。現在固定起點 A，把圖 3 的 B 拖向 A，觀察分量和長度。</p>
       </div>
       <figure data-panel="variant">
-        <svg viewBox="0 0 336 226" role="group" aria-label={label+' 的分量 '+pair(disp)+'，長度 '+ticks/4}>
+        <svg viewBox="0 0 336 226" role="group" aria-label={label+' 的坐標表示 '+pair(disp)+'，長度 '+ticks/4}>
           <path d="M25 192H310 M104 10V211" stroke="#d7d4cb" strokeWidth="1.4"/>
           <path d="M104 192L221 36" stroke="#9291b6" strokeDasharray="4 5" strokeWidth="2"/>
           {!zero&&(swapped||turning||preview)&&<g key={'ghost-'+label} className={turning?'vi-former':undefined} opacity=".28">

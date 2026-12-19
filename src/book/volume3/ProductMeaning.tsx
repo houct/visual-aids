@@ -121,7 +121,7 @@ export function Coordinates(){
   return <section id="exploration" className="space-y-6">
     <Compare/>
     <div className="c3-rule"><Tex display math="(a,b)\cdot(c,d)=ac+bd"/>
-      <p>把對應分量相乘，再把兩個乘積相加。若有零向量，兩邊都等於 0。</p>
+      <p>內積是<b>對應分量的乘積之和</b>。兩個 <Tex math="x"/> 分量相乘得到 <Tex math="ac"/>，兩個 <Tex math="y"/> 分量相乘得到 <Tex math="bd"/>，再把兩項相加。若有零向量，兩邊都等於 0。</p>
     </div>
     <details className="dp-detail"><summary>O、A、B 在同一直線上，也能用嗎？</summary>
       <p>兩支箭頭同向，兩端的距離是兩長度之差的絕對值。反向時，距離是兩長度之和。平方後恰好對應 <Tex math="\cos 0^\circ=1"/> 和 <Tex math="\cos 180^\circ=-1"/>，比較兩式的結果不變。</p>
@@ -130,7 +130,7 @@ export function Coordinates(){
     <After ids="read">
       <ExampleCard num={1} title="把對應分量配成一對" problem={<>計算 <Tex math="(2,-3)\cdot(4,1)"/>。要把哪兩個乘積加起來？</>} solution={
         <Collect id="pairs" label="配對分量" answers={[0,3]} preview={buildDot} items={terms.map(x=><Tex key={x} math={x}/>)}
-          hint={i=>i<0?'兩個方向各有一個乘積。':'這一對取自不同方向。請各選一組水平分量和一組鉛直分量。'}
+          hint={i=>i<0?'水平分量、鉛直分量各有一組乘積。':'這一對取自不同方向。請各選一組水平分量和一組鉛直分量。'}
           solution={<Tex math="2\times4+(-3)\times1=5"/>}/>
       }/>
       <After ids="pairs">
@@ -141,7 +141,7 @@ export function Coordinates(){
         <p>若兩個非零向量的內積為 0，夾角餘弦就是 0，於是兩向量<b>互相垂直</b>。反過來也成立。</p>
         <PracticeCard num={1} title="由垂直求未知數" solved={done('normal')}>
           <p>若 <Tex math="(k,2)"/> 與 <Tex math="(1,3)"/> 垂直，求 <Tex math="k"/>。</p>
-          <Fill id="normal" math="k=" label="未知數 k" answer={answers[0][0]} hint={n=>n===6?'兩個乘積相加要等於 0，檢查正負號。':'先把兩個對應分量的乘積相加。垂直時內積是多少？'} solution={<Tex math="k+2\times3=0,\quad k=-6"/>}/>
+          <Fill id="normal" math="k=" label="未知數 k" answer={answers[0][0]} hint={n=>n===6?'兩個乘積相加要等於 0，檢查正負號。':'先把兩組對應分量的乘積相加。垂直時內積是多少？'} solution={<Tex math="k+2\times3=0,\quad k=-6"/>}/>
         </PracticeCard>
         <After ids="normal">
           <PracticeCard num={2} title="獨立檢核　向量與直線的夾角" solved={done('line')}>

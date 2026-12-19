@@ -97,6 +97,8 @@
 .dp .dp-split button[data-link=u] { --ink-rgb:73 71 190; }
 .dp .dp-split .dp-readout { min-height:2.8rem; }
 .dp .dp-split .dp-after { margin-top:0; }
+.dp .dp-projections { display:flex; flex-wrap:wrap; justify-content:center; gap:.25em 1em; font-size:16px; }
+.dp .dp-projections span { white-space:nowrap; }
 .dp .dp-factor .katex-display { margin-block:.35em; }
 .dp .dp-algebra { display:grid; grid-template-columns:auto 1fr; max-width:24rem; margin-inline:auto; align-items:center; gap:.6rem 1em; }
 .dp .dp-algebra > :nth-child(odd) { color:var(--vi-green); font-size:16px; font-weight:650; }
@@ -123,8 +125,11 @@
 .dp .dp-cauchy .dp-ref { color:var(--vi-green); background:#e7f2ed; }
 .dp .dp-cauchy .dp-meter { margin-block:.55rem; }
 .dp .dp-pair .dp-p { color:var(--dp-orange); }
-.dp .dp-circle-values { font-variant-numeric:tabular-nums; }
-.dp .dp-circle-values > :last-child { flex-basis:100%; text-align:center; }
+.dp .dp-circle-values { font-variant-numeric:tabular-nums; display:grid; grid-template-columns:repeat(2,1fr); text-align:center; column-gap:.3rem; line-height:1.55; }
+.dp .dp-circle-values > :is(:first-child,:last-child) { grid-column:1/-1; }
+@media(max-width:380px) {
+  .dp .dp-circle-values { grid-template-columns:1fr; }
+}
 .dp .dp-bank,.dp .dp-ratio { display:flex; gap:.4rem; align-items:center; justify-content:center; flex-wrap:wrap; justify-self:center; }
 .dp .dp-bank .c3-choice { padding:.3rem; min-width:44px; min-height:44px; }
 .dp .dp-ratio > span:nth-child(2) { display:grid; gap:.25rem; }
@@ -152,4 +157,5 @@
 .dp .dp-options .c3-choice[aria-pressed=true]:disabled,.dp .dp-arc .dp-line button[aria-pressed=true]:disabled { color:#075b4b; border-color:#087a68; background:#e1f4e9; opacity:1; }
 .dp .dp-arc .dp-options .c3-choice:disabled[aria-pressed=false] { opacity:.82; }
 .dp .dp-arc .dp-result { min-width:8.2em; }
-.dp .dp-range .dp-meter { grid-template-columns:3.5em 1fr 1.4em; }
+.dp .dp-range .dp-projection-number { font:600 16px system-ui,sans-serif; }
+.dp .dp-range .dp-meter { grid-template-columns:5em 1fr 1.4em; }

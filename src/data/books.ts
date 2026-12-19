@@ -381,11 +381,11 @@ export const BOOK_CHAPTERS: BookChapterMeta[] = [
     ['向量的線性組合','用兩個向量合成指定位移，求出係數，並判斷係數有唯一一組、無限多組或無解。','reasoning','linear-combination-oblique-grid','3'],
   ],'11A'),
   foundation('dot-products-a','ⅢA·3-2','向量的內積與不等式','G-11A-6',[
-    ['正射影與內積的意義','從水平分量認識正射影，分辨沿指定方向的分量與投影長，再交換投影方向看內積。','reasoning',undefined,'1',{figures:4,practice:2}],
+    ['正射影與內積的意義','從水平分量認識正射影，分辨投影量與投影長，再交換投影方向看內積。','reasoning',undefined,'1',{figures:4,practice:2}],
     ['內積的坐標表示與夾角','比較差向量長度的兩種算法，求內積、夾角，判斷兩向量是否垂直。','reasoning',undefined,'2',{figures:1,practice:2}],
-    ['正射影向量與垂直分解','在斜線上找垂足，用內積把一個向量分成沿直線與垂直於直線的兩段。','inquiry',undefined,'projection',{figures:1,practice:2}],
+    ['正射影向量與垂直分解','在斜線上找垂足，用內積把一個向量分成平行分量與垂直分量。','inquiry',undefined,'projection',{figures:1,practice:2}],
     // Existing bookmarks for the Cauchy inequality stay on /3.
-    ['柯西不等式與等號條件','從投影長度推導內積的界限，分清平行、反向與零向量的情形。','inquiry','cauchy-schwarz-geometric-proof','3',{figures:1,practice:2}],
+    ['柯西不等式與等號條件','從投影長推導內積的界限，分清同向、反向與零向量的情形。','inquiry','cauchy-schwarz-geometric-proof','3',{figures:1,practice:2}],
     ['柯西不等式的應用','求線性式的最大值和最小值，用符合條件的坐標驗證能否取到界限。','reasoning',undefined,'5',{figures:1,practice:2}],
   ],'11A'),
   foundation('determinants-a','ⅢA·3-3','面積與二階行列式','G-11A-6',[

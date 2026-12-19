@@ -75,10 +75,10 @@ function DragCue(){
 // Move the two terms with their arrows, while the sum stays in the same place.
 function SumOrder({swap,links}:{swap:boolean;links:Links}){
   return <div className="vo-order" data-swapped={swap} aria-live="polite">
-    <button {...links.link('u')} aria-label="藍箭頭的分量"><Tex math="(3,1)"/></button>
+    <button {...links.link('u')} aria-label="藍向量的坐標表示 (3, 1)"><Tex math="(3,1)"/></button>
     <span>＋</span>
-    <button {...links.link('y')} aria-label="橙箭頭的分量"><Tex math="(-1,2)"/></button>
-    <button {...links.link('x')} aria-label="全程的分量"><Tex math="=(2,3)"/></button>
+    <button {...links.link('y')} aria-label="橙向量的坐標表示 (−1, 2)"><Tex math="(-1,2)"/></button>
+    <button {...links.link('x')} aria-label="和向量的坐標表示 (2, 3)"><Tex math="=(2,3)"/></button>
   </div>;
 }
 

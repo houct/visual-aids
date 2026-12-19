@@ -29,7 +29,7 @@ export const scaleLesson={
 };
 export function reachHint(picked:number[]){
   const needed=scaleLesson.practice[2].answers;
-  if(picked.some(n=>!needed.includes(n)))return '要到 C，橫分量從 4 變成 −10。把鉛直分量 2 乘上同一個倍數，會得到 −2 嗎？';
+  if(picked.some(n=>!needed.includes(n)))return '要到 C，水平分量從 4 變成 −10。把鉛直分量 2 乘上同一個倍數，會得到 −2 嗎？';
   if(!picked.includes(3))return '實數也包括 0。哪一個終點對應到零向量？';
   if(!picked.includes(1))return '係數可以是負數。原點另一側有符合的點嗎？';
   return picked.length===needed.length?'':'還有同方向的位移。檢查兩個分量放大的倍數。';

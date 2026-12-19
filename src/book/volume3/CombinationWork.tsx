@@ -10,8 +10,8 @@ import { cases,classified,classificationHint,coefficientHint,combinations,counts
 const replace=<T,>(list:T[],index:number,value:T)=>list.map((v,i)=>i===index?value:v);
 const options=[['2s','2s + t','s + 2t'],['s + 2t','2s + t','2t']];
 const reasons=[
-  ['第二段也有水平分量。','', '第一段每份向右 2 格，第二段每份向右 1 格。'],
-  ['第一段是水平的，鉛直分量是 0。','要比較的是高度。哪一段有鉛直分量？',''],
+  ['第二段的水平分量也要算進去。','', '第一段每份向右 2 格，第二段每份向右 1 格。'],
+  ['第一段是水平的，鉛直分量是 0。','要比較的是高度。哪一段的鉛直分量不為 0？',''],
 ];
 function Elimination({review}:{review:boolean}){
   const [run,setRun]=useState(review?0:1);

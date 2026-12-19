@@ -12,10 +12,8 @@ const scenarios=[
   {name:'鈍角',p:-3},{name:'反向',p:-5},{name:'零向量',p:0},
 ];
 const angleOf=(i:number)=>Math.acos(scenarios[i].p/5);
-function CompareLengths(){
-  const {s,change}=useProduct();
-  const i=s.values.case??1,{name,p}=scenarios[i];
-  const zero=i===5,length=zero?0:5;
+function useProjectionMotion(i:number){
+  const zero=i===5;
   const [angle,rotate]=useState(angleOf(i));
   const current=useRef(angle);
   useEffect(()=>{
@@ -36,15 +34,20 @@ function CompareLengths(){
     return ()=>cancelAnimationFrame(frame);
   },[i,zero]);
   const moving=angle!==angleOf(i)&&!zero;
-  const x=moving?5*Math.cos(angle):p;
+  return {moving,x:moving?5*Math.cos(angle):scenarios[i].p};
+}
+function CompareLengths({i,x,moving}:{i:number;x:number;moving:boolean}){
+  const {change}=useProduct();
+  const {name,p}=scenarios[i];
+  const zero=i===5,length=zero?0:5;
   const end:Point=[168+x*25,150-Math.sqrt(Math.max(0,length**2-x**2))*25];
   const equal=Math.abs(p)===length;
   const line=3*p;
   const high=3*length;
   return <figure className="vi-plane dp-range" data-panel="main" data-moving={moving} data-case={i}>
     <b>圖 1　投影長與原長</b>
-    <p className="vi-instruction">沿 OA 向右為正，基準長為 3。H 是垂足，橙箭頭表示有向投影 p。</p>
-    <svg viewBox="0 0 336 208" role="img" aria-label={name+'，有向投影 '+p+'，原長 '+length}>
+    <p className="vi-instruction">以 O 到 A 為正向，基準長為 3。H 是垂足。{!moving&&p===0?'H 與 O 重合，正射影是零向量。':<>下方橙箭頭表示正射影 <Tex math="\overrightharpoon{OH}"/>。</>}</p>
+    <svg viewBox="0 0 336 208" role="img" aria-label={moving?'綠箭頭轉動中，橙箭頭表示正射影 OH':name+'，正射影 OH '+(p===0?'是零向量':p>0?'向右':'向左')+'，投影量 '+signed(p)+'，投影長 '+Math.abs(p)+'，原長 '+length}>
       <path d="M10 150H325" stroke="#bbb9b1"/>
       {!zero&&<path className="dp-guide" d="M43 150A125 125 0 0 1 293 150"/>}
       <path d={'M168 150L'+end+'V150Z'} fill={green} opacity=".06"/>
@@ -53,41 +56,39 @@ function CompareLengths(){
       {!moving&&Math.abs(x)===3&&<path d={'M'+end[0]+' 141h'+(-Math.sign(x)*9)+'v9'} stroke={ochre} strokeWidth="1.6" fill="none"/>}
       <Arrow start={[168,150]} end={end} color={green}/>
       {!moving&&!zero&&p===0&&<path d="M168 140h10v10" stroke={ochre} strokeWidth="1.6" fill="none"/>}
-      {Math.abs(x)>.01&&<g stroke={ochre} strokeWidth="3" fill="none">
-        <path d={'M168 173H'+end[0]}/>
-        {Math.abs(x)>.45&&<path d={'M'+(end[0]-Math.sign(x)*8)+' 168L'+end[0]+' 173l'+(-Math.sign(x)*8)+' 5'}/>}
-      </g>}
+      <Arrow start={[168,173]} end={[end[0],173]} color={ochre}/>
       {!moving&&<>
         <text x={end[0]+(p===0?20:0)} y={zero?92:p===0?31:end[1]-13} fill={green}>{zero?'B 與 O 重合':equal?'B, H':'B'}</text>
         <text x={p===3?265:247} y={p===5?135:141} fill={indigo}>{p===3?'A, H':'A'}</text>
-        <text x={p===0?140:156} y="140">{p===0?'O, H':'O'}</text>
+        <text x={p===0?140:p<0?183:151} y="138">{p===0?'O, H':'O'}</text>
         {Math.abs(p)===3&&<>
           <text x={p===3?191:145} y="91" fill={green}>5</text>
           <text x={end[0]+Math.sign(p)*14} y="105" fill={ochre}>4</text>
         </>}
-        {p===-3&&<text x="85" y="141" fill={ochre}>H</text>}
-        <text x={168+p*12.5} y="198" fill={ochre}>p = {signed(p)}</text>
+        {p===-3&&<text x="76" y="139" fill={ochre}>H</text>}
+        <text className="dp-projection-number" x="168" y="199" fill={ochre}>投影量 p ＝ {signed(p)}</text>
       </>}
     </svg>
     <div className="dp-line dp-cases" role="group" aria-label="改變第二個向量">{scenarios.map((c,j)=>
       <button key={j} className="c3-choice" aria-pressed={i===j} onClick={()=>change('case',j)}>{c.name}</button>)}</div>
     <div className="dp-meter">
-      <span>投影長</span><div><i style={{width:Math.abs(x)*20+'%',background:ochre}}/></div><b>{moving?'|p|':Math.abs(p)}</b>
+      <span>投影長 |p|</span><div><i style={{width:Math.abs(x)*20+'%',background:ochre}}/></div><b>{moving?'':Math.abs(p)}</b>
       <span>原長</span><div><i style={{width:length*20+'%',background:green}}/></div><b>{length}</b>
     </div>
     <div className="dp-both" aria-live="polite">
       <span>內積</span><Tex math={moving?'3p':'3\\times'+(p<0?'('+p+')':p)+'='+line}/>
       <span>取絕對值</span><Tex math={moving?'|3p|\\le 3\\times 5':'|'+line+'|'+(line<0?'='+Math.abs(line):'')+(equal?'=':'<')+'3\\times'+length+'='+high}/>
     </div>
-    <p className="dp-note">{moving?'綠箭頭轉動時，注意下方的投影長。':zero?'兩邊都是 0，不必討論夾角。':equal?
+    <p className="dp-note">{moving?'綠箭頭轉動時，注意下方的投影長。':zero?'正射影也是零向量，兩邊都是 0，不必討論夾角。':equal?
       (p<0?'反向時內積為 −15。取絕對值後，仍達到 15。':'同向時保留全部長度，內積為 15。'):
-      p===0?'投影縮成一點，0 小於 15。垂直時沒有取到等號。':
+      p===0?'正射影是零向量，投影長為 0。內積的絕對值 0 小於 15。':
       '垂直方向還有 4 格。投影長 3 小於原長 5。'}</p>
   </figure>;
 }
 export function Inequality(){
   const {done,answers,s,change}=useProduct();
   const index=s.values.case??1;
+  const {moving,x}=useProjectionMotion(index);
   const {p,name}=scenarios[index];
   const length=index===5?0:5;
   const exact=Math.abs(p)===length;
@@ -96,15 +97,15 @@ export function Inequality(){
       <div className="space-y-3">
         <h2 className="c3-heading">從垂直分解看投影長</h2>
         <p>上一課把一個向量分成互相垂直的兩段。圖 1 把基準放在水平方向。先看<button className="dp-ref" onClick={()=>change('case',1)}>銳角</button>的情形，長 5 的綠箭頭可以拆成向右 3 格、向上 4 格。</p>
-        <p>把 B 換到左邊的對稱位置，夾角變成<button className="dp-ref" onClick={()=>change('case',3)}>鈍角</button>，有向投影 p 從 3 變成 −3。向左、向右走的距離都是 3，所以比較長度時，要用<b>有向投影的絕對值</b>。</p>
-        <div className="dp-current"><span>{name}</span>
-          <Tex math={'\\textcolor{#b45714}{|p|=|'+p+'|}'+(exact?'=':'<')+'\\textcolor{#087a68}{'+length+'}'}/>
+        <p>把 B 換到左邊的對稱位置，夾角變成<button className="dp-ref" onClick={()=>change('case',3)}>鈍角</button>。正射影 <Tex math="\overrightharpoon{OH}"/> 改為向左，<b>投影量</b> <Tex math="p"/> 從 3 變成 −3。兩次都走了 3 格，所以<b>投影長</b> <Tex math="|p|"/> 不變。</p>
+        <div className="dp-current"><span>{moving?'轉動中':name}</span>
+          <Tex math={moving?'\\textcolor{#b45714}{|p|}\\le\\textcolor{#087a68}{5}':'\\textcolor{#b45714}{|p|=|'+p+'|}'+(exact?'=':'<')+'\\textcolor{#087a68}{'+length+'}'}/>
         </div>
       </div>
-      <CompareLengths/>
+      <CompareLengths i={index} x={x} moving={moving}/>
       <div className="space-y-3">
-        <h3>什麼時候投影和原來一樣長？</h3>
-        <p>綠箭頭的長度固定為 5 時，垂直部分愈短，投影就愈長。一般來說，把非零向量 <Tex math="\overrightharpoon{v}"/> 沿非零向量 <Tex math="\overrightharpoon{u}"/> 的方向分解。有向投影為 p，垂直部分長 h，由畢氏定理得</p>
+        <h3>什麼時候投影長等於原長？</h3>
+        <p>綠箭頭長 5，垂直分量愈短，投影長就愈接近 5。一般來說，把非零向量 <Tex math="\overrightharpoon{v}"/> 分解成相對於非零向量 <Tex math="\overrightharpoon{u}"/> 的平行分量與垂直分量。設投影量為 <Tex math="p"/>，則平行分量的長度是 <Tex math="|p|"/>。把垂直分量的長度記為 <Tex math="h"/>，由畢氏定理得</p>
         <Tex display math="\textcolor{#b45714}{|p|}^2+h^2=\textcolor{#087a68}{|\overrightharpoon{v}|}^2"/>
         <p>由於 <Tex math="h^2\ge0"/>，投影長不會超過原長。要保留全部長度，必須讓 <Tex math="h=0"/>，也就是兩向量<b>同向或反向</b>。</p>
         <h3>把長度的比較換成內積</h3>
@@ -145,7 +146,7 @@ export function Inequality(){
             solution="兩個分量都乘上 −2，所以第二個向量是 (−4, −6)。"/>
           <After ids="parallel">
             <Choose id="sign" label="內積的值" items={['0','26','−26']} answer={2}
-              hints={['平行且非零，投影會縮成一點嗎？','題目求內積本身，留意反向的符號。','']}
+              hints={['平行且非零，投影長會等於 0 嗎？','題目求內積本身，留意反向的符號。','']}
               solution={<Tex math="2(-4)+3(-6)=-26"/>}/>
           </After>
         </PracticeCard>
@@ -169,7 +170,10 @@ function Circle(){
   const value=max*Math.cos(angle-axis);
   const pos=point(107*value/max,axis);
   const extremal=Math.abs(Math.abs(value)-max)<1e-8;
-  const relation=extremal||Math.abs(value)<1e-9||angle===0?'＝':'≈';
+  const normal=Math.abs(value)<1e-9;
+  // Put the label across the diameter from P, away from the perpendicular PH.
+  const side=Math.sin(angle-axis)>0?1:-1;
+  const relation=extremal||normal||angle===0?'＝':'≈';
   function set(t:number){
     const delta=Math.cos(t-axis);
     change('turn',Math.abs(delta)>.998?(delta>0?axis:axis+Math.PI):t);
@@ -180,10 +184,10 @@ function Circle(){
   }
   return <figure className="vi-plane" data-panel="main">
     <b>圖 1　圓上的點與內積</b>
-    <p className="vi-instruction">沿圓周拖動 P，看橙色的垂足怎麼移動。藍箭頭只標示方向，下方數線標出內積的值。</p>
+    <p className="vi-instruction">以藍箭頭為正向。拖動 P，觀察正射影 <Tex math="\overrightharpoon{OH}"/>。下方數線標出內積。</p>
     <svg viewBox="0 0 322 284" role="slider" className="dp-touch" tabIndex={0} aria-label="圓周上的位置"
       aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round((angle*180/Math.PI%360+360)%360)}
-      aria-valuetext={'P 在 '+fmt(2*Math.cos(angle))+'，'+fmt(2*Math.sin(angle))+'，有向投影 '+fmt(value/5)+'，內積 '+fmt(value)}
+      aria-valuetext={'P 在 '+fmt(2*Math.cos(angle))+'，'+fmt(2*Math.sin(angle))+'，正射影 OH '+(normal?'是零向量':value>0?'與藍箭頭同向':'與藍箭頭反向')+'，投影量 '+fmt(value/5)+'，投影長 '+fmt(Math.abs(value/5))+'，內積 '+fmt(value)}
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);turn(e.currentTarget,e.clientX,e.clientY);}}
       onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))turn(e.currentTarget,e.clientX,e.clientY);}}
       onKeyDown={e=>{
@@ -196,15 +200,15 @@ function Circle(){
       <Arrow start={[161,148]} end={point(143,axis)} color={indigo}/>
       <text x="265" y="22" fill={indigo}>(3, 4) 的方向</text>
       <path d={'M'+pos+'L'+x+','+y} stroke={ochre} strokeDasharray="4 4" strokeWidth="2"/>
-      {!extremal&&<path d={'M161 148L'+pos} stroke={ochre} strokeWidth="4" strokeLinecap="round"/>}
+      {!extremal&&<Arrow start={[161,148]} end={pos} color={ochre}/>}
       <Arrow start={[161,148]} end={[x,y]} color={green}/>
       <circle cx={x} cy={y} r="13" className="dp-grip"/>
-      <text x={x+(x>=161?19:-19)} y={y+5} fill={green}>P</text>
-      {!extremal&&<circle cx={pos[0]} cy={pos[1]} r="4.5" fill={ochre}/>}
+      <text className="dp-letter" x={x+(x>=161?22:-22)} y={y+5} fill={green}>{extremal?'P, H':'P'}</text>
+      {!extremal&&!normal&&<text className="dp-letter" x={pos[0]+side*15} y={pos[1]+5+side*12} fill={ochre}>H</text>}
       {!extremal&&Math.abs(value)>.8&&Math.abs(value)<9.8&&
         <path transform={'translate('+pos+') rotate(-53.13) scale('+(-Math.sign(value))+' '+Math.sign(Math.sin(axis-angle))+')'}
           d="M0 8h8V0" fill="none" stroke={ochre} strokeWidth="1.5"/>}
-      <text className="dp-letter" x="143" y="153">O</text>
+      <text className="dp-letter" x={normal?132:Math.abs(value)<2&&side<0?182:143} y="153">{normal?'O, H':'O'}</text>
     </svg>
     <div className="dp-line" role="group" aria-label="選擇圓周上的方向">
       {['向右','同向','垂直','反向'].map((label,i)=>{
@@ -215,10 +219,11 @@ function Circle(){
     <div className="dp-rail"><i style={{left:(value/max+1)*50+'%'}}/><span>−10</span><span>0</span><span>10</span></div>
     <div className="vi-readout dp-readout dp-circle-values">
       <span>P ({fmt(2*Math.cos(angle))}, {fmt(2*Math.sin(angle))})</span>
-      <span className="dp-p">p {relation} {fmt(value/5)}</span>
+      <span className="dp-p">投影量 p {relation} {fmt(value/5)}</span>
+      <span>投影長 |p| {relation} {fmt(Math.abs(value/5))}</span>
       <span>3x ＋ 4y ＝ 5p {relation} {fmt(value)}</span>
     </div>
-    <p className="dp-note">{extremal?(value>0?'同向時，垂足就是 P，p ＝ 2。':'反向時，垂足就是 P，p ＝ −2。'):'垂足在直徑上來回移動。'}坐標顯示到小數第二位。</p>
+    <p className="dp-note">{extremal?(value>0?'同向時，H 與 P 重合，投影量為 2。':'反向時，H 與 P 重合，投影量為 −2。'):normal?'H 與 O 重合，正射影是零向量。':'橙箭頭從 O 指向垂足 H。'}讀數最多顯示到小數第二位。</p>
   </figure>;
 }
 // A correct direction alone does not put the endpoint on the circle.
@@ -334,12 +339,12 @@ export function Extrema(){
         <p>已知 <Tex math="x^2+y^2=4"/>，求 <Tex math="3x+4y"/> 的最大值和最小值。</p>
         <p>設 <Tex math="P=(x,y)"/>。條件說明 P 在以 O 為圓心、半徑為 2 的圓上。把 3 和 4 排成向量，原式就成了</p>
         <Tex display math="(3,4)\cdot(x,y)=3x+4y"/>
-        <p>把 <Tex math="(3,4)"/> 當作基準向量，長度是 5。沿著它的方向，<Tex math="\overrightharpoon{OP}"/> 的有向投影記為 <b className="dp-p">p</b>。於是原式就是</p>
+        <p>基準向量 <Tex math="(3,4)"/> 的長度是 5。從 P 向它所在的直線作垂線，垂足為 H。<Tex math="\overrightharpoon{OP}"/> 的正射影是 <Tex math="\overrightharpoon{OH}"/>，投影量記作 <b className="dp-p">p</b>。於是</p>
         <Tex display math="3x+4y=\textcolor{#4443bf}{5}\,\textcolor{#b45714}{p}"/>
       </div>
       <Circle/>
       <div className="space-y-3">
-        <p>垂足最遠只能到直徑的兩端，所以 <Tex math="-2\le p\le2"/>。各項同乘 5，得到</p>
+        <p>垂足 H 在直徑上，投影長 <Tex math="|p|"/> 不超過半徑 2，所以投影量滿足 <Tex math="-2\le p\le2"/>。各項同乘 5，得到</p>
         <Tex display math="-10\le 3x+4y\le 10"/>
         <p>也可以直接用上一課的柯西不等式。兩向量的長度乘積是 <Tex math="5\times 2=10"/>，所以 <Tex math="|3x+4y|\le10"/>。</p>
         <h3>兩個界限都能取到嗎？</h3>

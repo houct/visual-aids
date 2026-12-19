@@ -134,7 +134,9 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     if(width<=768)assert.ok(Math.abs(await checkOffset()-initialOffset)<2,'check table moved');
     assert.match(await $('.pm-triad [data-link=y]').innerText(),/−3/);
     assert.match(await $('.pm-triad [data-link=route]').innerText(),/\|p\|\s*＝\s*3/);
-    assert.equal(await $('.pm-triad [data-link=foot]').count(),1);
+    assert.match(await $('.pm-triad [data-link=shadow]').innerText(),/正射影[\s\S]*向左/);
+    assert.match(await slide.getAttribute('aria-valuetext'),/正射影向左，投影量 −3，投影長 3/);
+    assert.equal(await $('.pm-sign figcaption [data-link=foot]').count(),1);
     assert.equal(await $('.pm-pocket').isVisible(),width<920);
     assert.doesNotMatch(await $('.dp-readout').innerText(),/內積/);
     assert.equal(await slide.locator('.pm-ruler').getByText('−3',{exact:true}).count(),1);
@@ -143,7 +145,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await slide.getByText('60°',{exact:true}).waitFor();
     await inspect('compare angles');
     await angle(90);
-    assert.match(await slide.getAttribute('aria-valuetext'),/重合/);
+    assert.match(await slide.getAttribute('aria-valuetext'),/重合，正射影是零向量，投影量 0，投影長 0/);
     assert.equal(await slide.getByText('60°',{exact:true}).count(),0);
     for(const val of [0,180]){await angle(val);await inspect('collinear '+val);}
     await slide.press('Home');
@@ -191,7 +193,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await phase('.pm-swap','judge');
     assert.equal(await $('.pm-val,.pm-product').count(),2);
     assert.equal(await $('.pm-reason,.pm-definition,.pm-axis').count(),0);
-    assert.doesNotMatch(await fig.locator('svg').first().getAttribute('aria-label'),/負數|−2|分量為負/);
+    assert.doesNotMatch(await fig.locator('svg').first().getAttribute('aria-label'),/負數|−2|投影量為負/);
     const beforeSign=await progress();
     await choose('正數');
     assert.match(await fig.locator('.vi-feedback').innerText(),/綠箭頭/);
@@ -246,6 +248,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     assert.match(await math(definition),/OB⋅OA=.*OB/);
     assert.match(await fig.locator(':scope > svg[role="img"]').getAttribute('aria-label'),/A 投影到直線 OB/);
     assert.match(await math(row),/6×\(−2\)=−12/);
+    assert.match(await $(row).getAttribute('aria-label'),/投影量 −2，乘積 −12/);
     assert.match(await math('.pm-row[aria-pressed=false]'),/4×\(−3\)=−12/);
     await choose('OA 方向');
     assert.equal(await fig.getAttribute('data-base'),'OA');
@@ -256,6 +259,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await page.reload();await fig.waitFor();
     assert.equal(await fig.getAttribute('data-base'),'OB');
     assert.match(await math(row),/6×\(−2\)=−12/);
+    assert.match(await $(row).getAttribute('aria-label'),/投影量 −2，乘積 −12/);
     await choose('改看基準長 2');
     await $('.pm-building[data-moving=false] .pm-result .katex').waitFor();
     await page.waitForFunction(()=>document.querySelector('.pm-scale [aria-current=true] .katex-html').textContent.replace(/\s/g,'').endsWith('=2'));
@@ -334,9 +338,16 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await $('.dp-right-angle').waitFor();
     assert.ok(Number(await progress())>0);
     const unit=i=>click($('.dp-units button').nth(i));
+    const measures=async()=>$('.dp-projections .katex-html').allTextContents();
+    const original=await measures();
+    assert.equal(original.length,2);
+    assert.match(await $('.dp-split figure > svg[role="img"]').getAttribute('aria-label'),/平行分量.*垂直分量/);
     await unit(1);
+    assert.deepEqual(await measures(),original);
     assert.match(await $('.dp-factor').innerText(),/走一次/);
     await unit(2);
+    assert.deepEqual(await measures(),[original[0].replace('=','=−'),original[1]]);
+    assert.match(await $('.dp-split .dp-readout .dp-blue .katex-html').textContent(),/2,\s*2/);
     assert.match(await $('.dp-factor').innerText(),/−2/);
     const proof=await $('.dp-pair .dp-after .katex-html').allTextContents();
     assert.match(proof.join('').replace(/\s/g,''),/\(−1,−1\)⋅\(−1,1\)=0/);
@@ -353,6 +364,9 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
       await choose(name);
       await $('.dp-range[data-moving=false]').waitFor();
       assert.ok((await $('.dp-current').innerText()).includes(name));
+      const signedProjection={'鈍角':-3,'同向':5,'反向':-5,'直角':0,'零向量':0}[name];
+      const spoken=await $('.dp-range > svg[role="img"]').getAttribute('aria-label');
+      assert.ok(spoken.includes('投影量 '+String(signedProjection).replace('-','−')+'，投影長 '+Math.abs(signedProjection)));
       await inspect(name);
       assert.match(await $('.dp-note').innerText(),name==='零向量'?/不必/:name==='直角'||name==='鈍角'?/小於/:/15/);
     }
@@ -376,9 +390,11 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     assert.equal(await slide.getAttribute('aria-valuenow'),'5');
     assert.equal(await height(),initialHeight);
     await choose('同向');assert.match(await $('.dp-readout').innerText(),/1\.2, 1\.6.*10/s);
-    assert.match(await slide.getAttribute('aria-valuetext'),/有向投影 2，內積 10/);
+    assert.match(await slide.getAttribute('aria-valuetext'),/投影量 2，投影長 2，內積 10/);
     await choose('反向');assert.match(await $('.dp-readout').innerText(),/−10/);
+    assert.match(await slide.getAttribute('aria-valuetext'),/投影量 −2，投影長 2，內積 −10/);
     await choose('垂直');assert.match(await $('.dp-readout').innerText(),/＝ 0/);
+    assert.match(await slide.getAttribute('aria-valuetext'),/正射影 OH 是零向量，投影量 0，投影長 0，內積 0/);
     assert.equal(await height(),initialHeight);
     await read();
     await wrong('cap',()=>enter('cap','13'),/半徑/);

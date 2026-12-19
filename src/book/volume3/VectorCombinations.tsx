@@ -141,7 +141,7 @@ function help(s:CombinationState){
   if(!s.turned)return '橙向量每向上 2 格也會向右 1 格。從 Q 往回走，怎麼找到橫軸上的 A？';
   if(!exampleDone(s))return '先把兩個向量的水平分量相加，再對鉛直分量做同一件事。';
   if(!s.numeric.every(Boolean))return '鉛直分量只含有一個未知數，可以先從這裡下手。';
-  if(s.outside!==0)return '把第二個向量改成水平。兩段都沒有鉛直分量時，終點能離開橫軸嗎？';
+  if(s.outside!==0)return '把第二個向量改成水平。兩個向量的鉛直分量都是 0 時，終點能離開橫軸嗎？';
   if(!s.second)return '把第一個係數加 1，第二段要少走幾格才能抵銷？';
   if(!s.challenge)return '要向右走 1 格，哪一段能提供水平位移？別忘了係數可以是負數。';
   return '先看兩個向量是否平行。如果平行，再看目標是不是也在這條直線上。';

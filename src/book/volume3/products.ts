@@ -29,8 +29,8 @@ type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:num
 type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
 export const products:Record<string,Course>={
   'ⅢA·3-2.1':{
-    prior:'ⅢA·3-1.4',guide:'圖 2 從 60° 轉到 120°，請學生指著數線說出 H 在哪裡，為什麼讀數會變號，距離卻不變。留在 120°，比較兩向量的夾角與三角形內的銳角。圖 3（甲）讓學生說出兩段各取一次分量，合起來取幾次。圖 3（乙）請先指出從 O 到 B 的正向，判斷 K 對應的數的正負，再比較乘積。',
-    hint:'先看垂足在原點的哪一邊，分清沿指定方向的分量和投影長。求內積時，再乘上投影所沿的向量長度。',
+    prior:'ⅢA·3-1.4',guide:'圖 2 從 60° 轉到 120°，請學生指著數線說出 H 在哪裡，為什麼橙箭頭反向，投影量變號，投影長卻不變。留在 120°，比較兩向量的夾角與三角形內的銳角。圖 3（甲）讓學生說出兩段各取一次投影量，合起來取幾次。圖 3（乙）請先指出從 O 到 B 的正向，判斷 投影量的正負，再比較乘積。',
+    hint:'先看垂足在原點的哪一邊，分清投影量和投影長。求內積時，用投影量乘上基準向量的長度。',
     tasks:[['shadow','read',65],['read','read',72],['compose','choice',34],['inverse','blank',22],['base','explain',24]],
     practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],
   },
@@ -41,14 +41,14 @@ export const products:Record<string,Course>={
     practice:[{answers:[-6]},{answers:[135,45]}],
   },
   'ⅢA·3-2.3':{
-    prior:'ⅢA·3-2.2',guide:'請學生先指出轉彎處，用內積驗證第二段垂直。把基準從 (1,1) 換成 (2,2)，再換成 (−1,−1)。投影係數和有向投影各怎麼變？垂足為什麼不動？',
+    prior:'ⅢA·3-2.2',guide:'請學生先指出轉彎處，用內積驗證第二段垂直。把基準從 (1,1) 換成 (2,2)，再換成 (−1,−1)。投影係數和投影量各怎麼變？垂足為什麼不動？',
     hint:'先把沿直線的部分記成基準向量的 k 倍。餘下的向量與基準向量的內積應為 0。',
     tasks:[['foot','figure',36],['read','read',66],['factor','blank',24],['split','explain',26]],
     practice:[{answers:[-1/5]},{answers:[1,2,4,-2]}],
   },
   'ⅢA·3-2.4':{
-    prior:'ⅢA·3-2.3',guide:'先切換銳角和鈍角，比較有向投影與投影長。反向與垂直各會讓哪個量等於 0？再讓學生說明為什麼零向量也符合等號。',
-    hint:'非零向量的投影什麼時候沒有縮短？若有零向量，直接代入不等式兩邊。',
+    prior:'ⅢA·3-2.3',guide:'先切換銳角和鈍角，比較投影量與投影長。反向與垂直各會讓哪個量等於 0？再讓學生說明為什麼零向量也符合等號。',
+    hint:'非零向量的投影長什麼時候等於原長？若有零向量，直接代入不等式兩邊。',
     tasks:[['read','read',75],['equal','explain',28],['parallel','blank',20],['sign','choice',17]],
     practice:[{answers:parallelCases.flatMap((p,i)=>dot([2,3],p)**2===13*dot(p,p)?[i]:[])},{answers:[-6,-26]}],
   },
