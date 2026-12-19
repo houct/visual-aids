@@ -131,7 +131,7 @@ export function Scaling({s,teacher,update}:ScaleProps){
         {Math.abs(k)===1.5?<>{k<0?'反向':'同向'}，與虛線箭頭等長。<br/>
           <Tex math={k<0?'|-\\tfrac32|=\\tfrac32':'|\\tfrac32|=\\tfrac32'}/>，長度是原來的 <Tex math="\tfrac32"/> 倍。</>:describe(k)}
       </div>
-      <div className="vi-actions vs-stops" role="group" aria-label="選擇係數">
+      <div className="vs-stops" role="group" aria-label="選擇係數">
         {presets.map(n=><button key={n} className="c3-choice" aria-label={'係數 '+label(n)}
           aria-pressed={n===k&&!moving} onClick={()=>select(n)}><Tex math={coefficient(n)}/></button>)}
       </div>

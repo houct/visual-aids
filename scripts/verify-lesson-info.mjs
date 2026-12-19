@@ -24,7 +24,8 @@ const entries = sections.flatMap(s=>s.lessons.map(l=>({ ...l, href:'#/book/'+s.s
 assert.equal(entries.length,electiveB?54:elective?66:volume4?36:volume3?49:volume2?37:59);
 assert.deepEqual(Object.values(STUDY_MINUTES),[[8,12],[12,15],[15,20],[20,25]]);
 const time = l=>'約 '+STUDY_MINUTES[l.studyTime].join('～')+' 分鐘';
-const counts = lessons=>lessons.length+' 堂微課　·　'+lessons.reduce((sum,l)=>sum+l.figureCount,0)+' 張互動圖解';
+const counts = lessons=>[lessons.length+' 堂微課',lessons.reduce((sum,l)=>sum+l.figureCount,0)+' 張互動圖解'];
+const countTitles = el=>el.locator('.lesson-summary [title]').evaluateAll(items=>items.map(item=>item.title));
 for(const entry of entries){
   assert.ok(STUDY_MINUTES[entry.studyTime],entry.code);
   if(content[entry.code])assert.deepEqual(entry.practice,{count:content[entry.code].practice.length,unit:'題'},entry.code);
@@ -66,14 +67,17 @@ try {
       const group=sections.filter(s=>s.code.startsWith(prefix+i+'-'));
       const article=page.locator('.book-index article').nth(i-1);
       const button=article.locator('h3 button');
-      assert.equal(await button.locator('small').textContent(),counts(group.flatMap(s=>s.lessons)));
+      const featured=prefix==='ⅢA·' && i===3;
+      assert.deepEqual(await countTitles(button),featured?counts(group.flatMap(s=>s.lessons)):[]);
+      if(!featured)assert.equal(await button.locator('small').textContent(),'開發中');
       if(await button.getAttribute('aria-expanded')!=='true') await button.click();
       for(const [j,s] of group.entries()){
         const details=article.locator('details').nth(j);
         const summary=details.locator('summary');
-        assert.equal(await summary.locator('small').textContent(),counts(s.lessons));
+        assert.deepEqual(await countTitles(summary),featured?counts(s.lessons):[]);
         if(!await details.evaluate(el=>el.open)) await summary.click();
-        assert.deepEqual(await details.locator('.lesson-time').allTextContents(),s.lessons.map(time),s.code);
+        assert.deepEqual(await details.locator('.lesson-time').allTextContents(),
+          s.lessons.map(l=>STUDY_MINUTES[l.studyTime].join('–')+' 分'),s.code);
         await checkWidth(s.code);
       }
     }

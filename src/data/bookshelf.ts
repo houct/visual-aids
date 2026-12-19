@@ -41,6 +41,9 @@ export const readingList = shelf.flatMap(volume => volume.chapters.flatMap(chapt
   })))
 ));
 
+// The featured chapter is a catalogue choice, independent of lesson access and saved progress.
+export const featuredLesson = readingList.find(item => item.lesson.code === 'ⅢA·3-1.1');
+
 const lastKey = 'houct_last_book_lesson';
 export function rememberLesson(slug: string, id: string) {
   try { localStorage.setItem(lastKey, lessonProgressKey(slug, id)); } catch { /* Storage disabled */ }
@@ -52,6 +55,7 @@ export function readingState() {
   try { last = localStorage.getItem(lastKey); } catch { /* Storage disabled */ }
   const recent = readingList.find(item => item.key === last);
   const current = recent ?? readingList.find(({key}) => progress[key] > 0 && progress[key] < 1)
+    ?? (Object.values(progress).some(value => value > 0) ? undefined : featuredLesson)
     ?? readingList.find(({key}) => !progress[key]) ?? readingList[0];
   return { progress, current };
 }

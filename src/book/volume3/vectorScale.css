@@ -1,9 +1,17 @@
 .vs .vs-movie svg text { font:italic bold 19px Georgia,serif; }
 .vs .vs-replay { min-height:44px; display:inline-flex; align-items:center; gap:4px; }
-.vs .vs-stops { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
-.vs .vs-stops .c3-choice { padding:6px 1px; }
+.vs .vs-stops { container-type:inline-size; display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.vs .vs-stops > .c3-choice {
+  flex:1 0 22%; min-width:44px; min-height:44px; padding:4px 2px;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+/* Seven 48px choices and six gaps fit in the diagram from 372px up. */
+@container (min-width:372px) {
+  .vs .vs-stops > .c3-choice { flex-basis:0; }
+}
 .vs .c3-choice[aria-pressed=true]:enabled { color:#086754; border-color:#087a68; background:#eff7f3; }
-.vs .vs-movie .vo-direction { font-size:16px; min-height:3.15em; }
+/* Keep inline math in the sentence and reserve two lines above the controls. */
+.vs .vs-movie .vo-direction { display:block; align-content:center; font-size:16px; min-height:3.6em; }
 .vs .vs-movie .vi-readout,.vs .vs-movie .vo-direction { transition:opacity .16s; }
 .vs [data-moving=true] { opacity:.22; }
 .vs .vs-movie .vi-readout { min-height:54px; font-size:1.12rem; }
@@ -45,10 +53,6 @@
 .vs .vs-caption { min-height:6.6rem; margin:.6em 0 0; padding:.45em .75em; background:#eff6f2; color:#085749; font-size:16px; line-height:1.6; }
 .vs .vs-caption .katex-display { margin:.25rem 0; }
 @media (prefers-reduced-motion:reduce){ .vs .vs-replay { display:none; } }
-@media (max-width:495px),(min-width:920px) and (max-width:1230px){
-  .vs .vs-stops { display:flex; flex-wrap:wrap; }
-  .vs .vs-stops .c3-choice { flex:1 0 22%; }
-}
 @media (max-width:380px){
   .vs-equations { font-size:1rem; }
   .vs .vs-targets .c3-choice { font-size:14px; }

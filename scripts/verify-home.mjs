@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const executablePath = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 const browser = await chromium.launch({ executablePath });
-const server = await preview({ preview: { host: '127.0.0.1', port: 4185 } });
+const server = await preview({ build: { outDir: process.env.HOME_DIST || 'dist' }, preview: { host: '127.0.0.1', port: 4185 } });
 try {
   for (const width of [1360, 390]) {
     const page = await browser.newPage({viewport:{width, height:860}, hasTouch:width < 500});
@@ -16,10 +16,26 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(server.resolvedUrls.local[0]);
     await page.locator('.read').waitFor();
+    const checkBookLinks = async () => {
+      const links = page.locator('.book-index a[href^="#/grade/"], .book-index a[href^="#/aid/"]');
+      assert.equal(await links.count(),0);
+    };
+    await checkBookLinks();
+    assert.equal(await page.locator('header a[href="#/search"]').count(),1);
+    assert.equal(await page.locator('header a[href="#/guide"]').count(),1);
+    assert.ok(await page.locator('.lab .grades a').count());
     if(process.env.HOME_SHOTS) await page.screenshot({path:process.env.TEMP+'/library'+width+'.png'});
-    assert.equal(await page.locator('.lesson').count(),13);
+    const vectorStart='#/book/vector-combinations-a/1';
+    assert.equal(await page.locator('.read').getAttribute('href'),vectorStart);
+    assert.equal(await page.locator('.lesson[aria-current]').getAttribute('href'),vectorStart);
+    assert.equal(await page.locator('.lesson:visible').count(),4);
+    assert.equal(await page.locator('.lesson').count(),11);
+    assert.equal(await page.locator('.volumes [aria-pressed=true]').innerText(),'第3冊A');
+    assert.match(await page.locator('article h3 [aria-expanded=true]').innerText(),/平面向量/);
+    assert.deepEqual(await page.locator('article .lesson-summary [title]').evaluateAll(els=>els.map(el=>el.title)),
+      ['11 堂微課','29 張互動圖解','4 堂微課','13 張互動圖解','5 堂微課','8 張互動圖解','2 堂微課','8 張互動圖解']);
+    assert.equal(await page.locator('.lesson-time').first().textContent(),'12–15 分');
     const lessonLinks=()=>page.locator('.lesson').evaluateAll(links=>links.map(link=>link.hash));
-    const volume=[...await lessonLinks()];
     const book = await page.locator('.book-index').boundingBox();
     const side = await page.locator('aside').boundingBox();
     if (width > 900) {
@@ -34,11 +50,13 @@ try {
     assert.match(await page.locator('output').innerText(), /相切/);
     const tabs = page.locator('.volumes button');
     const editions = {};
-    const chapterCounts=[[],[13,7,9,8],[12,9,8],[6,6,5],[7,5,4,8],[6,6],[13,12,11],[10,10,10],[10,11,9],[9,8,7]];
+    const chapterCounts=[[13,8,19,19],[13,7,9,8],[12,9,11],[6,6,5],[7,5,4,8],[6,6],[13,12,11],[10,10,10],[10,11,9],[9,8,7]];
     assert.equal(await tabs.count(),10);
     for(let i=9;i>=0;i--) {
       await tabs.nth(i).click();
-      assert.ok(await page.locator('article').count());
+      assert.equal(await page.locator('.book-index article').count(),chapterCounts[i].length);
+      assert.deepEqual(await page.locator('.book-index h3 .chapter-status').allTextContents(),
+        Array(chapterCounts[i].length-Number(i===2)).fill('開發中'));
       if(i>=1&&i<=9){
         const counts=chapterCounts[i];
         const links=[];
@@ -46,6 +64,8 @@ try {
           const section=page.locator('.book-index article').nth(j);
           const toggle=section.locator('h3 button');
           if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+          await checkBookLinks();
+          assert.equal(await section.locator('summary .lesson-summary').count(),i===2 && j===2?3:0);
           assert.equal(await section.locator('.lesson').count(),n);
           links.push(...await lessonLinks());
         }
@@ -57,14 +77,21 @@ try {
       }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     }
+    await page.getByRole('button',{name:/數與式/}).click();
+    await checkBookLinks();
+    assert.equal(await page.locator('.lesson').count(),13);
+    const volume=await lessonLinks();
     await page.getByRole('button',{name:/指數與對數/}).click();
+    await checkBookLinks();
     assert.equal(await page.locator('.lesson').count(),8);
     volume.push(...await lessonLinks());
     await page.getByRole('button',{name:/多項式/}).click();
+    await checkBookLinks();
     assert.equal(await page.locator('.lesson').count(),19);
     volume.push(...await lessonLinks());
     assert.equal(await page.locator('.lesson[href="#/book/polynomial-inequalities/4"]').count(),1);
     await page.getByRole('button',{name:/直線與圓/}).click();
+    await checkBookLinks();
     assert.equal(await page.locator('.lesson').count(),19);
     volume.push(...await lessonLinks());
     assert.equal(new Set(volume).size,59);
@@ -76,6 +103,7 @@ try {
     await page.getByRole('button',{name:'目錄',exact:true}).click();
     await page.locator('.book-index a[aria-current][href="#/book/circle-equations/2"]').waitFor();
     await page.locator('.read[href="#/book/circle-equations/2"]').waitFor();
+    await checkBookLinks();
     await page.locator('.lab input').fill('斜率');
     await page.locator('.lab button').click();
     await page.getByRole('heading',{name:/斜率/}).first().waitFor();

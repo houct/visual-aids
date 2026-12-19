@@ -1,10 +1,11 @@
 import { Clock, Layers, PencilLine } from 'lucide-react';
 import { STUDY_MINUTES, type BookLessonMeta } from '../../data/books';
 
-export function LessonTime({ lesson }: { lesson: BookLessonMeta }) {
+export function LessonTime({ lesson, compact = false }: { lesson: BookLessonMeta; compact?: boolean }) {
   const [min, max] = STUDY_MINUTES[lesson.studyTime];
-  return <span className="lesson-time inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
-    <Clock aria-hidden="true" size={14}/>約 {min}～{max} 分鐘
+  return <span className="lesson-time inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
+    title={compact ? '預估時間包含閱讀、操作與隨堂練習。換題加練與延伸實驗另計。' : undefined}>
+    <Clock aria-hidden="true" size={14}/>{compact ? `${min}–${max} 分` : `約 ${min}～${max} 分鐘`}
   </span>;
 }
 

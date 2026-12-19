@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Compass, FlaskConical, Search, Shapes, Star, Wrench } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Compass, FlaskConical, Layers, Search, Shapes, Star, Wrench } from 'lucide-react';
 import { GRADES, type AidItem } from '../types/aid';
 import { sumStarStats, type StarMap } from '../utils/stars';
-import { readingState, shelf } from '../data/bookshelf';
+import { featuredLesson, readingState, shelf } from '../data/bookshelf';
 import { readings, readingUrl } from '../data/readings';
 import { LessonTime } from '../book/components/LessonInfo';
 import { PieProgressRing } from '../book/components/PieProgressRing';
@@ -17,9 +17,15 @@ const tools = [
 ] as const;
 
 function LessonSummary({ lessons }: { lessons: BookLessonMeta[] }) {
-  if (!lessons.length) return <small>籌備中</small>;
   const figures = lessons.reduce((total, lesson) => total + lesson.figureCount, 0);
-  return <small>{lessons.length} 堂微課　·　{figures} 張互動圖解</small>;
+  return <small className="lesson-summary">
+    <span title={lessons.length+' 堂微課'}>
+      <BookOpen size={15} aria-hidden="true"/>{lessons.length}<span className="sr-only"> 堂微課</span>
+    </span>
+    <span title={figures+' 張互動圖解'}>
+      <Layers size={15} aria-hidden="true"/>{figures}<span className="sr-only"> 張互動圖解</span>
+    </span>
+  </small>;
 }
 
 function Chord() {
@@ -98,32 +104,29 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
           <div className="volumes" role="group" aria-label="選擇冊別">
             {shelf.map(v => <button key={v.id} aria-pressed={v === volume} onClick={() => {
               setVolume(v);
-              setOpen(v.chapters.find(c => c.lessons.length)?.name ?? '');
+              setOpen(v === featuredLesson?.volume ? featuredLesson.chapter.name : '');
             }}>{v.shortLabel}</button>)}
           </div>
-          {volume.chapters.some(ch=>ch.lessons.length) && <p className="time-note">
-            預估時間包含閱讀、操作與隨堂練習。換題加練與延伸實驗另計。
-          </p>}
           {volume.chapters.map((chapter,i) => {
             const expanded = open === chapter.name;
+            const featured = chapter === featuredLesson?.chapter;
+            const activeSection = current?.chapter === chapter ? current.section : featured ? featuredLesson?.section : undefined;
             const count = chapter.lessons.length;
-            const related = aids.filter(a => a.grade === volume.grade && a.unit === chapter.name);
-            const gradeLink = '#/grade/'+encodeURIComponent(volume.grade)+'?unit='+encodeURIComponent(chapter.name);
             return <article key={volume.id+chapter.name}>
               <h3><button aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : chapter.name)}>
                 <span className="number">{String(i+1).padStart(2,'0')}</span>
                 <span>{chapter.name === '指數與常用對數' ? '指數與對數' : chapter.name}</span>
-                <LessonSummary lessons={chapter.lessons}/><ChevronDown size={17} aria-hidden="true"/>
+                {featured ? <LessonSummary lessons={chapter.lessons}/> : <small className="chapter-status">開發中</small>}
+                <ChevronDown size={17} aria-hidden="true"/>
               </button></h3>
               {expanded && <div className="sections">
                 {!count && <p>{chapter.subUnits.map(s=>s.name).join('、')}</p>}
-                {chapter.sections.map(s => {
-                  const experiments = aids.filter(a => s.relatedAidSlugs?.includes(a.slug));
-                  return <details key={s.slug} open={s === current?.section}>
+                {chapter.sections.map(s =>
+                  <details key={s.slug} open={s === activeSection}>
                     <summary>
                       <ChevronDown size={15} aria-hidden="true"/>
                       <span>{s.code}　{s.title}</span>
-                      <LessonSummary lessons={s.lessons}/>
+                      {featured && <LessonSummary lessons={s.lessons}/>}
                     </summary>
                     {s.lessons.map(l => {
                       const ratio = progress[lessonProgressKey(s.slug,l.id)] ?? 0;
@@ -137,12 +140,11 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
                         </span>
                         <span className="lesson-code">{l.code}</span>
                         <span className="lesson-name">{l.extension && '延伸 · '}{l.title}</span>
-                        <LessonTime lesson={l}/>
+                        <LessonTime lesson={l} compact/>
                       </a>;
                     })}
-                    {experiments.map(a => <a className="experiment" key={a.slug} href={'#/aid/'+a.slug}><FlaskConical size={15}/>{a.title}</a>)}
-                  </details>;
-                })}
+                  </details>
+                )}
                 {volume.id === 'vol-1' && chapter.name === '數與式' &&
                   <nav className="chapter-readings" aria-label="本章延伸選讀">
                     {readings.map(item => <a key={item.slug} data-reading={item.slug} href={readingUrl(item)}>
@@ -150,7 +152,6 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
                       <span>{item.title}</span><small>{item.minutes} 分鐘</small><ArrowRight size={16}/>
                     </a>)}
                   </nav>}
-                {!!related.length && <a className="experiment" href={gradeLink}>本章實驗 · {related.length} 款 <ArrowRight size={15}/></a>}
               </div>}
             </article>;
           })}

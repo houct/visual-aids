@@ -11,6 +11,22 @@ export async function verifyVectorScale({page,click,progress,inspect,width}){
     assert.match(await hint.innerText(),pattern);
   };
   await inspect('initial');
+  await page.evaluate(()=>document.fonts.ready);
+  const layout=await $('.vs-stops').evaluate(group=>{
+    const rect=group.getBoundingClientRect();
+    const buttons=[...group.querySelectorAll('button')];
+    const boxes=buttons.map(b=>b.getBoundingClientRect());
+    const rows=new Map();
+    for(const box of boxes)rows.set(box.top,(rows.get(box.top)??0)+1);
+    return {
+      width:rect.width,rows:[...rows.values()],
+      fit:boxes.every((b,i)=>b.width>=44&&b.height>=44&&b.left>=rect.left-1&&b.right<=rect.right+1
+        &&buttons[i].scrollWidth<=buttons[i].clientWidth+1&&buttons[i].scrollHeight<=buttons[i].clientHeight+1
+        &&boxes.slice(0,i).every(a=>a.right<=b.left||a.bottom<=b.top)),
+    };
+  });
+  assert.deepEqual(layout.rows,layout.width>=372?[7]:[4,3]);
+  assert.ok(layout.fit,'coefficient buttons must fit, stay separate and have 44px touch targets');
   assert.equal(await $('#reason,#transfer').count(),0);
   await choose('老師全展');
   await $('.vi-summary').waitFor();
@@ -29,8 +45,12 @@ export async function verifyVectorScale({page,click,progress,inspect,width}){
     assert.match(await $('.vs-movie .vi-readout').innerText(),/−1/);
   }else assert.ok(!(await $('.vs-movie .vs-replay').isVisible()));
   const before=await progress();
-  for(const [n,word] of [['0','零向量'],['−1','反向量'],['負二分之三','反向'],['二分之三','同向'],['1','同向'],['二分之一','一半']]){
+  const buttonOffset=()=>$('.vs-stops').evaluate(el=>el.getBoundingClientRect().top-el.closest('figure').getBoundingClientRect().top);
+  const top=await buttonOffset();
+  for(const [n,word] of [['0','零向量'],['−1','反向量'],['負二分之三','反向'],['二分之三','同向'],['1','同向'],['2','長度加倍'],['二分之一','一半']]){
     await choose('係數 '+n);
+    assert.ok(Math.abs(await buttonOffset()-top)<1,'changing coefficients must not shift the buttons');
+    assert.equal(await $('.vs-stops [aria-pressed=true]').getAttribute('aria-label'),'係數 '+n);
     assert.ok((await $('.vo-direction').innerText()).includes(word));
     if(n.endsWith('二分之三')){
       const ends=await $('.vs-shadow .vs-point').allTextContents();
