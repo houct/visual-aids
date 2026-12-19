@@ -1,0 +1,89 @@
+.vl-files { padding:0 9px; font-size:14px; margin-right:6px }
+.vl-files svg { color:var(--primary) }
+.vl-tray { bottom:20px; left:50%; transform:translateX(-50%); padding:5px; max-width:calc(100% - 32px); box-shadow:0 4px 22px #27375016; width:max-content; z-index:1 }
+.vl-tray-buttons,.vl-expression,.vl-on-scale,.vl-factor label,.vl-style-options,.vl-result-name,.vl-confirm,.vl-factor>div { display:flex; align-items:center; gap:4px }
+.vl-tray-buttons { justify-content:center; flex-wrap:wrap }
+.vl-tray button,.vl-tray .vl-tray-buttons button { padding:0 12px; font-size:14px; color:#394865; font-weight:600; border-radius:10px }
+.vl-tray button svg { width:17px }
+.vl-start { text-align:center }
+.vl-start p { padding:6px 10px; color:var(--muted); font-size:13px }
+.vl-lab .vl-start button { width:100%; background:var(--wash); color:var(--primary); gap:10px }
+.vl-lab .vl-start button svg { width:40px; height:26px }
+.vl-tray .vl-tray-buttons button.is-main { background:var(--primary);color:white }
+.vl-lab .vl-tray button.is-main:hover { background:#353eb0;color:white }
+.vl-expression { justify-content:center; font-size:15px; gap:8px; flex-wrap:wrap; padding:4px 8px 6px }
+.vl-expression span:last-of-type { font-size:14px; color:var(--muted) }
+.vl-expression b { font:italic bold 19px Georgia,serif }
+.vl-on-scale { padding:3px 10px; gap:14px; font-size:14px; color:var(--primary) }
+.vl-on-scale input,.vl-factor input[type=range] { accent-color:var(--primary); min-width:0; flex:1; height:30px; touch-action:none }
+.vl-tray+.vl-options { z-index:1 }
+.vl-list { position:relative }
+.vl-item small { display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis }
+.vl-lab .vl-new-link,.vl-lab .vl-flip { margin:6px 12px 0; padding:0 10px; color:var(--primary); font-size:14px; font-weight:600 }
+.vl-style-options { justify-content:space-between; margin:0 0 12px; color:var(--muted); font-size:14px }
+.vl-style-options input { accent-color:var(--primary) }
+.vl-style-options select { background:#f1f4fa; padding:5px; border-radius:6px }
+.vl-rule { background:#eef2ff; margin:0 0 12px; padding:5px 12px 12px; border-radius:10px }
+.vl-rule b { color:var(--primary); overflow-wrap:anywhere }
+.vl-rule button { margin-left:12px; text-decoration:underline; font-size:14px }
+.vl-rule p,.vl-connect p { color:var(--muted);font-size:13px;line-height:1.7;overflow-wrap:anywhere }
+.vl-actions { flex-wrap:wrap }
+.vl-actions button { padding:0 6px }
+.vl-connect form { flex:1; min-height:0; display:flex; flex-direction:column }
+.vl-connect .vl-panel-body { padding:16px }
+.vl-connect select,.vl-result-name input,.vl-factor input:not([type=range]) { border:1px solid #d5dcea; border-radius:8px; height:42px; padding:0 8px; width:100%;color:var(--ink); font-size:15px; background:white }
+.vl-result-name,.vl-factor label { justify-content:space-between; margin:12px 0; font-size:14px }
+.vl-factor label input:not([type=range]),.vl-result-name input { width:55% }
+.vl-result { display:flex; gap:5px; justify-content:space-between; flex-wrap:wrap; padding:12px; background:#f1f4ff; margin:14px 0; border-radius:10px;overflow-wrap:anywhere }
+.vl-result [role=alert] { color:#a43c15;font-size:14px }
+.vl-operands { display:flex; align-items:center; gap:10px }
+.vl-operands label { flex:1; min-width:0; font-size:13px; color:var(--muted) }
+.vl-operands select { margin-top:4px }
+.vl-connect .vl-flip { margin:6px 0 }
+.vl-factor input[type=range] { width:100% }
+.vl-factor>div button { flex:1; background:#f1f4fa; font-size:14px }
+.vl-confirm { border-top:1px solid var(--line); padding:12px; gap:12px }
+.vl-confirm button:first-child { min-width:64px }
+.vl-lab .vl-works { width:min(94vw,500px); padding:18px }
+.vl-lab button.vl-card { padding:12px 6px; text-align:left; white-space:normal; justify-content:flex-start; gap:14px; margin:6px 0; width:100%;border:1px solid var(--line) }
+.vl-lab button.vl-card svg { width:78px; height:54px }
+.vl-card b { color:var(--ink); display:block; margin-bottom:3px }
+.vl-card small { color:var(--muted); font-size:13px; display:block }
+.vl-works .vl-actions button { color:var(--primary); background:#f1f4ff; margin:0 3px }
+.vl-pending { overflow-wrap:anywhere }
+.vl-pending h3 { margin:12px 0; font-weight:600 }
+.vl-pending ul { padding:12px; margin:12px 0; background:#f6f8ff; border-radius:10px }
+@media(prefers-reduced-motion:no-preference){
+  .vl-step { animation:vl-trace .65s cubic-bezier(.3,.1,.2,1) }
+  @keyframes vl-trace { from{transform:translate(var(--slide-x),var(--slide-y))} to{transform:none} }
+}
+@container vl-plot (max-width: 880px){
+  .vl-tray { bottom:68px }
+  .vl-tray .vl-tray-buttons button { padding:0 8px }
+}
+.vl-board { container:vl-plot / size }
+@container vl-plot (max-width: 500px){
+  .vl-tray {max-width:calc(100% - 14px)}
+  .vl-expression { padding:0 4px 2px; font-size:14px; gap:5px }
+  .vl-expression b { font-size:16px }
+  .vl-tray .vl-tray-buttons button { padding:0 7px; font-size:13px; min-height:42px;gap:4px }
+  .vl-tray .vl-tray-buttons button svg { display:none }
+}
+@container vl-plot (max-height:360px) {
+  .vl-tray { bottom:4px; left:6px; transform:none }
+  .vl-zoom { right:6px; bottom:auto; top:62px }
+}
+@media(max-width:760px){
+  .vl-files { margin:0; padding:0 }
+  .vl-connect .vl-panel-body { padding:10px 14px }
+  .vl-confirm { padding:6px 10px }
+  .vl-result { margin:6px 0; padding:7px }
+  .vl-lab.is-open .vl-tray { display:none }
+  .vl-lab .vl-card svg { max-width:54px }
+  .vl-header .vl-files span { display:none }
+}
+@media(max-width:398px){.vl-brand { display:none }}
+@media(max-width:350px){
+  .vl-header h1 { font-size:14px }
+  .vl-lab .vl-header :is(a,button) { min-width:40px }
+}

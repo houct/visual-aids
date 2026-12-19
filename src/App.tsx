@@ -12,6 +12,7 @@ import { AidViewer } from './components/AidViewer';
 // Load a book only when opened. Switching lessons must also switch the session key.
 const ElectiveB = lazy(() => import('./book/electiveB/ElectiveB'));
 const ReadingPage = lazy(() => import('./book/readings/ReadingPage'));
+const LabPage = lazy(() => import('./labs/LabPage'));
 const Elective = lazy(() => import('./book/electiveA/Elective'));
 const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
 const PolynomialLesson = lazy(() => import('./book/chapter4/PolynomialLesson'));
@@ -34,6 +35,7 @@ const slopeLessons = [
 
 type RouteState =
   | { page: 'home' }
+  | { page: 'lab' }
   | { page: 'book'; slug?: string; lessonId?: string; reading?: string }
   | { page: 'reading'; slug: string }
   | { page: 'grade'; grade: GradeId; unit?: string }
@@ -46,6 +48,8 @@ const VALID_GRADES = new Set<GradeId>(['10', '11A', '11B', '12甲', '12乙', '�
 function parseHash(): RouteState {
   const hash = window.location.hash || '#/';
   const [pathPart, queryPart = ''] = hash.split('?');
+
+  if (pathPart === '#/lab/vector2d') return { page: 'lab' };
 
   const reading = readings.find(item => pathPart === '#/read/' + item.slug);
   if (reading) return { page: 'reading', slug: reading.slug };
@@ -120,6 +124,12 @@ export function App() {
   const openAid = (slug: string) => {
     window.location.hash = `#/aid/${encodeURIComponent(slug)}`;
   };
+
+  if (route.page === 'lab') {
+    return <Suspense fallback={<p className="p-10" role="status">正在開啟平面向量實驗室…</p>}>
+      <LabPage/>
+    </Suspense>;
+  }
 
   if (route.page === 'reading') {
     const item = readings.find(r => r.slug === route.slug)!;

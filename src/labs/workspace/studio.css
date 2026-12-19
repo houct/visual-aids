@@ -1,0 +1,78 @@
+.vl-lab.mx-lab { grid-template-columns:minmax(0,1fr) clamp(322px,27vw,380px) }
+.vl-lab.mx-resume { display:grid; grid-template-rows:1fr; background:#f3f6fa }
+.mx-resume .vl-help { background:white; box-shadow:var(--shadow) }
+.mx-resume .vl-help p { color:var(--muted) }
+.vl-lab .vl-start { max-width:calc(100% - 12px); width:fit-content }
+.vl-lab .vl-start button { width:auto; padding:0 11px; gap:4px; font-size:13px }
+.vl-lab .vl-start button+button { margin-left:3px; background:#e2f6f3; color:#006c60 }
+.vl-lab button.mx-challenge { width:100%; background:#e2f6f3; color:#006c60; font-weight:600 }
+.mx-draft { display:flex; gap:6px; align-items:center; border-top:1px solid var(--line); padding:4px 0 }
+.vl-works .mx-draft button:first-child { flex:1; justify-content:space-between; white-space:normal; overflow-wrap:anywhere; padding:4px; text-align:left }
+.mx-draft small { color:var(--muted); flex:none; font-size:12px }
+.mx-draft button+button { min-width:42px }
+.vl-spacing { position:absolute; bottom:24px; left:18px; padding:6px 9px; background:#ffffffec; pointer-events:none; color:#47607e; border-radius:8px; max-width:calc(100% - 220px); overflow-wrap:anywhere }
+.mx-panel { font-size:14px }
+.mx-title,.mx-row,.mx-play,.mx-tabs,.mx-read,.mx-check { display:flex; align-items:center; gap:6px }
+.mx-title { justify-content:space-between; padding:10px 10px 10px 20px; font-size:17px; border-bottom:1px solid var(--line) }
+.mx-title button { width:40px }
+.mx-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:16px 18px calc(18px + env(safe-area-inset-bottom)) }
+.mx-body p { color:var(--muted); line-height:1.65; margin:9px 0; font-size:13px }
+.mx-body p[role=alert] { color:#ad3d1e }
+.mx-tabs { background:#eff2f8; border-radius:12px; padding:4px }
+.mx-tabs button,.mx-row>* { flex:1; min-width:0 }
+.mx-tabs button[aria-pressed=true] { color:var(--primary); background:white; font-weight:700; box-shadow:var(--shadow) }
+.mx-read { min-height:50px; flex-wrap:wrap; gap:5px 16px; padding:9px 2px; font-weight:600; font-size:16px; overflow-wrap:anywhere }
+.mx-read b,.mx-check p[role=status] { color:#006c60; background:#e2f6f3; padding:4px 8px; border-radius:8px; font-size:14px }
+.mx-axis { display:grid; grid-template-columns:minmax(48px,auto) minmax(70px,1fr) 74px; align-items:center; gap:10px; margin:5px 0; color:var(--tone) }
+.mx-axis label { font:bold italic 22px Georgia,serif; max-width:95px; overflow-wrap:anywhere }
+.mx-axis label span { font-size:17px }
+.mx-axis b { text-align:center }
+.mx-axis input[type=range] { width:100%; min-width:0; height:42px; cursor:pointer; accent-color:var(--tone); touch-action:pan-y }
+.mx-axis input:disabled { cursor:default; opacity:.5 }
+.mx-number,.mx-body select { border:1px solid #d3dbea; background:white; border-radius:9px; padding:5px 8px; min-height:40px; min-width:0; font-size:16px; color:inherit }
+.mx-number { width:100%; text-align:center }
+.mx-number[aria-invalid=true] { border-color:#c25719; background:#fff6ed }
+.mx-body select { cursor:pointer; font-size:14px }
+.mx-row,.mx-play { margin:13px 0 9px }
+.mx-row>select { flex:0 1 66% }
+.mx-row,.mx-play,.mx-check { justify-content:space-between }
+.mx-play button,.mx-row button,.mx-check button:not(.vl-primary) { flex:1; background:#f2f5fa; color:#394865; min-width:40px; gap:4px }
+.mx-play button[aria-pressed=true],.mx-row button[aria-pressed=true] { background:var(--wash); color:var(--primary); font-weight:600 }
+.mx-row button svg,.mx-play button svg { width:17px }
+.mx-play select { width:56px }
+.mx-body .mx-clear,.mx-body .mx-more,.mx-answer button { color:var(--primary); font-weight:600; width:100% }
+.mx-body .mx-more { margin-top:12px; border-top:1px solid var(--line); border-radius:0; padding:10px 0; justify-content:space-between }
+.mx-more[aria-expanded=true] svg { transform:rotate(180deg) }
+.mx-settings { padding-bottom:6px }
+.mx-settings .mx-row label { color:var(--muted); text-align:center }
+.mx-position { display:grid; grid-template-columns:48px 1fr 1fr; gap:6px; align-items:center; margin:7px 0; overflow-wrap:anywhere }
+.mx-position span { grid-column:2/-1 }
+.mx-position b { font:bold italic 19px Georgia,serif }
+.mx-answer { background:#f3f6fa; padding:14px; border-radius:12px; font-size:16px; overflow-wrap:anywhere }
+.mx-answer button { margin-top:8px; background:white; font-size:14px }
+.mx-answer label { display:flex; align-items:center; gap:10px; font-size:14px; margin-top:8px }
+.mx-answer input { flex:1; min-width:0; height:44px; accent-color:var(--primary) }
+.mx-check { flex-wrap:wrap; margin:10px 0 }
+.mx-check p { width:100%; margin:2px 0 }
+@container vl-plot (max-width:530px) {
+  .vl-spacing { bottom:12px; left:6px; font-size:11px; padding:4px; max-width:calc(100% - 210px) }
+  .vl-cursor { display:none }
+  .mx-lab .vl-zoom { top:auto; bottom:8px; right:8px }
+}
+@media(max-width:760px) {
+  .vl-lab.mx-lab { grid-template-columns:minmax(0,1fr); grid-template-rows:var(--bar) minmax(0,1fr) auto }
+  .mx-panel { height:min(42dvh,352px) }
+  .mx-title { padding:0 8px 0 14px; font-size:15px }
+  .mx-body { padding:6px 12px calc(10px + env(safe-area-inset-bottom)) }
+  .mx-read { min-height:34px; font-size:15px; padding:4px }
+  .mx-axis { margin:2px 0 }
+  .mx-row,.mx-play { margin:7px 0 }
+  .mx-body button,.mx-axis input[type=range] { min-height:44px }
+}
+@media(max-height:510px) and (max-width:760px) and (min-width:575px){
+  .vl-lab.mx-lab { grid-template-columns:minmax(0,1fr) min(48vw,310px); grid-template-rows:var(--bar) minmax(0,1fr) }
+  .mx-panel { grid-area:2/2; height:auto; border-left:1px solid var(--line) }
+}
+@media(max-width:350px){
+  .vl-lab .vl-start button { padding:0 6px }
+}
