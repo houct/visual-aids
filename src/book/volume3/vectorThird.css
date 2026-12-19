@@ -1,0 +1,85 @@
+.vt-layout { display:grid; align-items:start; gap:1rem 2rem; }
+.vt-lesson .vi .vt-figure, .vt-lesson .vt-question {
+  width:100%; max-width:396px; padding:12px; margin-inline:auto; overflow-anchor:none;
+  background:var(--vi-paper); border:1px solid var(--vi-edge); border-radius:18px;
+}
+.vt-lesson .vt-figure figcaption { line-height:1.6; font-size:15px; color:#504e49; }
+.vt-figure > svg { display:block; width:100%; height:clamp(137px,100svh - 458px,240px); }
+.vt-figure .vi-handle[aria-disabled=true] { cursor:default; }
+.vt-figure .vi-handle { touch-action:none; }
+.vt-figure .vi-instruction { min-height:3.2em; font-size:14px; padding:5px 3px 0; line-height:1.5; }
+.vt-values,.vt-example { display:grid; align-items:center; text-align:center; border-radius:8px; font-variant-numeric:tabular-nums; }
+.vt-values { grid-template-columns:1fr 30%; background:#edf6f2; min-height:39px; }
+.vt-lesson .vi .vt-values button[data-link] { color:#0e6555; font-size:15px; }
+.vt-values button+button { border-left:1px solid #c5ded3; white-space:nowrap; }
+.vt-example { margin-block:4px 8px; grid-template-columns:1fr 1fr 30%; color:#914310; background:#fff4df; min-height:31px; font-size:14px; }
+.vt-move,.vt-directions,.vt-options { display:grid; gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.vt-directions { margin-top:6px; grid-template-columns:1fr 1fr; }
+.vt-figure :is(.vt-move,.vt-directions) button {
+  line-height:1.25; min-height:42px; padding:4px; font-size:15px; font-weight:600;
+  color:#3b4086; background:#f6f6fe; border:1px solid #c8c9ec; border-radius:10px;
+}
+.vt-figure .vt-directions button[aria-pressed=true] { border-color:#5756b6; background:#e3e2ff; }
+.vt-figure .vt-directions button:last-child[aria-pressed=true] { color:#0d6258; border-color:#177663; background:#dcf5ec; }
+.vt-figure :is(.vt-move,.vt-directions) button:disabled:not([aria-pressed=true]) { opacity:.58; }
+.vt-figure :is(.vt-move,.vt-directions) button[data-vn-focus=task] { background:#944704; color:white; border-color:#944704; }
+.vt-lesson .vi button:is([data-link=reverse],[data-link=pqX],[data-link=tripX],[data-link=backX]) { --ink-rgb:8 103 84; }
+.vt-lesson .vi button:is([data-link=half],[data-link=pqY],[data-link=tripY],[data-link=backY]) { --ink-rgb:158 68 9; }
+.vt-lesson[data-point=halfPair] .vt-example b,.vt-lesson[data-point=halfLen] .vt-example > :last-child,
+.vt-lesson[data-point=zeroPair] .vt-example b,.vt-lesson[data-point=zeroLen] .vt-example > :last-child,
+.vt-lesson[data-point=oppositeSigns] .vt-values > :first-child,.vt-lesson[data-point=tripLen] .vt-values > :last-child,
+.vt-lesson[data-point=backX] .vt-question [data-link=backX],.vt-lesson[data-point=backY] .vt-question [data-link=backY],
+.vt-lesson .vt-work .vi-expression[data-emphasis=true] { border-radius:5px; background:#ffe5a2; }
+.vt-lesson .vt-question { max-width:540px; padding:16px 20px; margin-block:1.6rem 1rem; }
+.vt-trip { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,38%); gap:10px; align-items:center; }
+.vt-trip svg { width:100%; }
+.vt-question .rg-prompt { font-size:17px; text-align:left; margin-block:6px; }
+.vt-question .vt-options .c3-choice { width:100%; padding:5px 1px; font-size:16px; white-space:nowrap; }
+.vt-options button[aria-pressed=true] { background:#fff1dd; border-color:#ce985e; }
+.vt-options button[aria-pressed=true]:disabled { color:var(--vi-green); border-color:#087a68; background:#dcf5ec; opacity:1; }
+.vt-lesson .vt-question .vo-eval {
+  display:grid; align-items:center; min-height:3.65em; font-size:15px; color:#5d5a53;
+  line-height:1.5; padding:4px 6px; border-radius:6px; margin-top:5px;
+}
+.vt-lesson .vt-question .vo-eval[data-result=wrong] { color:#8a3e10; background:#ffeed7; }
+.vt-lesson .vt-question .vo-eval[data-result=right] { color:#0b6555; background:#edf7f4; }
+.vt-calc { display:grid; gap:10px 16px; margin-top:8px; align-items:center; }
+.vt-pq { width:100%; height:clamp(112px,100svh - 488px,180px); background:#f8f7f2; border-radius:12px; }
+.vt-work { width:100%; min-width:0; max-width:355px; margin:auto; }
+.vt-work .vi-instruction { font-size:14px; text-align:center; line-height:1.5; }
+.vt-work .vi-builder { margin:6px auto 0; width:auto; }
+.vt-work .vi-bank { margin:auto; }
+.vt-work .vi-expression { justify-content:center; }
+.vt-work .vi-expression button[data-link] { font-size:.85em; }
+.vt-work .vi-confirm { margin:0; min-height:46px; display:grid; align-items:center; }
+.vt-work .vi-confirm .c3-solution { margin:0; padding:4px; line-height:1.4; }
+.vt-work .vi-instruction[data-retry=true] { color:#8a3e10; background:#ffeed7; border-radius:6px; }
+.vt-explain { margin-top:12px; }
+@media(min-width:860px) {
+  .vt-layout { grid-template-columns:minmax(0,1fr) minmax(305px,.9fr); grid-template-rows:auto 1fr; }
+  .vt-layout .vt-figure { grid-column:2; grid-row:1 / span 2; position:sticky; top:64px; }
+}
+@media(min-width:750px) {
+  .vt-calc { grid-template-columns:minmax(0,1fr) 344px; }
+}
+@media(max-width:560px) {
+  .vt-lesson .vi .vt-question { padding:11px; }
+  .vt-trip { grid-template-columns:minmax(0,1fr) 112px; gap:4px; }
+  .vt-trip .book-prose { font-size:16px; line-height:1.68; }
+  .vt-question .vt-options .c3-choice { font-size:15px; }
+  .vt-lesson .vi [data-practice="1"] { padding-inline:9px; }
+}
+@media(max-width:365px),(max-height:640px) {
+  .vt-lesson .vi .vt-figure { padding:7px; }
+  .vt-figure :is(.vt-move,.vt-directions) button { font-size:14px; min-height:38px; }
+  .vt-lesson .vi .vt-values button[data-link],.vt-example { font-size:13px; }
+  .vt-values { min-height:33px; }
+  .vt-example { margin-block:3px 5px; min-height:26px; }
+  .vt-work .vi-instruction { font-size:13px; }
+  .vt-work .vi-builder .vi-expression { margin:6px auto; }
+  .vt-lesson .vt-calc { gap:4px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .vt-values button,.vt-example b,.vt-example span,.vt-work .vi-expression { transition:background-color .28s; }
+  .vt-lesson .vi .vi-variant[data-enter],.vt-lesson .vi #apply[data-enter],.vt-lesson .vi #apply>.animate-book-scale { animation:vi-fade .38s ease-out; }
+}

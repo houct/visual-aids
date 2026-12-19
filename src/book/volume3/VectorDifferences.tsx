@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
+import type { Links } from './VectorReading';
 import { accepted, bankFor, components, moveCard, rowValues, signed, solved, type Draft, type Point } from './vectorModel';
 
 const partner=(index:number)=>index%2===0?index+1:index-1;
@@ -14,9 +15,14 @@ type Props={
   setWork:(draft:Draft)=>void;
   tone:(ok:boolean)=>void;
   names:string;
+  disabled?:boolean;
+  links?:Links;
+  marker?:string;
+  inlineFeedback?:boolean;
+  axes?:[string,string];
 };
 
-export function Differences({terms,work,setWork,tone,names}:Props){
+export function Differences({terms,work,setWork,tone,names,disabled=false,links,marker,inlineFeedback=false,axes}:Props){
   const root=useRef<HTMLDivElement>(null);
   const lastReturn=useRef<number|null>(null);
   const drag=useRef<{id:number;x:number;y:number;card:number;moved:boolean}|null>(null);
@@ -29,7 +35,7 @@ export function Differences({terms,work,setWork,tone,names}:Props){
   const locked=(i:number)=>accepted(work,terms,i);
 
   function place(card:number,to:Target){
-    if(to===null)return;
+    if(disabled||to===null)return;
     const draft=moveCard(work,terms,card,to==='bank'?null:to);
     if(draft===work)return;
     const source=flat.indexOf(card);
@@ -89,7 +95,7 @@ export function Differences({terms,work,setWork,tone,names}:Props){
   const mistakes=terms.map((_,i)=>work.checked[i]&&!locked(i)?hint(i):'').filter(Boolean);
   return <div ref={root} className="vi-builder">
     <div className="vi-bank" data-over={ghost?.over==='bank'} aria-label="可用的坐標" role="group">
-      {bank.map((n,j)=><button key={j} type="button" disabled={flat.includes(j)}
+      {bank.map((n,j)=><button key={j} type="button" disabled={disabled||flat.includes(j)}
         {...actions(j)}>{signed(n)}</button>)}
     </div>
     {ghost&&createPortal(<span aria-hidden className="vi-ghost" style={{left:ghost.x,top:ghost.y}}>
@@ -101,15 +107,16 @@ export function Differences({terms,work,setWork,tone,names}:Props){
       const value=end===null||start===null?'？':signed(end-start);
       const cell=(j:number)=>{
         const slot=i*2+j,n=row[j];
-        return <button type="button" className="vi-slot" disabled={locked(i)}
+        return <button type="button" className="vi-slot" disabled={disabled||locked(i)}
           data-slot={slot} data-active={(ghost?ghost.over:next)===slot}
           data-over={ghost?.over===slot} {...actions(flat[slot],slot)}
           aria-label={axis[i]+'第'+(j+1)+'格'+(n===null?'空格':' '+signed(n)+(locked(i)?'，正確':'，點選取回'))}>
           {n===null?'':j===1&&n<0?'('+signed(n)+')':signed(n)}
         </button>;
       };
-      return <div className="vi-expression" role="group" aria-label={axis[i]+'列式'} key={i}>
-        <strong>{axis[i]}</strong>{cell(0)}<span>−</span>{cell(1)}<span>＝</span>
+      const ref=axes?.[i]??(i?'pqY':'pqX');
+      return <div className="vi-expression" role="group" aria-label={axis[i]+'列式'} key={i} data-emphasis={marker===ref}>
+        {links?<button {...links.link(ref)}>{axis[i]}</button>:<strong>{axis[i]}</strong>}{cell(0)}<span>−</span>{cell(1)}<span>＝</span>
         <output aria-live="polite">{value}</output>
         {locked(i)&&<Check className="vi-ok" aria-label="正確" size={17}/>}
       </div>;
@@ -117,11 +124,11 @@ export function Differences({terms,work,setWork,tone,names}:Props){
     <div className="vi-confirm">
       {done?<p className="c3-solution" role="status">
         <Tex math={'\\overrightharpoon{'+names+'}=('+components(terms).join(',')+')'}/>
-      </p>:<button className="c3-next" disabled={flat.includes(null)} onClick={()=>{
+      </p>:<button className="c3-next" disabled={disabled||flat.includes(null)} onClick={()=>{
         const checked={...work,checked:terms.map(()=>true)};
         tone(solved(checked,terms));setWork(checked);
       }}>核對列式</button>}
     </div>
-    {mistakes.length>0&&<p role="status" className="vi-feedback">{[...new Set(mistakes)].join('')}</p>}
+    {!inlineFeedback&&mistakes.length>0&&<p role="status" className="vi-feedback">{[...new Set(mistakes)].join('')}</p>}
   </div>;
 }

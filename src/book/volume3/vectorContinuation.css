@@ -1,0 +1,103 @@
+.vo-eighteen .vo-same-pair { display:flex; gap:1.1em; }
+.vo-eighteen .vo-same-pair strong { padding-inline:5px; border-radius:4px; font-weight:650; }
+.vo-eighteen .vo-same-pair strong:first-child { color:#a4440c; }
+.vo-eighteen[data-point=where] .vo-same-pair strong:first-child,
+.vo-eighteen[data-point=walk] .vo-same-pair strong:last-child,
+.vo-eighteen[data-point=pair] .vo-same-pair strong { background:#ffe8a8; }
+
+.vo-eighteen .vi-demo { align-items:start; }
+.vo-eighteen .vi .vi-triangle {
+  display:grid; width:100%; margin-inline:auto; padding:12px;
+  border:1px solid var(--vi-edge); background:var(--vi-paper); border-radius:18px;
+  max-width:396px; overflow-anchor:none;
+}
+.vo-eighteen .vi .vi-triangle figcaption {
+  display:flex; align-items:center; justify-content:flex-start; min-height:32px;
+  text-align:left; margin:0; font-weight:600; font-size:15px;
+}
+.vo-eighteen .vi .vi-triangle .vi-replay {
+  margin:0 0 0 auto; display:inline-flex; align-items:center; gap:3px;
+  min-height:32px; height:32px; padding-block:0;
+}
+.vo-eighteen .vi-triangle .vi-replay:disabled { opacity:.55; }
+.vo-eighteen .vi .vi-triangle > svg { width:100%; height:clamp(168px,calc(100svh - 388px),288px); margin:0 auto; }
+.vo-eighteen .vo-components { display:grid; gap:5px; font:600 16px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.vo-eighteen .rg-question { display:grid; gap:4px; }
+.vo-eighteen .rg-question .rg-prompt {
+  margin:3px 0 0; line-height:1.55; font-weight:650; color:#373733; text-align:center;
+}
+.vo-eighteen .vi .vi-predict { color:#155e54; font-weight:600; margin-bottom:.45rem; }
+.vo-eighteen .vn-intro .c3-heading { display:flex; align-items:center; flex-wrap:wrap; }
+.vo-eighteen .vo-key {
+  margin-inline-start:auto; font:500 13px/1.5 system-ui,sans-serif; letter-spacing:0; color:#696557;
+}
+.vo-eighteen .vi .vi-answer .vo-return {
+  display:inline-block; margin:.3rem 0; font-size:.95rem; padding:5px 0; border-bottom:1px dotted;
+}
+.vo-eighteen .vo-conclusion { min-height:5.5em; }
+@media(min-width:860px){ .vo-eighteen .vi .vi-answer .vo-return { display:none; } }
+@media(prefers-reduced-motion:no-preference) {
+  .vo-eighteen .vi .vi-displacement.animate-book-left,
+  .vo-eighteen .vi #investigation.animate-book-reveal [data-example] > :is(h2,p),
+  .vo-eighteen .vi #investigation.animate-book-reveal .vi-notes,
+  .vo-eighteen .vi #investigation.animate-book-reveal .vi-triangle {
+    animation:vi-fade .38s ease-out;
+  }
+}
+.vo-components .vo-x,.vo-components .vo-y {
+  display:grid; align-items:center; grid-template-columns:3em 1fr; min-height:32px;
+  border-radius:8px; padding:2px 8px;
+}
+.vo-components .vo-x { color:var(--vi-green); background:#edf6f2; }
+.vo-components .vo-x span { text-align:center; }
+.vo-components .vo-y { color:#a4440c; background:#fff6e9; padding-block:6px; }
+.vo-eighteen .vo-y .vi-actions { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.vo-eighteen .vo-y .vi-actions .c3-choice { min-width:0; border-radius:8px; padding:4px; line-height:1; }
+.vo-eighteen .vo-y .katex { font-size:1.12rem; }
+.vo-eighteen .vo-y button[aria-pressed=true]:enabled { color:#89400f; border-color:#bd6c2d; background:#ffe4bf; }
+.vo-eighteen .vo-y button[aria-pressed=true]:disabled { color:#065a4b; background:#d5eee4; border-color:#278678; opacity:1; }
+.vo-eighteen .vo-components .vo-eval {
+  min-height:34px; display:flex; gap:1em; justify-content:center; align-items:center;
+  border-radius:6px; color:#4b504f; font-size:15px;
+}
+.vo-components .vo-eval[data-result=wrong] { color:#8a3e10; background:#ffeed7; }
+.vo-components .vo-eval[data-result=right] { color:var(--vi-green); }
+.vo-eighteen[data-point=subtractX] .vo-x,.vo-eighteen[data-point=subtractY] .vo-eval,
+.vo-eighteen[data-point=components] .vo-eval,.vo-eighteen[data-point=op] .vo-origin-sum,
+.vo-eighteen[data-point=zero] .vi-origin tr:last-child td:first-of-type,
+.vo-eighteen[data-point=pointP] .vi-origin tr:last-child td:nth-of-type(2),
+.vo-eighteen[data-point=invariant] .vi-origin td:last-child { background:#ffedb9; }
+.vo-eighteen .vo-origin-sum { min-height:44px; display:grid; place-items:center; margin:2px auto 9px; font-size:15px; color:#146254; border-radius:8px; background:#ecf5ef; }
+.vo-eighteen .vi-origin-plot button { min-width:162px; }
+.vo-eighteen .vi-origin table { table-layout:fixed; }
+.vo-eighteen .vi-origin tbody tr { height:42px; }
+.vo-eighteen .vi-origin td,.vo-eighteen .vi-origin th { padding-inline:0; }
+.vo-eighteen .vi-origin tr > :first-child { width:20%; }
+.vo-eighteen .vi-origin tr > :nth-child(2) { width:29%; }
+.vo-eighteen .vi-origin tr > :nth-child(3) { width:27%; }
+.vo-eighteen .vi-origin .vo-origin-sum .katex { font-size:1.08em; }
+.vo-eighteen .vi .vi-origin-plot button[data-vn-focus=task] { background:#924205; color:white; }
+.vo-eighteen[data-vn-beat="18"] .vi-position { background:transparent; }
+@media(max-width:859px) {
+  .vo-eighteen .vi .vi-triangle { position:static; }
+  .vo-eighteen .vi .vi-triangle > svg { height:clamp(152px,calc(100svh - 395px),min(77vw,286px)); }
+  .vo-eighteen .vi-notes button { scroll-margin-top:4rem; }
+  .vo-eighteen .vi-origin table { margin-top:10px; }
+  .vo-eighteen .vi-origin-plot > svg { height:clamp(158px,calc(100svh - 460px),222px); }
+}
+@media(max-width:359px) {
+  .vo-eighteen .vi .vi-triangle { padding:7px; border-radius:12px; }
+  .vo-eighteen .vo-components { font-size:14px; gap:4px; }
+  .vo-eighteen .vo-components .vo-eval { font-size:14px; }
+  .vo-eighteen .vi-origin table { font-size:12px; }
+  .vo-eighteen .vi-origin td,.vo-eighteen .vi-origin th { padding-block:2px; }
+  .vo-eighteen .vi-origin tbody tr { height:29px; }
+  .vo-eighteen .vo-origin-sum { min-height:32px; margin-block:0 5px; }
+  .vo-eighteen .vi-origin { row-gap:4px; }
+}
+@media(prefers-reduced-motion:no-preference){
+  .vo-eighteen .vo-components > div,.vo-eighteen .vo-origin-sum,.vo-eighteen .vi-origin td,
+  .vo-eighteen .vo-same-pair strong,.vo-eighteen .vi-rules dd { transition:background-color .32s ease; }
+  .vo-eighteen .vo-distance { animation:vi-fade .42s ease-out; }
+  .vo-eighteen .vo-distance rect { transition:opacity .26s ease; }
+}

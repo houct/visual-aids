@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 // Called inside the regular chapter runner, in a fresh browser context per viewport.
 export async function verifyVectorBasics({page,click,progress,inspect,width}){
   const $=s=>page.locator(s);
+  // Check the catalog entry before exercising the earlier construction controls.
+  // The two --full35 suites cover the complete default lesson.
+  assert.match(await $('.vn-entry').innerText(),/全課 35 拍/);
+  assert.equal(await $('.vn-dock').count(),0);
+  const classic=new URL(page.url());
+  classic.searchParams.set('guide','classic35');
+  await page.goto(classic.href);
+  await $('.vi [data-panel=main]').waitFor();
   const button=name=>page.getByRole('button',{name,exact:true});
   const choose=name=>click(button(name));
   const plane=$('[data-panel=main]');
@@ -95,7 +103,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await plane.getAttribute('data-focus'),'');
   const gridTop=()=>svg.evaluate(el=>el.getBoundingClientRect().top+scrollY);
   const beforeCompare=await gridTop();
-  await choose('平移一支相等的箭頭');
+  await choose('試試平移');
   await plane.locator('[data-shaft]').waitFor();
   assert.ok(Math.abs(await gridTop()-beforeCompare)<1,'keep the coordinate grid in place');
   assert.equal(await plane.locator('.vi-controls').count(),0);
@@ -118,26 +126,26 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.match(await plane.locator('.vi-constant').innerText(),/位移 \(3, 2\)/);
   assert.equal(await plane.locator('.vi-gesture').count(),0);
   assert.match(await svg.getAttribute('aria-label'),/綠箭頭從 \(−4, 2\) 到 \(−1, 4\)/);
-  await choose('換你畫一支相等的箭頭');
+  await choose('從 C 畫箭頭');
   assert.equal(await svg.locator('.vi-pulse').count(),1);
-  assert.ok(await button('確認並疊合').isDisabled());
+  assert.ok(await button('核對箭頭').isDisabled());
   const before=await progress();
   await draw(3,2);
   assert.equal(await svg.locator('.vi-pulse').count(),0);
-  await choose('確認並疊合');
+  await choose('核對箭頭');
   assert.match(await plane.innerText(),/一樣長/);
   assert.equal(await progress(),before);
   assert.equal(await $('[data-example]').count(),0);
   await inspect('wrong endpoint');
-  await choose('保留我的箭頭，繼續改');
+  assert.equal(await button('保留我的箭頭，繼續改').count(),0);
   await svg.focus();
   await page.keyboard.press('ArrowRight');
-  await choose('確認並疊合');
+  await choose('核對箭頭');
   assert.match(await plane.innerText(),/向右 3 格，這一步對了/);
-  await choose('保留我的箭頭，繼續改');
+  assert.equal(await button('保留我的箭頭，繼續改').count(),0);
   await svg.press('ArrowDown');
   assert.equal(await $('[data-example]').count(),0);
-  await choose('確認並疊合');
+  await choose('核對箭頭');
   await $('[data-example]').waitFor();
   assert.equal(await $('#investigation > .c3-rule').count(),0);
   assert.deepEqual(await $('#investigation > p b').allTextContents(),['位置','位移']);
@@ -250,7 +258,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await choose('回程 B 到 A');
   assert.match(await reverse.locator('svg[role=group]').getAttribute('aria-label'),/BA.*−3, −4.*5/);
   for(let i=0;i<10;i++)await handle.press('ArrowLeft');
-  assert.match(await $('.vi-variant').innerText(),/向左 1.5 格、向下 2 格.*都是 2.5/);
+  assert.match(await $('.vi-variant').innerText(),/向左 1.5 格、向下 2 格[\s\S]*都是 2.5/);
   assert.match(await $('.vi-variant .vi-linked-math annotation').textContent(),/\(-1.5, -2\)/);
   await click($('.vi-variant p button[data-link=minus]'));
   assert.match(await reverse.locator('svg[role=group]').getAttribute('aria-label'),/BA.*−1.5, −2.*2.5/);
@@ -263,15 +271,15 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await reverse.locator('.vi-halo').count(),1);
   await readUntil('.vi-variant .vi-linked-math');
   const variation=$('.vi-return-check');
-  await click(variation.locator('button').first());
+  await click(variation.locator('.vi-actions button').first());
   assert.match(await variation.innerText(),/還會向下嗎/);
   assert.equal(await $('#apply').count(),0);
   await page.reload();
   await variation.waitFor();
   assert.match(await variation.innerText(),/還會向下嗎/);
-  await click(variation.locator('button').last());
+  await click(variation.locator('.vi-actions button').last());
   assert.match(await variation.innerText(),/往哪邊走/);
-  await click(variation.locator('button').nth(1));
+  await click(variation.locator('.vi-actions button').nth(1));
   assert.match(await variation.innerText(),/兩個分量都變號/);
   await readUntil('.vi-return-check [role=status]');
   assert.equal(await practice(2).count(),0);
@@ -358,7 +366,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await tile(last,0);await tile(last,3-one);
   await arrangement(['1','4','5','1']);
   const lastPos=await rows(last);
-  const endpoint=last.locator('[data-panel=endpoint] svg');
+  const endpoint=last.locator('[data-panel=endpoint] svg[role=img]');
   assert.equal(await endpoint.count(),0);
   await check(last);
   await endpoint.waitFor();

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { GLOSSARY } from '../../data/glossary';
+import { GLOSSARY, type GlossaryEntry } from '../../data/glossary';
 import { MathText } from '../../components/MathText';
 import { Tex } from './MathFormula';
 
@@ -353,25 +353,31 @@ export function Term({ id, children }: TermProps) {
                 : 'rounded-xl rounded-tl-none origami-card'
             } ${open ? 'origami-open' : 'origami-closed'}`}
           >
-            {/* Word tab itself serves as title; readable textbook prose + subtle italic English */}
-            <div className="text-[15.5px] leading-[1.68] text-white/95 font-normal">
-              <span className="font-extrabold text-white">{entry.term}</span>
-              <span className="text-[13px] font-serif italic text-white/80 mx-1.5">
-                ({entry.en})
-              </span>
-              {entry.definition}
-            </div>
-
-            {(entry.tex || entry.formula) && (
-              <div className="mt-2.5 pt-2.5 border-t border-white/25 text-center text-[16.5px] font-normal text-white">
-                {entry.tex ? <Tex math={entry.tex} /> : <MathText text={entry.formula!} />}
-              </div>
-            )}
-
-            {mini}
+            <TermBody entry={entry} diagram={mini}/>
           </div>,
           document.body
         )}
     </>
   );
+}
+
+// Shared by the ordinary glossary and the single-card reader used with audio.
+export function TermBody({entry,diagram}:{entry:GlossaryEntry;diagram?:React.ReactNode}){
+  return <>
+    <div className="text-[15.5px] leading-[1.68] text-white/95 font-normal">
+      <span className="font-extrabold text-white">{entry.term}</span>
+      <span className="text-[13px] font-serif italic text-white/80 mx-1.5">
+        ({entry.en})
+      </span>
+      {entry.definition}
+    </div>
+
+    {(entry.tex || entry.formula) && (
+      <div className="mt-2.5 pt-2.5 border-t border-white/25 text-center text-[16.5px] font-normal text-white">
+        {entry.tex ? <Tex math={entry.tex} /> : <MathText text={entry.formula!} />}
+      </div>
+    )}
+
+    {diagram}
+  </>;
 }

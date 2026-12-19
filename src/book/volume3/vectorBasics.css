@@ -171,7 +171,7 @@
 .vi-origin tr[aria-current=true] { background:#e8f5ef; color:var(--vi-green); }
 .vi-origin td:last-child { color:var(--vi-green); font-weight:700; }
 .vi-origin-plot { width:min(100%,300px); margin-inline:auto; text-align:center; }
-.vi-origin-plot svg { display:block; width:100%; }
+.vi-origin-plot > svg { display:block; width:100%; }
 .vi .vi-handle { cursor:grab; touch-action:none; }
 .vi .vi-handle:active { cursor:grabbing; }
 .vi [data-panel=variant] { max-width:350px; }

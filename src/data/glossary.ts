@@ -232,6 +232,51 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     definition: '唯一能涵蓋平面上「所有直線（包含鉛直線）」的標準線性方程式。',
     formula: 'ax + by + c = 0（a, b 不全為 0）',
   },
+  有向線段: {
+    id:'有向線段', term:'有向線段', en:'Directed segment',
+    definition:'指定起點和終點的線段。箭頭由起點指向終點，交換兩點就會反向。',
+  },
+  位移: {
+    id:'位移', term:'位移', en:'Displacement',
+    definition:'從起點指向終點的向量。只要從同一點出發、抵達同一點，走不同的路線也有相同的位移。',
+  },
+  分量: {
+    id:'分量', term:'分量', en:'Component',
+    definition:'向量在一個坐標軸方向上的有號變化量。平面上先記水平分量，再記鉛直分量。',
+  },
+  畢氏定理: {
+    id:'畢氏定理', term:'畢氏定理', en:'Pythagorean theorem',
+    definition:'直角三角形中，兩股長的平方和等於斜邊長的平方。',
+    tex:'a^2+b^2=c^2',
+  },
+  向量的長度: {
+    id:'向量的長度', term:'向量的長度', en:'Magnitude',
+    definition:'向量的大小，也就是起點到終點的直線距離。兩個分量分別平方，相加後取非負平方根。',
+  },
+  相等向量: {
+    id:'相等向量', term:'相等向量', en:'Equal vectors',
+    definition:'在同一坐標系中，水平分量相同、鉛直分量也相同的兩個向量。它們的起點可以不同。',
+  },
+  平移: {
+    id:'平移', term:'平移', en:'Translation',
+    definition:'所有點都加上同一個位移。把箭頭的起點和終點一起平移，兩個分量都不變。',
+  },
+  零向量: {
+    id:'零向量', term:'零向量', en:'Zero vector',
+    definition:'起點與終點重合時，位移是零向量。它的分量都是 0，長度為 0，沒有指定方向。',
+  },
+  反向量: {
+    id:'反向量', term:'反向量', en:'Opposite vector',
+    definition:'把每個分量都變號，得到原向量的反向量。非零向量和它的反向量等長、方向相反。',
+  },
+  相反數: {
+    id:'相反數', term:'相反數', en:'Additive inverse',
+    definition:'兩個數相加等於 0，就互為相反數。在數線上，這兩點對原點對稱。',
+  },
+  位置向量: {
+    id:'位置向量', term:'位置向量', en:'Position vector',
+    definition:'從原點 O 指向點 P 的向量。P 的兩個坐標就是這個向量的兩個分量。',
+  },
   向量: {
     id: '向量',
     term: '向量',

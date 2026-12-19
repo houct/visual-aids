@@ -55,7 +55,7 @@ export function useSmartSilkScroll(ref: React.RefObject<HTMLElement | null>, vis
     const timer = window.setTimeout(() => {
       if (signal.aborted) return;
       const el = ref.current;
-      if (!el) return;
+      if (!el || el.closest('[data-manual-scroll="true"]')) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight;
       // Show the start of long beats, never skip over feedback to line up the bottom.
@@ -103,6 +103,7 @@ interface TextbookLayoutProps {
   progress: number;
   teacherExpand: boolean;
   soundOn: boolean;
+  soundControl?: ReactNode;
   onToggleTeacherExpand: () => void;
   onToggleSound: () => void;
   onReset: () => void;
@@ -146,6 +147,7 @@ export function TextbookLayout({
   progress: ratio,
   teacherExpand,
   soundOn,
+  soundControl,
   onToggleTeacherExpand,
   onToggleSound,
   onReset,
@@ -233,7 +235,7 @@ export function TextbookLayout({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
 
-            <button
+            {soundControl ?? <button
               type="button"
               onClick={onToggleSound}
               title={soundOn ? '關閉微音效' : '開啟微音效（預設靜音）'}
@@ -244,7 +246,7 @@ export function TextbookLayout({
               }`}
             >
               {soundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            </button>
+            </button>}
           </div>
         </div>
       </header>
