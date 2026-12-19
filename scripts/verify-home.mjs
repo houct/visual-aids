@@ -35,6 +35,16 @@ try {
     assert.deepEqual(await page.locator('article .lesson-summary [title]').evaluateAll(els=>els.map(el=>el.title)),
       ['11 堂微課','29 張互動圖解','4 堂微課','13 張互動圖解','5 堂微課','8 張互動圖解','2 堂微課','8 張互動圖解']);
     assert.equal(await page.locator('.lesson-time').first().textContent(),'12–15 分');
+    for(const [selector, title] of [['h3 [aria-expanded=true]','平面向量'],['summary','向量的運算與線性組合']]){
+      const row=page.locator('.book-index '+selector).first();
+      const underlined=()=>row.evaluate(el=>[el,...el.querySelectorAll('*')]
+        .filter(node=>getComputedStyle(node).textDecorationLine.includes('underline'))
+        .map(node=>node.textContent));
+      await row.locator('.lesson-summary').hover();
+      assert.deepEqual(await underlined(),[title]);
+      await page.mouse.move(0,0);
+      assert.deepEqual(await underlined(),[]);
+    }
     const lessonLinks=()=>page.locator('.lesson').evaluateAll(links=>links.map(link=>link.hash));
     const book = await page.locator('.book-index').boundingBox();
     const side = await page.locator('aside').boundingBox();

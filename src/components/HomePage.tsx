@@ -115,7 +115,7 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
             return <article key={volume.id+chapter.name}>
               <h3><button aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : chapter.name)}>
                 <span className="number">{String(i+1).padStart(2,'0')}</span>
-                <span>{chapter.name === '指數與常用對數' ? '指數與對數' : chapter.name}</span>
+                <span className="index-title">{chapter.name === '指數與常用對數' ? '指數與對數' : chapter.name}</span>
                 {featured ? <LessonSummary lessons={chapter.lessons}/> : <small className="chapter-status">開發中</small>}
                 <ChevronDown size={17} aria-hidden="true"/>
               </button></h3>
@@ -125,7 +125,7 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
                   <details key={s.slug} open={s === activeSection}>
                     <summary>
                       <ChevronDown size={15} aria-hidden="true"/>
-                      <span>{s.code}　{s.title}</span>
+                      <span>{s.code}　<span className="index-title">{s.title}</span></span>
                       {featured && <LessonSummary lessons={s.lessons}/>}
                     </summary>
                     {s.lessons.map(l => {

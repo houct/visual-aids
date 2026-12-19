@@ -42,6 +42,8 @@
 .library article { border-top:1px solid var(--rule) }
 .library article:last-child { border-bottom:1px solid var(--rule) }
 .library h3 button { width:100%; padding:16px 8px; font-size:18px; font-weight:bold; text-align:left }
+.library .book-index :is(h3 button,summary):hover { text-decoration:none }
+.library .book-index :is(h3 button,summary):hover .index-title { text-decoration:underline; text-underline-offset:4px }
 .library .number { color:#788298; font-size:21px; min-width:36px }
 .library small { margin-left:auto; font: 500 13px/1.5 sans-serif; color:#606c7b; white-space:nowrap }
 .library .lesson-summary { display:inline-flex; gap:12px; font-variant-numeric:tabular-nums }
