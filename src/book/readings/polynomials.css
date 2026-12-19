@@ -1,0 +1,184 @@
+.reading:is([data-article=sign-puzzle],[data-article=interpolation]) .ra-cover h1 { font-size:clamp(26px,3.3vw,40px); letter-spacing:.018em }
+.poly-graph { width:100%; display:block; border-radius:10px; background:#f7f6ef; user-select:none; text-anchor:middle; font-variant-numeric:tabular-nums }
+.poly-move { cursor:grab; touch-action:none }
+.poly-tick { paint-order:stroke; stroke:#fffefa; stroke-width:3px; stroke-linejoin:round; stroke-opacity:.9 }
+.poly-move:active { cursor:grabbing }
+.poly-move:focus-visible { outline:none }
+.poly-move:focus-visible circle:first-child { stroke:#395b7e; stroke-width:2; stroke-dasharray:3 2 }
+.poly-panel>* { min-width:0 }
+.poly-buttons,.poly-expression,.poly-factors,.poly-factors>div>div,.poly-coeff,.poly-step,.poly-switches,.poly-switches button { display:flex; align-items:center; gap:8px }
+.poly-expression,.poly-coeff,.poly-buttons { flex-wrap:wrap }
+.poly-expression { justify-content:space-between; color:var(--tone); padding:2px 6px }
+.poly-expression .katex-inline-wrap { font-size:18px }
+.poly-expression b { font-size:15px }
+.poly-panel .poly-eq,.poly-panel .poly-expression .katex-inline-wrap { overflow-x:auto; max-width:100%; min-width:0; padding:3px 0 }
+.poly-panel .poly-eq { font-size:19px }
+.poly-family .poly-eq { text-align:center }
+.poly-factors { align-items:stretch; gap:18px }
+.poly-factors>div { flex:1; text-align:center; font-size:15px; min-width:0 }
+.poly-factors>div>div { gap:4px; margin-top:5px }
+.poly-factors button { flex:1; min-width:0; padding-inline:0 }
+.poly-coeff button { flex:0 0 58px; font-size:16px }
+.poly-coeff label { flex:1 1 148px; min-width:0 }
+.poly-coeff b,.poly-puzzle .geo-stats strong { font-size:16px; font-weight:600 }
+.poly-step { justify-content:space-between; font-size:18px }
+.poly-step button { flex:0 0 24% }
+.poly-panel .geo-slide output { min-width:4em }
+.poly-switches button { justify-content:center; flex:1 1 0; min-width:0; padding:6px 2px; font-variant-numeric:tabular-nums; font-size:15px }
+.poly-switches b { font-family:Georgia,serif; width:1.6em; line-height:1.6em; border-radius:50%; flex:none }
+.poly-panel .poly-switches button[aria-pressed=true] { background:#fff!important; border-width:2px }
+.poly-switches button[aria-pressed=true] b { color:white }
+.poly-switches button[aria-pressed=false] { opacity:.7; text-decoration:line-through }
+.poly-buttons label { padding:0 10px; font-weight:500 }
+.poly-edit select { background:#fff; border:1px solid var(--edge); border-radius:6px; padding:5px }
+.poly-edit label:first-child { flex:0 0 auto }
+.poly-edit output,.poly-power output { min-width:42px }
+.poly-compare { display:grid; gap:5px; background:#f5f5ed; padding:8px 14px; border-radius:9px }
+.poly-compare>div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums }
+.poly-compare>div>* { white-space:nowrap }
+.poly-stations { display:flex; justify-content:space-around; font-size:15px; font-variant-numeric:tabular-nums }
+@media(max-width:380px){ .poly-stations,.poly-compare>div { font-size:13px } }
+.poly-examples { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:22px }
+.poly-examples>div { border:1px solid var(--edge); background:#fffefa; border-radius:10px; display:grid; gap:8px; padding:12px 6px; justify-items:center; font-size:15px }
+.poly-examples svg { width:100% }
+.poly-examples>div>span:last-child { color:var(--dim); font-size:14px }
+@media(max-width:700px){
+  .reading:is([data-article=sign-puzzle],[data-article=interpolation]) .ra-cover h1 { font-size:clamp(19px,6.25vw,33px) }
+  .poly-factors { gap:7px }
+  .poly-factors>div { font-size:13px }
+  .poly-factors>div>div { gap:2px }
+  .poly-factors button { min-height:37px; border-radius:6px }
+  .poly-coeff label { flex-basis:100% }
+  .poly-switches { gap:4px }
+  .poly-switches button { flex-direction:column; font-size:13px; gap:4px }
+  .poly-buttons { gap:5px }
+  .poly-buttons button { padding:4px 6px; font-size:13px }
+  .poly-buttons label { padding:3px }
+  .poly-panel .poly-eq,.poly-expression .katex-inline-wrap { font-size:15px }
+  .poly-expression { gap:4px; padding:0 }
+  .poly-examples { grid-template-columns:1fr }
+  .poly-examples>div { grid-template-columns:44% 1fr; padding:9px 6px; gap:4px; align-items:center; font-size:14px }
+  .poly-examples svg { grid-area:1/1/4/2; max-width:180px }
+  .poly-edit { display:grid; grid-template-columns:auto 1fr; gap:2px 8px }
+  .poly-edit label:first-child { grid-row:1/3; flex-direction:column; gap:3px }
+  .poly-edit label { gap:6px }
+  .poly-step button { min-width:70px; padding:3px }
+}
+@media(max-width:380px){
+  .poly-factors>div { font-size:12px }
+  .poly-switches:has(button:nth-child(4)) { display:grid; grid-template-columns:1fr 1fr }
+  .poly-switches:has(button:nth-child(4)) button { flex-direction:row }
+  .poly-panel .geo-head { font-size:14px }
+  .poly-buttons label { font-size:13px }
+}
+@media print {
+  .poly-panel svg { max-height:240px }
+  .poly-buttons,.poly-coeff,.poly-edit,.poly-step button { display:none }
+}
+/* The sign table and its plot share one coordinate system. */
+.ps-aligned { padding-left:38px }
+.ps-strip { display:flex; position:relative; margin-bottom:5px; align-items:center; font-variant-numeric:tabular-nums }
+.ps-strip b { position:absolute; right:calc(100% + 7px); white-space:nowrap; color:var(--dim); font-size:14px }
+.ps-strip span { text-align:center; font:bold 18px/1.5 Georgia,serif }
+.ps-strip .pos { color:#086358; background:#e2f5ee }
+.ps-strip .neg { color:#954214; background:#fff0de }
+.ps-strip small { position:absolute; transform:translateX(-50%); font-size:13px; background:#fffefa; padding:0 3px; line-height:26px }
+.ps-stage,.ps-history,.ps-lesson,.ps-editor,.ps-both { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(228px,1fr); gap:16px; align-items:center }
+.ps-stage>*,.ps-lesson>*,.ps-editor>*,.ps-history>* { min-width:0 }
+.ps-levels,.ps-choices,.poly-submode,.ps-addends { display:flex; gap:6px; align-items:center }
+.ps-controls,.ps-side,.ps-guide-text,.ps-sums,.ps-errors { display:grid; grid-template-columns:minmax(0,1fr); gap:11px; align-content:center }
+.ps-levels button,.ps-choices button,.poly-submode button { min-width:0; padding:4px; flex:1 1 0 }
+.ps-levels button,.poly-submode button { font-size:14px }
+.ps-stage .poly-factors { display:grid; gap:7px }
+.ps-stage .poly-factors>div { text-align:left; font-size:14px }
+.ps-stage .poly-factors>div>div { margin-top:2px }
+.ps-stage .poly-factors button { min-height:33px; padding:1px 0 }
+.ps-controls .poly-coeff { justify-content:space-between }
+.ps-controls .poly-coeff label { flex-basis:100% }
+.ps-chart .poly-expression { margin-top:7px; justify-content:center; gap:8px }
+.ps-response { display:flex; align-items:center; gap:12px; justify-content:space-between }
+.ps-response button { flex:none; background:white; padding:4px 9px }
+.ps-local { display:grid; grid-template-columns:1.2fr 1fr; align-items:center; gap:10px; margin-top:6px; font-size:14px }
+.ps-local svg { height:138px }
+.ps-local p,.ps-guide-text p { margin:0 }
+.ps-table { width:100%; font-size:.91em; text-align:center; margin:14px auto 22px; font-variant-numeric:tabular-nums }
+.ps-table thead { background:var(--fade); color:var(--tone) }
+.ps-table td,.ps-table th { padding:5px 0; border-bottom:1px solid var(--edge) }
+.ps-choices { flex-wrap:wrap }
+.ps-choices button { flex:auto; padding-inline:9px }
+.ps-trials .poly-eq,.ps-lesson .poly-eq { text-align:center; padding-top:8px }
+.ps-errors { font-size:14px; color:var(--dim); font-variant-numeric:tabular-nums }
+.ps-errors b { color:var(--tone) }
+.ps-errors>div { display:flex; justify-content:space-between; position:relative; border-bottom:3px solid #e9eee8; gap:4px; padding-bottom:3px }
+.ps-errors i { position:absolute; left:0; bottom:-3px; min-width:2px; height:3px; border-radius:2px; background:#889c94 }
+.ps-errors>div:last-child { color:#964212 }
+.ps-errors>div:last-child i { background:#b65416 }
+.ps-related { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:-11px 0 26px }
+.ra-prose .ps-related .ra-bridge { font-size:15px; margin:0; padding:12px 14px; gap:6px; border-radius:8px }
+.ps-both { grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); gap:10px }
+.ps-both>svg:first-child { width:100%; background:#f8f7ed; border-radius:10px; fill:var(--ink); font-size:15px }
+.ps-guide-text { background:#f9f6ed; border-radius:12px; padding:13px; font-size:15px }
+.ps-lesson { grid-template-columns:minmax(0,1.38fr) minmax(255px,1fr) }
+.ps-addends { gap:6px; flex-wrap:wrap }
+.ps-addends div { display:grid; text-align:center; flex:1; background:#fffefa; border-radius:8px; font-size:17px; padding:4px 0; font-variant-numeric:tabular-nums }
+.ps-addends div small { font-size:13px }
+.ps-sums .ps-addends { display:grid; grid-template-columns:1fr 1fr }
+.ps-sums .ps-addends>div:last-child { background:#e9e9f0; color:#292b46 }
+.ps-sums .ps-choices button { padding-inline:5px; font-size:14px }
+.ps-sums .geo-slide output { min-width:2.5em }
+.ps-sums .geo-slide { font-size:14px }
+.ps-editor { grid-template-columns:minmax(0,1.4fr) minmax(246px,1fr) }
+.ps-editor .poly-switches { gap:4px }
+.ps-editor .poly-switches button { flex-direction:column; gap:2px; font-size:13px; padding:3px 0 }
+.ps-editor .poly-switches:has(button:nth-child(4)) { display:grid; grid-template-columns:1fr 1fr }
+.ps-editor .poly-switches:has(button:nth-child(4)) button { flex-direction:row }
+.ps-editor .poly-buttons button { font-size:14px; padding-inline:3px }
+.ps-editor .geo-stats { font-size:14px; padding:9px 12px }
+.ps-editor .geo-stats strong { font-size:16px }
+.ps-editor .poly-eq { font-size:16px }
+.ps-condition { font-size:14px; color:var(--dim); margin-top:6px; display:grid; gap:4px }
+.ps-overlays { margin-top:6px }
+.ps-overlays label { padding:0 3px }
+.ps-side .poly-compare>div { display:grid; gap:3px }
+.ps-fine summary { padding:7px 0; font-size:14px }
+.ps-editor .poly-stations { font-size:13px }
+.poly-panel.is-large .ps-stage,.poly-panel.is-large .ps-editor { grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr) }
+@media(max-width:760px){
+  .ps-stage,.ps-lesson,.ps-history,.ps-editor,.poly-panel.is-large .ps-stage,.poly-panel.is-large .ps-editor { grid-template-columns:minmax(0,1fr); gap:8px }
+  .poly-panel { gap:9px; padding:12px }
+  .ps-stage .poly-factors>div { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:13px }
+  .ps-stage .poly-factors>div>div { margin:0; width:60% }
+  .ps-stage .poly-factors { gap:4px }
+  .ps-controls,.ps-side,.ps-guide-text,.ps-sums,.ps-errors { gap:7px }
+  .ps-strip b { font-size:12px }
+  .ps-strip small { padding:0 2px; font-size:11px }
+  .ps-aligned { padding-left:32px }
+  .ps-response { gap:6px; flex-wrap:wrap }
+  .poly-puzzle .ps-response strong { font-size:14px }
+  .ps-response button { margin-left:auto }
+  .poly-panel .ps-controls .poly-coeff { justify-content:center }
+  .ps-related { grid-template-columns:1fr; margin-top:-12px }
+  .ps-both { grid-template-columns:1fr; gap:6px }
+  .ps-both>svg:first-child { max-height:142px; font-size:18px }
+  .ps-errors { font-size:13px }
+  .ps-errors>div { padding-bottom:0 }
+  .ps-lesson .poly-eq { font-size:16px; padding-top:5px }
+  .ps-guide-text { padding:9px; font-size:14px }
+  .ps-sums .ps-addends { grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px }
+  .ps-addends div { font-size:14px }
+  .ps-sums .ps-choices button { padding:2px 5px; min-height:34px }
+  .ps-side .poly-compare>div { display:flex; font-size:14px }
+  .poly-panel .geo-steps button { min-height:32px }
+  .ps-editor .geo-stats { font-size:14px }
+  .ps-editor .poly-buttons { justify-content:center }
+  .ps-stage .poly-factors button { min-height:36px }
+}
+@media(max-width:380px){
+  .ps-chart .poly-expression .katex-inline-wrap { font-size:13px }
+  .ps-sums .ps-addends { grid-template-columns:1fr 1fr }
+  .ps-lesson .poly-eq { font-size:14px }
+  .ps-levels button,.poly-submode button { font-size:13px }
+}
+@media print {
+  .ps-related,.ps-modes,.ps-fine,.ps-choices,.ps-levels,.poly-submode { display:none }
+}

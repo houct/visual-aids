@@ -37,7 +37,7 @@ type RouteState =
   | { page: 'home' }
   | { page: 'lab' }
   | { page: 'book'; slug?: string; lessonId?: string; reading?: string }
-  | { page: 'reading'; slug: string }
+  | { page: 'reading'; slug: string; part: number }
   | { page: 'grade'; grade: GradeId; unit?: string }
   | { page: 'search'; q: string }
   | { page: 'guide' }
@@ -52,7 +52,7 @@ function parseHash(): RouteState {
   if (pathPart === '#/lab/vector2d') return { page: 'lab' };
 
   const reading = readings.find(item => pathPart === '#/read/' + item.slug);
-  if (reading) return { page: 'reading', slug: reading.slug };
+  if (reading) return { page: 'reading', slug: reading.slug, part: Number(new URLSearchParams(queryPart).get('part')) };
 
   const bookMatch = pathPart.match(/^#\/book(?:\/([^/]+))?(?:\/([^/]+))?/);
   if (bookMatch) {
@@ -102,8 +102,9 @@ export function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(parseHash());
-      window.scrollTo({ top: 0 });
+      const next=parseHash();
+      setRoute(next);
+      if(next.page!=='reading') window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -134,7 +135,7 @@ export function App() {
   if (route.page === 'reading') {
     const item = readings.find(r => r.slug === route.slug)!;
     return <Suspense fallback={<p className="p-10 text-center" role="status">正在翻開選讀…</p>}>
-      <ReadingPage key={item.slug} item={item}/>
+      <ReadingPage key={location.hash} item={item} part={route.part}/>
     </Suspense>;
   }
 

@@ -65,8 +65,8 @@
 .library .chapter-readings { display:grid; gap:6px; margin:12px 0; padding-top:15px; border-top:1px solid var(--rule) }
 .library .chapter-readings a { display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:12px; background:#e5f3ed; border-radius:9px; padding:14px; font-size:15px }
 .library .chapter-readings strong { display:flex; gap:6px; align-items:center; color:#116454; font-size:14px }
-.library .chapter-readings a[data-reading="common-measure"] { background:#f7eddb }
-.library .chapter-readings a[data-reading="common-measure"] strong { color:#8c471c }
+.library .chapter-readings a[data-series="數學專題"] { background:#f7eddb }
+.library .chapter-readings a[data-series="數學專題"] strong { color:#8c471c }
 @media(max-width:640px){
   .library .chapter-readings a { grid-template-columns:1fr auto auto; gap:6px }
   .library .chapter-readings a span { grid-column:1/-1; grid-row:2 }

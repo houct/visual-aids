@@ -1,23 +1,73 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {ReadingMemory, useSaved, useVisit} from './ReadingMemory';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock3, Compass, Link2, Printer, Shapes } from 'lucide-react';
 import { readingList } from '../../data/bookshelf';
-import { readings, readingUrl, type Reading } from '../../data/readings';
+import { primaryLesson, readingReferences, readings, readingUrl, type Reading, type ReadingSlug } from '../../data/readings';
 import { CityCover, MeasureCover } from './Covers';
 import { CityCircle } from './CityCircle';
 import { CommonMeasure } from './CommonMeasure';
+import { Shoelace } from './Shoelace';
+import { EulerLine } from './EulerLine';
+import { BoundaryCover, EulerCover } from './VectorCovers';
 import './reading.css';
+import './geometry.css';
+import './readingLabs.css';
+import './polynomials.css';
+import './vectorReadings.css';
 
-export default function ReadingPage({item}: {item:Reading}) {
-  const city = item.slug === 'city-circle';
-  const other = city ? readings[1] : readings[0];
+const pages = {
+  'city-circle':[CityCircle,CityCover],
+  'common-measure':[CommonMeasure,MeasureCover],
+  'shoelace':[Shoelace,BoundaryCover],
+  'euler-line':[EulerLine,EulerCover],
+} as const;
+const related:Record<ReadingSlug,ReadingSlug[]>={
+  'city-circle':['common-measure'],
+  'common-measure':['city-circle'],
+  'shoelace':[],
+  'euler-line':[],
+};
+export default function ReadingPage(props: {item:Reading;part:number}) {
+  return <ReadingMemory item={props.item}><ReadingContent {...props}/></ReadingMemory>;
+}
+function ReadingContent({item,part}: {item:Reading;part:number}) {
+  const visit=useVisit();
+  const [returnTo,setReturnTo]=useSaved<number|null>('figure-source',null);
+  const city = item.series === '數學探索';
+  const [Article,Cover]=pages[item.slug];
+  const {volume,chapter,section}=primaryLesson(item);
+  const title=item.title.split(/(?<=[，？])/);
   const Icon = city ? Compass : BookOpen;
-  const [large,setLarge] = useState(false);
+  const [large,setLarge] = useSaved('large',false);
   const [copy,setCopy] = useState('');
   const [active,setActive] = useState(0);
   const progress = useRef<HTMLDivElement>(null);
   const sections = useRef<HTMLElement>(null);
   const feedback = useRef<number | undefined>(undefined);
   const catalog = '#/book?reading='+item.slug;
+
+  useLayoutEffect(()=>{
+    const article=sections.current!;
+    const folds=[...article.querySelectorAll('details')];
+    visit.opened.forEach(i=>{if(folds[i])folds[i].open=true});
+    const target=article.querySelectorAll('section')[part-1];
+    const y=visit.y;
+    const position=()=>{
+      if(y!==undefined)window.scrollTo(0,y);
+      else if(target){
+        target.focus({preventScroll:true});
+        const num=visit.query.get('figure');
+        const lab=num&&/^\d+$/.test(num)?target.querySelector('#reading-figure-'+num):null;
+        (lab??target).scrollIntoView({block:'start'});
+      }else window.scrollTo(0,0);
+    };
+    position();
+    const frame=requestAnimationFrame(position);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      visit.opened=folds.flatMap((d,i)=>d.open?[i]:[]);
+    };
+  },[part,visit]);
 
   useEffect(()=>{
     const original = document.title;
@@ -43,13 +93,18 @@ export default function ReadingPage({item}: {item:Reading}) {
   },[item]);
 
   async function share() {
+    const dest=new URL(location.href);
+    const query=new URLSearchParams(visit.query);
+    if(active)query.set('part',String(active+1));else query.delete('part');
+    dest.hash=readingUrl(item)+(query.size?'?'+query:'');
+    const url=dest.href;
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(url);
       setCopy('已複製連結');
       window.clearTimeout(feedback.current);
       feedback.current = window.setTimeout(()=>setCopy(''),2200);
     } catch {
-      window.prompt('複製文章連結',location.href);
+      window.prompt('複製文章連結',url);
     }
   }
 
@@ -61,11 +116,11 @@ export default function ReadingPage({item}: {item:Reading}) {
       target?.scrollIntoView({block:'start'});
     }}><span>0{i+1}</span>{name}</button>);
 
-  return <div className={'reading '+(city?'city':'measure')+(large?' large':'')}>
+  return <div data-article={item.slug} className={'reading '+(city?'city':'measure')+(large?' large':'')}>
     <header className="ra-bar">
       <div className="ra-wrap">
         <a href="#/" className="ra-brand"><Shapes size={23}/>杰出數材</a>
-        <a href={catalog} className="ra-back"><ArrowLeft size={16}/><span>第一冊　/　</span>數與式</a>
+        <a href={catalog} className="ra-back"><ArrowLeft size={16}/><span>{volume.shortLabel}　/　</span>{chapter.name}</a>
         <div className="ra-tools">
           <button type="button" aria-pressed={large} aria-label="放大內文字級" title="放大內文字級" onClick={()=>setLarge(!large)}>Aa</button>
           <button type="button" aria-label="複製文章連結" title="複製文章連結" onClick={share}>{copy?<Check/>:<Link2/>}</button>
@@ -73,16 +128,18 @@ export default function ReadingPage({item}: {item:Reading}) {
           <span role="status">{copy}</span>
         </div>
       </div>
+      {visit.previous&&<button className="ra-resume" onClick={()=>history.back()}><ArrowLeft size={15}/>回到剛才的位置　{visit.previous}</button>}
       <div className="ra-progress" ref={progress}/>
     </header>
+    {returnTo!==null&&<button className="ra-restore" onClick={()=>{window.scrollTo(0,returnTo);setReturnTo(null)}}>返回剛才的推導</button>}
     <main className="ra-wrap">
       <div className="ra-cover">
-        {city?<CityCover/>:<MeasureCover/>}
+        <Cover/>
         <div className="ra-lead">
           <div className="ra-series"><Icon size={19}/>{item.series}<i/>{item.category}</div>
-          <h1>{city?<>只能沿街走時，<br/>圓會變成菱形嗎？</>:<>正方形的邊與對角線，<br/>有共同的量尺嗎？</>}</h1>
+          <h1>{title[0]}<br/>{title.slice(1).join('')}</h1>
           <p>{item.intro}</p>
-          <div className="ra-meta"><Clock3 size={15}/>約 {item.minutes} 分鐘 <i/> {item.level} <i/> {item.lessons[0].split('.')[0]} {city?'絕對值與分點公式':'數與數線'}</div>
+          <div className="ra-meta"><Clock3 size={15}/>約 {item.minutes} 分鐘 <i/> {item.level} <i/> {section.code} {section.title}</div>
         </div>
       </div>
       <div className="ra-layout">
@@ -91,15 +148,18 @@ export default function ReadingPage({item}: {item:Reading}) {
         </nav>
         <details className="ra-mobile-nav"><summary>本文目錄與先備知識</summary>{contents}<p>先備　{item.prior}</p></details>
         <article ref={sections} className="ra-prose">
-          {city?<CityCircle titles={item.sections}/>:<CommonMeasure titles={item.sections}/>}
+          <Article titles={item.sections}/>
           <footer>
             <h2>接著讀</h2>
-            <a className="ra-next" href={readingUrl(other)}><span>{other.series}<strong>{other.title}</strong></span><ArrowRight/></a>
-            {item.lessons.map(code=>{
+            {related[item.slug].map(slug=>{
+              const other=readings.find(r=>r.slug===slug)!;
+              return <a key={slug} className="ra-next" href={readingUrl(other)}><span>{primaryLesson(other).chapter.name}　／　{other.series}<strong>{other.title}</strong></span><ArrowRight/></a>;
+            })}
+            {readingReferences(item).map(code=>{
               const link=readingList.find(r=>r.lesson.code===code);
               return link && <a key={code} href={link.href}>{code}　{link.lesson.title}<ArrowRight size={16}/></a>;
             })}
-            <a href={catalog}><ArrowLeft size={16}/>回到第一章「數與式」</a>
+            <a href={catalog}><ArrowLeft size={16}/>回到{volume.shortLabel}「{chapter.name}」</a>
           </footer>
         </article>
       </div>

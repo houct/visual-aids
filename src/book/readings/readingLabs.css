@@ -1,0 +1,67 @@
+.ra-resume { width:min(1080px,92%); display:flex; align-items:center; gap:6px; margin:auto; min-height:33px; color:var(--tone); font-size:13px; padding-bottom:6px }
+.ra-restore { position:fixed; z-index:6; bottom:16px; right:4%; padding:10px 14px; color:white; background:var(--tone); font-size:14px; border-radius:8px }
+.ra-prose section,.geo-lab { scroll-margin-top:106px }
+.ra-prose h3 { margin:30px 0 10px; font-weight:700; font-size:1.13em; color:var(--tone) }
+.geo-tools,.geo-page,.geo-steps,.geo-chart,.ratio-explain { display:flex; align-items:center; gap:8px }
+.geo-tools .geo-zoom { padding:6px 8px; color:var(--tone); background:var(--fade) }
+.geo-steps button { flex:1 1 0; min-width:0; padding-inline:0 }
+.geo-page { justify-content:space-between; margin-top:9px; font-size:17px; text-align:center }
+.geo-page button { flex:none; min-width:42px; display:grid; place-items:center; color:var(--tone) }
+.geo-page button:not(:disabled):last-child,.geo-primary { background:var(--tone)!important; color:white }
+.geo-lab .ra-bridge { margin:0; padding:9px 12px; font-size:15px }
+.geo-lab .geo-formula { min-height:34px; padding:2px 7px; background:#fffefa; flex:0 1 auto; font-variant-numeric:tabular-nums }
+.geo-lab .geo-formula[aria-pressed=true] { color:white!important }
+.geo-center .geo-distances,.geo-axis .geo-distances { gap:8px }
+.geo-axis .geo-stats small:last-child { grid-column:1/-1 }
+.geo-reason { font-size:16px; line-height:1.85; border-left:3px solid var(--tone); padding-left:12px }
+.geo-campus .geo-actions { gap:6px }
+.geo-campus .geo-actions button { padding-inline:7px }
+.geo-secants .ra-plane,.geo-power .ra-plane { max-width:440px }
+.sec-grip { touch-action:none; cursor:grab }
+.sec-products { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.sec-products button { display:grid; text-align:center; padding:8px 2px; color:#0c625b; font-variant-numeric:tabular-nums; background:#e6f6ef }
+.sec-products button+button { color:#2c4f87; background:#edf3fc }
+.sec-products button+button[aria-pressed=true] { background:#345286!important }
+.sec-products button:first-child[aria-pressed=true] { background:#09635b!important }
+.sec-products button span { font-size:14px; font-weight:500 }
+.geo-chart svg { width:49%; border-radius:10px; background:#fff9ee; font-size:14px; fill:#403427 }
+.geo-min output { min-width:42px }
+.ratio-explain { justify-content:space-evenly; font-size:18px }
+.ratio-lab>svg { max-width:460px; margin:auto; width:100% }
+.geo-lab.is-large { position:fixed; inset:0; z-index:100; overflow:auto; overscroll-behavior:contain; width:100%; margin:0; border:none; border-radius:0; padding:0 max(4vw,(100vw - 1150px)/2) 28px; align-content:start }
+.geo-lab.is-large .geo-head { position:sticky; top:0; z-index:2; background:#fffefa; padding:14px 0; border-bottom:1px solid var(--edge) }
+.geo-lab.is-large .ra-plane { max-width:min(90vw,86vh) }
+.geo-lab.is-large .geo-tools .geo-zoom { background:var(--tone); color:white; min-height:40px; padding-inline:12px }
+@media(min-width:701px) {
+  .geo-secants { grid-template-columns:minmax(0,1.6fr) minmax(205px,1fr); gap:10px 18px; align-items:center }
+  .geo-secants>* { grid-column:1/-1 }
+  .geo-secants .ra-plane { grid-column:1; grid-row:3/6 }
+  .geo-secants :is(.geo-controls,.sec-products,.geo-actions) { grid-column:2; display:grid; grid-template-columns:1fr; gap:8px }
+  .geo-secants .geo-actions { align-self:start }
+  .geo-secants .geo-controls { align-self:end }
+}
+@media(max-width:700px) {
+  .geo-head .ra-reset { padding:4px; font-size:13px!important; gap:3px }
+  .geo-tools { gap:5px }
+  .geo-tools .geo-zoom { padding-inline:7px }
+  .geo-steps { gap:5px }
+  .geo-chart { flex-wrap:wrap; justify-content:center }
+  .geo-chart svg { width:88%; max-width:260px }
+  .geo-page,.geo-reason { font-size:15px }
+  .sec-products button { font-size:14px; padding:6px 1px }
+  .sec-products button span { font-size:12px }
+  .geo-lab.geo-power .geo-options,.geo-lab.ratio-lab .geo-options { display:flex; flex-wrap:wrap }
+  .ratio-lab .geo-head { font-size:15px }
+  .ra-prose .ra-sources a { overflow-wrap:anywhere }
+}
+@media(max-width:380px) {
+  .geo-secants .ra-toggle button { font-size:13px }
+  .sec-products { grid-template-columns:1fr }
+  .geo-head { flex-wrap:nowrap }
+  .geo-tools { white-space:nowrap }
+  .ra-resume { font-size:12px }
+}
+@media print {
+  .geo-tools,.geo-steps,.geo-page button,.ra-restore,.ra-resume { display:none }
+  .geo-lab.is-large { position:static; padding:0 }
+}

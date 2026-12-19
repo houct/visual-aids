@@ -1,4 +1,6 @@
-// A reading can be reached from several lessons without entering the lesson progress list.
+import { readingList } from './bookshelf';
+
+// Lessons add entry points in the textbook. References are one-way links from an article.
 export const readings = [
   {
     slug: 'city-circle', series: '數學探索', category: '幾何實驗', minutes: 8,
@@ -16,7 +18,26 @@ export const readings = [
     sections: ['差一點，還是剛剛好？', '從量尺到整數比', '在大正方形上作圖', '最短的邊還能更短？', '倒著走，逼近根號二', '回到古希臘的量尺'],
     lessons: ['1-1.4', 'Ⅱ·4-1.2', 'Ⅱ·1-2.1'],
   },
+  {
+    slug: 'shoelace', series: '數學探索', category: '鞋帶公式', minutes: 15,
+    level: '高中入門', prior: '坐標、三角形面積、向量加減',
+    title: '沿著地界走一圈，為什麼能算出面積？',
+    intro: '同一塊地，兩份測量結果，一份是 15 平方公尺，另一份是 21。只改算式裡的一個符號，能讓兩人算出相同的答案嗎？',
+    sections: ['兩張測量單差在哪裡？','刪掉一塊，還是減掉一塊？','凹口向右滑，土地會變大嗎？','誰替三角形決定正負？','反向走，換個起點呢？','公式也會算出零？'],
+    lessons: [], references: ['ⅢA·3-3.1','ⅢA·3-3.2'],
+  },
+  {
+    slug: 'euler-line', series: '數學專題', category: '歐拉線', minutes: 18,
+    level: '高中進階', prior: '位置向量、向量加減與實數倍、內積',
+    title: '外心、重心、垂心，為什麼排成一直線？',
+    intro: '只留下外心和重心，能找回垂心嗎？從一支垂直於邊的箭頭出發，看看三條高怎麼找到同一個交點。',
+    sections: ['藏起來的第三個點','把原點放在哪裡最省事？','一支垂直於 BC 的箭頭','另外兩條高也會通過嗎？','同一個和，為什麼要除以三？','直角、鈍角與正三角形'],
+    lessons: [], references: ['ⅢA·3-2.2','ⅢA·3-1.4'],
+  },
 ] as const;
 
 export type Reading = typeof readings[number];
-export const readingUrl = (item: Reading) => '#/read/' + item.slug;
+export type ReadingSlug = Reading['slug'];
+export const readingReferences = (item: Reading) => 'references' in item ? item.references : item.lessons;
+export const primaryLesson = (item: Reading) => readingList.find(r=>r.lesson.code===readingReferences(item)[0])!;
+export const readingUrl = (item: Reading, part?:number) => '#/read/' + item.slug + (part?'?part='+part:'');

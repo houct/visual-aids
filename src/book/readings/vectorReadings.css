@@ -1,0 +1,197 @@
+.reading:is([data-article=shoelace],[data-article=euler-line]) .ra-cover h1 { font-size:clamp(27px,3.25vw,40px); letter-spacing:.018em }
+.reading[data-article=shoelace] .ra-art { width:49%; height:auto; right:0; mask-image:linear-gradient(90deg,transparent,#000 25%) }
+.vr-lab,.vr-check { container-type:inline-size }
+.vr-split { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:20px; align-items:center }
+.vr-stack,.vr-check { display:grid; gap:12px; min-width:0 }
+.vr-split>*,.vr-stack>* { min-width:0 }
+.vr-lab button,.vr-check button { line-height:1.45; padding:6px 8px; font-weight:600; min-height:40px }
+.vr-lab .vr-options,.vr-check .vr-options { flex-wrap:wrap; background:#ecefe91f; border:1px solid var(--edge); gap:3px }
+.vr-lab .vr-options button,.vr-check .vr-options button { padding:5px; flex:1 0 auto; font-size:14px }
+.vr-lab .geo-actions { gap:6px }
+.vr-lab .geo-slide input { width:0;min-width:0 }
+.vr-drawing,.vr-board { display:block; width:100%; max-width:530px; margin:auto; user-select:none; border-radius:11px; text-anchor:middle; font-variant-numeric:tabular-nums }
+.vr-drawing text { font:600 15px Inter,"Microsoft JhengHei",sans-serif; paint-order:stroke; stroke:#fffefa; stroke-width:3px; stroke-linejoin:round }
+.vr-drawing text.vr-letter { font:italic bold 17px Georgia,serif }
+.vr-handle { touch-action:none; cursor:ew-resize }
+.vr-board { background:linear-gradient(145deg,#fbf6e9,#f8f4ec); max-height:500px }
+.vr-board text { font:italic bold .62px Georgia,serif; paint-order:stroke; stroke:#fffefa; stroke-width:.12; stroke-linejoin:round }
+.vr-guess { cursor:crosshair;touch-action:manipulation }
+.vr-note,.vr-total,.vr-result,.vr-tally,.vr-divide { font-size:15px; line-height:1.8; font-variant-numeric:tabular-nums; padding:12px 16px; background:var(--fade); border-radius:9px }
+.vr-note b,.vr-note small { display:block }
+.vr-note b { font-size:16px; color:var(--tone) }
+.vr-note small { margin-top:3px; font-size:14px; color:var(--dim) }
+.vr-result { display:grid; gap:5px; background:#f4f3ed }
+.vr-result b { font-size:19px }
+.vr-lab button.vr-bill,.vr-lab button.vr-action { text-align:left; padding:10px 14px; color:var(--tone); background:var(--fade) }
+.vr-lab button.vr-action { text-align:center; background:#fffefa }
+.vr-lab button[aria-pressed=true] { color:white }
+.vr-bill span { display:block; font-size:17px; margin-top:6px; font-variant-numeric:tabular-nums }
+.vr-check>div:last-child:empty { display:none }
+.vr-total { display:grid; color:#944224; background:#f9e9db; line-height:1.55 }
+.vr-total b { font:600 27px/1.45 Georgia,serif }
+.vr-ok { background:var(--fade); color:var(--tone) }
+.vr-ledger,.vr-formulas,.vr-proof,.vr-theorem { background:#fffefa; border:1px solid var(--edge); border-radius:12px; padding:18px 21px; margin:22px 0; line-height:1.8 }
+.vr-ledger div { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:.93em; font-weight:600 }
+.vr-ledger div+div { margin-top:9px }
+.vr-ledger div>span { margin-left:auto }
+.vr-ledger b { color:#a84422; background:#fcedde }
+.vr-ledger em { color:#305a99; background:#eaf1fe; font-style:normal }
+
+
+.vr-formulas b { font-size:.89em }
+.vr-forward { color:#116b5a }
+.vr-backward { color:#a34722 }
+.vr-laces .vr-split { grid-template-columns:minmax(0,1.16fr) minmax(258px,1fr) }
+.vr-focus { margin-top:10px; text-align:center }
+.vr-focus b { font-size:17px }
+.vr-table { display:grid; align-items:center; font-size:15px; text-align:center; font-variant-numeric:tabular-nums }
+.vr-pair { display:grid; align-items:center; position:relative; grid-template-columns:14% 20% 20% 46%; height:48px }
+.vr-pair:first-child { height:32px; color:var(--dim); font-size:14px }
+.vr-pair:not(:first-child)>b:first-child { font:italic 600 17px Georgia,serif }
+.vr-pair.vr-pick>:is(span,b:first-child) { color:var(--tone); font-weight:bold; background:var(--fade) }
+.vr-pair svg { position:absolute; left:26%; width:16%; height:24px; top:36px; z-index:1; opacity:.27 }
+.vr-pair svg path { stroke:currentColor; stroke-width:2.5; fill:none; stroke-linejoin:round }
+.vr-pair:has([aria-pressed=true]) svg { opacity:1 }
+.vr-lab .vr-pair button { position:absolute; right:0; top:28px; width:45%; display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:4px 10px; background:#fcfbf6; z-index:1 }
+.vr-pair button b { font-size:16px }
+.vr-tally { display:flex; align-items:center; justify-content:space-around; text-align:center; gap:8px; background:#f4f5ed; font-size:14px; font-weight:600; line-height:1.6 }
+.vr-tally b { display:block; color:var(--tone); font-size:19px }
+.vr-tally div:first-child b { color:var(--ink); font-size:15px }
+.vr-bowtie svg { max-height:255px }
+.vr-lab .vr-legend { display:flex; flex-wrap:wrap; gap:7px 12px; padding:3px; font-size:14px; font-weight:600 }
+.vr-lengths { display:grid; gap:12px }
+.vr-lengths div { display:grid; grid-template-columns:1fr auto; font-weight:600; gap:5px; background:linear-gradient(to top,#f3efe8 6px,transparent 6px); font-variant-numeric:tabular-nums }
+.vr-lengths i { display:block; height:6px; background:currentColor; border-radius:4px; grid-column:1/-1 }
+.vr-build .vr-status { color:var(--tone); font-weight:600; font-size:15px }
+.vr-quiz { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.vr-quiz .vr-options { flex:1 1 195px }
+.vr-divide>div { display:flex; justify-content:space-between; margin:0 12px 10px; position:relative; color:#305789 }
+.vr-divide>div::after { position:absolute; content:""; bottom:4px; left:0; right:0; height:2px; background:currentColor }
+.vr-divide>div span { position:relative; width:0; display:grid; justify-content:center; font:italic bold 16px Georgia,serif; padding-bottom:16px }
+.vr-divide>div span::after { content:""; position:absolute; bottom:0; left:-5px; width:10px; height:10px; border-radius:50%; background:currentColor; z-index:1 }
+.vr-divide>div span:nth-child(2) { color:#047366 }
+.vr-divide>div span:last-child { color:#b84a23 }
+.vr-theorem { background:var(--fade) }
+.vr-theorem strong { font-size:1.1em }
+.vr-lab .geo-head .ra-reset { min-height:32px }
+@container (max-width:565px) {
+  .vr-split,.vr-laces .vr-split { grid-template-columns:minmax(0,1fr); gap:12px }
+  .vr-stack { gap:9px }
+  .vr-notch .vr-stack { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .vr-find .vr-legend,.vr-centers .vr-legend { justify-content:center }
+  .vr-lab .vr-board { max-height:365px }
+  .vr-table { width:100%; max-width:370px; margin:auto }
+}
+@container (max-width:390px) {
+  .vr-note,.vr-total,.vr-result,.vr-tally,.vr-divide { padding:10px; font-size:14px }
+  .vr-total b { font-size:23px }
+  .vr-lab .vr-options button,.vr-check .vr-options button,.vr-lab .geo-actions button { font-size:13px; padding:4px }
+  .vr-tally { flex-wrap:wrap; gap:8px 2px }
+  .vr-tally div:first-child { width:100%; display:flex; flex-wrap:wrap; gap:7px; justify-content:center }
+  .vr-tally div:first-child b { font-size:14px }
+  .vr-lab .vr-pair button { padding-inline:7px }
+  .vr-quiz { justify-content:center; gap:5px }
+}
+@media(max-width:700px){
+  .reading:is([data-article=shoelace],[data-article=euler-line]) .ra-cover h1 { font-size:clamp(21px,6.4vw,32px) }
+  .reading[data-article=shoelace] .ra-art { width:100%; mask-image:none }
+  .vr-ledger,.vr-formulas,.vr-proof,.vr-theorem { padding:12px 9px }
+
+  .vr-ledger div { display:grid; font-size:14px; gap:2px }
+  .vr-ledger div>span { margin-left:0 }
+  .ra-prose :is(.vr-formulas,.vr-proof) .katex { font-size:1em }
+}
+@media print {
+  .vr-lab,.vr-check { container-type:normal; break-inside:avoid }
+  .vr-split { grid-template-columns:1.35fr 1fr }
+  .vr-lab .vr-board { max-height:270px }
+  .vr-board,.vr-drawing,.vr-tally,.vr-note { print-color-adjust:exact }
+}
+.vr-source { color:var(--tone); text-decoration:underline; text-underline-offset:3px; margin-inline:.18em }
+.vr-expand { display:grid; gap:5px; max-width:465px; margin:22px auto; font-size:.94em; border-block:1px solid var(--edge); padding:10px 0; font-variant-numeric:tabular-nums }
+.vr-expand>div { display:grid; grid-template-columns:1.05fr .55fr 1.4fr .3fr 1.4fr .2fr; align-items:center; text-align:center }
+.vr-expand>div>b { font-size:.86em }
+.vr-expand>div>span:first-child { color:var(--dim); font-size:.89em }
+.vr-expand .vr-forward { background:#e5f4eb; border-radius:5px }
+.vr-expand .vr-backward { background:#fceee2; border-radius:5px }
+.vr-choice { color:var(--tone); justify-self:start }
+.vr-chart { background:#f7f8f3; padding:12px; border-radius:10px }
+.vr-chart>div { display:flex; flex-wrap:wrap; gap:5px 18px; font-size:14px; font-weight:600 }
+.vr-chart b { margin-right:auto }
+.vr-chart svg { display:block; width:100%; margin:5px auto 0; max-width:455px; font:12px Inter,"Microsoft JhengHei",sans-serif; fill:var(--ink) }
+.vr-table-tools { display:flex; gap:6px 13px; align-items:center; flex-wrap:wrap; font-size:14px; font-weight:600; color:var(--dim) }
+.vr-table-tools label { margin-right:auto; color:var(--tone) }
+.vr-table-tools button,.vr-focus button { flex:none; font-size:14px; padding:4px 10px; min-height:35px; color:var(--tone); background:var(--fade) }
+.vr-focus button { display:block; margin:4px auto 0 }
+.vr-directions { display:grid; gap:9px; font-size:14px }
+.vr-directions>div>div { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; text-align:center; font-weight:600; margin-top:3px }
+.vr-directions span { background:#e7f4ed; color:#0b6759; padding:5px 0; border-radius:5px }
+.vr-directions [data-pair="1"] { background:#fce8d7; color:#9f4019 }
+.vr-directions [data-pair="2"] { background:#e6efff; color:#31578e }
+.vr-directions .vr-strike { color:#697570; background:#f0f0eb; text-decoration:line-through 2px }
+.vr-squares { display:grid; grid-template-columns:1fr 1.15fr; font-size:15px; padding:12px; background:#f8f5ec; border-radius:10px; gap:10px; text-align:center }
+.vr-squares>div>span:first-child,.vr-measures small { display:block; font-size:13px; color:var(--dim) }
+.vr-squares b { font-size:17px; font-variant-numeric:tabular-nums }
+.vr-squares i { font-style:normal }
+.vr-vector-pick>b { display:block; margin:0 0 6px; font-size:15px }
+.vr-animation { position:relative }
+.vr-motion { position:absolute; inset:0; pointer-events:none }
+.vr-motion svg { width:100%; height:100%; display:block; user-select:none }
+.vr-lab .vr-motion button { pointer-events:auto; position:absolute; bottom:6px; right:6px; background:#fffefa; color:var(--tone); font-size:14px; min-height:36px }
+.vr-orbit .geo-slide { margin-top:8px }
+.vr-grab { cursor:grab; touch-action:none }
+.vr-grab:active { cursor:grabbing }
+.vr-orbit .vr-board { max-height:none }
+.vr-measures { display:grid; grid-template-columns:1fr 1fr 1.2fr; text-align:center; border-block:1px solid var(--edge); gap:5px; padding:7px 0; color:var(--dim); font-size:13px; font-variant-numeric:tabular-nums }
+.vr-measures b { display:block; color:var(--tone); font:600 19px Georgia,serif; margin:4px 0 }
+.vr-measures small { line-height:1.5 }
+.vr-measures small { grid-column:1/-1 }
+.vr-tracing .vr-split { grid-template-columns:minmax(0,1.17fr) minmax(0,1fr) }
+.vr-lab .vr-stack .geo-actions button { font-size:14px; padding-inline:5px }
+.vr-lab.is-large .vr-animation,.vr-lab.is-large .vr-orbit { width:100%; max-width:535px; justify-self:center }
+@container (max-width:565px) {
+  .vr-directions { gap:6px }
+  .vr-directions>div { display:grid; grid-template-columns:4em 1fr; align-items:center }
+  .vr-squares { grid-template-columns:1fr; gap:7px; padding:10px 4px }
+  .vr-chart { padding:8px }
+  .vr-chart b { width:100% }
+  .vr-chart svg { font-size:14px }
+  .vr-lab:is(.vr-laces,.vr-build,.vr-centers) .vr-split { display:contents }
+  .vr-lab .vr-pin { align-self:start; background:#fffefa; padding-block:4px; z-index:1 }
+  .vr-lab .vr-pin .vr-board { max-height:clamp(218px,39svh,350px) }
+  .vr-lab .vr-pin .vr-board text { font-size:.69px }
+  .vr-lab .vr-missed .vr-board text,.vr-tracing .vr-orbit .vr-board text { font-size:.82px }
+  .vr-lab .vr-animation .vr-motion { inset:4px 0 }
+  .vr-lab .vr-pin .vr-drawing text { font-size:17px }
+  .vr-lab .vr-pin .vr-drawing text.vr-letter { font-size:19px }
+  .vr-lab .vr-pin .vr-drawing { max-height:clamp(148px,24svh,225px) }
+  .vr-lab .vr-pin .vr-focus { padding:6px 9px; margin:5px 0; line-height:1.55 }
+  .vr-lab .vr-pin .vr-focus small { margin-top:0; font-size:13px }
+  .vr-laces .vr-pair:not(:first-child) { height:43px }
+  .vr-laces .vr-pair svg { top:33px; height:20px }
+  .vr-laces .vr-pair button { top:24px; height:39px; min-height:39px }
+  .vr-laces .vr-table { position:relative; z-index:0 }
+  .vr-chart svg { max-height:22svh }
+  .vr-notch:has(.vr-chart) .vr-drawing { max-height:26svh }
+  .vr-lab .vr-stack .vr-measures { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-around }
+  .vr-lab .vr-measures b { display:inline; font-size:16px }
+  .vr-lab .vr-measures small { width:100% }
+  .vr-lab .vr-note { line-height:1.65; padding:9px 12px }
+  .vr-orbit .geo-slide { margin-top:3px }
+  .vr-lab .vr-stack .vr-legend { font-size:13px }
+  .vr-lab .vr-stack .vr-legend span { white-space:nowrap }
+}
+@media screen and (max-width:780px) and (min-height:585px) {
+  .vr-lab .vr-pin { position:sticky; top:56px; z-index:1; border-bottom:1px solid var(--edge) }
+  .vr-lab.is-large .vr-pin { top:64px }
+  .reading:has(.ra-resume) .vr-lab:not(.is-large) .vr-pin { top:90px }
+}
+@media (max-width:410px) {
+  .vr-expand { font-size:14px }
+  .vr-expand>div>b { font-size:12px }
+  .vr-expand>div { grid-template-columns:1fr .56fr 1.45fr .28fr 1.45fr .13fr }
+}
+@media print {
+  .vr-lab .vr-pin { position:relative }
+  .vr-motion button,.vr-table-tools button { display:none }
+}

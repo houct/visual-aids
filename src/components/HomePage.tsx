@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Comp
 import { GRADES, type AidItem } from '../types/aid';
 import { sumStarStats, type StarMap } from '../utils/stars';
 import { featuredLesson, readingState, shelf } from '../data/bookshelf';
-import { readings, readingUrl } from '../data/readings';
+import { readings, readingUrl, primaryLesson } from '../data/readings';
 import { LessonTime } from '../book/components/LessonInfo';
 import { PieProgressRing } from '../book/components/PieProgressRing';
 import type { BookLessonMeta } from '../data/books';
@@ -63,8 +63,9 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
 }) {
   const [{current, progress}] = useState(readingState);
   const selection = readings.find(r => r.slug === reading);
-  const [volume, setVolume] = useState(selection ? shelf[0] : current?.volume ?? shelf[0]);
-  const [open, setOpen] = useState(selection ? '數與式' : current?.chapter.name ?? '');
+  const location = selection ? primaryLesson(selection) : current;
+  const [volume, setVolume] = useState(location?.volume ?? shelf[0]);
+  const [open, setOpen] = useState(location?.chapter.name ?? '');
   const pct = Math.round((progress[current?.key] ?? 0) * 100);
   const stars = sumStarStats(aids, starMap);
   const index = useRef<HTMLElement>(null);
@@ -111,6 +112,7 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
             const expanded = open === chapter.name;
             const featured = chapter === featuredLesson?.chapter;
             const activeSection = current?.chapter === chapter ? current.section : featured ? featuredLesson?.section : undefined;
+            const extensions = readings.filter(item=>primaryLesson(item).chapter===chapter);
             const count = chapter.lessons.length;
             return <article key={volume.id+chapter.name}>
               <h3><button aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : chapter.name)}>
@@ -145,9 +147,9 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
                     })}
                   </details>
                 )}
-                {volume.id === 'vol-1' && chapter.name === '數與式' &&
+                {extensions.length>0 &&
                   <nav className="chapter-readings" aria-label="本章延伸選讀">
-                    {readings.map(item => <a key={item.slug} data-reading={item.slug} href={readingUrl(item)}>
+                    {extensions.map(item => <a key={item.slug} data-series={item.series} data-reading={item.slug} href={readingUrl(item)}>
                       <strong>{item.series === '數學探索' ? <Compass size={17}/> : <BookOpen size={17}/>}{item.series}</strong>
                       <span>{item.title}</span><small>{item.minutes} 分鐘</small><ArrowRight size={16}/>
                     </a>)}
