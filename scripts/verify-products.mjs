@@ -132,7 +132,10 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await signs.last().selectOption('3');
     await $('.pm-check .c3-solution').waitFor();
     if(width<=768)assert.ok(Math.abs(await checkOffset()-initialOffset)<2,'check table moved');
-    assert.match(await $('.dp-readout').innerText(),/−3[\s\S]*投影長\s*＝\s*3/);
+    assert.match(await $('.pm-triad [data-link=y]').innerText(),/−3/);
+    assert.match(await $('.pm-triad [data-link=route]').innerText(),/\|p\|\s*＝\s*3/);
+    assert.equal(await $('.pm-triad [data-link=foot]').count(),1);
+    assert.equal(await $('.pm-pocket').isVisible(),width<920);
     assert.doesNotMatch(await $('.dp-readout').innerText(),/內積/);
     assert.equal(await slide.locator('.pm-ruler').getByText('−3',{exact:true}).count(),1);
     assert.equal(await slide.getByText('60°',{exact:true}).count(),0);
@@ -162,12 +165,19 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
       assert.equal(await $('.pm-definition,.pm-swap').count(),0);
       assert.equal(await math('.pm-factor'),'1×');
       assert.match(await math('.pm-constant'),/6cos120∘/);
-      assert.match(await math('.pm-constant'),/p=−3/);
+      assert.match(await math('.pm-constant'),/p=6cos120∘=−3/);
       assert.equal(await math('.pm-result'),'=−3');
       await click(first.getByRole('button',{name:'繼續播放'}));
+      await phase('.pm-weight','addTwo');
+      assert.equal(await first.locator('.pm-unit').count(),2);
+      assert.equal(await math('.pm-addition'),'(−3)+(−3)=−6');
+      assert.equal(await math('.pm-factor'),'');
       await phase('.pm-weight','double');
       assert.equal(await footH(),h);
       assert.match(await math('.pm-building'),/2×.*−3.*=−6/);
+      await phase('.pm-weight','addFour');
+      assert.equal(await first.locator('.pm-unit').count(),4);
+      assert.equal(await math('.pm-addition'),'(−6)+(−6)=−12');
       await phase('.pm-weight','complete');
       assert.equal(await footH(),h);
       await fig.waitFor();
@@ -177,9 +187,32 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
       await phase('.pm-swap','alongA');
       assert.equal(await $('.pm-val').count(),1);
       assert.match(await math('.pm-row:first-child'),/4×\(−3\)=−12/);
+    }
+    await phase('.pm-swap','judge');
+    assert.equal(await $('.pm-val,.pm-product').count(),2);
+    assert.equal(await $('.pm-reason,.pm-definition,.pm-axis').count(),0);
+    assert.doesNotMatch(await fig.locator('svg').first().getAttribute('aria-label'),/負數|−2|分量為負/);
+    const beforeSign=await progress();
+    await choose('正數');
+    assert.match(await fig.locator('.vi-feedback').innerText(),/綠箭頭/);
+    assert.equal(await progress(),beforeSign);
+    await page.reload();await phase('.pm-swap','judge');
+    assert.equal(await $('.pm-judge [aria-pressed=true]').innerText(),'正數');
+    await angle(90);
+    assert.equal(await fig.locator('.vi-feedback').count(),0);
+    await choose('負數');
+    assert.match(await fig.locator('.vi-feedback').innerText(),/重合/);
+    await angle(120);
+    assert.equal(await fig.locator('.vi-feedback').count(),0);
+    await choose('0');
+    assert.match(await fig.locator('.vi-feedback').innerText(),/重合/);
+    await center(fig);
+    await choose('負數');
+    if(animate){
       await phase('.pm-swap','alongB');
       await click(fig.getByRole('button',{name:'暫停'}));
       assert.equal(await $('.pm-val').count(),2);
+      assert.equal(await $('.pm-swap .pm-switch').count(),0);
       assert.equal(await $('.pm-product').count(),1);
       assert.equal(await $('.pm-definition').count(),0);
       await click(fig.getByRole('button',{name:'繼續播放'}));
@@ -193,7 +226,9 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
       await click(fig.getByRole('button',{name:'看完整算式'}));
     }
     await phase('.pm-swap','compare');
-    assert.match(await math('.pm-building'),/4×.*−3.*=−12/);
+    assert.match(await math('.pm-times'),/4×\(−3\)=−12/);
+    assert.equal(await math('.pm-addition'),'p+p+p+p=4p');
+    assert.match(await fig.locator('.pm-narration').innerText(),/逆著綠箭頭/);
     assert.equal(await $('.pm-product').count(),2);
     assert.equal(await $('.pm-work[open]').count(),0);
     await click($('.pm-row').first());
@@ -223,7 +258,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     assert.match(await math(row),/6×\(−2\)=−12/);
     await choose('改看基準長 2');
     await $('.pm-building[data-moving=false] .pm-result .katex').waitFor();
-    await page.waitForFunction(()=>document.querySelector('.pm-scale .katex-html').textContent.replace(/\s/g,'').endsWith('=2'));
+    await page.waitForFunction(()=>document.querySelector('.pm-scale [aria-current=true] .katex-html').textContent.replace(/\s/g,'').endsWith('=2'));
     assert.match(await math('.pm-building'),/2×.*−3.*=−6/);
     assert.match(await math('.pm-scale'),/OA.*=2/);
     assert.match(await math(row),/6×\(−1\)=−6/);
@@ -233,7 +268,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await choose('還原藍箭頭的長度');
     await $('.pm-building[data-moving=false] .pm-result .katex').waitFor();
     await angle(90);
-    assert.match(await math('.pm-building'),/4×.*=0.*=0/);
+    assert.match(await math('.pm-building'),/4×0=0/);
     assert.match(await math(row),/4×0=0/);
     await choose('交換投影方向');
     assert.match(await math(row),/6×0=0/);

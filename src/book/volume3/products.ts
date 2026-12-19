@@ -29,8 +29,8 @@ type Task=[id:string,kind:'figure'|'blank'|'choice'|'read'|'explain',seconds:num
 type Course={prior:string;guide:string;hint:string;tasks:Task[];practice:{answers:number[]}[]};
 export const products:Record<string,Course>={
   'ⅢA·3-2.1':{
-    prior:'ⅢA·3-1.4',guide:'圖 2 從 60° 轉到 120°，請學生指著數線說出 H 在哪裡，為什麼讀數會變號，距離卻不變。留在 120°，比較兩向量的夾角與三角形內的銳角。圖 3（甲）只把基準向量加倍，請學生指出乘式中哪個因數改變。圖 3（乙）交換投影方向，再比較兩個乘積。',
-    hint:'先看垂足在原點的哪一邊，分清有向投影和線段長度。求內積時，再乘上投影所沿的向量長度。',
+    prior:'ⅢA·3-1.4',guide:'圖 2 從 60° 轉到 120°，請學生指著數線說出 H 在哪裡，為什麼讀數會變號，距離卻不變。留在 120°，比較兩向量的夾角與三角形內的銳角。圖 3（甲）讓學生說出兩段各取一次分量，合起來取幾次。圖 3（乙）請先指出從 O 到 B 的正向，判斷 K 對應的數的正負，再比較乘積。',
+    hint:'先看垂足在原點的哪一邊，分清沿指定方向的分量和投影長。求內積時，再乘上投影所沿的向量長度。',
     tasks:[['shadow','read',65],['read','read',72],['compose','choice',34],['inverse','blank',22],['base','explain',24]],
     practice:[{answers:[-4,-20]},{answers:[-3,0,2]}],
   },

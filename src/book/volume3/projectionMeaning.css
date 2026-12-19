@@ -15,13 +15,40 @@
 .pm .pm-ruler { font:550 16px system-ui,sans-serif; font-variant-numeric:tabular-nums; }
 .pm .pm-sign .pm-ruler text { paint-order:stroke; stroke:var(--vi-paper); stroke-width:3px; }
 .pm .pm-sign button[data-link=acute] { --ink-rgb:164 68 12; }
-.pm .pm-sign .dp-readout > span { padding:0 .2rem; border-radius:4px; }
-.pm .pm-sign .dp-readout > span[data-lit=true] { background:#fbefe5; }
-.pm .pm-sign .dp-readout > span:last-child[data-lit=true] { background:#eae8e2; }
-.pm .pm-sign .pm-art .dp-readout { display:grid; grid-template-columns:auto auto; justify-content:center; gap:0 .8rem; min-height:3em; }
-.pm .pm-sign .pm-art .dp-readout > span { display:flex; align-items:center; justify-content:center; white-space:nowrap; }
-.pm .pm-sign .pm-art .dp-note { display:grid; align-items:center; }
-.pm .pm-sign .pm-art :is(.dp-note,.pm-scale) { min-height:3.5rem; }
+.pm .pm-sign .pm-art .pm-triad {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin-inline:auto;
+  max-width:360px; padding:.3em 0; border-block:1px solid var(--vi-edge); line-height:1.6;
+}
+.pm .pm-triad button { font-size:.94em; white-space:nowrap; color:#47434d; }
+.pm .pm-triad button + button { border-left:1px solid var(--vi-edge); }
+.pm .pm-triad button span { display:block; color:var(--dp-orange); font-weight:600; }
+.pm .pm-triad button:last-child span { color:#454554; }
+.pm .pm-triad button[data-lit=true] { background:#fbefe5; }
+.pm .pm-triad button:last-child[data-lit=true] { background:#eae8e2; }
+.pm .pm-sign .book-prose button[data-link=foot] { --ink-rgb:164 68 12; }
+.pm .pm-sign .book-prose button[data-link=route] { --ink-rgb:69 69 84; }
+.pm .pm-pocket { display:none; }
+.pm .pm-comparison { width:100%; font-size:16px; }
+.pm .pm-comparison > div {
+  display:grid; grid-template-columns:1.1fr 1fr 1fr; align-items:center; justify-items:center;
+  padding:.3em 0; border-left:2px solid transparent;
+}
+.pm .pm-comparison > div[aria-current=true] { background:#eeedfa80; border-left-color:var(--dp-blue); }
+.pm .pm-comparison svg { width:100%; }
+.pm .pm-comparison .katex-inline-wrap:last-child { color:var(--dp-orange); }
+.pm .pm-scale .c3-link { min-height:44px; font-size:16px; }
+.pm .pm-addition { display:grid; place-items:center; line-height:1.3; color:#34334f; }
+.pm .pm-judge {
+  display:grid; grid-template-columns:4em repeat(3,1fr); align-items:center; gap:.32rem; padding:.35rem .45rem;
+  font-size:16px; min-height:4.5em; border-left:3px solid var(--vi-green); background:#e7f3ef; color:var(--vi-green);
+}
+.pm .pm-judge button.c3-choice { padding:.3em; min-height:44px; justify-content:center; white-space:nowrap; }
+.pm .pm-recall { min-height:2rem; }
+.pm .pm-swap .pm-recall .dp-note { min-height:2rem; padding-top:.28rem; font-size:15px; }
+@media(max-width:919px){
+  .pm .pm-pocket { display:block; max-width:360px; margin:.6em auto 0; width:100%; text-anchor:middle; font:600 16px system-ui,sans-serif; }
+  .pm .pm-check table { margin-top:.25rem; }
+}
 .pm .pm-sign .book-prose b { white-space:nowrap; }
 .pm .pm-check select {
   min-width:4.1rem; min-height:44px; background:#fffefa; border:1px solid #9692bd; border-radius:.5rem;
@@ -53,7 +80,6 @@
   gap:.15rem 1rem; color:var(--dp-orange); font-variant-numeric:tabular-nums; font-size:17px;
   min-height:3.7em; align-content:center;
 }
-.pm .pm-art .dp-readout span:last-child { color:#363342; }
 .pm .pm-art .dp-note { min-height:3.3em; text-align:center; text-wrap:balance; font-size:16px; color:#42404c; line-height:1.65; }
 .pm .pm-scale { margin:0 auto; min-height:3.52em; border-top:1px solid var(--vi-edge); max-width:325px; color:var(--dp-blue); }
 .pm .pm-replaying { visibility:hidden; }
@@ -62,14 +88,13 @@
 .pm .pm-build b { text-wrap:pretty; }
 .pm .pm-build .book-prose b { white-space:nowrap; }
 .pm .pm-building {
-  display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline;
-  max-width:340px; margin:.25rem auto; padding:.65rem 0; min-height:5.2rem;
+  display:grid; justify-items:center; align-items:center; grid-template-rows:repeat(3,1.7em);
+  max-width:340px; margin:.25rem auto; padding:.4rem 0;
   border-block:1px solid var(--vi-edge); line-height:1.25; font-size:18px;
 }
-.pm .pm-building .katex { font-size:1.18em; }
-.pm .pm-building .pm-factor { display:flex; justify-content:end; gap:.4em; padding-right:.3em; color:var(--dp-blue); }
-.pm .pm-building .pm-result { text-align:left; padding-left:.23em; }
-.pm .pm-building .pm-constant { padding-inline:3px; }
+.pm .pm-building .katex { font-size:1.16em; }
+.pm .pm-building .pm-times { display:flex; align-items:baseline; gap:.32em; }
+.pm .pm-building .pm-constant { padding-inline:3px; font-size:.91em; }
 .pm .pm-building .pm-constant[data-lit=true] { background:#fbefe5; }
 .pm .pm-building .pm-factor[data-lit=true] { background:#eeedfa; }
 .pm .pm-product .pm-total { margin-left:.15em; }
@@ -122,6 +147,7 @@
 .pm .pm-preview .katex-inline-wrap { display:block; }
 @media (max-width:390px) {
   .pm .pm-inputs { gap:.4rem; }
+  .pm .pm-swap figcaption { column-gap:.45rem; font-size:14px; }
   .pm .pm-inputs select { padding-inline:.24rem; }
   .pm .pm-row { grid-template-columns:3.6em minmax(0,1fr); font-size:15px; padding-inline:.25rem; }
   .pm .pm-row :is(.pm-val,.pm-product) { gap:.35em; }
@@ -132,8 +158,8 @@
   .pm .pm-check table { font-size:15px; }
   .pm .pm-check select { min-width:3.6rem; padding-inline:.2rem; }
   .pm .pm-check td:nth-child(2) { font-size:14px; }
-  .pm .pm-sign .pm-art .dp-readout { font-size:15px; gap:0 .55rem; }
-  .pm .pm-sign .dp-readout > span { padding:0; }
+  .pm .pm-sign .pm-art .dp-readout { font-size:15px; }
+  .pm .pm-judge { grid-template-columns:3.55em repeat(3,1fr); padding-inline:.25rem; gap:.22rem; font-size:15px; }
   .pm .pm-work .c3-choice { padding:.3rem .45rem; font-size:15px; }
 }
 .pm .pm-out { visibility:hidden; opacity:0; }
@@ -143,7 +169,7 @@
   .pm .pm-switch .pm-foot { animation:pm-show .4s ease .72s backwards; }
   .pm .pm-switch .pm-measure { animation:pm-extend .5s ease .95s backwards; }
   .pm .pm-swap:not([data-beat=compare]) .pm-row:last-child :is(.pm-val,.pm-product,.pm-total) { animation:pm-show .55s ease backwards; }
-  .pm .pm-building :is(.pm-factor,.pm-result) > * { animation:pm-show .42s ease backwards; }
+  .pm .pm-addition .katex-inline-wrap, .pm .pm-building .pm-times > * { animation:pm-show .42s ease backwards; }
   .pm .pm-weight[data-beat=unit] .pm-result > * { animation-delay:.75s; }
   .pm .pm-art[data-paused=true] * { animation-play-state:paused; }
   @keyframes pm-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
