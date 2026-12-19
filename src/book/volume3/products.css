@@ -94,7 +94,9 @@
   .dp .dp-board > :nth-child(3) { animation-delay:.38s; }
   .dp .dp-board > :nth-child(4) { animation-delay:.85s; }
 }
-.dp .dp-split button[data-link=u] { --ink-rgb:73 71 190; }
+.dp :is(.dp-split,.dp-measuring) button[data-link=u] { --ink-rgb:73 71 190; }
+.dp .dp-split button[data-link=v] { --ink-rgb:8 103 84; }
+.dp .dp-measuring button[data-link=basis] { --ink-rgb:130 69 110; }
 .dp .dp-split .dp-readout { min-height:2.8rem; }
 .dp .dp-split .dp-after { margin-top:0; }
 .dp .dp-projections { display:flex; flex-wrap:wrap; justify-content:center; gap:.25em 1em; font-size:16px; }
@@ -103,8 +105,50 @@
 .dp .dp-algebra { display:grid; grid-template-columns:auto 1fr; max-width:24rem; margin-inline:auto; align-items:center; gap:.6rem 1em; }
 .dp .dp-algebra > :nth-child(odd) { color:var(--vi-green); font-size:16px; font-weight:650; }
 .dp .dp-algebra > :nth-child(even) { text-align:center; }
+.dp .dp-join { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:.2em; text-align:center; max-width:26rem; margin-inline:auto; }
+.dp .dp-join button { display:grid; justify-items:center; grid-template-rows:2.15em 1.9em auto; align-items:center; }
+.dp .dp-join > span { display:grid; grid-template-rows:2.15em 1.9em; align-items:center; }
+.dp .dp-join small { font:600 15px/1.6 system-ui,sans-serif; }
+.dp #exploration > .dp-split + .dp-after { max-width:none; }
+.dp .dp-reverse,.dp .dp-derive,.dp .dp-scale-section ~ .dp-after { max-width:760px; }
+.dp .dp-ruler { max-width:390px; margin-inline:auto; width:100%; font-size:16px; }
+.dp .dp-ruler > svg { width:100%; max-width:345px; margin:auto; font:italic 600 17px Georgia,serif; text-anchor:middle; }
+.dp .dp-ruler .dp-note { min-height:3.5em; text-align:center; text-wrap:balance; margin-top:.5rem; }
+.dp .dp-factor-eq { display:grid; place-items:center; min-height:2.9rem; }
+.dp .dp-ruler .dp-projections { padding:.45rem 0; border-block:1px solid var(--vi-edge); }
+.dp .dp-ruler .dp-projections > span:first-child { color:var(--dp-orange); }
+.dp .dp-ruler .dp-units { min-height:46px; }
+.dp .dp-reverse .dp-line { justify-content:flex-start; }
+.dp .dp-reverse .c3-choice[disabled][aria-pressed=true] { background:#e5f5ee; color:var(--vi-green); border-color:currentColor; opacity:1; }
+.dp .dp-divisions { max-width:38rem; }
+.dp .dp-divisions > div:not(.vi-actions):not(.c3-rule) { padding:.6rem .9rem; border-left:3px solid transparent; }
+.dp .dp-divisions > div[data-focus=true]:not(.c3-rule) { background:#f7eff5; border-color:#82456e; }
+.dp .dp-before-after { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:365px; margin-inline:auto; text-align:center; color:#82456e; }
+.dp .dp-before-after svg { display:block; width:100%; font:italic 600 14px Georgia,serif; text-anchor:middle; }
+.dp .dp-length-pair { max-width:20em; margin-inline:auto; }
+.dp .dp-length-pair > :is(div,.c3-link) { display:grid; grid-template-columns:1fr 1.4fr 1fr; justify-items:center; width:100%; align-items:center; min-height:44px; color:#82456e; font-size:1em; }
+.dp .dp-length-pair > div { border-bottom:1px solid var(--vi-edge); color:inherit; }
+.dp .dp-length-pair .c3-link[aria-pressed=true] { background:#f9edf5; }
+.dp .dp-description { position:relative; }
+.dp .dp-description[data-changing=true] > :first-child { position:absolute; inset:0; }
+.dp .dp-description[data-changing=true] > div,
+.dp .dp-tally[data-moving=true] { visibility:hidden; }
+.dp .dp-divisions .katex-display { margin:.5rem 0; }
+.dp .dp-ruler .vi-actions,.dp .dp-divisions .vi-actions,.pm .pm-check .vi-actions { font-size:15px; }
+@media(min-width:920px) {
+  .dp .dp-ruler { grid-area:1/2/3/3; }
+}
+@media(min-width:920px) and (min-height:665px) {
+  .dp .dp-ruler { position:sticky; top:4.25rem; }
+}
+@media(max-width:540px) {
+  .dp .dp-reverse .dp-line { display:grid; grid-template-columns:1fr; }
+  .dp .dp-reverse .dp-line .c3-choice { width:100%; }
+  .dp .dp-ruler .dp-note { margin-inline:auto; }
+}
 @media(prefers-reduced-motion:no-preference) {
-  .dp .dp-unit-arrow { animation:bookReveal .55s backwards; }
+  .dp .dp-divisions > div { transition:background .5s,border-color .5s; }
+  .dp .dp-turn-angle { animation:bookReveal .45s backwards; }
 }
 .dp .dp-board .dp-eq:not(:last-child) { justify-content:flex-start; }
 .dp .dp-substitute { font-size:15px; text-align:center; }

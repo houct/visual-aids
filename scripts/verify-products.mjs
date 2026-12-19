@@ -80,6 +80,16 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await page.waitForFunction(x=>document.querySelector('.pm-start svg circle[cx]').getAttribute('cx')===x,x0);
     await advance('.pm-sign');
     await slide.scrollIntoViewIfNeeded();
+    if(await page.evaluate(()=>matchMedia('(prefers-reduced-motion:no-preference)').matches)){
+      const diagram=$('.pm-sign figure');
+      await diagram.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await $('.pm-sign figure[data-beat=position]').waitFor();
+      await click(diagram.getByRole('button',{name:'暫停'}));
+      assert.equal(await diagram.locator('.pm-triad [data-link=route]').isVisible(),false);
+      assert.match(await diagram.locator('.pm-shadow').getAttribute('transform'),/180 211/);
+      await click(diagram.getByRole('button',{name:'看完整圖解'}));
+      assert.equal(await diagram.locator('.pm-triad [data-link=route]').isVisible(),true);
+    }
     // Aim at B on the semicircle, independently of the scale below it.
     const [start,end]=await slide.evaluate(svg=>[60,120].map(a=>{
       const t=a*Math.PI/180;
@@ -99,6 +109,7 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     assert.match(await $('.dp-readout').innerText(),/？[\s\S]*？/);
     assert.equal(await slide.getAttribute('aria-valuetext'),'120 度，H 在 O 的左方');
     assert.equal(await slide.locator('.pm-measure').count(),0);
+    assert.equal(await $('.pm-vector-cell').count(),0);
     assert.equal(await slide.getByText('60°',{exact:true}).count(),0);
     assert.equal(await slide.getByText('120°',{exact:true}).count(),1);
     assert.equal(await slide.locator('.pm-ruler').getByText('−3',{exact:true}).count(),0);
@@ -131,7 +142,14 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     const initialOffset=await checkOffset();
     await signs.last().selectOption('3');
     await $('.pm-check .c3-solution').waitFor();
+    assert.deepEqual((await $('.pm-vector-cell .katex-html').allTextContents()).map(s=>s.replace(/\s/g,'')),['(3,0)','(0,0)','(−3,0)']);
     if(width<=768)assert.ok(Math.abs(await checkOffset()-initialOffset)<2,'check table moved');
+    if(await page.evaluate(()=>matchMedia('(prefers-reduced-motion:no-preference)').matches)){
+      await $('.pm-check').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await $('.pm-check[data-beat="90"]').waitFor();
+      assert.equal(await markerX(),'180');
+      await $('.pm-check[data-beat=complete]').waitFor();
+    }
     assert.match(await $('.pm-triad [data-link=y]').innerText(),/−3/);
     assert.match(await $('.pm-triad [data-link=route]').innerText(),/\|p\|\s*＝\s*3/);
     assert.match(await $('.pm-triad [data-link=shadow]').innerText(),/正射影[\s\S]*向左/);
@@ -329,6 +347,9 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
   if(n===3){
     await choose('核對垂足');
     await $('.vi-feedback').waitFor();
+    assert.match(await $('.vi-feedback').innerText(),/鉛直/);
+    await $('.dp-turn-angle').waitFor();
+    assert.equal(await $('.dp-units').count(),0);
     assert.equal(await progress(),'0');
     await slide.press('ArrowRight');
     await page.reload();await slide.waitFor();
@@ -337,7 +358,24 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await choose('核對垂足');await $('.dp-pair .dp-after').waitFor();
     await $('.dp-right-angle').waitFor();
     assert.ok(Number(await progress())>0);
+    assert.match(await $('.dp-join').innerText(),/平行分量[\s\S]*垂直分量/);
+    const reach=async sel=>{
+      if(!await $(sel).count())await $('.dp .vi-marker').first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await $(sel).waitFor();
+    };
+    await reach('.dp-units');
     const unit=i=>click($('.dp-units button').nth(i));
+    assert.equal(await $('.dp-units button').count(),2);
+    const ruler=$('.dp-ruler');
+    const motion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion:no-preference)').matches);
+    if(motion){
+      await ruler.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await $('.dp-ruler[data-beat=two]').waitFor();
+      await click(ruler.getByRole('button',{name:'暫停'}));
+      assert.match(await $('.dp-factor-eq').innerText(),/2/);
+      await click(ruler.getByRole('button',{name:'看完整比較'}));
+    }
+    await unit(0);
     const measures=async()=>$('.dp-projections .katex-html').allTextContents();
     const original=await measures();
     assert.equal(original.length,2);
@@ -345,16 +383,34 @@ export async function verifyProducts({page,code,click,progress,inspect,width}){
     await unit(1);
     assert.deepEqual(await measures(),original);
     assert.match(await $('.dp-factor').innerText(),/走一次/);
-    await unit(2);
+    assert.equal(await $('.dp-length-pair button').last().getAttribute('aria-pressed'),'true');
+    await click($('.dp-length-pair button').first());
+    assert.equal(await $('.dp-units button').first().getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await measures(),original);
+    const before=await progress();
+    assert.equal(await $('.dp-before-after svg[role=img]').last().getByText('H',{exact:true}).count(),0);
+    await choose('兩者都改變');
+    assert.match(await $('.dp-reverse .vi-feedback').innerText(),/垂足/);
+    assert.equal(await $('.dp-derive').count(),0);
+    assert.equal(await progress(),before);
+    await page.reload();
+    await $('.dp-reverse .vi-feedback').waitFor();
+    assert.equal(await $('.dp-units button').count(),2);
+    await choose('只有投影量變號');
+    await $('.dp-reverse .c3-solution').waitFor();
+    assert.equal(await $('.dp-before-after svg[role=img]').last().getByText('H',{exact:true}).count(),1);
+    assert.match(await $('.dp-description .katex-html').first().innerText(),/−1/);
+    assert.equal(await $('.dp-units button').nth(2).getAttribute('aria-pressed'),'true');
     assert.deepEqual(await measures(),[original[0].replace('=','=−'),original[1]]);
     assert.match(await $('.dp-split .dp-readout .dp-blue .katex-html').textContent(),/2,\s*2/);
     assert.match(await $('.dp-factor').innerText(),/−2/);
-    const proof=await $('.dp-pair .dp-after .katex-html').allTextContents();
-    assert.match(proof.join('').replace(/\s/g,''),/\(−1,−1\)⋅\(−1,1\)=0/);
-    if(!await $('.dp-derive').count())await $('.dp .vi-marker').first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-    await $('.dp-derive').waitFor();
-    await read();
+    await reach('.dp-derive');
+    await click($('.dp-derive summary'));
+    assert.match(await $('.dp-algebra').innerText(),/分配律/);
+    await reach('[data-question="factor"]');
     await wrong('factor',()=>enter('factor','-1'),/除以/);
+    await wrong('factor',()=>enter('factor','-0.4472'),/投影量/);
+    await wrong('factor',()=>enter('factor','0.4472'),/投影長/);
     await right('factor',()=>enter('factor',width<=768?'-0.2':'-1/5'));
     await wrong('split',()=>pick('split',2),/對調/);
     await right('split',()=>pick('split',1));

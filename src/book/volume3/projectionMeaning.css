@@ -177,3 +177,17 @@
   .pm .pm-row { transition:background .48s,border-color .48s; }
   @keyframes pm-show { from { opacity:.08; } to { opacity:1; } }
 }
+.pm .pm-start button[data-link=shadow] { --ink-rgb:164 68 12; }
+.pm .pm-vector-cell { display:flex; align-items:center; justify-content:center; gap:.2em; color:var(--dp-orange); }
+.pm .pm-vector-cell svg { width:4.35em; }
+.pm .pm-check .pm-scan { min-height:3.7em; }
+.pm .pm-check .vi-actions { margin-top:0; }
+.pm .pm-check:not([data-beat=complete]) tr[aria-current=true] { box-shadow:inset 3px 0 #b45714; background:#fff2dc; }
+.pm .pm-sign [data-panel=angle] .vi-actions { min-height:44px; margin-top:.15rem; }
+@media (max-width:380px) {
+  .pm .pm-vector-cell { flex-direction:column; gap:0; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pm .pm-check tr { transition:background .4s; }
+  .pm .pm-sign [data-beat=position] .pm-ruler,.pm .pm-sign [data-beat=distance] .pm-distance { animation:pm-show .45s ease backwards; }
+}

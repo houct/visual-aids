@@ -4,7 +4,7 @@ import { Tex } from '../components/MathFormula';
 import { PracticeCard } from '../components/LessonBlocks';
 import { Arrow, DragPoint, green, indigo, ochre } from './VectorPlane';
 import { ReadThrough, ReadingBeat, useLink } from './VectorReading';
-import { useVisibleStage } from './useVisibleStage';
+import { Playback, quiet, useScene } from './ProjectionScenes';
 import { After, Collect, EndOfReading, Fill, Notes, useProduct } from './ProductTasks';
 import { Feedback } from './OperationFeedback';
 import { shadowOf } from './products';
@@ -13,7 +13,6 @@ import './projectionMeaning.css';
 
 const show=(n:number)=>String(Number(n.toFixed(2))).replace('-','−');
 const number=(n:number)=>n<0?'('+show(n)+')':show(n);
-const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=(n:number)=>Math.min(180,Math.max(0,Math.round(n)));
 const exact=(a:number)=>a%60===0||a===90;
 const polar=([x,y]:Point,angle:number,r:number):Point=>[x+r*Math.cos(angle*Math.PI/180),y-r*Math.sin(angle*Math.PI/180)];
@@ -76,7 +75,8 @@ function Horizontal(){
           <path d={'M'+b+'L'+h} stroke={ochre} strokeDasharray="5 4" strokeWidth={active==='y'?3.4:2}/>
           <g transform={'translate('+origin+') rotate('+-deg+')'}>
             <path d={'M'+length+' -10h-10v10'} stroke={ochre} strokeWidth="1.6" fill="none"/>
-            <path d={'M0 0H'+length} stroke={ochre} strokeWidth={active==='y'?7:4} />
+            <path d={'M0 0H'+(length-6)} stroke={ochre} strokeWidth={active==='y'||active==='shadow'?7:4}/>
+            <path d={'M'+length+' 0l-14 -7v14Z'}/>
             <circle cx={length} r={active==='y'?6:4} stroke="white" strokeWidth="1"/>
             <text className="pm-label" x={length/2} y="23" opacity={1-t}>向右 3</text>
           </g>
@@ -96,7 +96,8 @@ function Horizontal(){
     <div className="space-y-3">
       <h3>換一個方向看</h3>
       <p className="book-prose">讓 <button {...link('u')}>直線 OA</button> 從水平的位置繞著 O 轉動。B 留在原處，從 B 作的垂線卻要跟著轉，<button {...link('y')}>垂足 H</button> 也就移動了。</p>
-      <p className="book-prose">不論直線朝哪個方向，垂足 H 都稱為點 B 在直線 OA 上的<b>正射影</b>。</p>
+      <p className="book-prose">點 B 在直線 OA 上的<b>正射影</b>就是垂足 H。</p>
+      <p className="book-prose">再看整段位移。起點 O 已經在直線上，投影後仍在 O，終點 B 則落在 H。把這兩點連起來，就得到<button {...link('shadow')}>從 O 指向 H 的橙箭頭</button>。</p>
     </div>
   </div>;
 }
@@ -175,7 +176,8 @@ function Given({a,len,ontoB=false,drag=false,scaling=false,lit='',compare=false}
   const A=polar(O,0,len*unit),B=polar(O,a,6*unit);
   const {p}=shadowOf(a,ontoB,len);
   const dir=ontoB?a:0;
-  const nearA=!ontoB&&Math.abs(p-len)*unit<31;
+  const nearA=!ontoB&&Math.abs(p-len)*unit<(drag?21:31);
+  const aAbove=nearA||ontoB&&a>142;
   const collinear=a===0||a===180;
   const six=polar(polar(O,a,107),a+(a<90?90:-90),17);
   return <>
@@ -185,7 +187,7 @@ function Given({a,len,ontoB=false,drag=false,scaling=false,lit='',compare=false}
     <Arrow start={O} end={B} color={green} wide={lit==='v'}/>
     <Arrow start={O} end={A} color={indigo} wide={lit==='u'}/>
     <text className="dp-letter" x={B[0]+(a>90?-16:16)} y={B[1]-9} fill={green}>B</text>
-    <text className="dp-letter" x={A[0]+(nearA?15:0)} y={nearA||ontoB&&a>142?159:198} fill={indigo}>A</text>
+    <text className="dp-letter" x={A[0]+(nearA?16:0)} y={aAbove?159:198} fill={indigo}>A</text>
     {!collinear&&<text className="dp-letter" x={six[0]} y={six[1]+5} fill={green}>6</text>}
     {a!==90&&<text className="dp-letter" x={ontoB?162:Math.abs(p)<1?180-Math.sign(p)*12:180} y="198">O</text>}
     <Angle o={O} a={a} compare={compare} numbered={drag} scaling={scaling||ontoB}/>
@@ -194,7 +196,7 @@ function Given({a,len,ontoB=false,drag=false,scaling=false,lit='',compare=false}
 
 
 // H is a point. Its coordinate is a signed number, while the span measures distance.
-function FootScale({p,lit,hide}:{p:number;lit:string;hide:boolean}){
+function FootScale({p,lit,hide,span=true}:{p:number;lit:string;hide:boolean;span?:boolean}){
   const x=O[0]+p*unit;
   const tick=hide?'？':show(p);
   const middle=Math.abs(p)===3;
@@ -205,7 +207,7 @@ function FootScale({p,lit,hide}:{p:number;lit:string;hide:boolean}){
       const px=O[0]+(i-6)*unit;
       return <path key={i} d={'M'+px+' 217v'+(i%3?9:13)} stroke="#76737b" strokeWidth={i%3?1.2:1.7}/>;
     })}
-    <path className="pm-distance" d={'M180 217v12m0 -6H'+x+'m0 -6v12'} stroke={lit==='route'?'#343249':'#767283'} strokeWidth={lit==='route'?5.5:3.3}/>
+    {span&&<path className="pm-distance" d={'M180 217v12m0 -6H'+x+'m0 -6v12'} stroke={lit==='route'?'#343249':'#767283'} strokeWidth={lit==='route'?5.5:3.3}/>}
     {[-6,0,6].map(n=><text key={n} x={180+n*unit} y="248" fill={p===n?ochre:'#565260'}>{show(n)}</text>)}
     <circle className="pm-coordinate" cx={x} cy="223" r={lit==='y'?7:5} fill={ochre} stroke="#fffefa" strokeWidth="1.2"/>
     {middle&&<text x={x} y="248" fill={ochre}>{tick}</text>}
@@ -213,29 +215,37 @@ function FootScale({p,lit,hide}:{p:number;lit:string;hide:boolean}){
 }
 
 const missing=99;
-function ProjectionCheck({complete,angle}:{complete:boolean;angle:number}){
+const compareSteps=[['60',1550],['to90',720,true],['90',1650],['to120',720,true],['120',1750]] as const;
+function ProjectionCheck({complete,angle,scene,onSelect}:{complete:boolean;angle:number;scene:ReturnType<typeof useScene>;onSelect:()=>void}){
+  const focus=angle;
+  const comparing=!scene.final;
+  const rowAngle=comparing||complete&&[60,90,120].includes(angle)?angle:120;
+  const rowP=shadowOf(rowAngle).p;
   const {s,pick,change,tone}=useProduct();
   const pair=complete?[-3,3]:s.picks.signs??[missing,missing];
   function select(i:number,value:number){
     const next=[...pair];
     next[i]=value;
+    onSelect();
     change('angle',120);
     pick('signs',next);
+    if(next[0]===-3&&next[1]===3&&!quiet())scene.start();
     if(!next.includes(missing))tone(next[0]===-3&&next[1]===3);
   }
-  return <div className="pm-check">
-    <p>夾角變成 120° 時，H 在數線上的讀數是多少？它離 O 多遠？</p>
+  return <section ref={scene.ref} className="pm-check" data-beat={scene.beat}>
+    <p>{complete?'以水平向右為正向，比較下列三種夾角。':'夾角變成 120° 時，H 在數線上的讀數是多少？它離 O 多遠？'}</p>
     <svg className="pm-pocket" viewBox="0 178 360 77" aria-hidden="true">
-      <text x="18" y="198">120°</text>
-      <text x="108" y="195" fill={ochre}>H</text>
-      <text x="180" y="195">O</text>
-      <FootScale p={-3} lit="" hide={!complete}/>
+      <text x="27" y="198">{rowAngle}°</text>
+      {Math.abs(rowP)>.85&&<text x={180+rowP*unit} y="195" fill={ochre}>H</text>}
+      <text x="180" y="195">{rowP===0?'O, H':'O'}</text>
+      <FootScale p={rowP} lit="" hide={!complete}/>
     </svg>
-    <table aria-label="比較 60° 和 120° 時的投影量和投影長">
-      <thead><tr><th scope="col">夾角</th><th scope="col">H 的位置</th><th scope="col">投影量<Tex math="p"/></th><th scope="col">投影長<Tex math="|p|"/></th></tr></thead>
+    <table aria-label={complete?'比較三種夾角的正射影、投影量和投影長':'比較 60° 和 120° 時的投影量和投影長'}>
+      <thead><tr><th scope="col">夾角</th><th scope="col">{complete?<>正射影<Tex math={vector('OH')}/></>:'H 的位置'}</th><th scope="col">投影量<Tex math="p"/></th><th scope="col">投影長<Tex math="|p|"/></th></tr></thead>
       <tbody>
-        <tr aria-current={angle===60}><th scope="row">60°</th><td>O 右方 3 格</td><td>3</td><td>3</td></tr>
-        <tr aria-current={angle===120}><th scope="row">120°</th><td>O 左方 3 格</td>{pair.map((v,i)=><td key={i}>
+        <tr aria-current={focus===60}><th scope="row">60°</th><td>{complete?<HorizontalShadow x={3}/>: 'O 右方 3 格'}</td><td>3</td><td>3</td></tr>
+        {complete&&<tr aria-current={focus===90}><th scope="row">90°</th><td><HorizontalShadow x={0}/></td><td>0</td><td>0</td></tr>}
+        <tr aria-current={focus===120}><th scope="row">120°</th><td>{complete?<HorizontalShadow x={-3}/>: 'O 左方 3 格'}</td>{pair.map((v,i)=><td key={i}>
           <select aria-label={'120° 的'+(i?'投影長':'投影量')} value={v} disabled={complete}
             onChange={e=>select(i,Number(e.target.value))}>
             <option value={missing} disabled>？</option>
@@ -244,19 +254,46 @@ function ProjectionCheck({complete,angle}:{complete:boolean;angle:number}){
         </td>)}</tr>
       </tbody>
     </table>
-    {complete?<p className="c3-solution">H 從 O 的右方移到左方，正射影的方向反了，投影量從 3 變成 −3。兩次都離 O 有 3 格，所以投影長都是 3。</p>:
+    {complete?<div className="space-y-2">
+      <p className="c3-solution">以 O 為原點，向右為 <Tex math="x"/> 軸正向。正射影沿橫軸，所以它的坐標是 <Tex math="(p,0)"/>。</p>
+      <div className="pm-scan" aria-live="polite">
+        {scene.final?'比較 60° 和 120°，箭頭反向，投影量變號，投影長都是 3。':scene.beat.startsWith('to')?'看著垂足 H，箭頭和線段一起改變。':focus===60?'60° 時，橙箭頭向右，讀數是 3，長度也是 3。':focus===90?'90° 時，H 與 O 重合。正射影是零向量，兩個讀數都是 0。':'120° 時，橙箭頭向左，讀數是 −3，長度仍是 3。'}
+      </div>
+      <Playback scene={{...scene,replay:()=>{onSelect();scene.replay();}}} label="重看三種夾角" skip="看完整對照"/>
+    </div>:
       angle===120&&!pair.includes(missing)&&<Feedback>{pair.includes(0)?'H 和 O 重合時才會是 0。現在兩點相距幾格？':
         pair[1]<0?'投影長是 O 和 H 之間的距離。距離可以是負數嗎？':
         '從 O 朝 A 是正向。120° 時，從 O 到 H 是朝哪個方向走？'}</Feedback>}
-  </div>;
+  </section>;
 }
 
+function HorizontalShadow({x}:{x:number}){
+  return <span className="pm-vector-cell">
+    <svg viewBox="0 0 88 30" aria-hidden="true">
+      <path d="M4 11H84" stroke="#ddd9d2" strokeWidth="1.4"/>
+      <Arrow start={[44,11]} end={[44+x*12,11]} color={ochre}/>
+      {x!==0&&<path d={'M44 21v8m0 -4h'+x*12+'m0 -4v8'} stroke="#767283" strokeWidth="2.5" fill="none"/>}
+    </svg>
+    <Tex math={'('+x+',0)'}/>
+  </span>;
+}
+
+const readingSteps=[['onLine',1550],['lower',950,true],['position',2100],['distance',2000]] as const;
 function AlongOA({complete}:{complete:boolean}){
   const {a,len,change}=useExample();
   const {s,pick}=useProduct();
   const {link,active}=useLink();
   const [dragging,draggingNow]=useState(false);
-  const angle=Math.round(useMotion(a,dragging?0:900));
+  const comparison=useScene(compareSteps,true,()=>{});
+  const scene=useScene(readingSteps,complete||s.values.angle!==undefined||!!s.values.sawScale||quiet(),()=>change('sawScale',1));
+  const {beat,final}=scene;
+  const shift=beat==='onLine'?0:beat==='lower'?scene.fraction:1;
+  const read=shift===1;
+  const measure=final||beat==='distance';
+  // The comparison is a temporary view. Do not overwrite the learner's angle.
+  const chosen=useMotion(a,dragging||!comparison.final?0:900);
+  const angle=Math.round(comparison.final?chosen:comparison.beat==='to90'?60+30*comparison.fraction:
+    comparison.beat==='to120'?90+30*comparison.fraction:Number(comparison.beat));
   const base=useMotion(len,650);
   const {p}=shadowOf(angle);
   const b=polar(O,angle,6*unit);
@@ -266,6 +303,8 @@ function AlongOA({complete}:{complete:boolean}){
   const observation=angle===90?'H 與 O 重合，正射影是零向量，投影量和投影長都是 0。':
     (angle===0||angle===180?'B 在直線上，H 就是 B。':'')+location+'，'+(angle<90?'投影量為正。':'投影量為負。');
   function move(n:number){
+    if(!final)scene.finish();
+    if(!comparison.final)comparison.finish();
     const [at,guess]=s.picks.signK??[];
     if(at!==undefined&&clamp(n)!==at&&guess!==Math.sign(shadowOf(at,true).p))pick('signK',[]);
     change('angle',clamp(n));
@@ -281,10 +320,10 @@ function AlongOA({complete}:{complete:boolean}){
       <p>讓長為 6 的綠箭頭 <Tex math={vector('OB')}/> 繞 O 轉動。兩個非零向量從同一點出發，取 0° 到 180° 的角作為<b>夾角</b>。這裡記作 <Tex math="\theta=\angle AOB"/>。</p>
       <p>夾角為 60° 時，H 在 O 的右方 3 格。對照 <b>120°</b> 的情形，看看 H 移到了哪裡。</p>
     </div>
-    <figure className="pm-art" data-panel="angle">
+    <figure ref={scene.ref} className="pm-art" data-panel="angle" data-beat={beat}>
       <svg className="dp-touch" viewBox="0 0 360 268" role="slider" aria-label="兩向量的夾角" tabIndex={0}
         aria-valuemin={0} aria-valuemax={180} aria-valuenow={angle}
-        aria-valuetext={angle+' 度，'+location+(conceal?'':'，正射影'+(p===0?'是零向量':p>0?'向右':'向左')+'，投影量 '+show(p)+'，投影長 '+show(Math.abs(p)))}
+        aria-valuetext={angle+' 度，'+location+(conceal?'':'，正射影'+(p===0?'是零向量':p>0?'向右':'向左')+(read?'，投影量 '+show(p):'')+(measure?'，投影長 '+show(Math.abs(p)):''))}
         onKeyDown={e=>{
           if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
           e.preventDefault();move(e.key==='Home'?0:e.key==='End'?180:a+(['ArrowLeft','ArrowUp'].includes(e.key)?1:-1));
@@ -299,27 +338,30 @@ function AlongOA({complete}:{complete:boolean}){
         onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))drag(e.currentTarget,e.clientX,e.clientY);}}>
         <Given a={angle} len={base} drag lit={active} compare={complete&&active==='acute'}/>
         <Drop a={angle} len={base} ontoB={false} lit={active==='foot'} measure={false}/>
-        <g transform="translate(0 10)"><FootScale p={p} lit={active} hide={conceal}/></g>
-        <g className="pm-shadow" transform="translate(180 211) scale(.75)" aria-hidden="true">
+        {read&&<g transform="translate(0 10)"><FootScale p={p} lit={active} hide={conceal} span={measure}/></g>}
+        {shift>0&&<path d={'M180 176h'+p*unit} stroke={ochre} strokeWidth={active==='shadow'?8:6} opacity={active==='shadow' ? .42 : .14}/>}
+        <g className="pm-shadow" transform={'translate(180 '+(176+35*shift)+') scale(.75)'} aria-hidden="true">
           <Arrow start={[0,0]} end={[p*unit/.75,0]} color={ochre} wide={active==='shadow'}/>
         </g>
         <DragPoint at={b} color={green} hint={!dragging}/>
       </svg>
-      <figcaption>圖 2　拖曳 B，觀察<button {...link('foot')}>垂足 H</button>　θ ＝ {angle}°</figcaption>
+      <figcaption>圖 2　{final?<>拖曳 B，觀察<button {...link('foot')}>垂足 H</button></>:beat==='onLine'?'橙箭頭從 O 指向 H':beat==='lower'?'向下平移，向量不變':beat==='position'?'在數線上讀出 H 的位置':'灰線段量出 O 到 H 的距離'}　θ ＝ {angle}°</figcaption>
       <div className="pm-angles" role="group" aria-label="比較夾角">{[0,60,90,120,180].map(n=>
-        <button key={n} aria-pressed={a===n} onClick={()=>move(n)}>{n}°</button>)}</div>
+        <button key={n} aria-pressed={(comparison.final?a:angle)===n} onClick={()=>move(n)}>{n}°</button>)}</div>
       <div className="dp-readout pm-triad">
         <button {...link('shadow')}>正射影<span>{p===0?'零向量':<><Tex math={vector('OH')}/>{p>0?' 向右':' 向左'}</>}</span></button>
-        <button {...link('y')}>投影量<span>p {conceal?'＝ ？':(exact(angle)?'＝ ':'≈ ')+show(p)}</span></button>
-        <button {...link('route')}>投影長<span>|p| {conceal?'＝ ？':(exact(angle)?'＝ ':'≈ ')+show(Math.abs(p))}</span></button>
+        <button {...link('y')} style={{visibility:read?'visible':'hidden'}}>投影量<span>p {conceal?'＝ ？':(exact(angle)?'＝ ':'≈ ')+show(p)}</span></button>
+        <button {...link('route')} style={{visibility:measure?'visible':'hidden'}}>投影長<span>|p| {conceal?'＝ ？':(exact(angle)?'＝ ':'≈ ')+show(Math.abs(p))}</span></button>
       </div>
+      {comparison.final?<Playback scene={scene} label="重看箭頭與數線" skip="看完整圖解"/>:
+        <div className="vi-actions"><button className="c3-link" onClick={comparison.finish}>回到所選夾角</button></div>}
     </figure>
     <div className="space-y-3">
-      <h3>正射影、投影量與投影長</h3>
-      <p className="book-prose">點 B 在直線 OA 上的正射影是<button {...link('foot')}>垂足 H</button>。向量 <Tex math={vector('OB')}/> 在 <Tex math={vector('OA')}/> 上的<b>正射影</b>（也稱<b>投影</b>）是<button {...link('shadow')}>向量 <Tex math={vector('OH')}/></button>。圖中把這支橙箭頭稍微下移，方便對照。</p>
-      <p className="book-prose">以 O 到 A 為正向，H 在數線上的讀數稱為<button {...link('y')}>投影量 <Tex math="p"/></button>。它是<b>純量</b>。H 在 O 的右方時為正，在左方時為負，與 O 重合時為 0。</p>
+      <h3>同一個 H，怎麼看出向量、讀數和長度？</h3>
+      <p className="book-prose">從 O 指向<button {...link('foot')}>垂足 H</button> 的<button {...link('shadow')}>橙箭頭 <Tex math={vector('OH')}/></button>，就是 <Tex math={vector('OB')}/> 在 <Tex math={vector('OA')}/> 上的<b>正射影</b>，也稱為<b>投影</b>。把橙箭頭往下平移，向量不變。</p>
+      <p className="book-prose">沿虛線往下看。以 O 到 A 為正向，H 在數線上的讀數稱為<button {...link('y')}>投影量 <Tex math="p"/></button>。它是<b>純量</b>。H 在 O 的右方時為正，在左方時為負，與 O 重合時為 0。</p>
       <p className="book-prose">正射影的長度叫作<button {...link('route')}>投影長</button>。數線上的灰線段標出 O 到 H 的距離，所以 <Tex math={'|'+vector('OH')+'|=|p|'}/>。</p>
-      <ProjectionCheck complete={complete} angle={a}/>
+      <ProjectionCheck complete={complete} angle={comparison.final?a:angle} scene={comparison} onSelect={()=>{if(!final)scene.finish();}}/>
       <ReadingBeat visible={complete} className="space-y-3 pt-2">
         <h3>用夾角求投影量</h3>
         <p className="book-prose">把這條數線當作橫軸。B 和 H 的橫坐標相同，所以 <Tex math="p"/> 就是 <Tex math={vector('OB')}/> 的水平分量。由餘弦的定義，</p>
@@ -340,7 +382,7 @@ function AlongOA({complete}:{complete:boolean}){
           </div>
           <button className="c3-link" onClick={()=>change('shortOA',len===4?1:0)}>{len===4?'把藍箭頭縮短一半':'還原藍箭頭的長度'}</button>
         </div>
-        <p>藍箭頭從長 4 變成長 2，數線的正向沒變，H 也沒動。只看 <Tex math="p"/>，分不出藍箭頭有多長。{angle===90?'此時兩支箭頭垂直，無論怎麼縮短，投影量都是 0。':''}</p>
+        <p>{angle===60&&<>當藍箭頭長 2 時，H 在 A 的右方 1 格。垂足落在<b>直線 OA</b> 上，也可以在線段 OA 以外。</>}藍箭頭從長 4 變成長 2，數線的正向沒變，H 也沒動。只看 <Tex math="p"/>，分不出藍箭頭有多長。{angle===90?'此時兩支箭頭垂直，無論怎麼縮短，投影量都是 0。':''}</p>
       </ReadingBeat>
     </div>
   </div>;
@@ -351,68 +393,9 @@ const ink=(color:string,n:string|number)=>'\\textcolor{'+color+'}{'+n+'}';
 const relation=(a:number)=>exact(a)?'=':'\\approx';
 const cosine=(a:number,n:number,color:string)=>ink(color,n)+'\\cos '+a+'^\\circ';
 
-// Each part of figure 3 follows its own place in the text. Only the two
-// stretches need intermediate frames. An off-screen pause keeps elapsed time.
-type Scene=readonly (readonly [name:string,ms:number])[];
-const buildScene=[['projection',2500],['unit',2400],['toTwo',900],['addTwo',2700],['double',2300],['toFour',900],['addFour',2900]] as const;
-const swapScene=[['alongA',2400],['drawK',1800],['alongB',2800],['baseB',1700],['multiplyB',2200]] as const;
-
-function useScene(track:Scene,seen:boolean,save:()=>void,stopAt?:number,resumeAtStop=false){
-  const {ref,visible,passed,bringIntoView}=useVisibleStage<HTMLElement>();
-  const [index,go]=useState(seen?-1:resumeAtStop&&stopAt!==undefined?stopAt:0);
-  const [paused,pause]=useState(false);
-  const [fraction,move]=useState(0);
-  const elapsed=useRef(0);
-  const waiting=stopAt!==undefined&&(index>=stopAt||index<0);
-  const [beat,ms]:Scene[number]=waiting?['judge',0]:track[index]??['complete',0];
-  const final=beat==='complete';
-  const stopped=paused||!visible;
-  function finish(){
-    go(stopAt??-1);pause(false);elapsed.current=0;move(0);
-    if(stopAt===undefined)save();
-  }
-  function replay(){
-    bringIntoView();pause(false);elapsed.current=0;move(0);go(0);
-  }
-  useEffect(()=>{
-    if(index<0||waiting)return;
-    if(final||passed||quiet()){finish();return;}
-    if(stopped)return;
-    const start=performance.now();
-    const left=ms-elapsed.current;
-    let frame=0;
-    if(beat==='toTwo'||beat==='toFour'){
-      const tick=(now:number)=>{
-        const t=Math.min(1,Math.max(0,1-(start+left-now)/ms));
-        move(t*t*(3-2*t));
-        if(t<1)frame=requestAnimationFrame(tick);
-      };
-      frame=requestAnimationFrame(tick);
-    }
-    let ended=false;
-    const timer=window.setTimeout(()=>{
-      ended=true;
-      elapsed.current=0;move(0);
-      if(index+1===track.length)finish();
-      else go(index+1);
-    },left);
-    return ()=>{
-      window.clearTimeout(timer);cancelAnimationFrame(frame);
-      if(!ended)elapsed.current+=performance.now()-start;
-    };
-  },[index,beat,ms,track.length,stopped,passed,stopAt,waiting]);
-  return {ref,beat,final,waiting,blocked:stopAt!==undefined,stopped,fraction,finish,replay,paused,toggle:()=>pause(!paused)};
-}
-
-function Playback({scene,children}:{scene:ReturnType<typeof useScene>;children:React.ReactNode}){
-  if(scene.waiting)return null;
-  return <div className="vi-actions">
-    {scene.final?<>{children}
-      {!quiet()&&<button className="c3-link" onClick={scene.replay}><RotateCcw size={15}/>重播</button>}</>:
-      <><button className="c3-link" onClick={scene.toggle}>{scene.paused?'繼續播放':'暫停'}</button>
-        <button className="c3-link" onClick={scene.finish}>{scene.blocked?'直接看垂足 K':'看完整算式'}</button></>}
-  </div>;
-}
+// Save the phase independently for each of the two explanations in figure 3.
+const buildScene=[['projection',2500],['unit',2400],['toTwo',900,true],['addTwo',2700],['double',2300],['toFour',900,true],['addFour',2900]] as const;
+const swapScene=[['alongA',2400],['drawK',1800,true],['alongB',2800],['baseB',1700],['multiplyB',2200]] as const;
 
 function BaseProduct(){
   const {a,len,change}=useExample();
@@ -541,6 +524,8 @@ function InnerProduct(){
     if(!final)setTrace(false);
   },[scene.waiting,final,s.values.sawK,change]);
   const base=ontoB?'OB':'OA',other=ontoB?'OA':'OB';
+  const rotation=useMotion(ontoB?a:0,final?700:0);
+  const bearing=beat==='drawK'?a*Math.min(1,scene.fraction*1.6):rotation;
   const {p,product}=shadowOf(a,ontoB,len);
   const point=ontoB?'A':'B',foot=ontoB?'K':'H';
   const baseColor=ontoB?green:indigo;
@@ -575,11 +560,18 @@ function InnerProduct(){
       <div className="space-y-3">
         <h2 className="c3-heading">交換投影方向，乘積會變嗎？</h2>
         <p className="book-prose">以 {direction(false)} 為正向時，B 的垂足是 H，<Tex math={vector('OB')}/> 的正射影為 <Tex math={vector('OH')}/>。改以 {direction(true)} 為正向時，A 的垂足是 K，<Tex math={vector('OA')}/> 的正射影為 <Tex math={vector('OK')}/>。</p>
-        <p>這一次，想像把數線轉到綠箭頭上，仍以 O 為原點，從 O 往 B 為正向。</p>
+        <p>數線的原點仍在 O。看著圓圈裡的小箭頭，正向從沿著藍箭頭改為沿著綠箭頭。</p>
       </div>
       <figure ref={scene.ref} className="pm-art pm-swap" data-panel="swap" data-base={base} data-beat={final?'compare':beat} data-paused={!final&&!scene.waiting&&scene.stopped}>
         <svg viewBox="0 0 360 252" role="img" aria-label={'OA 長 '+len+'，OB 長 6，夾角 '+a+' 度。把 '+point+' 投影到直線 '+base+'，垂足是 '+foot+'。'+explanation}>
           <Given a={a} len={len} ontoB={ontoB} lit={active||(beat==='baseB'?'v':'')}/>
+          <g aria-hidden="true">
+            <g transform={'translate('+O+') rotate('+-bearing+')'} className="pm-direction">
+              <path d="M-28 0H24" fill="none" stroke={baseColor} strokeDasharray="3 3" strokeWidth="1.8"/>
+              <circle cx="35" cy="0" r="9" stroke={baseColor} fill="#fff" strokeWidth="1.6"/>
+              <path d="M32 -4l5 4-5 4" fill="none" stroke={baseColor} strokeWidth="2.5"/>
+            </g>
+          </g>
           {[false,true].map(b=><g key={String(b)} aria-hidden={b!==ontoB}
             className={b!==ontoB?'pm-out':beat==='drawK'||(final&&trace)?'pm-switch':''}>
             <Drop a={a} len={len} ontoB={b} lit={beat==='alongB'} measure={!b||(!scene.waiting&&beat!=='drawK')}/>
@@ -752,7 +744,7 @@ function WorkingBack(){
       <p>兩向量從同一點出發。保持 <Tex math="\overrightharpoon{v}"/> 不動，把基準 <Tex math="\overrightharpoon{u}"/> 改成 <Tex math="2\overrightharpoon{u}"/>。選出所有不變的量。</p>
       <Collect id="base" label="不變的量" items={['垂足位置','兩向量的內積','投影量','基準長度']} answers={answers[1].slice(1)}
         hint={i=>i===1?'垂足沒移動，但乘上去的長度改變了。':i===3?'新基準的長度是原來的兩倍。':'直線與正方向都沒有改變。再看垂足和投影量。'}
-        solution="垂足不動，投影量仍為 −3。基準長變成 12，內積就變成 12 × (−3) ＝ −36。"/>
+        solution="垂足不動，正射影也不變，投影量仍為 −3。基準長變成 12，內積就變成 12 × (−3) ＝ −36。"/>
     </After>
   </PracticeCard>;
 }
@@ -765,7 +757,7 @@ export function Meaning(){
     <Horizontal/>
     <div className="pm-lead pm-intro space-y-3">
       <h2 className="c3-heading">用數線描述垂足的位置</h2>
-      <p>圖 1 固定 B，轉動直線 OA。現在反過來，固定這條直線，讓 B 移動。怎麼用一個數描述垂足 H 的位置？</p>
+      <p>圖 1 固定 B，轉動直線 OA。現在固定這條直線，讓 B 移動。除了畫箭頭，還能怎麼記錄 H 的位置？</p>
     </div>
     {!started&&<ReadThrough onReach={()=>start(true)}/>}
     <ReadingBeat visible={started} className="pm-middle">
