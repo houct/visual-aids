@@ -57,7 +57,8 @@ export function hits(items:Item[],at:XY,frame:Frame,touch:boolean,selected?:stri
     if(Math.min(tail,tip)>radius && d>radius*.7) return [];
     const head=o.kind==='vector' && tip<=radius && tip<=tail;
     // A movable endpoint has priority over an arrow attached to it.
-    const priority=!o.rule&&!o.locked&&(o.kind==='point'||head)?-2:o.id===selected?-1:0;
-    return [{o,handle:head?'head' as const:'body' as const,score:priority<0?priority:d}];
+    const endpoint=!o.rule&&!o.locked&&(o.kind==='point'||head);
+    const score=endpoint?tip-2*radius:(o.id===selected?-1:d);
+    return [{o,handle:head?'head' as const:'body' as const,score}];
   }).sort((a,b)=>a.score-b.score);
 }

@@ -80,6 +80,7 @@ export async function verifyMix(page,drag,tap){
   await fill('v 的 y',2);
   await click('用這組係數試走');
   assert.match(await read(),/到達/);
+  await click('範圍與軌跡');
   const region=label('可達範圍');
   for(const r of ['box','triangle','line','segment']){
     await region.selectOption(r);

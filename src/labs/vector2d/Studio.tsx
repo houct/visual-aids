@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {ArrowLeftRight,Check,ChevronDown,ChevronLeft,ChevronRight,Grid2X2,Pause,Play,RotateCcw,X} from 'lucide-react';
+import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
+import {ArrowLeftRight,Check,ChevronDown,ChevronLeft,ChevronRight,Crosshair,Grid2X2,Pause,Play,RotateCcw,SlidersHorizontal,X} from 'lucide-react';
 import {minus,plus,distance,type Snap,type View,type XY} from '../plane/view';
 import {Board} from './Board';
 import {end,create,type Item} from './model';
@@ -19,6 +19,7 @@ function NumberBox({label,n,apply,vars={}}:{
 }){
   const [text,setText]=useState<string>();
   const [invalid,setInvalid]=useState(false);
+  useEffect(()=>{setText(undefined);setInvalid(false)},[n]);
   function submit(){
     if(text===undefined)return;
     const v=arithmetic(text,vars);
@@ -26,6 +27,7 @@ function NumberBox({label,n,apply,vars={}}:{
     else setInvalid(true);
   }
   return <input aria-label={label} autoComplete="off" className="mx-number" aria-invalid={invalid}
+    title={invalid?'請檢查數值及範圍，分母不能是零':'可輸入小數或分數'}
     value={text??String(Number(n.toPrecision(10)))} onFocus={e=>e.target.select()}
     onChange={e=>{setText(e.target.value);setInvalid(false)}} onBlur={submit}
     onKeyDown={e=>{
@@ -89,6 +91,15 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
   const hints=trial?.hints??0;
   const [checked,check]=useState(false);
   const [options,expand]=useState(false);
+  const [paths,showPaths]=useState(false);
+  const [folded,fold]=useState(false);
+  const [placing,place]=useState(false);
+  const body=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const el=body.current!;
+    const section=el.querySelector<HTMLElement>('.mx-paths,.mx-settings');
+    el.scrollTop=section?Math.max(0,section.getBoundingClientRect().top-el.getBoundingClientRect().top+el.scrollTop-55):0;
+  },[paths,options,finding]);
   const shown=preview??items;
   const p=shown.find(o=>o.id===id)!;
   const rule=p.rule!,m=rule.mix!;
@@ -147,7 +158,7 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
     const timer=setTimeout(()=>advance(playing,true),95);
     return ()=>clearTimeout(timer);
   },[playing,preview,items]);
-  useEffect(()=>{cancel();check(false)},[items,reset]);
+  useEffect(()=>{cancel();check(false);place(false)},[items,reset]);
   useEffect(()=>{
     if(last.current!==generation){last.current=generation;setTrace([])}
     if(!record||finding)return;
@@ -155,8 +166,9 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
     setTrace(prev=>prev.length&&distance(prev[prev.length-1],point)<1e-8?prev:[...prev.slice(-239),point]);
   },[generation,m.s,m.t,record,finding]);
 
-  function addTarget(){
-    const next=create('point',items,end(p));
+  function addTarget(at:XY=end(p)){
+    const next=create('point',items,at);
+    next.color='#ac3874';
     if(!items.some(o=>o.name==='P'))next.name='P';
     const newP={...p,rule:{...rule,mix:{...m,target:next.id}}};
     change(update([...items,next],newP));cancel();
@@ -164,7 +176,7 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
   function toggleFind(){
     if(playing)finish();
     if(!target&&!finding)addTarget();
-    find(!finding);setAlt(0);expand(false);
+    find(!finding);setAlt(0);expand(false);place(false);showPaths(false);
   }
   function switchRegion(r:Region){
     if(tied(r))setAxis('s');
@@ -181,24 +193,32 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
   }
 
   return <>
-    <Board items={items} shown={shown} selected={id} tool="select" mode={mode} setMode={setMode}
+    <Board items={items} shown={shown} selected={id} tool={placing?'point':'select'} mode={mode} setMode={setMode}
       reset={reset} fitRequest={fitRequest} camera={camera} pairIds={[]} hint={false} dismiss={()=>{}}
       select={()=>{if(playing)finish()}} scene={scene}
-      commit={o=>{if(!trial)edit(o)}} preview={o=>{if(!trial&&o)edit(o,true);else if(!playing)cancel()}}/>
-    <aside className="vl-inspector mx-panel" aria-label="斜格實驗">
-      <div className="mx-title"><b>{trial?'V05　破解斜格':'兩個方向能走到哪裡？'}</b>
-        <button onClick={close} aria-label={trial?'離開挑戰':'收起斜格'}><X/></button>
-      </div>
-      <div className="mx-body">
-        {!trial&&<div className="mx-tabs">
+      commit={o=>{if(!trial){if(placing)addTarget(o.origin);else edit(o)}}} preview={o=>{if(!trial&&o)edit(o,true);else if(!playing)cancel()}}/>
+    <aside className="vl-inspector mx-panel" aria-label="斜格實驗" data-folded={folded}
+      data-expanded={paths||options||!!trial}>
+      <div className="mx-title">
+        {folded?<b>{trial?'V05':'斜格紙'}　{p.name} {coords(tip)}</b>:trial?<b>V05　破解斜格</b>:
+        <div className="mx-tabs">
           <button aria-pressed={!finding} onClick={()=>{if(finding)toggleFind()}}>試係數</button>
           <button aria-pressed={finding} onClick={()=>{if(!finding)toggleFind()}}>找係數</button>
         </div>}
+        <button className="mx-fold" aria-label={folded?'展開控制板':'縮小控制板'} aria-expanded={!folded}
+          title={folded?'展開控制板':'縮小控制板'} onClick={()=>{if(playing)finish();fold(!folded);place(false)}}><ChevronDown/></button>
+        <button onClick={()=>{if(playing)finish();close()}} title={trial?'離開挑戰':'收起斜格'} aria-label={trial?'離開挑戰':'收起斜格'}><X/></button>
+      </div>
+      <div className="mx-body" ref={body} hidden={folded}>
         <div className="mx-read" data-reached={!!reached&&!finding}>
-          {!finding&&<strong style={{color:p.color}}>{p.name} {coords(tip)}</strong>}
+          {placing?<span role="status">點一下畫布放置目標</span>:
+            !finding&&<strong style={{color:p.color}}>{p.name} {coords(tip)}</strong>}
           {!finding&&target&&<span aria-label="走到">→</span>}
           {target&&<span style={{color:target.color}}>{targetLabel} {coords(target.origin)}</span>}
-          {!trial&&reached&&!finding&&<b>到達！</b>}
+          {!target&&!trial&&<button className="mx-target" aria-pressed={placing} onClick={()=>{
+            if(playing)finish();place(!placing);showPaths(false);expand(false);
+          }}><Crosshair/>{placing?'取消放置':'放目標'}</button>}
+          {!trial&&reached&&!finding&&<b role="status">到達！</b>}
         </div>
         {answer?<div className="mx-answer">
           <ReadSolution answer={answer} path={path} flip={()=>setAlt(alt===0?1:0)}/>
@@ -225,17 +245,26 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
             <button onClick={()=>{trial.hint(0);adjust({s:1,t:1})}}><RotateCcw/>重新試</button>
             <p>{['只能改兩個倍數，把橘色箭頭的尖端送到 P。','哪一支箭頭會改變高度？','先調整 t，讓終點的高度和 P 一樣。','高度是 2t。到達正確高度後，試著往左走一小段。'][hints]}</p>
           </div>:<>
-            <div className="mx-row">
+            {!paths&&!options&&!placing&&<p className="mx-clue">{flat?'兩個方向已無法撐開平面。試試「找係數」。':
+              reached?'換個順序走，終點會改變嗎？':target?'拖動 '+p.name+' 的尖端，試著走到 '+targetLabel+'。':'拖動箭頭，或拉滑桿改變走法。'}</p>}
+            <div className="mx-row mx-quick">
               <button aria-pressed={m.grid} onClick={()=>adjust({grid:!m.grid})}><Grid2X2/>斜格</button>
               <button onClick={()=>adjust({reverse:!m.reverse})}><ArrowLeftRight/>換走法</button>
-              <button aria-pressed={record} onClick={()=>setRecord(!record)}>留軌跡</button>
+              <button aria-expanded={paths} onClick={()=>{
+                if(playing)finish();showPaths(!paths);expand(false);place(false);
+              }}>範圍與軌跡<ChevronDown/></button>
+              <button className="mx-precision" aria-label="調整箭頭、目標與步長" title="調整箭頭、目標與步長"
+                aria-expanded={options} onClick={()=>{
+                  if(playing)finish();expand(!options);showPaths(false);place(false);
+                }}><SlidersHorizontal/></button>
             </div>
+            {paths&&<div className="mx-paths">
             <label className="mx-row">可達範圍
               <select aria-label="可達範圍" value={m.region} onChange={e=>switchRegion(e.target.value as Region)}>
                 {Object.entries(regions).map(([k,n])=><option key={k} value={k}>{n}</option>)}
               </select>
             </label>
-            <p>{m.region==='plane'?flat?'兩個方向已無法撐開平面。試試「找係數」。':'拖箭頭改方向，拖 '+p.name+' 的尖端試走。點數字可輸入分數。':
+            <p>{m.region==='plane'?flat?'方向重合，試試「找係數」。':'選 s 或 t 播放，開啟軌跡記下走法。':
               ({line:'s + t = 1，沿兩個端點連成的直線走',segment:'s + t = 1，且 0 ≤ s ≤ 1',box:'s 和 t 都在 0 到 1 之間',triangle:'s、t 非負，且 s + t ≤ 1'})[m.region]}</p>
             <div className="mx-play">
               <select aria-label="播放係數" disabled={tied(m.region)||!!playing} value={key} onChange={e=>setAxis(e.target.value as 's'|'t')}>
@@ -245,13 +274,18 @@ export function Studio({items,id,mode,setMode,trial,close,change,camera,fitReque
               <button aria-label={playing?'暫停':'播放'} onClick={()=>playing?finish():play(1)}>{playing?<Pause/>:<Play/>}</button>
               <button aria-label="進一步" disabled={!!playing} onClick={()=>advance(1)}><ChevronRight/></button>
             </div>
-            {(record||!!trace.length)&&<button className="mx-clear" onClick={()=>setTrace([])}>清除軌跡 · {trace.length}</button>}
+            <div className="mx-row">
+              <button aria-pressed={record} onClick={()=>setRecord(!record)}>{record?'停止記錄':'留軌跡'}</button>
+              <button disabled={!trace.length} className="mx-clear" onClick={()=>setTrace([])}>清除軌跡 · {trace.length}</button>
+            </div>
+            </div>}
           </>}
         </>}
         {error&&<p role="alert">{error}</p>}
         {!trial&&<>
-          <button className="mx-more" aria-expanded={options} onClick={()=>expand(!options)}>調整箭頭、目標與步長<ChevronDown/></button>
+          {answer&&<button className="mx-more" aria-expanded={options} onClick={()=>expand(!options)}>調整箭頭、目標與步長<ChevronDown/></button>}
           {options&&<div className="mx-settings">
+            <p>調整箭頭、目標與步長</p>
             <Setup item={one} edit={edit}/><Setup item={two} edit={edit}/>
             <label className="mx-row">目標點<select aria-label="目標點" value={target?.id??''} onChange={configure}>
               {!finding&&<option value="">不指定</option>}

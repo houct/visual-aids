@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowDownToLine,FolderOpen,Trash2,Upload,X} from 'lucide-react';
+import {ArrowDownToLine,FolderOpen,History,Trash2,Upload,X} from 'lucide-react';
 import type {View} from '../plane/view';
 import {readView} from './session';
 import {deserialize,fileLimit,serialize,template,templates} from './work';
@@ -35,15 +35,23 @@ export function Works({items,load,challenge}:{challenge:()=>void;items:Item[];lo
   const input=useRef<HTMLInputElement>(null);
   const [drafts,list]=useState<Draft[]>([]);
   const [offline,unavailable]=useState(false);
+  const [writing,saving]=useState(false);
   function refresh(){
     listDrafts().then(list).catch(()=>unavailable(true));
   }
   useEffect(()=>{
-    if(!items.length)return;
+    if(!items.length){saving(false);return}
+    let current=true;
     const body=serialize(items,readView());
-    if(items.length>2000||new Blob([body]).size>fileLimit){unavailable(true);return}
-    saveDraft(body).then(()=>unavailable(false)).catch(()=>unavailable(true));
+    if(items.length>2000||new Blob([body]).size>fileLimit){unavailable(true);saving(false);return}
+    saving(true);
+    saveDraft(body).then(()=>{if(current)unavailable(false)})
+      .catch(()=>{if(current)unavailable(true)}).finally(()=>{if(current)saving(false)});
+    return ()=>{current=false};
   },[items]);
+  function previewDraft(d:Draft){
+    try{set({...deserialize(d.body),title:d.title});fail('')}catch(e){fail((e as Error).message)}
+  }
   async function snapshot(){
     const name=window.prompt('為這份作品取名','我的向量實驗')?.trim();
     if(!name)return;
@@ -90,8 +98,12 @@ export function Works({items,load,challenge}:{challenge:()=>void;items:Item[];lo
     const a=document.createElement('a');a.download='平面向量.json';a.href=url;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  const status=offline?'草稿未儲存，請匯出備份':writing?'儲存中':'已存本機';
   return <>
-    <button className="vl-files" aria-label="範本與檔案" title="範本與檔案" onClick={start}><FolderOpen/><span>範本與檔案</span></button>
+    <button className="vl-files" aria-label="範本與檔案" title={'範本與檔案'+(items.length?' · '+status:'')} onClick={start}>
+      <FolderOpen/><span>範本與檔案</span>
+      {items.length>0&&<span className="vl-save" data-state={offline?'failed':writing?'pending':'saved'}>{status}</span>}
+    </button>
     <dialog ref={dialog} className="vl-help vl-works" aria-label="範本與檔案">
       <div className="vl-row"><h2>{pending?'開啟預覽':'範本與檔案'}</h2>
         <button aria-label="關閉視窗" onClick={()=>dialog.current?.close()}><X/></button></div>
@@ -104,6 +116,9 @@ export function Works({items,load,challenge}:{challenge:()=>void;items:Item[];lo
         <div className="vl-confirm"><button onClick={()=>set(undefined)}>返回</button>
           <button className="vl-primary" onClick={()=>{load(pending);dialog.current?.close()}}>開啟作品</button></div>
       </div>:<>
+        {!items.length&&drafts.length>0&&<button className="vl-resume" onClick={()=>previewDraft(drafts[0])}>
+          <History/>找回最近草稿 <small>{new Date(drafts[0].updated).toLocaleDateString('zh-TW')}</small>
+        </button>}
         {templates.map((t,i)=><button key={t.id} className="vl-card" onClick={()=>show(t)}>
           <Thumb index={i}/><span><b>3-1.{i+1}　{t.title}</b><small>{t.question}</small></span></button>)}
         <button className="mx-challenge" onClick={()=>{dialog.current?.close();challenge()}}>V05　破解斜格　›</button>
@@ -115,9 +130,7 @@ export function Works({items,load,challenge}:{challenge:()=>void;items:Item[];lo
           <button onClick={snapshot} disabled={!items.length||offline}>另存一份</button></div>
         {offline?<p role="alert">無法儲存本機草稿，請匯出 JSON 備份。</p>:<small>每個分頁自動保留最後一張非空白畫布。只存在這個瀏覽器。</small>}
         {drafts.map(d=><div className="mx-draft" key={d.id}>
-          <button onClick={()=>{
-            try{set({...deserialize(d.body),title:d.title});fail('')}catch(e){fail((e as Error).message)}
-          }}>{d.title}<small>{new Date(d.updated).toLocaleString('zh-TW')}</small></button>
+          <button onClick={()=>previewDraft(d)}>{d.title}<small>{new Date(d.updated).toLocaleString('zh-TW')}</small></button>
           <button aria-label={'刪除草稿 '+d.title} onClick={()=>{
             if(confirm('刪除「'+d.title+'」這份本機草稿？'))deleteDraft(d.id).then(refresh).catch(()=>fail('無法刪除草稿'));
           }}><Trash2/></button>

@@ -6,6 +6,7 @@ import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {verifyRelations} from './verify-lab-relations.mjs';
 import {verifyMix} from './verify-lab-mix.mjs';
+import {verifyTools} from './verify-lab-ux.mjs';
 const executablePath=['C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 const browser=await chromium.launch({executablePath});
@@ -82,6 +83,7 @@ async function run(width,height) {
   await click('解鎖 u');
   await click('隱藏 u');
   assert.equal(await page.locator('[data-object]').count(),0);
+  await button('顯示被隱藏的 1 個物件').waitFor();
   await click('顯示 u');
   await panel();
 
@@ -208,6 +210,7 @@ async function run(width,height) {
   await page.reload();await svg.waitFor();
   await verifyRelations(page,mobile,drag,tap);
   await verifyMix(page,drag,tap);
+  await verifyTools(page,drag,tap,touch?send:undefined);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   assert.deepEqual(errors,[]);
   console.log(width+' × '+height+' OK');

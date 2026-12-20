@@ -5,7 +5,6 @@ import {Actions} from './vector2d/Actions';
 import {Works} from './vector2d/Works';
 import {Studio} from './vector2d/Studio';
 import {Challenge} from './vector2d/Challenge';
-import {template} from './vector2d/work';
 import {initialMix} from './vector2d/combination';
 import {Connect,begin,plan,chooseInput,type Draft} from './vector2d/Connect';
 import {build,specs,update,removeSource} from './vector2d/operations';
@@ -18,6 +17,7 @@ import {create, end, move, type Item, type Rule, type Operation, type Tool} from
 import './workspace/lab.css';
 import './workspace/relations.css';
 import './workspace/studio.css';
+import './workspace/touch.css';
 
 const tools=[
   ['select','選取','S',MousePointer2],['point','點','P',CircleDot],
@@ -36,7 +36,7 @@ export default function LabPage(){
   const [mode,setMode]=useState<Snap>(initial.mode??'1');
   const [hint,setHint]=useState(true);
   const [panel,setPanel]=useState(false);
-  const [studio,setStudio]=useState(()=>initial.doc.present.find(o=>o.id===initial.selected&&o.rule?.mix)?.id);
+  const [studio,setStudio]=useState(initial.studio);
   const [trial,setTrial]=useState(false);
   const study=items.find(o=>o.id===studio&&o.rule?.mix);
   const [link,setLink]=useState<Draft>();
@@ -60,8 +60,8 @@ export default function LabPage(){
   const active=items.find(o=>o.id===selected);
   useLayoutEffect(()=>{
     if(!doc.present.length&&!doc.past.length&&!doc.future.length)return;
-    setSaved(writeDrawing(doc,selected,tool,mode));
-  },[doc,selected,tool,mode]);
+    setSaved(writeDrawing(doc,selected,tool,mode,study?.id??null));
+  },[doc,selected,tool,mode,study?.id]);
   const narrow=()=>window.innerWidth<=760;
   function resetPair(){
     setWaiting(false);setPartner(undefined);setLink(undefined);setPreview(undefined);
@@ -131,7 +131,11 @@ export default function LabPage(){
     const target=type==='undo'?doc.past[doc.past.length-1]:doc.future[0];
     if(!target)return;
     dispatch({type});
-    select(target.find(o=>o.id===studio)?.id??target.find(o=>!items.some(item=>item.id===o.id))?.id??target.find(o=>o.id===selected)?.id);
+    const switched=!!target.length&&!target.some(o=>items.some(i=>i.id===o.id));
+    if(switched){setCamera(undefined);fit()}
+    const mix=target.find(o=>o.rule?.mix&&(o.id===studio||(!items.some(i=>i.id===o.id)&&type==='redo')));
+    setStudio(mix?.id);
+    select(mix?.id??target.find(o=>!items.some(item=>item.id===o.id))?.id??target.find(o=>o.id===selected)?.id);
     setTool('select');bump();setNotice('');
   }
   function example(){
@@ -183,14 +187,10 @@ export default function LabPage(){
   });
   if(trial)return <Challenge exit={()=>setTrial(false)}/>;
   const partnerItem=items.find(o=>o.id===partner);
-  const tray=!link&&!draft&&(!items.length||!!active&&!active.hidden&&tool==='select')?<Actions key={active?.id}
+  const tray=!link&&!draft&&active&&!active.hidden&&tool==='select'?<Actions key={active?.id}
     items={items} current={active} tool={tool} partner={partnerItem} waiting={waiting}
-    pick={()=>{setPartner(undefined);setWaiting(!waiting)}} make={make} example={()=>{
-      const u=create('vector',[],[0,0],[3,1]);
-      const v=create('vector',[u],[0,0],[-1,2]);
-      change([u,v],u.id);setCamera(undefined);fit();
-    }}
-    explore={()=>active?.rule?.mix?setStudio(active.id):openWork(template('oblique-grid'))}
+    pick={()=>{setPartner(undefined);setWaiting(!waiting)}} make={make}
+    explore={()=>setStudio(active.id)}
     save={commit} preview={setPreview} inspect={()=>setPanel(true)} draw={()=>choose('vector')}/>:null;
   return <main className={'vl-lab'+(study?' mx-lab':panel||link?' is-open':'')}>
     <header className="vl-header">
@@ -200,7 +200,7 @@ export default function LabPage(){
         <path d="M9 26L26 9M16 9H26V19" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
         <circle cx="10" cy="25" r="3.5" fill="#98f1d2"/>
       </svg>
-      <h1>平面向量實驗室</h1><small>v0.3</small>
+      <h1>平面向量實驗室</h1><small>v0.3.1</small>
       <div className="vl-spacer"/>
       <Works items={items} challenge={()=>setTrial(true)} load={({items:next,view})=>openWork(next,view)}/>
       <button title="復原 (Ctrl + Z)" aria-label="復原" disabled={!doc.past.length} onClick={()=>travel('undo')}><Undo2/></button>
@@ -211,7 +211,12 @@ export default function LabPage(){
     {study?<Studio key={study.id} items={items} id={study.id} mode={mode} setMode={setMode} reset={reset} fitRequest={fitRequest}
       camera={camera} change={next=>change(next,study.id)} close={()=>{setPanel(false);setStudio(undefined)}}/>:<>
     <Board items={items} shown={shown} selected={proposed?.result?.id??selected}
-      overlay={tray} camera={camera} pairIds={link?.inputs??(partner?[partner]:[])} pick={link||waiting?pick:undefined} select={select} tool={tool} mode={mode} setMode={setMode} commit={commit}
+      reveal={()=>change(items.map(o=>({...o,hidden:false})),selected)}
+      overlay={tray} start={!items.length&&!draft&&!link?(next,placed)=>{
+        const mix=next.find(o=>o.rule?.mix);
+        change(next,mix?.id??next[0].id);setStudio(mix?.id);setPanel(false);
+        setCamera(undefined);if(!placed)fit();bump();
+      }:undefined} camera={camera} pairIds={link?.inputs??(partner?[partner]:[])} pick={link||waiting?pick:undefined} select={select} tool={tool} mode={mode} setMode={setMode} commit={commit}
       preview={setPreview} reset={reset} fitRequest={fitRequest} hint={hint} dismiss={()=>setHint(false)}/>
     <nav className="vl-tools vl-float" aria-label="作圖工具">
       {tools.map(([id,label,key,Icon])=><button key={id} title={label+' ('+key+')'} aria-pressed={tool===id}
@@ -245,8 +250,10 @@ export default function LabPage(){
       <dl>
         <dt>建立向量 V 或點 P</dt>
         <dd>拖曳或依序點起點、終點。連點同一處可畫零向量。也能從物件面板新增，輸入小數或分數。</dd>
+        <dt>從教具開始</dt>
+        <dd>空白畫布上，點教具就會自動排好，拖到格子上則能自己決定起點。</dd>
         <dt>選取 S</dt>
-        <dd>拖箭身或起點平移，拖尖端改變分量。點重疊處可輪流選取。整數、格距及點吸附只決定落點，不會建立連動。</dd>
+        <dd>拖箭身或起點平移，拖尖端改變分量。點重疊處可按名稱選取，再拖動指定物件。整數、格距及點吸附只決定落點，不會建立連動。</dd>
         <dt>把箭頭接起來</dt>
         <dd>畫兩支向量，按「接起來」。換順序試試，再拖動原來的箭頭。選「更多」可以改關係，或在「物件」建立其他運算。</dd>
         <dt>玩斜格</dt>
