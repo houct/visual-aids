@@ -135,8 +135,8 @@ export function CornerLab(){
       <div className="vr-stack">
         <Options label="選擇切法" names={['切 AC','切 BD','合起來']} choice={stage} select={pick}/>
         <div className="vr-note" aria-live="polite">
-          <b>{['B、D 兩角','A、C 兩角','四角合計'][stage]}占外框的 {stage===2?'1/2':'1/4'}</b>
-          {['看 B 這一角。BP 是 BA 的一半，BQ 也是 BC 的一半。','換看 A 這一角。AP 是 AB 的一半，AS 也是 AD 的一半。','藍色和橘色各占四分之一，綠色的部分還剩多少？'][stage]}
+          <b>{['B、D 兩角占外框的幾分之幾？','換成 A、C 兩角也一樣嗎？','四角合計占外框的 1/2'][stage]}</b>
+          {['看 B 這一角。BP 是 BA 的一半，BQ 也是 BC 的一半。','換看 A 這一角。AP 是 AB 的一半，AS 也是 AD 的一半。','藍色和橘色各占四分之一，綠色的部分占另一半。'][stage]}
         </div>
         <div className="mp-actions">
           <button onClick={()=>set(rectangle)}>換長方形</button>
