@@ -2,7 +2,7 @@ import {Tex} from '../components/MathFormula';
 import {Formula,FormulaRef} from './LabTools';
 import {FigureLink} from './ReadingLink';
 import {CheckPoint} from './VectorTools';
-import {ConstructX,GuessH,PickOrigin,ThreeCenters} from './EulerLabs';
+import {ConstructX,GuessH,PickOrigin,ThreeCenters,Twice} from './EulerLabs';
 
 export function EulerLine({titles}:{titles:readonly string[]}){
   return <>
@@ -40,7 +40,7 @@ export function EulerLine({titles}:{titles:readonly string[]}){
       <Tex display math="\begin{aligned}&(\mathbf b+\mathbf c)\cdot(\mathbf c-\mathbf b)\\&=\mathbf b\cdot\mathbf c-|\mathbf b|^2\\&\quad+|\mathbf c|^2-\mathbf c\cdot\mathbf b\\&=R^2-R^2=0.\end{aligned}"/>
       <p>把和向量的起點移到 A，終點叫 X。從 O 先走到 A，再走這支箭頭，得到 X 的位置向量。</p>
       <Formula n={2} math="\mathbf x=\overrightarrow{OX}=\mathbf a+\mathbf b+\mathbf c"/>
-      <p>垂直只決定方向，為什麼偏偏走兩倍的 OM？正好走這麼長，總和裡三個頂點就各出現一次。改從 B 出發時，也能湊出同一個總和。</p>
+      <p>這個走法讓三個頂點的位置向量各出現一次。先檢查這樣走能不能找到垂心，再回頭問，走別的倍數行不行？</p>
     </section>
     <section tabIndex={-1}>
       <h2><span>04</span>{titles[3]}</h2>
@@ -58,6 +58,30 @@ export function EulerLine({titles}:{titles:readonly string[]}){
       <details><summary>如果 BC 是直徑，和向量等於零怎麼辦？</summary>
         <p>此時 <Tex math="\mathbf b=-\mathbf c"/>，於是 <Tex math="\mathbf x=\mathbf a"/>，X 就是 A。零向量沒有方向，不能拿它畫一支定方向的箭頭。但 A 一定在過 A 的高上，第一個內積條件仍成立。另外兩條高沿著兩股，也都通過 A。</p>
       </details>
+      <h3>沿著高走，該走多遠？</h3>
+      <p>剛才從 A 走了兩倍的 <Tex math="\overrightarrow{OM}"/>。只走一倍，終點也在同一條高上。<strong>如果三個頂點都改走一倍，還能相遇嗎？</strong></p>
+      <p>把 BC、CA、AB 的中點分別記作 <Tex math="M_a,M_b,M_c"/>。從外心 O 到對邊中點的向量，算作各自的「一步」。從 A、B、C 出發，把各自的一步乘上同一個倍率 k，終點分別記作 X、Y、Z。</p>
+      <Tex display math="\begin{aligned}\overrightarrow{AX}&=k\overrightarrow{OM_a}\\\overrightarrow{BY}&=k\overrightarrow{OM_b}\\\overrightarrow{CZ}&=k\overrightarrow{OM_c}\end{aligned}"/>
+      <p>下一張圖把 C 沿外接圓移了一點，讓三條路徑更容易分辨。先選「從 A 出發」看清楚一步有多長，再切回「三個終點」。慢慢把 k 從 1 推到 3，留意 X 和 Y 何時交換左右位置。</p>
+      <Twice/>
+      <div className="vr-k-proof">
+        <h3>從 X 到 Y，繞道 A 和 B</h3>
+        <p>從 X 到 Y，可以先退回 A，沿 AB 走到 B，再走到 Y。退回 A 的那一段，就把剛才走的向量取負。</p>
+        <Tex display math="\begin{aligned}\overrightarrow{XY}&=-\overrightarrow{AX}+\overrightarrow{AB}+\overrightarrow{BY}\\&=\overrightarrow{AB}+k(\overrightarrow{OM_b}-\overrightarrow{OM_a}).\end{aligned}"/>
+        <p>兩個中點都用到 C。把它們的位置向量相減，含有 <Tex math="\mathbf c"/> 的項恰好消掉。</p>
+        <Tex display math="\begin{aligned}\overrightarrow{OM_b}-\overrightarrow{OM_a}&=\frac{\mathbf c+\mathbf a}{2}-\frac{\mathbf b+\mathbf c}{2}\\&=\frac{\mathbf a-\mathbf b}{2}\\&=-\tfrac12\overrightarrow{AB}.\end{aligned}"/>
+        <p>每把 k 增加 1，<Tex math="\overrightarrow{XY}"/> 就減去同一支向量 <Tex math="\tfrac12\overrightarrow{AB}"/>。走兩步，恰好抵消原來的整支 <Tex math="\overrightarrow{AB}"/>。把中點的計算代回上式，就能看出為什麼只有這一種走法。</p>
+        <div className="vr-theorem">
+          <Tex display math="\overrightarrow{XY}=\left(1-\frac{k}{2}\right)\overrightarrow{AB}"/>
+          因為 A、B 是不同的點，只有 <Tex math="1-\tfrac k2=0"/> 時，X 和 Y 才會重合。解出 <strong>k = 2</strong>。
+        </div>
+        <p>把 A、B 換成 B、C，同樣得到 <Tex math="\overrightarrow{YZ}=(1-\tfrac k2)\overrightarrow{BC}"/>。所以走兩倍時，Z 也到達同一點。由<FormulaRef n={3}/>，這個點正是垂心 H。</p>
+        <details><summary>只知道 XY 長 4，能確定倍率嗎？</summary>
+          <p>回到<FigureLink num={4}/>，AB 長 8。取向量的長度時，係數要取絕對值。</p>
+          <Tex display math="4=\left|1-\frac{k}{2}\right|\times 8"/>
+          <p>係數可能是 <Tex math="\tfrac12"/> 或 <Tex math="-\tfrac12"/>，所以 k 可以是 1 或 3。兩次的距離一樣，從 X 指向 Y 的方向卻相反。只量長度，會漏掉這個差別。</p>
+        </details>
+      </div>
     </section>
     <section tabIndex={-1}>
       <h2><span>05</span>{titles[4]}</h2>
@@ -78,7 +102,7 @@ export function EulerLine({titles}:{titles:readonly string[]}){
     </section>
     <section tabIndex={-1}>
       <h2><span>06</span>{titles[5]}</h2>
-      <p>回到<FigureLink num={4}/>，改看「高」。直角三角形的垂心就在直角頂點。鈍角三角形的垂心跑到外面，得延長邊才能看到兩個垂足。這兩種情況都保留了剛才的長度比。</p>
+      <p>回到<FigureLink num={5}/>，改看「高」。直角三角形的垂心就在直角頂點。鈍角三角形的垂心跑到外面，得延長邊才能看到兩個垂足。這兩種情況都保留了剛才的長度比。</p>
       <p>再選正三角形。每一條中線同時也是中垂線與高，三心重合。向量等式成了 <Tex math="\mathbf 0=3\mathbf 0"/>，依然成立。但 <Tex math="0:0"/> 沒有意義，一個點也決定不了唯一的直線。</p>
       <details><summary>反過來，三心重合就一定是正三角形嗎？</summary>
         <p>若 O 和 G 重合，<Tex math="\mathbf a+\mathbf b=-\mathbf c"/>。兩邊取長度平方，得到</p>
@@ -88,7 +112,7 @@ export function EulerLine({titles}:{titles:readonly string[]}){
         <p>同理，BC、CA 的長度平方也都是 <Tex math="3R^2"/>，所以三邊等長。</p>
       </details>
       <details><summary>延伸挑戰　C 繞圓一圈，H 也畫圓嗎？</summary>
-        <p>在<FigureLink num={4}/>選銳角，勾選「畫出 H 的軌跡」並移動 C。由<FormulaRef n={3}/>扣掉 <Tex math="\mathbf c"/>，得到 <Tex math="\overrightarrow{CH}=\mathbf a+\mathbf b"/>。只要 A、B 固定，這個向量就不變。</p>
+        <p>在<FigureLink num={5}/>選銳角，勾選「畫出 H 的軌跡」並移動 C。由<FormulaRef n={3}/>扣掉 <Tex math="\mathbf c"/>，得到 <Tex math="\overrightarrow{CH}=\mathbf a+\mathbf b"/>。只要 A、B 固定，這個向量就不變。</p>
         <p>圖中以 O 為原點，A 是 (−4, −3)，B 是 (4, −3)。因此 H 恆在 C 正下方 6 單位，軌跡是原圓向下平移 6 單位，再去掉 (−4, −9) 和 (4, −9)。這兩點分別對應到 C 和 A、B 重合，此時不成三角形。</p>
       </details>
       <details className="vr-history"><summary>數學史　給你三個中心，能畫回三角形嗎？</summary>

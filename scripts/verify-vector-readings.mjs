@@ -14,14 +14,17 @@ try{
     const page=await browser.newPage({viewport:{width,height:865},hasTouch:width<500});
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
-    await page.route('https://**/*',r=>r.abort());
+    // Allow the site's own assets when running against the deployed Pages URL.
+    await page.route('https://**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
     const get=s=>page.locator(s);
     const click=(s,name)=>get(s).getByRole('button',{name,exact:true}).click();
     const progress=()=>page.evaluate(()=>['houct_last_book_lesson','houct_book_lesson_progress_v1'].map(k=>localStorage.getItem(k)));
     async function verifyLayout(){
       await page.evaluate(()=>document.fonts.ready);
       assert.equal(await get('.ra-prose section').count(),6);
-      assert.equal(await get('.ra-prose figure').count(),await get('.vr-cancel').count()?5:4);
+      const numbers=await get('.vr-cancel').count()?[1,2,3,'3b',4]:[1,2,3,4,5];
+      assert.deepEqual(await get('.ra-prose figure').evaluateAll(fs=>fs.map(f=>f.id)),
+        numbers.map(n=>'reading-figure-'+n));
       assert.equal(await get('.ra-prose footer a[href^="#/book/"]').count(),2);
       assert.equal(await get('.katex-error').count(),0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -127,6 +130,49 @@ try{
     await page.getByRole('button',{name:'重播平移',exact:true}).waitFor();
     await click('.vr-build','重播平移');
     assert.match(await get('.vr-status').innerText(),/垂心 H/);
+    const multiplier=page.getByRole('slider',{name:'倍率 k',exact:true});
+    assert.equal(await multiplier.inputValue(),'1');
+    for(const k of [0,1,2,3]){
+      await click('.vr-k',k+' 倍');
+      assert.equal(await multiplier.inputValue(),String(k));
+      assert.equal(await get('.vr-k-readout>b').innerText(),['同向','同向','三點重合','反向'][k]);
+      assert.deepEqual(await get('.vr-k-compare b').allTextContents(),['8',String(Math.abs(8-4*k))]);
+    }
+    // Check the actual vertices, including fractional steps on both sides of H.
+    const original=await get('.vr-k .vr-board polygon').first().evaluate(el=>Array.from(el.points,p=>[p.x,p.y]));
+    const h=[0,1].map(j=>original.reduce((s,p)=>s+p[j],0));
+    for(const k of [0,1,1.9,2,2.1,3]){
+      await multiplier.fill(String(k));
+      if(k===2){
+        assert.equal(await get('.vr-k-shape').count(),0);
+        assert.match(await get('.vr-k-meeting').textContent(),/X = Y = Z = H/);
+        const point=await get('.vr-k-meeting circle').first().evaluate(el=>[el.cx.baseVal.value,el.cy.baseVal.value]);
+        point.forEach((v,j)=>assert.ok(Math.abs(v-h[j])<1e-5));
+      }else{
+        const xyz=await get('.vr-k-shape').evaluate(el=>Array.from(el.points,p=>[p.x,p.y]));
+        assert.equal(xyz.length,3);
+        xyz.forEach((p,i)=>p.forEach((v,j)=>{
+          const expected=original[i][j]+k/2*(h[j]-original[i][j]);
+          assert.ok(Math.abs(v-expected)<1e-5);
+        }));
+      }
+    }
+    await multiplier.press('ArrowLeft');
+    await click('.vr-k','從 A 出發');
+    assert.equal(await multiplier.inputValue(),'2.9');
+    assert.match(await get('.vr-k-readout').innerText(),/越過 H/);
+    await click('.vr-k','2 倍');
+    assert.match(await get('.vr-k .vr-board').textContent(),/X = H/);
+    await click('.vr-k','重設');
+    assert.equal(await multiplier.inputValue(),'1');
+    assert.equal(await get('.vr-k-shape').count(),1);
+    await get('.vr-k-proof summary').click();
+    await get('.vr-k-proof .ra-cite').last().click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'reading-figure-4');
+    await get('.ra-restore').click();
+    assert.deepEqual(await get('.vr-k-proof .katex-inline-wrap.block').evaluateAll(
+      nodes=>nodes.filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.innerText)),[]);
+    await verifyLayout();
     await click('.vr-centers','1 ∶ 2');
     await click('.vr-centers','高');
     for(const [shape,h] of [['直角','B = H'],['鈍角','H'],['正三角形','O = G = H']]){

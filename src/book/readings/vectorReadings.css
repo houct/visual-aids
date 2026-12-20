@@ -195,3 +195,61 @@
   .vr-lab .vr-pin { position:relative }
   .vr-motion button,.vr-table-tools button { display:none }
 }
+.ra-prose .vr-k { scroll-margin-top:82px }
+.reading:has(.ra-resume) .vr-k { scroll-margin-top:116px }
+.vr-k .vr-split { grid-template-columns:minmax(0,1.36fr) minmax(238px,1fr); gap:18px }
+.vr-k .vr-k-plot { display:grid; align-content:center; gap:8px }
+.vr-k .vr-board { background:linear-gradient(140deg,#fbf7eb,#f4efe3) }
+.vr-k .vr-board text { font-size:.67px; stroke-width:.16px }
+.vr-k .vr-options { flex-wrap:nowrap }
+.vr-k .vr-options button { flex:1 0 auto; min-height:44px; padding-inline:3px; font-size:15px }
+.vr-k .vr-k-controls label { font-size:16px; color:var(--tone); gap:6px }
+.vr-k-controls i { font:italic bold 21px Georgia,serif }
+.vr-k-controls output { font-size:20px; min-width:3.4ch }
+.vr-k .vr-k-controls input[type=range] { height:44px; margin-inline:4px }
+.vr-k-readout { background:#f3f6ee; border-radius:10px; padding:14px; display:grid; grid-template-columns:auto 1fr; gap:10px 5px; align-items:center; font-size:15px; font-variant-numeric:tabular-nums }
+/* KaTeX arrow alignment boxes extend above the formula into the preset buttons. */
+.vr-k-readout .katex { pointer-events:none }
+.vr-k-readout>b { font-size:15px; color:#076959 }
+.vr-k-readout>.katex-inline-wrap { justify-self:end; color:#085b50 }
+.vr-k-readout>span:last-child,.vr-k-compare { grid-column:1/-1 }
+.vr-k-readout>span:last-child { min-height:3.3em }
+.vr-k-compare { padding-block:5px; border-block:1px solid #d6e1d5 }
+.vr-k-compare div { display:grid; grid-template-columns:24px 1fr 3.5ch; align-items:center; text-align:right; line-height:1.8 }
+.vr-k-compare svg { width:100%; max-height:24px }
+.vr-k-compare i { font:bold italic 16px Georgia,serif }
+.vr-k-readout[data-single=true] { grid-template-columns:1fr; text-align:center }
+.vr-k-readout[data-single=true]>.katex-inline-wrap { justify-self:center }
+.vr-k-readout[data-single=true]>span:last-child { text-align:left }
+.vr-k .geo-tools .ra-reset { min-height:40px }
+.vr-k.is-large .vr-board { max-height:64svh }
+@container (min-width:566px) {
+  .vr-k .vr-stack { align-self:stretch; align-content:start; padding-top:16% }
+}
+@container (max-width:565px) {
+  .vr-k .vr-split { grid-template-columns:minmax(0,1fr); gap:6px }
+  .vr-k .vr-k-plot { gap:6px }
+  .vr-k .vr-k-plot .vr-board { max-height:clamp(215px,37svh,340px) }
+  .vr-k .vr-k-plot .vr-board text { font-size:.72px }
+  .vr-k .vr-stack { gap:8px }
+  .vr-k .vr-options button { min-height:42px; font-size:14px }
+  .vr-k-readout { padding:10px 13px; gap:5px; font-size:14px }
+  .vr-k-compare { padding:1px 0 }
+  .vr-k-compare div { line-height:1.65 }
+  .vr-k-compare svg { max-height:19px }
+  .vr-k .vr-k-controls label { margin-top:-4px }
+  .vr-k .vr-k-controls input[type=range] { height:42px }
+}
+@media screen and (max-width:700px) and (max-height:700px) {
+  .ra-prose .vr-k { padding-top:8px; gap:6px; scroll-margin-top:68px }
+  .vr-k .vr-k-plot .vr-board { max-height:clamp(204px,35svh,246px) }
+  .vr-k .vr-k-plot .vr-board text { font-size:.78px }
+  .vr-k .vr-options { padding:2px }
+  .vr-k .vr-options button { min-height:40px }
+  .vr-k .vr-k-readout { padding:7px 10px }
+  .vr-k .vr-k-compare { display:flex; gap:12px }
+  .vr-k .vr-k-compare div { flex:1 }
+}
+@media (max-width:410px) {
+  .ra-prose .vr-k-proof .katex-inline-wrap.block { font-size:.87em }
+}

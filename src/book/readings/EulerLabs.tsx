@@ -267,6 +267,111 @@ export function ConstructX(){
   </Panel>;
 }
 
+// Move C along the same circumcircle to give all three paths room for labels.
+const stepTriangle:Triangle=[A,B,[1.4,4.8]];
+const baseLength=lengthOf(minus(B,A));
+const steps=stepTriangle.map((_,i)=>midpoint(stepTriangle[(i+1)%3],stepTriangle[(i+2)%3]));
+const endpointAt=(i:number,k:number)=>plus(stepTriangle[i],times(steps[i],k));
+const stepH=centers(stepTriangle).h;
+
+function StepDiagram({k,single}:{k:number;single:boolean}){
+  const points=stepTriangle.map((_,i)=>endpointAt(i,k));
+  const [x,y,z]=points;
+  const marks=vertices(stepTriangle);
+  const sign=k<2?1:-1;
+  if(single){
+    marks.push(['O',O,blue,[-.38,.48]],['Mₐ',steps[0],blue,[.8,.54]]);
+    if(k!==0&&k!==2)marks.push(['X',x,green,[-.15,.6]]);
+    if(k===0)marks[0]=['A = X',A,green,[.2,-.65]];
+    marks.push([k===2?'X = H':'H',stepH,red,[.18,-.65]]);
+  }else if(k===0){
+    marks.forEach((m,i)=>{m[0]+=' = '+'XYZ'[i];m[3]=[0,i===2 ? .68 : -.68]});
+  }else if(k!==2){
+    marks.push(['X',x,green,[-.56*sign,.32]],['Y',y,green,[.56*sign,.32]],['Z',z,green,[-.49*sign,.43*sign]]);
+  }
+  return <Board tri={stepTriangle} ring={false} box="-5.9 -6.15 11.8 11.8"
+    label={single?'從 A 沿著外心到 BC 中點的方向走 '+fmt(k)+' 倍':k===2?'三個終點都在垂心 H':'倍率 '+fmt(k)+'，從 A、B、C 分別走到 X、Y、Z'}>
+    {single?<g>
+      <Segment a={O} b={steps[0]} tint={blue} arrow w={.1}/>
+      <Square p={steps[0]} a={B} b={O}/>
+      <Segment a={A} b={endpointAt(0,3)} tint={blue} dash w={.055}/>
+      <Segment a={A} b={x} tint={green} arrow w={.115}/>
+      {[1,2,3].map(n=>{
+        const tick=times(unit([-steps[0][1],steps[0][0]]),.17);
+        const at=endpointAt(0,n);
+        return <Segment key={n} a={minus(at,tick)} b={plus(at,tick)} tint={blue}/>;
+      })}
+    </g>:<>
+      {k!==2&&<polygon className="vr-k-shape" points={points.join(' ')} stroke={green} strokeWidth=".095"
+        fill={green} fillOpacity=".14" strokeLinejoin="round"/>}
+      {stepTriangle.map((v,i)=><g key={i}>
+        {k<2&&<Segment a={points[i]} b={stepH} tint={blue} dash w={.045}/>}
+        <Segment a={v} b={k===2?minus(points[i],times(unit(steps[i]),.4)):points[i]} tint={blue} arrow w={.085}/>
+      </g>)}
+      {k===2&&<g className="vr-k-meeting">
+        <circle cx={x[0]} cy={x[1]} r=".38" fill="#fffefa" stroke={red} strokeWidth=".08"/>
+        <circle cx={x[0]} cy={x[1]} r=".19" fill={red}/>
+        <text x={x[0]-.72} y={-x[1]-.26} transform="scale(1 -1)" fill={red}>H</text>
+        <text x="0" y="4.57" transform="scale(1 -1)" fill={red}>X = Y = Z = H</text>
+      </g>}
+    </>}
+    <Labels marks={marks}/>
+  </Board>;
+}
+
+function CompareArrows({factor}:{factor:number}){
+  return <div className="vr-k-compare" aria-hidden="true">
+    {['AB','XY'].map((name,i)=>{
+      const scale=i?factor:1;
+      const tint=i?green:ink;
+      return <div key={name} style={{color:tint}}>
+        <i>{name}</i>
+        <svg viewBox="-5 -.55 10 1.1">
+          <Segment a={[-4,0]} b={[4,0]} tint="#ddd4c6" w={.055} dash/>
+          {scale===0?<circle r=".21" fill={red}/>:<Segment a={[-4*scale,0]} b={[4*scale,0]} tint={tint} w={.135} arrow/>}
+        </svg>
+        <b>{fmt(baseLength*Math.abs(scale))}</b>
+      </div>;
+    })}
+  </div>;
+}
+
+export function Twice(){
+  const [k,set]=useSaved('euler-k',1);
+  const [view,select]=useSaved('euler-k-view',0);
+  const single=view===1;
+  const factor=1-k/2;
+  const direction=k===2?'三點重合':k<2?'同向':'反向';
+  return <Panel n={4} name="vr-lab vr-k" title="為什麼偏偏是兩倍？" reset={()=>{set(1);select(0)}}
+    caption="比較 1 倍和 3 倍。從 X 走到 Y，距離和方向各有什麼變化？">
+    <div className="vr-split">
+      <div className="vr-k-plot">
+        <StepDiagram k={k} single={single}/>
+        <Options names={['三個終點','從 A 出發']} choice={view} select={select} label="倍率圖解的看法"/>
+      </div>
+      <div className="vr-stack">
+        <div className="vr-k-controls">
+          <label>倍率 <i>k</i><input aria-label="倍率 k" type="range" min="0" max="3" step="0.1" value={k}
+            onChange={e=>set(e.target.valueAsNumber)}/><output>{fmt(k)}</output></label>
+          <Options names={['0 倍','1 倍','2 倍','3 倍']} choice={k} select={set} label="快速選擇倍率"/>
+        </div>
+        <div className="vr-k-readout" data-single={single} aria-live="polite" aria-atomic="true">
+          {single?<><b>從外心到中點算一步</b>
+            <Tex math={'\\overrightarrow{AX}='+fmt(k)+'\\,\\overrightarrow{OM_a}'}/>
+            <span>把藍箭頭移到 A，箭頭尖端就在第一個刻度。{k===2?'走兩步，X 正好落在 H。':k>2?'X 已經越過 H。':'還要走 '+fmt(2-k)+' 步才到 H。'}</span>
+          </>:<>
+            <b>{direction}</b>
+            <Tex math={factor===0?'\\overrightarrow{XY}=\\mathbf 0':'\\overrightarrow{XY}='+fmt(factor)+'\\,\\overrightarrow{AB}'}/>
+            <CompareArrows factor={factor}/>
+            <span>{k===2?'X、Y、Z 都到達 H。再加一點，Y 會在 X 的哪一側？':
+              'XY 長 '+fmt(baseLength*Math.abs(factor))+'，從 X 往'+(k<2?'右':'左')+'走到 Y。'+(k===0?'三個終點都留在原頂點。':k<2?'試著讓綠色三角形縮成一點。':'負號表示反向，長度仍為正。')}</span>
+          </>}
+        </div>
+      </div>
+    </div>
+  </Panel>;
+}
+
 const acute=Math.atan2(4,3)*180/Math.PI,right=90-acute;
 const presets=[acute,right,0,90];
 const polar=(angle:number):Point=>[5*Math.cos(angle*Math.PI/180),5*Math.sin(angle*Math.PI/180)];
@@ -313,7 +418,7 @@ export function ThreeCenters(){
   const height=traced?18.7:Math.max(13.5,7.5-h[1]);
   const angleControls=!equal&&<label className="geo-slide">移動 C<input type="range" min="0" max="360" step="1" value={Math.round(angle)} onChange={e=>move(+e.target.value)}/><output>{fmt(angle)}°</output></label>;
   const og=lengthOf(g),gh=lengthOf(minus(h,g));
-  return <Panel n={4} title="三個中心，相隔多遠？" name={'vr-lab vr-centers'+(traced?' vr-tracing':'')}
+  return <Panel n={5} title="三個中心，相隔多遠？" name={'vr-lab vr-centers'+(traced?' vr-tracing':'')}
     reset={()=>{select(0);set(acute);guess(-1);track(false);guide(1);record([]);reveal(false)}}
     caption="拖動藍圈中的 C 或用滑桿，角度從 O 向右逆時針量起。正三角形採用另一組等分圓周的頂點。">
     <Options names={['銳角','直角','鈍角','正三角形']} label="三角形形狀" choice={shape}
