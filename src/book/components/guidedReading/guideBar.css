@@ -36,8 +36,8 @@
 .vn-dock[data-step=think] { --vn-ink:#4d4898; background:#f6f5ff; border-color:#c9c7e5; }
 .vn-root [data-vn-focus=task] { outline:3px solid #cc7b22; outline-offset:4px; border-radius:12px; box-shadow:0 0 0 7px #f4c26926; }
 .vn-root button[data-vn-focus=task] { background:#924205; color:white; border-color:transparent; }
-.vn-root :is(.vi-plane,.vi-rules,.vi-origin-plot,.vi-endpoint,.vi-options)[data-vn-focus=look] { outline:2px solid #81b0a4; outline-offset:4px; border-radius:14px; }
-.vn-root .vi-marker,.vn-mark { pointer-events:none; }
+.vn-root [data-vn-focus=look] { outline:2px solid #81b0a4; outline-offset:4px; border-radius:14px; }
+.vn-root .vn-mark { pointer-events:none; }
 html:has(.vn-dock) { scroll-padding-block:64px 125px; }
 .vn-root { padding-bottom:max(5rem,calc(28vh - 7rem)); }
 @media(max-width:820px){

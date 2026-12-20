@@ -3,7 +3,7 @@ import { Arrow,green,indigo,ochre } from './VectorPlane';
 import { Trace } from './VectorIllustrations';
 import { Listen,useVectorCue } from './VectorNarrator';
 import { Differences } from './VectorDifferences';
-import { useLessonLinks } from './vectorReferences';
+import { useLessonLinks } from '../components/guidedReading/FigureReferences';
 import { accepted,pq,solved,type Draft } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 

@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
-import type { Links } from './VectorReading';
+import type { Links } from '../components/guidedReading/FigureReferences';
 import { accepted, bankFor, components, moveCard, rowValues, signed, solved, type Draft, type Point } from './vectorModel';
 
 const partner=(index:number)=>index%2===0?index+1:index-1;

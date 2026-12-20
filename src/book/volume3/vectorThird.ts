@@ -1,5 +1,5 @@
-import { cue, main, task, variation, calculation } from './vectorGuide';
-import { afterStep, first18, sections, type GuideId as PreviousId } from './vectorContinuation';
+import { cue, main, task, variation } from './vectorGuide';
+import { afterStep, coordinateSteps, type GuideId as PreviousId } from './vectorContinuation';
 import { accepted, pq, solved, stage, type VectorState } from './vectorModel';
 import type { GuideStep } from '../components/guidedReading/useGuidedReading';
 
@@ -51,19 +51,15 @@ const thirdSteps={
   '27':main(27,'核對水平與鉛直分量',['pqX','pqY','pqX','pqY'],
     ['4 − (−1) = 5','−9 − 3 = −12','向右 5 格','向下 12 格'],
     ['4 減負 1 是 5。','負 9 減 3 是負 12。','所以向右 5 格，','向下 12 格。']),
-  done:cue('done',27,'接著自己求長度',['pq','pq'],[0,1.65],
-    ['試著用這兩個分量，','算出箭頭的長度。'],630,1200),
-  end27:{kind:'done',beat:27,anchor:calculation,label:'導讀完成',focus:[],instruction:'從 P 到 Q，位移是 (5, −12)。'},
 } satisfies Record<string,GuideStep>;
 
-export const first27={...first18,...thirdSteps};
-export type GuideId=keyof typeof first27;
-export const allSections:Record<number,GuideId>={...sections,19:'19',21:'21',22:'22',24:'24',26:'26'};
+export const journeySteps={...coordinateSteps,...thirdSteps};
+export type GuideId=keyof typeof journeySteps;
 const tripSolved=(s:VectorState)=>s.reached>=stage.practice||s.returnChoice===1;
 const nextTurn=(s:VectorState)=>s.swapped?'22':s.scale<1?'restoreTip':'goBack';
 
-export function nextStep(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean,extended:boolean,third:boolean):GuideId|null{
-  if(id==='why'&&third&&!local)return 'fixed';
+export function nextStep(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean):GuideId|null{
+  if(id==='why'&&!local)return 'fixed';
   const trip=teacher||tripSolved(s);
   const calculated=teacher||solved(s.first,pq);
   switch(id){
@@ -86,14 +82,13 @@ export function nextStep(id:GuideId,local:boolean,s:VectorState,exploring:boolea
     case '26':return calculated?'27':local?null:'fill';
     case 'subtract':return calculated?'nice':'fill';
     case 'nice':return '27';
-    case '27':return local?null:teacher||s.firstLength?'end27':'done';
-    case 'done':return 'end27';
-    case 'join':case 'restoreTip':case 'goBack':case 'chooseTrip':case 'fill':case 'end27':return null;
-    default:return afterStep(id satisfies PreviousId,local,s,exploring,teacher,extended);
+    case '27':
+    case 'join':case 'restoreTip':case 'goBack':case 'chooseTrip':case 'fill':return null;
+    default:return afterStep(id satisfies PreviousId,local,s,exploring,teacher);
   }
 }
 
-export function invitation27(id:GuideId|undefined,s:VectorState){
+export function journeyInvitation(id:GuideId|undefined,s:VectorState){
   if(id==='near'&&s.scale!==0)return 'join';
   if(id==='back'&&!s.swapped)return nextTurn(s);
   if((id==='24'||id==='leftagain'||id==='upagain')&&!tripSolved(s))return 'chooseTrip';
@@ -102,7 +97,7 @@ export function invitation27(id:GuideId|undefined,s:VectorState){
 
 // These transitions consume checked work. Moving or removing a number
 // card only edits the draft and never triggers a spoken correction.
-export function response27(id:GuideId,old:VectorState,s:VectorState):GuideId|null{
+export function journeyResponse(id:GuideId,old:VectorState,s:VectorState):GuideId|null{
   if(id==='join'&&s.scale===0)return '21';
   if((id==='restoreTip'||id==='goBack')&&(old.scale!==s.scale||old.swapped!==s.swapped)){
     const next=nextTurn(s);

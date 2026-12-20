@@ -28,7 +28,6 @@ export function useGuidedReading<Id extends string>(
   const step:GuideStep|null=visit?steps[visit.id]:null;
   const speech=step?.kind==='speech'?step:null;
   const player=useNarration({
-    track:()=>speech!,
     onEnd:()=>setPhase('rest'),
     onFrame:(fraction,progress,seconds)=>{
       if(meter.current)meter.current.style.transform='scaleX('+fraction+')';
@@ -39,10 +38,15 @@ export function useGuidedReading<Id extends string>(
       if(i!==lastLook.current){lastLook.current=i;setLook(i)}
     },
   });
+  const pending=useRef<Id|null>(null);
   const error=player.status==='error';
   const paused=!returning&&(held||player.status==='paused');
+  const continuous=!!step&&!visit?.local&&!error&&step.kind!=='done';
+  const guided=continuous&&!paused;
+  const reading=!step||paused||error||step.kind!=='speech';
   const part=phase==='arrive'?0:player.part;
   function go(id:Id|null,local=visit?.local??false){
+    pending.current=null;
     player.stop();
     if(!visit||!id||step?.kind==='think')scene.current='';
     root.current?.style.setProperty('--vn-p','0');
@@ -53,7 +57,24 @@ export function useGuidedReading<Id extends string>(
     setPhase(id&&steps[id].kind==='speech'?'arrive':'wait');
     setVisit(id?{id,local}:null);
   }
-  function advance(){if(visit)go(next(visit.id,visit.local))}
+  function advance(){if(visit)go(pending.current??next(visit.id,visit.local))}
+  // An early answer must not cut off the spoken invitation. An edit cancels
+  // the queued reply. Local listening never starts a continuous lesson.
+  function respond(reply?:Id){
+    if(!continuous||!visit)return;
+    if(step.kind==='task'){
+      if(reply)go(reply);
+    }else if(step.kind==='speech'){
+      pending.current=reply&&reply!==visit.id?reply:null;
+    }
+  }
+  function handoff(invitation?:Id){
+    const task=step?.kind==='task'?visit?.id:guided?invitation:undefined;
+    function report(which:Id,reply?:Id){
+      if(which===visit?.id||which===invitation)respond(reply);
+    }
+    return {task,report};
+  }
   function pause(){
     setReturning(false);
     if(phase==='speak')player.pause();
@@ -61,13 +82,13 @@ export function useGuidedReading<Id extends string>(
   }
   function toggle(){
     if(!speech)return;
-    if(error)player.start(speech.beat,speech);
+    if(error)player.start(speech);
     else if(paused)setReturning(true);
     else pause();
   }
   const actions=useRef({advance,pause,start:(_resume=false)=>{},rate:player.rate});
   useLayoutEffect(()=>{
-    actions.current={advance,pause,start:(resume=false)=>{if(speech)player.start(speech.beat,speech,resume)},rate:player.rate};
+    actions.current={advance,pause,start:(resume=false)=>{if(speech)player.start(speech,resume)},rate:player.rate};
   });
   useLayoutEffect(()=>{actions.current.rate(speed)},[speed]);
   useLayoutEffect(()=>{
@@ -119,6 +140,6 @@ export function useGuidedReading<Id extends string>(
   },[visit,speech,phase,paused,error,returning]);
   const focus=step?.focus[look]??step?.focus[0]??'';
   return {root,meter,audio:player.audio,step,part,phase,focus,paused,returning,error,id:visit?.id,local:visit?.local,
-    go,advance,toggle,pause,stop:()=>go(null),replay:()=>{if(visit){scene.current='';go(visit.id)}}};
+    continuous,guided,reading,respond,handoff,go,advance,toggle,pause,stop:()=>go(null),replay:()=>{if(visit){scene.current='';go(visit.id)}}};
 }
-export type Guide=Omit<ReturnType<typeof useGuidedReading>,'go'>;
+export type Guide=Omit<ReturnType<typeof useGuidedReading>,'go'|'respond'|'handoff'>;

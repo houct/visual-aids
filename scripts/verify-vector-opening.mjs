@@ -5,10 +5,7 @@ import { chromium } from 'playwright-core';
 // Run against the same local Vite instance as verify-chapter3.mjs. Seek near the
 // end of each real clip instead of faking its ended event or granting any answers.
 const base=process.argv[2]||'http://127.0.0.1:5173';
-const full=process.argv.includes('--full35');
-const third=full||process.argv.includes('--first27');
-const extended=third||process.argv.includes('--first18');
-const url=base+'/'+(full?'':'?guide='+(third?'first27':extended?'first18':'first9'))+'#/book/vector-combinations-a/1';
+const url=base.replace(/\/$/,'')+'/#/book/vector-combinations-a/1';
 const exe=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium','/usr/bin/google-chrome'].find(x=>x&&existsSync(x));
 const browser=await chromium.launch({executablePath:exe,args:['--mute-audio']});
@@ -45,7 +42,10 @@ async function session(width){
         return bar?.dataset.file===file&&bar.dataset.status===status&&
           (status!=='speak'||(!a.paused&&a.currentTime>0&&isFinite(a.duration)));
       },{file,status});
-    }catch(err){throw new Error('Expected '+file+' '+status+'; found '+await dock.getAttribute('data-file')+' '+await dock.innerText()+' '+err.message)}
+    }catch(err){
+      const found=await dock.count()?await dock.getAttribute('data-file')+' '+await dock.innerText():'no player';
+      throw new Error('Expected '+file+' '+status+'; found '+found+' '+err.message);
+    }
     assert.ok(await dock.evaluate(n=>n.getBoundingClientRect().left>=0&&n.scrollWidth<=n.clientWidth+1),'dock overflow');
   };
   async function finish(file){
@@ -57,7 +57,7 @@ async function session(width){
   return {page,$,mp3,audio,dock,name,main,opened,wait,finish,off,progress};
 }
 
-async function pilot(width){
+async function guideTest(width){
   const {page,$,mp3,audio,dock,name,main,opened,wait,finish,off,progress}=await session(width);
   const plot=$('.vi-plane > svg'),button=$('.vi-plane .vi-actions button');
   const shot=async key=>{if(process.env.GUIDE_SHOTS)await page.screenshot({path:process.env.GUIDE_SHOTS+'/'+key+width+'.png'})};
@@ -134,7 +134,7 @@ async function pilot(width){
     if(!early)await place(4,1);
     await status('check');await button.click();
     await play(width===1360?'yes':'ok','07','ask','08','09','sum');
-    if(extended){
+    {
       await play('compare','10','change');
       origin=null;
       const fig=$('.vi-triangle'),controls=$('.vo-y .vi-actions');
@@ -207,11 +207,10 @@ async function pilot(width){
       if(early){await move.click();await finish('move')}
       else {await play('move');await status('shift');assert.ok(!mp3.some(x=>x.endsWith('/18.mp3')));await move.click()}
       await play('sameMove','18','why');
-      if(!third){await play('finish');await status('end18')}
       assert.ok(Math.abs(initial-await testFrame($('.vi-origin-plot > svg'),move))<2,'origin plot jumped');
       assert.match(await move.innerText(),/回到平移前/);
       assert.ok(Array.from({length:18},(_,i)=>String(i+1).padStart(2,'0')).every(f=>mp3.some(x=>x.endsWith('/f1/'+f+'.mp3'))));
-      if(third){
+      {
         const diagram=$('.vt-figure > svg'),join=$('.vt-move button').last();
         const restore=$('.vt-move button').first(),reverse=$('.vt-directions button').last();
         await play('fixed','19','20');
@@ -276,10 +275,7 @@ async function pilot(width){
           await fill([2,0]);
         }else await fill([2,0,3,1]);
         await play('nice','27');
-        if(!full){
-          await play('done');await status('end27');
-          assert.ok(await $('[data-practice="1"] .vi-length button').first().isEnabled());
-        }else{
+        {
           const untouched=file=>assert.ok(!mp3.some(x=>x.endsWith('/'+file+'.mp3')),'premature answer '+file);
           const lengths=$('.vf-length-pq .c3-choice');
           await play('askPQ');await status('pickPQ');untouched('28');
@@ -343,25 +339,25 @@ async function pilot(width){
         }
         for(let i=19;i<=27;i++)assert.ok(mp3.some(x=>x.endsWith('/f1/'+i+'.mp3')),'missing clip '+i);
       }
-    }else {await status('end');await stable();}
+    }
     assert.equal(await $('.vi-contrast').getAttribute('aria-pressed'),'true');
     await main();await dock.waitFor({state:'detached'});
     assert.equal(await $('.vi-contrast').getAttribute('aria-pressed'),'true');
-    assert.ok(mp3.every(x=>x.includes('/f1/')&&!x.endsWith(full?'/36.mp3':third?'/28.mp3':extended?'/19.mp3':'/10.mp3')));
+    assert.ok(mp3.every(x=>x.includes('/f1/')&&!x.endsWith('/36.mp3')));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     const saved=await progress();
     await $('[data-vn-from="3"]').click();await wait('arrive','arrive');await off();
     await page.waitForTimeout(1250);
     assert.equal(await progress(),saved);
     assert.ok(await audio.evaluate(a=>a.paused&&!a.hasAttribute('src')));
-    console.log('PASS pilot',full?35:third?27:extended?18:9,width,mp3.length,'audio requests');
+    console.log('PASS full lesson',35,width,mp3.length,'audio requests');
   }catch(err){
     await shot('failure');
-    throw new Error([width,await dock.getAttribute('data-file').catch(()=>'-'),err.stack].join(' '));
+    throw new Error([width,await dock.getAttribute('data-file',{timeout:500}).catch(()=>'-'),err.stack].join(' '));
   }finally{await page.close()}
 }
 try{
-  const results=await Promise.allSettled([1360,390,320].map(pilot));
+  const results=await Promise.allSettled([1360,390,320].map(guideTest));
   for(const r of results)if(r.status==='rejected')errors.push(r.reason.message);
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

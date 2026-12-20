@@ -3,9 +3,7 @@ import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const base=process.argv[2]||'http://127.0.0.1:5173';
-const full=process.argv.includes('--full35');
-const third=full||process.argv.includes('--first27');
-const url=base+'/'+(full?'':'?guide='+(third?'first27':'first18'))+'#/book/vector-combinations-a/1';
+const url=base.replace(/\/$/,'')+'/#/book/vector-combinations-a/1';
 const exe=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium','/usr/bin/google-chrome'].find(x=>x&&existsSync(x));
 const browser=await chromium.launch({executablePath:exe,args:['--mute-audio']});
@@ -102,7 +100,7 @@ async function check(width,height){
     await tap('.vi-origin-plot .c3-choice');
     await lookup('位置向量');
     assert.equal(await page.locator('[data-glossary]').count(),6);
-    if(third){
+    {
       const revealPair=async(id,text,svg,x,y)=>{
         const word=text+' button[data-link="'+id+'"]';
         await tap(word);
@@ -143,13 +141,13 @@ async function check(width,height){
       for(const i of [3,1,4,2])await tap('.vt-calc .vi-bank button:nth-child('+i+')');
       await tap('.vt-calc .vi-confirm button');
       await revealPair('pqX','.vt-explain','.vt-pq',200,16);
-      if(full){
+      {
         await lookup('向量的長度');
         await revealPair('lenPQ','.vf-length-pq','.vf-length-pq svg',58,58);
       }
       await tap('[data-practice="1"] .vi-length .vi-actions button:nth-child(2)');
-      assert.match(await $(full?'.vf-length-pq .vf-note':'[data-practice="1"] .vi-length .c3-solution').textContent(),/13/);
-      if(full){
+      assert.match(await $('.vf-length-pq .vf-note').textContent(),/13/);
+      {
         await lookup('相等向量');
         await revealPair('aimX','.vf-target','.vf-target svg',33,54);
         for(const i of [1,4])await tap('.vf-options button:nth-child('+i+')');
@@ -211,7 +209,7 @@ async function check(width,height){
     assert.equal(await progress(),marked);
     assert.equal(await $('.vo-eval').getAttribute('data-result'),'right');
     assert.deepEqual(errors,[]);
-    console.log('PASS',width,full?12:third?9:6,'glossary cards, self-study, stable choices, audio hand-off');
+    console.log('PASS',width,12,'glossary cards, self-study, stable choices, audio hand-off');
   }catch(error){
     await shot('failed');
     console.error(width,error);

@@ -1,6 +1,6 @@
 import type { GuideStep } from '../components/guidedReading/useGuidedReading';
 import { ab, c, displacement, stage, target, type VectorState } from './vectorModel';
-import { cue, main, plane, street, task } from './vectorGuide';
+import { cue, main, street, task } from './vectorGuide';
 
 export const opening={
   '01':main(1,'看路口',['cross','east','north','both'],['同一個起點','向東 3 公里','向北 3 公里','位移相同嗎？'],
@@ -35,7 +35,6 @@ export const opening={
   '09':main(9,'比較綠箭頭與橘箭頭',['swap','swap','swap','swap','swap'],['3 和 2 對調','對齊起點','長度相同','方向不同','向量不相等'],
     ['如果把 3 跟 2 對調呢？','把起點對齊。','兩支箭頭一樣長，','方向卻不同，','所以向量不相等。']),
   sum:cue('sum',9,'向量相等的條件',['swap'],[0,.75,2.35,3.56],['記得喔，','兩個向量要相等，','長度跟方向','都要相同。'],550,1200),
-  end:{beat:9,kind:'done',anchor:plane,label:'導讀完成',instruction:'向量相等，長度和方向都要相同。',focus:['swap']},
 } satisfies Record<string,GuideStep>;
 export type StepId=keyof typeof opening;
 
@@ -64,7 +63,7 @@ export function following(id:StepId,local:boolean,s:VectorState,exploring:boolea
       if(local)return solved&&!exploring?'07':null;
       if(exploring)return 'try';
       return solved?'07':'06';
-    case 'try':return 'drag';
+    case 'try':return exploring?'drag':solved?'07':'06';
     case 'same':return 'draw';
     case 'draw':return exploring?'build':solved?'07':'06';
     case '06':return s.compared?'retry':s.d?'check':'place';
@@ -74,7 +73,7 @@ export function following(id:StepId,local:boolean,s:VectorState,exploring:boolea
     case 'ask':return '08';
     case '08':return '09';
     case '09':return 'sum';
-    case 'sum':return local?null:'end';
+    case 'sum':return null;
     default:return null;
   }
 }

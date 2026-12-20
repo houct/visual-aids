@@ -1,12 +1,16 @@
 import { cue, main, task, lengthPQ, lengthCD, buildAB, recap } from './vectorGuide';
-import { first27, nextStep, allSections, type GuideId as EarlierId } from './vectorThird';
+import { journeySteps, nextStep, type GuideId as EarlierId } from './vectorThird';
 import { solved, transfer, type VectorState } from './vectorModel';
+import type { GuideSection } from '../components/guidedReading/GuidedLesson';
 import type { GuideStep } from '../components/guidedReading/useGuidedReading';
+
+const lengthInvitation=cue('done',27,'接著自己求長度',['pq','pq'],[0,1.65],
+    ['試著用這兩個分量，','算出箭頭的長度。'],630,1200);
 
 // Each answer has its own audio boundary. A local listen ends at the first
 // unsolved question, while a continuous visit waits for a checked response.
 const endSteps={
-  askPQ:{...first27.done,beat:28,label:'試算長度',anchor:lengthPQ,focus:['legPQ','lenPQ']},
+  askPQ:{...lengthInvitation,beat:28,label:'試算長度',anchor:lengthPQ,focus:['legPQ','lenPQ']},
   pickPQ:task(28,'選出求向量長度的算式','lenPQ'),
   rootHint:cue('rootHint',28,'還差一步',['legPQ','lenPQ','lenPQ'],[0,3.16,4.07],
     ['這個算式算出的是長度的平方。','再想想，','還少哪一步？'],660,720),
@@ -31,7 +35,7 @@ const endSteps={
   buildInvite:cue('build',31,'列出兩個分量',['pointB','abFinal'],[0,2.25],
     ['先用終點減掉起點。','換你把兩個分量算出來。'],350,540),
   buildLast:task(31,'用 B 減 A，填入兩列再核對','abFinal'),
-  swapLast:{...first27.subtract,beat:31,anchor:buildAB,focus:['pointB','pointA']},
+  swapLast:{...journeySteps.subtract,beat:31,anchor:buildAB,focus:['pointB','pointA']},
   '31b':main(31,'核對 A 到 B 的位移',['lastX','lastY'],['向左 3 格','向上 4 格'],
     ['橫坐標減少 3，','縱坐標增加 4。'],'31b'),
   '32':main(32,'從 C 出發',['startC','startC'],['起點 C (2, −1)','終點在哪裡？']),
@@ -43,7 +47,7 @@ const endSteps={
     ['找到了！','我們一起看看，','你是怎麼走的。'],790,810),
   '33a':main(33,'從起點找終點',['destX','destX','destY','destY'],['2 − 3','橫坐標 −1','−1 + 4','縱坐標 3'],
     ['從 2 往左 3 格，','到 −1。','從 −1 往上 4 格，','到 3。'],'33a'),
-  askCD:{...first27.done,beat:33,anchor:lengthCD,focus:['legCD','lenCD']},
+  askCD:{...lengthInvitation,beat:33,anchor:lengthCD,focus:['legCD','lenCD']},
   pickCD:{...task(33,'選出向量 CD 長度的算式','lenCD'),anchor:lengthCD},
   distAgain:{...cue('diagonal',33,'確認兩個端點',['legCD','lenCD'],[0,.87],
     ['想想看，','我們要量的是哪一條邊呢？'],650,780),anchor:lengthCD},
@@ -62,15 +66,35 @@ const endSteps={
   end35:{kind:'done',beat:35,label:'導讀完成',anchor:recap,focus:[],instruction:'本課已聽完，可回看圖和算式。'},
 } satisfies Record<string,GuideStep>;
 
-export const fullGuide={...first27,...endSteps};
+export const fullGuide={...journeySteps,...endSteps};
 type FinalId=keyof typeof endSteps;
 export type GuideId=keyof typeof fullGuide;
-export const finalSections:Record<number,GuideId>={...allSections,29:'29',31:'31a',35:'35'};
-export const isEarlier=(id:GuideId):id is EarlierId=>id in first27;
+export const vectorSections=[
+  {from:1,title:'認識向量',start:'01'},
+  {from:3,title:'有向線段',start:'arrive'},
+  {from:4,title:'平移與比較向量',start:'04'},
+  {from:10,title:'位置與位移',start:'terms'},
+  {from:11,title:'水平與鉛直分量',start:'find'},
+  {from:13,title:'向量的坐標',start:'13'},
+  {from:14,title:'路程與位移',start:'14'},
+  {from:16,title:'坐標與長度',start:'16'},
+  {from:17,title:'移到原點',start:'17'},
+  {from:18,title:'位置向量',start:'18'},
+  {from:19,title:'縮短箭頭',start:'19'},
+  {from:21,title:'零向量',start:'21'},
+  {from:22,title:'反向量',start:'22'},
+  {from:24,title:'去程與回程',start:'24'},
+  {from:26,title:'練習一',start:'26'},
+  {from:29,title:'練習二',start:'29'},
+  {from:31,title:'練習三',start:'31a'},
+  {from:35,title:'重點整理',start:'35'},
+] as const satisfies readonly GuideSection<GuideId>[];
 
-export function advanceGuide(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean,extended:boolean,third:boolean,full:boolean):GuideId|null{
-  if(full&&id==='27')return teacher||s.firstLength?'28':local?null:'askPQ';
-  if(isEarlier(id))return nextStep(id,local,s,exploring,teacher,extended,third);
+export const isEarlier=(id:GuideId):id is EarlierId=>id in journeySteps;
+
+export function advanceGuide(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean):GuideId|null{
+  if(id==='27')return teacher||s.firstLength?'28':local?null:'askPQ';
+  if(isEarlier(id))return nextStep(id,local,s,exploring,teacher);
   const match=teacher||s.identified,ab=teacher||solved(s.last,transfer),placed=teacher||s.placed;
   switch(id){
     case 'askPQ':case 'rootHint':case 'diagonal':return s.firstLength?'squareOK':'pickPQ';

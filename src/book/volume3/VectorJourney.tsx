@@ -6,7 +6,7 @@ import { Listen, useVectorCue } from './VectorNarrator';
 import { Arrow, DragPoint, green, indigo, ochre } from './VectorPlane';
 import { Trace } from './VectorIllustrations';
 import { ReadingBeat, ReadThrough } from './VectorReading';
-import { useLessonLinks } from './vectorReferences';
+import { useLessonLinks } from '../components/guidedReading/FigureReferences';
 import { pair, stage, type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 

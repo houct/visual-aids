@@ -3,8 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 type Status='idle'|'playing'|'paused'|'waiting'|'error';
 type Track={url:string;at:number[]};
 type Options={
-  track:(index:number)=>Track;
-  onEnd:(index:number)=>void;
+  onEnd:()=>void;
   onFrame:(fraction:number,clauseFraction:number,seconds:number)=>void;
 };
 
@@ -14,10 +13,9 @@ export function useNarration(options:Options){
   const audio=useRef<HTMLAudioElement>(null);
   const latest=useRef(options);
   useLayoutEffect(()=>{latest.current=options});
-  const [index,setIndex]=useState(0);
   const [part,setPart]=useState(0);
   const [status,setStatus]=useState<Status>('idle');
-  const [speed,setSpeed]=useState(1);
+  const speed=useRef(1);
   const session=useRef(0);
   const frame=useRef(0);
   const timeout=useRef(0);
@@ -49,7 +47,7 @@ export function useNarration(options:Options){
     latest.current.onFrame(Math.min(1,t/a.duration),Math.min(1,(t-at[p])/Math.max(.01,end-at[p])),t);
   }
 
-  function start(i:number,track=latest.current.track(i),resume=false,keepPaused=false){
+  function start(track:Track,resume=false){
     const a=audio.current;
     if(!a)return;
     detach();
@@ -61,17 +59,15 @@ export function useNarration(options:Options){
       window.clearTimeout(timeout.current);
       timeout.current=window.setTimeout(fail,12000);
     };
-    setIndex(i);
     if(!resume){
       setPart(0);lastPart.current=0;
       latest.current.onFrame(0,0,0);
       a.src=track.url;
       a.load();
     }
-    setStatus(keepPaused?'paused':'playing');
-    a.playbackRate=speed;
+    setStatus('playing');
+    a.playbackRate=speed.current;
     a.onerror=fail;
-    if(keepPaused)return;
     a.onwaiting=stall;
     a.onplaying=()=>{if(current())window.clearTimeout(timeout.current)};
     a.onpause=()=>{if(current()&&a.paused&&!a.ended)pause()};
@@ -80,7 +76,7 @@ export function useNarration(options:Options){
       sync(a,track.at);
       detach();
       setStatus('waiting');
-      latest.current.onEnd(i);
+      latest.current.onEnd();
     };
     const draw=()=>{
       if(!current())return;
@@ -93,16 +89,9 @@ export function useNarration(options:Options){
   }
   function pause(){detach();setStatus('paused')}
   function stop(){detach(true);setStatus('idle')}
-  function interrupt(){if(status==='playing'||status==='paused'){detach(true);setStatus('waiting')}}
   function rate(value:number){
     if(audio.current)audio.current.playbackRate=value;
-    setSpeed(value);
+    speed.current=value;
   }
-  function seek(f:number){
-    const a=audio.current;
-    if(!a||!Number.isFinite(a.duration)||status==='waiting'||status==='error')return;
-    a.currentTime=Math.max(0,Math.min(f*a.duration,a.duration-.025));
-    sync(a,latest.current.track(index).at);
-  }
-  return {audio,index,part,status,speed,start,pause,stop,interrupt,rate,seek};
+  return {audio,part,status,start,pause,stop,rate};
 }

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const base=process.argv[2]||'http://127.0.0.1:5173';
-const url=base+'/?guide=first18#/book/vector-combinations-a/1';
+const url=base.replace(/\/$/,'')+'/#/book/vector-combinations-a/1';
 const exe=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium','/usr/bin/google-chrome'].find(x=>x&&existsSync(x));
 const browser=await chromium.launch({executablePath:exe,args:['--mute-audio']});
@@ -40,7 +40,7 @@ async function check(width,height){
   };
   const match=async(key,word,target)=>{
     assert.equal(await $(word).getAttribute('data-lit'),'true',word);
-    assert.equal(await $('.vo-eighteen').getAttribute('data-point'),key);
+    assert.equal(await $('.vector-guide').getAttribute('data-point'),key);
     await shown(target);
     // A term can enter the viewport a few frames before the glide ends.
     // Do not scroll the test page again until its position has settled.
@@ -166,7 +166,7 @@ async function check(width,height){
     console.log('PASS links, pause, resume and answers',width,height);
   }catch(err){
     if(process.env.GUIDE_SHOTS)await page.screenshot({path:process.env.GUIDE_SHOTS+'/links'+width+'.png'});
-    console.error(width,await $('.vo-eighteen').getAttribute('data-point'),errors);
+    console.error(width,await $('.vector-guide').getAttribute('data-point'),errors);
     throw err;
   }finally{await page.close()}
 }

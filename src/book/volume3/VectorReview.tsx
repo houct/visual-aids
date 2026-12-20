@@ -5,7 +5,7 @@ import { GlossaryWord } from '../components/guidedReading/ReadingGlossary';
 import { Arrow,green,indigo,ochre } from './VectorPlane';
 import { Trace } from './VectorIllustrations';
 import { Listen,useVectorCue } from './VectorNarrator';
-import { useLessonLinks } from './vectorReferences';
+import { useLessonLinks } from '../components/guidedReading/FigureReferences';
 import { arrows,matches,pair,vectorBasics,type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 

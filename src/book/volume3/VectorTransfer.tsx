@@ -4,7 +4,7 @@ import { Differences } from './VectorDifferences';
 import { Trace } from './VectorIllustrations';
 import { Arrow,Endpoint,green,indigo,ochre } from './VectorPlane';
 import { Listen,useVectorCue } from './VectorNarrator';
-import { useLessonLinks } from './vectorReferences';
+import { useLessonLinks } from '../components/guidedReading/FigureReferences';
 import { solved,transfer,accepted,type Draft,type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 

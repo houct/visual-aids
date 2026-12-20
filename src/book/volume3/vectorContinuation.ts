@@ -1,12 +1,12 @@
 import type { GuideStep } from '../components/guidedReading/useGuidedReading';
 import { complete, type VectorState } from './vectorModel';
-import { cue, main, origin, task, triangle } from './vectorGuide';
+import { cue, main, task, triangle } from './vectorGuide';
 import { following, opening } from './vectorOpeningSteps';
 
 const position=main(10,'位置和走法',['pair','where','walk'],['同樣寫成 (3, 2)','點 T 的位置','從 C 到 D 的位移'],
   ['同樣寫成 3 跟 2，','點告訴你在哪裡，','向量告訴你怎麼走。']);
 
-export const first18={
+export const coordinateSteps={
   ...opening,
   compare:cue('compare',10,'回看圖 1 的兩支箭頭',['where','walk'],[0,2.24],
     ['你看橘色箭頭的終點，','再看看綠色箭頭的走法。'],550,900),
@@ -55,17 +55,13 @@ export const first18={
   '18':main(18,'點 P 的位置向量',['zero','pointP','op'],['從原點 O 出發','終點 P (3, 4)','點 P 的位置向量']),
   why:cue('zero',18,'為什麼兩對數字相同？',['zero','pointP','op'],[0,1.56,3.15],
     ['從原點出發，','橫坐標跟縱坐標，','都是減掉 0。'],500,800),
-  finish:cue('finish',18,'回想位置與走法',['pointP','pointP','op'],[0,2.43,4.1],
-    ['下次看到一對數字，先想一想，','它說的是位置，','還是走法？'],500,1350),
-  end18:{beat:18,kind:'done',anchor:origin,label:'導讀完成',focus:['op'],instruction:'從 O 到 P，位移是 (3, 4)。'},
 } satisfies Record<string,GuideStep>;
 
-export type GuideId=keyof typeof first18;
+export type GuideId=keyof typeof coordinateSteps;
 
-export function afterStep(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean,extended:boolean):GuideId|null{
+export function afterStep(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean):GuideId|null{
   switch(id){
-    case 'try':return extended&&!exploring?teacher||s.built?'07':'06':'drag';
-    case 'sum':return extended&&!local?'compare':following(id,local,s,exploring,teacher);
+    case 'sum':return local?null:'compare';
     case 'compare':return '10';
     case 'terms':return null;
     case '10':return 'change';
@@ -89,11 +85,7 @@ export function afterStep(id:GuideId,local:boolean,s:VectorState,exploring:boole
     case 'move':return s.shifted?'sameMove':'shift';
     case 'sameMove':return '18';
     case '18':return 'why';
-    case 'why':return local?null:'finish';
-    case 'finish':return 'end18';
-    case 'chooseY':case 'retryY':case 'shift':case 'end18':return null;
+    case 'why':case 'chooseY':case 'retryY':case 'shift':return null;
     default:return following(id,local,s,exploring,teacher);
   }
 }
-
-export const sections:Record<number,GuideId>={1:'01',3:'arrive',4:'04',10:'terms',11:'find',13:'13',14:'14',16:'16',17:'17',18:'18'};

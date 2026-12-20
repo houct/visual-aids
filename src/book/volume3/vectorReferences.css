@@ -1,24 +1,24 @@
-.vo-eighteen .vi button[data-link] { scroll-margin-bottom:7rem; }
-.vo-eighteen .vi button[data-link]:focus-visible {
+.vector-guide .vi button[data-link] { scroll-margin-bottom:7rem; }
+.vector-guide .vi button[data-link]:focus-visible {
   outline:2px solid #504ba7; outline-offset:3px;
 }
-.vo-eighteen .vi button:is([data-link=north],[data-link=walk],[data-link=op]) { --ink-rgb:8 103 84; }
-.vo-eighteen .vi button[data-link=where] { --ink-rgb:164 68 12; }
-.vo-eighteen .vi .vo-components button[data-link] { color:inherit; }
-.vo-eighteen .vo-x > button {
+.vector-guide .vi button:is([data-link=north],[data-link=walk],[data-link=op]) { --ink-rgb:8 103 84; }
+.vector-guide .vi button[data-link=where] { --ink-rgb:164 68 12; }
+.vector-guide .vi .vo-components button[data-link] { color:inherit; }
+.vector-guide .vo-x > button {
   grid-column:1/-1; display:grid; grid-template-columns:3em 1fr; align-items:center;
 }
-.vo-eighteen .vo-components button[data-link] { min-height:28px; }
-.vo-eighteen .vi .vo-symbols button { padding-inline:4px; }
-.vo-eighteen .vi .vo-same-pair button { font-size:inherit; }
-.vo-eighteen .vi .vi-origin-plot .vo-origin-sum button { min-width:0; }
-.vo-eighteen .vi .vi-rules dd button { max-width:100%; text-align:left; }
-.vo-eighteen[data-reading=true] .vi .vo-components button[data-lit=true],
-.vo-eighteen[data-reading=true] .vi .vo-same-pair button[data-lit=true] {
+.vector-guide .vo-components button[data-link] { min-height:28px; }
+.vector-guide .vi .vo-symbols button { padding-inline:4px; }
+.vector-guide .vi .vo-same-pair button { font-size:inherit; }
+.vector-guide .vi .vi-origin-plot .vo-origin-sum button { min-width:0; }
+.vector-guide .vi .vi-rules dd button { max-width:100%; text-align:left; }
+.vector-guide[data-reading=true] .vi .vo-components button[data-lit=true],
+.vector-guide[data-reading=true] .vi .vo-same-pair button[data-lit=true] {
   background:#ffedb9; box-shadow:0 0 0 2px #ffedb9;
 }
-.vo-eighteen[data-reading=true] .vi .vi-halo { opacity:.32; }
-.vo-eighteen[data-reading=true] .vi button[data-lit=true]::before { border-radius:5px; }
+.vector-guide[data-reading=true] .vi .vi-halo { opacity:.32; }
+.vector-guide[data-reading=true] .vi button[data-lit=true]::before { border-radius:5px; }
 @media(prefers-reduced-motion:no-preference) {
-  .vo-eighteen .vi button[data-link]::before { transition:background-color .18s; }
+  .vector-guide .vi button[data-link]::before { transition:background-color .18s; }
 }
