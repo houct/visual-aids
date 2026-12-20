@@ -35,6 +35,43 @@ try {
     assert.deepEqual(await page.locator('article .lesson-summary [title]').evaluateAll(els=>els.map(el=>el.title)),
       ['11 堂微課','29 張互動圖解','4 堂微課','13 張互動圖解','5 堂微課','8 張互動圖解','2 堂微課','8 張互動圖解']);
     assert.equal(await page.locator('.lesson-time').first().textContent(),'12–15 分');
+    const series=page.locator('.sections > details.chapter-readings');
+    assert.deepEqual(await series.evaluateAll(nodes=>nodes.map(el=>[el.dataset.series,el.open,el.querySelector('small').textContent])),
+      [['數學探索',false,'2 篇'],['數學專題',false,'2 篇']]);
+    assert.equal(await page.locator('.sections > details').count(),6);
+    const labGroup=page.locator('.sections > details.chapter-labs');
+    assert.equal(await labGroup.locator('.lab-entry:visible').count(),0);
+    await labGroup.locator('summary').click();
+    assert.deepEqual(await labGroup.locator('.lab-entry .lesson-name').allTextContents(),['向量調色盤','自由畫布']);
+    await labGroup.locator('[data-lab=mix]').click();
+    await page.locator('.ml-station').waitFor();
+    await page.getByRole('link',{name:'回實驗室'}).click();
+    await page.locator('.ml-room .ml-bar a').click();
+    await page.locator('[data-lab=room][aria-current]').waitFor();
+    await labGroup.locator('[data-lab=free]').click();
+    await page.locator('.vl-header a[aria-label=回活課本]').click();
+    await labGroup.locator('[data-lab=free][aria-current]').waitFor();
+    await labGroup.locator('[data-lab=room]').click();
+    await page.locator('.ml-room').waitFor();
+    await page.goBack();
+    await page.locator('[data-lab=room][aria-current]').waitFor();
+    assert.equal(await page.locator('.sections > details[open]').count(),1);
+    assert.equal(await page.locator('.reading-entry:visible').count(),0);
+    await series.first().locator('summary').press('Enter');
+    await series.last().locator('summary').click();
+    assert.deepEqual(await page.locator('.reading-entry:visible').evaluateAll(nodes=>nodes.map(el=>el.dataset.reading)),
+      ['shoelace','midpoints','euler-line','ceva-menelaus']);
+    assert.deepEqual(await series.locator('.lesson-code').allTextContents(),['第 1 篇','第 2 篇','第 1 篇','第 2 篇']);
+    assert.equal(await series.locator('.lesson-progress').count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.locator('[data-reading=ceva-menelaus]').click();
+    await page.locator('[data-article=ceva-menelaus]').waitFor();
+    await page.goBack();
+    await page.locator('[data-reading=ceva-menelaus][aria-current]').waitFor();
+    assert.equal(await page.locator('.sections > details[open]').count(),1);
+    assert.equal(await page.locator('.read').getAttribute('href'),vectorStart);
+    await page.goto(server.resolvedUrls.local[0]+'#/book');
+    await page.locator('.lesson[aria-current]').waitFor();
     for(const [selector, title] of [['h3 [aria-expanded=true]','平面向量'],['summary','向量的運算與線性組合']]){
       const row=page.locator('.book-index '+selector).first();
       const underlined=()=>row.evaluate(el=>[el,...el.querySelectorAll('*')]

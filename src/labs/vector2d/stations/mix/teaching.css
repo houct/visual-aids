@@ -1,0 +1,69 @@
+.mc-stop b[data-guide=true] {
+  width:27px; height:27px; margin-top:-3px; line-height:25px; background:var(--wash);
+  font-weight:700; color:var(--tone); border-radius:50%; border:1px dashed var(--tone);
+}
+.mc-stop b[data-guide=true][data-active=true] { border-style:solid }
+.mc-readout:has(.mc-hide) { padding-block:3px; padding-right:6px }
+.mc-readout .mc-hide {
+  display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding-inline:10px;
+  color:#435b81; font-size:14px; border-radius:10px; pointer-events:auto;
+}
+.mc-hide:hover { background:#eff4ff }
+.mc-compare-head { display:flex; justify-content:space-between; align-items:center; gap:10px }
+.mc-compare-head .mc-back { margin-bottom:0 }
+.mc-compare-head h2 { font-size:21px }
+.mc-compare .mc-insight { color:var(--ml-ink); font-size:17px; font-weight:600 }
+.mc-compare .mc-summary { border-left:4px solid var(--ml-blue) }
+.mc-compare .mc-insight+.mc-summary { border-left:4px dashed #7182a0; background:#f3f5f8 }
+.mc-compare .mc-align { color:var(--ml-blue); width:100%; background:#f5f7fd }
+.mc-project .ml-bar .mc-reveal { margin-left:auto; padding:0 16px; background:var(--ml-blue); color:white }
+.mc-project .ml-bar .mc-reveal:not(:disabled):hover { background:#263da5; color:white }
+.mc-project .mc-panel { padding-top:clamp(18px,5vh,62px) }
+.mc-project h2 { color:var(--ml-ink); font-weight:700; font-size:clamp(21px,1.9vw,28px); line-height:1.48 }
+.mc-guess p { margin:14px 0; font-size:20px; color:var(--ml-muted) }
+.mc-project .mc-symbol { font-size:26px }
+.mc-project .mc-old { stroke:#5c708d; stroke-width:3.5; stroke-dasharray:8 6 }
+.mc-project .mc-readout { font-size:20px }
+.mc-reading { background:#f1f6ff; padding:12px 16px; margin-block:14px; font-size:20px; border-left:5px solid var(--ml-blue); border-radius:12px; overflow-wrap:anywhere }
+.mc-reading:first-of-type { background:#f2f5f9; border-left:5px dashed #7182a0 }
+.mc-reading strong { font-size:1.1em }
+.mc-reading span { font-weight:600; color:var(--ml-blue) }
+.mc-reading span+span { color:var(--ml-green) }
+.mc-reading small,.mc-copy-note { color:var(--ml-muted) }
+.mc-nudge { display:grid; gap:10px; margin:22px 0 10px }
+.mc-nudge>div { display:flex; align-items:center; justify-content:space-between; border-radius:14px; background:var(--wash); color:var(--tone); font-size:19px }
+.mc-nudge button { width:24%; min-height:54px }
+.mc-nudge button:not(:disabled):hover { background:#1c396610 }
+.mc-anchor { width:100%; color:var(--ml-blue) }
+.mc-copy-note { text-align:center; font-size:14px; margin-top:8px }
+@media(max-width:975px),(max-height:570px) {
+  .mc-readout:has(.mc-hide) { gap:6px; padding:0 5px 0 10px }
+  .mc-readout .mc-hide { font-size:12px; gap:4px; padding-inline:4px }
+  .mc-readout .mc-hide svg { width:15px }
+  .mc-project .mc-readout { font-size:14px }
+  .mc-project .mc-symbol { font-size:20px }
+  .mc-project .mc-panel { padding:10px 14px }
+  .mc-project h2 { font-size:18px }
+  .mc-guess p { font-size:15px; margin:5px 0 }
+  .mc-project .ml-bar h1 { display:none }
+  .mc-reading { font-size:15px; padding:5px 10px; margin-block:6px }
+  .mc-reading p { display:inline; margin-left:10px }
+  .mc-reading small { display:block; font-size:13px }
+  .mc-nudge { display:flex; gap:6px; margin:10px 0 0 }
+  .mc-nudge>div { flex:1; font-size:14px }
+  .mc-nudge button { min-height:44px }
+  .mc-copy-note { margin:0; font-size:12px }
+  .mc-compare-head h2 { font-size:17px }
+  .mc-compare .mc-insight { font-size:14px; line-height:1.45; margin:4px 0 }
+  .mc-compare .mc-summary { padding:6px 10px; margin:6px 0 }
+  .mc-compare .mc-summary strong { font-size:15px }
+  .mc-compare .mc-summary p { line-height:1.38; font-size:13px }
+}
+@media(max-width:365px),(max-height:500px) {
+  .mc-readout:has(.mc-hide) { gap:4px; padding:0 3px 0 6px }
+  .mc-nudge>div { font-size:12px }
+  .mc-reading { font-size:13px }
+  .mc-project .mc-panel { padding:6px 10px }
+  .mc-project h2 { font-size:16px }
+  .mc-project .ml-bar .mc-reveal { padding-inline:10px }
+}

@@ -13,6 +13,8 @@ import { AidViewer } from './components/AidViewer';
 const ElectiveB = lazy(() => import('./book/electiveB/ElectiveB'));
 const ReadingPage = lazy(() => import('./book/readings/ReadingPage'));
 const LabPage = lazy(() => import('./labs/LabPage'));
+const LabRoom = lazy(() => import('./labs/RoomPage'));
+const Station = lazy(() => import('./labs/registry'));
 const Elective = lazy(() => import('./book/electiveA/Elective'));
 const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
 const PolynomialLesson = lazy(() => import('./book/chapter4/PolynomialLesson'));
@@ -36,7 +38,8 @@ const slopeLessons = [
 type RouteState =
   | { page: 'home' }
   | { page: 'lab' }
-  | { page: 'book'; slug?: string; lessonId?: string; reading?: string }
+  | { page: 'station'; id: string; preview: boolean }
+  | { page: 'book'; slug?: string; lessonId?: string; reading?: string; lab?: string }
   | { page: 'reading'; slug: string; part: number }
   | { page: 'grade'; grade: GradeId; unit?: string }
   | { page: 'search'; q: string }
@@ -50,15 +53,19 @@ function parseHash(): RouteState {
   const [pathPart, queryPart = ''] = hash.split('?');
 
   if (pathPart === '#/lab/vector2d') return { page: 'lab' };
+  const station = pathPart.match(/^#\/lab\/vector2d\/([^/]+)\/?$/);
+  if (station) return { page: 'station', id: station[1], preview: new URLSearchParams(queryPart).get('preview') === 'all' };
 
   const reading = readings.find(item => pathPart === '#/read/' + item.slug);
   if (reading) return { page: 'reading', slug: reading.slug, part: Number(new URLSearchParams(queryPart).get('part')) };
 
   const bookMatch = pathPart.match(/^#\/book(?:\/([^/]+))?(?:\/([^/]+))?/);
   if (bookMatch) {
+    const query = new URLSearchParams(queryPart);
     return {
       page: 'book',
-      reading: new URLSearchParams(queryPart).get('reading') ?? undefined,
+      reading: query.get('reading') ?? undefined,
+      lab: query.get('lab') ?? undefined,
       slug: bookMatch[1] ? decodeURIComponent(bookMatch[1]) : undefined,
       lessonId: bookMatch[2] ? decodeURIComponent(bookMatch[2]) : undefined,
     };
@@ -126,6 +133,12 @@ export function App() {
     window.location.hash = `#/aid/${encodeURIComponent(slug)}`;
   };
 
+  if (route.page === 'station') {
+    return <Suspense fallback={<p className="p-10" role="status">正在開啟實驗裝置…</p>}>
+      {route.id === 'room' ? <LabRoom preview={route.preview}/> : <Station id={route.id} preview={route.preview}/>}
+    </Suspense>;
+  }
+
   if (route.page === 'lab') {
     return <Suspense fallback={<p className="p-10" role="status">正在開啟平面向量實驗室…</p>}>
       <LabPage/>
@@ -167,7 +180,7 @@ export function App() {
         );
       }
     }
-    return <HomePage key={route.reading ?? 'catalog'} catalog reading={route.reading} aids={AIDS} starMap={starMap} onNavigate={navigate}/>;
+    return <HomePage key={route.reading ?? route.lab ?? 'catalog'} catalog reading={route.reading} lab={route.lab} aids={AIDS} starMap={starMap} onNavigate={navigate}/>;
   }
 
   if (route.page === 'aid') {

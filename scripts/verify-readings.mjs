@@ -24,7 +24,8 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     };
     await page.goto(url+'#/book?reading=city-circle');
-    await get('.chapter-readings').waitFor();
+    await get('[data-reading=city-circle]').waitFor();
+    assert.equal(await get('.sections > details.chapter-readings').count(),2);
     assert.equal(await get('.chapter-readings a').count(),2);
     const before=await storage();
     await get('[data-reading=city-circle]').click();
@@ -113,6 +114,9 @@ try {
     await fits();
     await get('.ra-back').click();
     await get('[data-reading=common-measure]').waitFor();
+    assert.equal(await get('.chapter-readings[open]').getAttribute('data-series'),'數學專題');
+    await get('.chapter-readings[data-series=數學探索] summary').click();
+    await get('[data-reading=city-circle]').waitFor();
     assert.deepEqual(await storage(),before);
     assert.deepEqual(errors,[]);
     await page.close();

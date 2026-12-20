@@ -1,0 +1,110 @@
+.mc-modes,.mc-options,.mc-actions,.mc-caption,.mc-transfer,.mc-number-form,.mc-cards button,.mc-warning { display:flex; align-items:center; gap:8px }
+.mc-modes { margin:auto; background:#f0f3f9; padding:4px; border-radius:15px; gap:4px }
+.ml-bar .mc-modes a { padding:0 clamp(12px,1.7vw,28px); font-size:15px; min-height:42px }
+.ml-bar .mc-modes a[aria-current] { background:white; color:var(--ml-blue); box-shadow:0 1px 6px #1d365c19 }
+.ml-bar:has(.mc-modes) .ml-tools { margin-left:0 }
+.mc-grip { cursor:grab }
+.mc-readout { width:max-content; max-width:98%; flex-wrap:wrap; row-gap:1px }
+.mc-readout i { display:none }
+.mc-grip:active { cursor:grabbing }
+.mc-shape,.mc-toast { position:absolute; bottom:13px; left:50%; transform:translateX(-50%); z-index:1; font-weight:600; color:#365184; border-radius:12px; padding:6px 12px; font-size:14px; background:#eef4fff2; white-space:nowrap; pointer-events:none }
+.mc-toast { max-width:94%; width:max-content; white-space:normal; color:#fff; background:#253c66; box-shadow:0 4px 14px #0f22412e }
+.mc-warning { width:min(480px,94%); text-align:center; margin:8vh auto; padding:30px; flex-direction:column; border-radius:18px }
+.mc-warning h1,.mc-editor h2 { font-size:24px; font-weight:700 }
+.mc-warning a,.mc-warning button { color:var(--ml-blue); padding:10px }
+.mc-panel { --tone:var(--ml-ink); --wash:#f0f4fb; padding-top:clamp(24px,6vh,65px) }
+.mc-prompt { min-height:195px }
+.mc-prompt h2 { margin-top:0 }
+.mc-panel .mc-number { background:var(--wash); font-size:19px; margin-left:auto; padding:0 12px; min-height:42px; min-width:75px }
+.mc-panel .mc-number svg { width:14px; stroke-width:2 }
+.mc-number-form { position:relative; margin-left:auto; gap:2px }
+.mc-number-form input { width:92px; height:40px; padding:3px 6px; color:var(--ml-ink); background:white; border:1px solid #c7d3eb; border-radius:7px; font-size:16px }
+.mc-number-form small { position:absolute; top:100%; right:0; z-index:2; background:#fff2f5; color:#a91e4d; font-size:13px; white-space:nowrap; padding:3px 6px }
+.mc-number-form button { min-height:40px }
+.mc-actions { border-top:1px solid var(--ml-line); padding-top:14px; margin-top:25px; gap:2px }
+.mc-actions button { flex:1; flex-direction:column; gap:6px; min-height:72px; color:var(--ml-muted) }
+.mc-actions button svg { width:22px; height:22px; stroke-width:1.9 }
+.mc-actions button[data-active=true],.mc-options button[aria-pressed=true] { color:var(--ml-blue); background:#eef1ff }
+.mc-options { margin-top:16px }
+.mc-options :is(button,a) { flex:1; border:1px solid var(--ml-line); padding:6px; min-height:48px; border-radius:11px; font-weight:600; justify-content:center; color:var(--tone); display:flex; align-items:center; gap:5px; text-align:center }
+.mc-options [data-tone][aria-pressed=true] { background:var(--wash); color:var(--tone); border-color:currentColor }
+.mc-options svg,.mc-caption svg { width:18px; height:18px }
+.mc-panel button.mc-primary { background:var(--ml-blue); color:white; border-color:var(--ml-blue) }
+.mc-panel button.mc-primary:hover { background:#293eae }
+.mc-editor .mc-back,.mc-transfer a,.mc-transfer button,.mc-caption a,.mc-question button { display:inline-flex; align-items:center; justify-content:center; min-height:42px; gap:4px; color:var(--ml-blue); font-weight:600; font-size:14px }
+.mc-back { margin-bottom:16px }
+.mc-editor p { color:var(--ml-muted); font-size:15px; line-height:1.65; margin:6px 0 }
+.mc-summary,.mc-result { border-radius:12px; background:#f0f5ff; padding:15px 16px; margin:15px 0 }
+.mc-summary:first-of-type { background:#f3f5f8 }
+.mc-summary p { font-size:14px; margin:2px 0 }
+.mc-summary strong,.mc-result b { font-size:16px; color:#263e7b }
+.mc-editor .mc-position { margin:10px 0;height:58px }
+.mc-cards button { padding:15px 12px; width:100%; justify-content:flex-start; gap:12px; border:1px solid var(--ml-line); margin:15px 0; text-align:left }
+.mc-cards button span { color:var(--ml-blue); background:#eef1ff; padding:8px 10px; border-radius:10px; font-weight:700 }
+.mc-cards button b { font-size:17px }
+.mc-cards button svg { margin-left:auto; flex-shrink:0 }
+.mc-cards button p { margin:2px 0 0; font-weight:400 }
+.mc-caption { font-size:15px; color:var(--ml-blue); font-weight:700; margin-bottom:10px }
+.mc-caption .mc-hint { margin-left:auto; padding-inline:6px; color:#946015; background:#fff7dd }
+.mc-question h2 { font-size:clamp(20px,1.8vw,25px) }
+.mc-question .mc-pass { color:var(--ml-green); font-weight:700 }
+.mc-transfer { justify-content:space-between; margin-top:16px }
+.mc-transfer button { margin-left:auto }
+@media (max-width:975px) {
+  .ml-bar .mc-modes a { padding:0 12px }
+  .ml-bar .mc-modes svg { display:none }
+}
+@media(max-width:850px) and (min-height:501px), (max-width:600px) {
+  .ml-station:has(.mc-modes) { --ml-bar:104px }
+  .ml-bar:has(.mc-modes) { display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:52px 47px; gap:0 5px }
+  .ml-station .mc-modes { grid-column:1/-1; grid-row:2; justify-self:center; padding:2px; margin:0; width:min(100%,430px); border-radius:12px }
+  .ml-bar .mc-modes a { flex:1; min-height:42px; padding:0; font-size:14px; gap:5px }
+  .ml-bar .mc-modes a svg { display:block; width:17px; height:17px }
+}
+@media(max-width:850px) and (min-height:501px), (max-width:600px), (max-height:570px) {
+  .mc-panel { padding:14px 18px }
+  .mc-prompt { min-height:88px }
+  .mc-panel .mc-number { font-size:16px; min-height:35px; padding:0 9px }
+  .mc-actions { margin-top:10px; border-top:0; padding-top:0 }
+  .mc-actions button { flex-direction:row; min-height:43px; font-size:14px; gap:5px }
+  .mc-actions button svg { width:18px; height:18px }
+  .mc-question { min-height:110px }
+  .mc-caption { margin:0 0 4px; font-size:14px }
+  .mc-caption .mc-hint { padding-inline:7px }
+  .mc-editor .mc-back,.mc-transfer a,.mc-transfer button,.mc-caption a,.mc-question button { min-height:36px; margin-bottom:0 }
+  .mc-options,.mc-transfer { margin-top:9px }
+  .mc-editor h2 { font-size:20px }
+  .mc-editor p,.mc-result,.mc-summary p { font-size:14px }
+  .mc-editor .mc-position { margin:4px 0; height:52px }
+  .mc-cards button { padding:9px 11px; margin:10px 0; gap:9px }
+  .mc-cards button b { font-size:16px }
+  .mc-cards button p { font-size:13px }
+  .mc-result,.mc-summary { padding:10px 12px; margin:10px 0 }
+  .mc-shape,.mc-toast { bottom:5px; font-size:12px; padding:4px 9px }
+}
+@media(max-height:690px), (max-width:365px) {
+  .mc-panel { padding:7px 12px 8px }
+  .mc-prompt { min-height:78px }
+  .mc-prompt h2 { font-size:17px; margin-bottom:2px }
+  .mc-prompt p,.mc-delta { font-size:13px }
+  .mc-question { min-height:95px }
+  .mc-actions { margin-top:3px }
+  .mc-actions button { font-size:13px; gap:3px }
+  .mc-main { padding-top:5px }
+  .mc-options :is(button,a) { font-size:13px; min-height:44px }
+  .mc-readout { max-width:99%; font-size:12px; padding:7px 8px }
+  .mc-editor h2 { font-size:18px }
+  .mc-cards button { margin:7px 0 }
+}
+@media(max-height:500px) and (min-width:601px) {
+  .ml-bar .mc-modes a { font-size:13px; min-height:36px; padding:0 10px }
+  .ml-station .ml-bar { gap:2px }
+  .mc-modes { gap:0; padding:2px }
+  .mc-panel { padding:7px 12px 12px }
+  .mc-slider,.mc-position { height:62px; margin-bottom:6px }
+}
+@media(max-height:350px) and (min-width:601px) {
+  .mc-prompt:not(.mc-question) { min-height:51px }
+  .mc-panel { padding-block:4px }
+  .mc-actions button { min-height:40px }
+}

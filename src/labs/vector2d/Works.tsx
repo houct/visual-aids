@@ -36,16 +36,18 @@ export function Works({items,load,challenge}:{challenge:()=>void;items:Item[];lo
   const [drafts,list]=useState<Draft[]>([]);
   const [offline,unavailable]=useState(false);
   const [writing,saving]=useState(false);
+  const restored=useRef<Item[]|undefined>(items);
   function refresh(){
     listDrafts().then(list).catch(()=>unavailable(true));
   }
   useEffect(()=>{
+    if(items!==restored.current)restored.current=undefined;
     if(!items.length){saving(false);return}
     let current=true;
     const body=serialize(items,readView());
     if(items.length>2000||new Blob([body]).size>fileLimit){unavailable(true);saving(false);return}
     saving(true);
-    saveDraft(body).then(()=>{if(current)unavailable(false)})
+    saveDraft(body,undefined,items===restored.current).then(()=>{if(current)unavailable(false)})
       .catch(()=>{if(current)unavailable(true)}).finally(()=>{if(current)saving(false)});
     return ()=>{current=false};
   },[items]);

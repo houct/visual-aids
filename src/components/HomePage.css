@@ -57,21 +57,19 @@
 .library summary > svg { flex-shrink:0; transform:rotate(-90deg) }
 .library details[open] summary > svg { transform:none }
 .library .sections p { color:#536074; line-height:1.8 }
-.library .lesson { display:grid; grid-template-columns:20px auto 1fr auto; gap:12px; align-items:center; background:white; padding:13px 16px; margin-bottom:2px; font-size:15px }
+.library .catalog-entry { display:grid; grid-template-columns:20px auto minmax(0,1fr) auto; gap:12px; align-items:center; background:white; padding:13px 16px; margin-bottom:2px; font-size:15px }
 .library .lesson-code { font-variant-numeric:tabular-nums; color:var(--blue); font-weight:600 }
 .library .lesson-time { color:#526074; font-size:13px }
-.library .lesson:hover { text-decoration:none; background:#f2f4fa }
-.library .lesson:hover .lesson-name { text-decoration:underline; text-underline-offset:4px }
-.library .chapter-readings { display:grid; gap:6px; margin:12px 0; padding-top:15px; border-top:1px solid var(--rule) }
-.library .chapter-readings a { display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:12px; background:#e5f3ed; border-radius:9px; padding:14px; font-size:15px }
-.library .chapter-readings strong { display:flex; gap:6px; align-items:center; color:#116454; font-size:14px }
-.library .chapter-readings a[data-series="數學專題"] { background:#f7eddb }
-.library .chapter-readings a[data-series="數學專題"] strong { color:#8c471c }
-@media(max-width:640px){
-  .library .chapter-readings a { grid-template-columns:1fr auto auto; gap:6px }
-  .library .chapter-readings a span { grid-column:1/-1; grid-row:2 }
-}
-.library .lesson[aria-current] { background:#eff0fa; box-shadow:inset 3px 0 var(--blue) }
+.library .catalog-entry:hover { text-decoration:none; background:#f2f4fa }
+.library .catalog-entry:hover .lesson-name { text-decoration:underline; text-underline-offset:4px }
+.library .catalog-entry[aria-current] { background:#eff0fa; box-shadow:inset 3px 0 var(--blue) }
+.library .chapter-readings { --series-ink:#116454; --series-bg:#e5f3ed }
+.library .chapter-readings[data-series="數學專題"] { --series-ink:#8c471c; --series-bg:#f7eddb }
+.library .chapter-labs { --series-ink:#3a4da2; --series-bg:#edf0fd }
+.library :is(.chapter-readings,.chapter-labs) :is(.index-title,.lesson-code,.catalog-entry > svg) { color:var(--series-ink) }
+.library :is(.reading-entry,.lab-entry)[aria-current] { background:var(--series-bg); box-shadow:inset 3px 0 var(--series-ink) }
+.library .lab-overview { display:flex; align-items:center; justify-content:flex-end; gap:6px; width:fit-content; margin-left:auto; min-height:44px; padding:0 8px; font-size:14px; color:var(--series-ink) }
+.library .lab-overview[aria-current] { font-weight:700; text-decoration:underline; text-underline-offset:4px }
 .library aside section { padding:22px; border-radius:16px }
 .library .lab { background:#e4f1eb; color:#115c50 }
 .library form { display:flex; margin:16px 0 12px; border-radius:8px; background:white }
@@ -106,7 +104,7 @@
   .library .volumes button { padding:10px 0 }
   .library h3 button { font-size:16px; gap:6px; padding:14px 0 }
   .library .sections { padding:0 0 12px 6px }
-  .library .lesson { gap:8px; padding:12px 10px }
+  .library .catalog-entry { gap:8px; padding:12px 10px }
   .library aside { grid-template-columns:1fr }
 }
 @media(max-width:560px) {
@@ -115,12 +113,15 @@
   .library small { font-size:12px }
   .library .lesson-summary { gap:7px }
   .library summary { display:grid; grid-template-columns:15px 1fr auto; gap:3px 7px; font-size:15px }
-  .library .lesson { grid-template-columns:20px 1fr auto; gap:3px 9px; padding:10px 12px 12px }
+  .library .catalog-entry { grid-template-columns:20px 1fr auto; gap:3px 9px; padding:10px 12px 12px }
   .library .lesson-code { font-size:13px }
   .library .lesson-name { grid-row:2; grid-column:2/-1; line-height:1.6 }
+  .library .reading-entry .lesson-name { text-wrap:balance }
   .library .lesson-time { grid-column:3; grid-row:1; font-size:12px }
 }
 @media(max-width:370px) {
   .library summary { grid-template-columns:15px 1fr }
   .library summary small { grid-column:2; margin-left:0 }
+  .library :is(.chapter-readings,.chapter-labs) summary { grid-template-columns:15px 1fr auto }
+  .library :is(.chapter-readings,.chapter-labs) summary small { grid-column:3 }
 }

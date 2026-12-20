@@ -31,8 +31,26 @@ function current(){
   }
   return tabId;
 }
-export function saveDraft(body:string,title?:string){
+export function saveDraft(body:string,title?:string,restoring=false){
   const entry:Draft={id:title?uid():current(),title:title||'自動草稿',updated:Date.now(),body};
+  if(restoring&&!title){
+    // Mounting a saved drawing after visiting a station is not a new edit.
+    // The camera has its own session record. Keep draft order and content intact.
+    return access<Draft|undefined>(store=>{
+      const previous=store.get(entry.id);
+      previous.onsuccess=()=>{
+        if(previous.result){
+          const old=previous.result.body;
+          if(old===body)return;
+          try{
+            if(JSON.stringify(JSON.parse(old).objects)===JSON.stringify(JSON.parse(body).objects))return;
+          }catch{ /* Replace an unreadable autosave with the recovered drawing. */ }
+        }
+        store.put(entry);
+      };
+      return previous;
+    },'readwrite');
+  }
   return access(store=>store.put(entry),'readwrite');
 }
 export async function listDrafts():Promise<Draft[]>{

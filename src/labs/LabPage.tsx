@@ -194,7 +194,8 @@ export default function LabPage(){
     save={commit} preview={setPreview} inspect={()=>setPanel(true)} draw={()=>choose('vector')}/>:null;
   return <main className={'vl-lab'+(study?' mx-lab':panel||link?' is-open':'')}>
     <header className="vl-header">
-      <a href="#/book" title="回活課本" aria-label="回活課本"><ArrowLeft/></a>
+      <a href={new URLSearchParams(location.hash.split('?')[1]).get('mode')==='free'?'#/book?lab=free':'#/book'}
+        title="回活課本" aria-label="回活課本"><ArrowLeft/></a>
       <svg className="vl-brand" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
         <rect width="36" height="36" rx="10" fill="#404ac4"/>
         <path d="M9 26L26 9M16 9H26V19" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>

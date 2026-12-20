@@ -102,6 +102,7 @@ try{
     assert.match(await get('.vr-bowtie .vr-total b').innerText(),/= 0/);
     await verifyLayout();
     await get('.ra-back').click();
+    await get('.chapter-readings[data-series=數學專題] summary').click();
     await get('[data-reading=euler-line]').click();
     await get('.vr-find').waitFor();
     await verifyLayout();

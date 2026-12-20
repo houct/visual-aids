@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Compass, FlaskConical, Layers, Search, Shapes, Star, Wrench } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Clock, Compass, FlaskConical, Layers, Search, Shapes, Star, Wrench } from 'lucide-react';
 import { GRADES, type AidItem } from '../types/aid';
 import { sumStarStats, type StarMap } from '../utils/stars';
-import { featuredLesson, readingState, shelf } from '../data/bookshelf';
-import { readings, readingUrl, primaryLesson } from '../data/readings';
+import { featuredLesson, readingList, readingState, shelf } from '../data/bookshelf';
+import { stationHref, vectorRoom } from '../data/labs';
+import { readings, readingUrl, primaryLesson, type Reading } from '../data/readings';
 import { LessonTime } from '../book/components/LessonInfo';
 import { PieProgressRing } from '../book/components/PieProgressRing';
 import type { BookLessonMeta } from '../data/books';
@@ -26,6 +27,76 @@ function LessonSummary({ lessons }: { lessons: BookLessonMeta[] }) {
       <Layers size={15} aria-hidden="true"/>{figures}<span className="sr-only"> 張互動圖解</span>
     </span>
   </small>;
+}
+
+const readingSeries = [
+  {name: '數學探索', Icon: Compass},
+  {name: '數學專題', Icon: BookOpen},
+] as const;
+
+const vectorChapter = readingList.find(item => item.volume.id === 'vol-3a' && item.chapter.name === '平面向量');
+const vectorExperiments = [
+  ...vectorRoom.stations.filter(station => station.ready).map(station => ({
+    id: station.id, title: station.title, topic: station.topic, href: stationHref(station.id),
+  })),
+  {id: 'free', title: '自由畫布', topic: '向量作圖', href: vectorRoom.base+'?mode=free'},
+];
+
+type CatalogEntry = {reading?: string; lab?: string};
+
+// Keep a return target on this history entry without changing lesson progress.
+function rememberEntry(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const {reading, lab} = event.currentTarget.dataset;
+  history.replaceState({...history.state, catalogEntry: {reading, lab}}, '');
+}
+
+function ReadingSections({items, selected}: {items: Reading[]; selected?: Reading}) {
+  return readingSeries.map(({name, Icon}) => {
+    const articles = items.filter(item => item.series === name);
+    if (!articles.length) return null;
+    return <details className="chapter-readings" key={name} data-series={name} open={selected?.series === name}>
+      <summary>
+        <ChevronDown size={15} aria-hidden="true"/>
+        <span className="index-title">{name}</span>
+        <small>{articles.length} 篇</small>
+      </summary>
+      {articles.map((item, i) =>
+        <a className="catalog-entry reading-entry" key={item.slug} data-series={name} data-reading={item.slug}
+          aria-current={selected === item ? 'location' : undefined} href={readingUrl(item)} onClick={rememberEntry}>
+          <Icon size={18} aria-hidden="true"/>
+          <span className="lesson-code">第 {i+1} 篇</span>
+          <span className="lesson-name">{item.title}</span>
+          <span className="lesson-time inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
+            <Clock size={14} aria-hidden="true"/>{item.minutes} 分
+          </span>
+        </a>
+      )}
+    </details>;
+  });
+}
+
+function VectorLabs({selected}: {selected?: string}) {
+  return <details className="chapter-labs" open={!!selected}>
+    <summary>
+      <ChevronDown size={15} aria-hidden="true"/>
+      <span className="index-title">數學實驗室</span>
+      <small>{vectorExperiments.length} 項</small>
+    </summary>
+    {vectorExperiments.map((item, i) =>
+      <a key={item.id} className="catalog-entry lab-entry" href={item.href} data-lab={item.id}
+        aria-current={selected === item.id ? 'location' : undefined} onClick={rememberEntry}>
+        <FlaskConical size={18} aria-hidden="true"/>
+        <span className="lesson-code">第 {i+1} 項</span>
+        <span className="lesson-name">{item.title}</span>
+        <span className="lesson-time">{item.topic}</span>
+      </a>
+    )}
+    <a className="lab-overview" href={stationHref('room')} data-lab="room" onClick={rememberEntry}
+      aria-current={selected === 'room' ? 'location' : undefined}>
+      平面向量實驗室總覽 <ArrowRight size={15} aria-hidden="true"/>
+    </a>
+  </details>;
 }
 
 function Chord() {
@@ -56,24 +127,25 @@ function Chord() {
   </figure>;
 }
 
-export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: {
-  reading?: string;
+export function HomePage({aids, starMap, onNavigate, catalog = false, reading, lab}: CatalogEntry & {
   catalog?: boolean;
   aids: AidItem[]; starMap: StarMap; onNavigate: (hash: string) => void;
 }) {
   const [{current, progress}] = useState(readingState);
-  const selection = readings.find(r => r.slug === reading);
-  const location = selection ? primaryLesson(selection) : current;
+  const [entry] = useState<CatalogEntry>(() => history.state?.catalogEntry ?? {reading, lab});
+  const selection = readings.find(r => r.slug === entry.reading);
+  const selectedLab = !selection && (entry.lab === 'room' || vectorExperiments.some(e => e.id === entry.lab)) ? entry.lab : undefined;
+  const location = selection ? primaryLesson(selection) : selectedLab ? vectorChapter : current;
   const [volume, setVolume] = useState(location?.volume ?? shelf[0]);
   const [open, setOpen] = useState(location?.chapter.name ?? '');
   const pct = Math.round((progress[current?.key] ?? 0) * 100);
   const stars = sumStarStats(aids, starMap);
   const index = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (!catalog) return;
-    const target = index.current?.querySelector(selection ? 'a[data-reading="'+selection.slug+'"]' : 'a[aria-current]') ?? index.current;
+    if (!catalog && !selection && !selectedLab) return;
+    const target = index.current?.querySelector('a[aria-current]') ?? index.current;
     target?.scrollIntoView({block: 'center'});
-  }, [catalog, selection]);
+  }, [catalog, selection, selectedLab]);
   return <div className="library">
     <header><div className="wrap">
       <a href="#/" className="brand"><Shapes size={25}/>杰出數材</a>
@@ -111,8 +183,11 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
           {volume.chapters.map((chapter,i) => {
             const expanded = open === chapter.name;
             const featured = chapter === featuredLesson?.chapter;
-            const activeSection = current?.chapter === chapter ? current.section : featured ? featuredLesson?.section : undefined;
             const extensions = readings.filter(item=>primaryLesson(item).chapter===chapter);
+            const selected = selection && extensions.includes(selection) ? selection : undefined;
+            const hasLab = chapter === vectorChapter?.chapter;
+            const inExtension = !!selected || (hasLab && !!selectedLab);
+            const activeSection = current?.chapter === chapter ? current.section : featured ? featuredLesson?.section : undefined;
             const count = chapter.lessons.length;
             return <article key={volume.id+chapter.name}>
               <h3><button aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : chapter.name)}>
@@ -124,7 +199,7 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
               {expanded && <div className="sections">
                 {!count && <p>{chapter.subUnits.map(s=>s.name).join('、')}</p>}
                 {chapter.sections.map(s =>
-                  <details key={s.slug} open={s === activeSection}>
+                  <details key={s.slug} open={!inExtension && s === activeSection}>
                     <summary>
                       <ChevronDown size={15} aria-hidden="true"/>
                       <span>{s.code}　<span className="index-title">{s.title}</span></span>
@@ -133,8 +208,8 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
                     {s.lessons.map(l => {
                       const ratio = progress[lessonProgressKey(s.slug,l.id)] ?? 0;
                       const status = ratio>=0.999 ? '已完成' : ratio>0 ? '已完成 '+Math.round(ratio*100)+'%' : '尚未開始';
-                      const isCurrent = current?.lesson === l;
-                      return <a className="lesson" key={l.id} aria-current={isCurrent ? 'location' : undefined}
+                      const isCurrent = !inExtension && current?.lesson === l;
+                      return <a className="catalog-entry lesson" key={l.id} aria-current={isCurrent ? 'location' : undefined}
                         href={`#/book/${s.slug}/${l.id}`}>
                         <span className="lesson-progress" title={status}>
                           <PieProgressRing progress={ratio} isCurr={isCurrent} isLive={l.status==='live'}/>
@@ -147,13 +222,8 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading}: 
                     })}
                   </details>
                 )}
-                {extensions.length>0 &&
-                  <nav className="chapter-readings" aria-label="本章延伸選讀">
-                    {extensions.map(item => <a key={item.slug} data-series={item.series} data-reading={item.slug} href={readingUrl(item)}>
-                      <strong>{item.series === '數學探索' ? <Compass size={17}/> : <BookOpen size={17}/>}{item.series}</strong>
-                      <span>{item.title}</span><small>{item.minutes} 分鐘</small><ArrowRight size={16}/>
-                    </a>)}
-                  </nav>}
+                <ReadingSections items={extensions} selected={selected}/>
+                {hasLab && <VectorLabs selected={selectedLab}/>}
               </div>}
             </article>;
           })}
