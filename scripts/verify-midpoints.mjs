@@ -56,7 +56,7 @@ try{
     }
     await page.goto(url+'#/book?reading=midpoints',{waitUntil:'domcontentloaded'});
     await get('[data-reading=midpoints]').waitFor();
-    assert.deepEqual(await get('.chapter-readings a').evaluateAll(ns=>ns.map(el=>el.dataset.reading)),['shoelace','midpoints','euler-line']);
+    assert.deepEqual(await get('.chapter-readings a').evaluateAll(ns=>ns.map(el=>el.dataset.reading)),['shoelace','midpoints','euler-line','ceva-menelaus']);
     const before=await storage();
     await get('[data-reading=midpoints]').click();
     await fig(1).waitFor();

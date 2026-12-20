@@ -42,6 +42,14 @@ export const readings = [
     sections: ['藏起來的第三個點','把原點放在哪裡最省事？','一支垂直於 BC 的箭頭','另外兩條高也會通過嗎？','同一個和，為什麼要除以三？','直角、鈍角與正三角形'],
     lessons: [], references: ['ⅢA·3-2.2','ⅢA·3-1.4'],
   },
+  {
+    slug: 'ceva-menelaus', series: '數學專題', category: '共點與共線', minutes: 22,
+    level: '高中進階', prior: '三角形面積比、相似三角形、向量的線性組合',
+    title: '西瓦定理與孟氏定理，為什麼只差一個負號？',
+    intro: '在三角形的兩邊各固定一點。想讓三條線交在一點，或讓三個點排成一線，第三個點各該放在哪裡？',
+    sections: ['第三條線該往哪裡畫？','三個比，相乘會怎樣？','把線段比換成面積比','讓三個點排成一直線','負號從哪裡來？','同一個比，兩個分點'],
+    lessons: [], references: ['ⅢA·3-1.4','ⅢA·3-1.3'],
+  },
 ] as const;
 
 export type Reading = typeof readings[number];

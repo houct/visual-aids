@@ -9,6 +9,7 @@ import { CommonMeasure } from './CommonMeasure';
 import { Shoelace } from './Shoelace';
 import { Midpoints, MidpointCover } from './Midpoints';
 import { EulerLine } from './EulerLine';
+import { Ceva, CevaCover } from './Ceva';
 import { BoundaryCover, EulerCover } from './VectorCovers';
 import './reading.css';
 import './geometry.css';
@@ -16,6 +17,7 @@ import './readingLabs.css';
 import './polynomials.css';
 import './vectorReadings.css';
 import './midpoints.css';
+import './ceva.css';
 
 const pages = {
   'city-circle':[CityCircle,CityCover],
@@ -23,6 +25,7 @@ const pages = {
   'shoelace':[Shoelace,BoundaryCover],
   'midpoints':[Midpoints,MidpointCover],
   'euler-line':[EulerLine,EulerCover],
+  'ceva-menelaus':[Ceva,CevaCover],
 } as const;
 const related:Record<ReadingSlug,ReadingSlug[]>={
   'city-circle':['common-measure'],
@@ -30,6 +33,7 @@ const related:Record<ReadingSlug,ReadingSlug[]>={
   'shoelace':[],
   'midpoints':['shoelace'],
   'euler-line':[],
+  'ceva-menelaus':['midpoints'],
 };
 export default function ReadingPage(props: {item:Reading;part:number}) {
   return <ReadingMemory item={props.item}><ReadingContent {...props}/></ReadingMemory>;
