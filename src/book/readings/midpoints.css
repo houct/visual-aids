@@ -1,0 +1,100 @@
+.reading[data-article=midpoints] .ra-cover h1 { font-size:clamp(25px,3.18vw,39px); letter-spacing:.01em }
+.reading[data-article=midpoints] .ra-art { width:49%; height:auto; right:0; mask-image:linear-gradient(90deg,transparent,#000 18%) }
+.reading[data-article=midpoints] .vr-theorem p { margin:6px 0 }
+.ra-prose .mp-lab { scroll-margin-top:86px; font-variant-numeric:tabular-nums }
+.reading:has(.ra-resume) .mp-lab { scroll-margin-top:120px }
+.mp-lab .vr-split { grid-template-columns:minmax(0,1.52fr) minmax(248px,1fr); gap:16px }
+.mp-paper { width:100%; max-width:620px; display:block; margin:auto; border:1px solid #dce5de; background:#f8f9f2; border-radius:12px; user-select:none; -webkit-user-select:none; text-anchor:middle }
+.mp-labels { pointer-events:none }
+.mp-labels text { font:italic bold .65px Georgia,serif; paint-order:stroke; stroke:#fffefa; stroke-width:.17px; stroke-linejoin:round }
+.mp-outer { fill:#e9bb72; fill-opacity:.14; stroke:#354c60; stroke-width:.08px }
+.mp-ghost { fill:none; stroke:#9c6336; stroke-width:.065px; stroke-dasharray:.19 .12 }
+.mp-inner { fill:#43b6a1; fill-opacity:.25; stroke:#007263; stroke-width:.088px }
+.mp-grip,.mp-grip circle[tabindex] { touch-action:none; cursor:grab }
+.mp-grip:active { cursor:grabbing }
+.mp-grip:focus-within .mp-ring,.mp-grip:hover .mp-ring { fill:#f99535; fill-opacity:.16; stroke-width:.12px }
+.mp-grip :focus-visible { outline:none!important }
+.mp-lab .geo-head .ra-reset { min-height:40px }
+.mp-lab .vr-options { flex-wrap:nowrap }
+.mp-lab .vr-options button,.mp-lab button { min-height:43px; padding:6px; font-size:14px }
+.mp-lab .vr-options button { line-height:1.4; flex:1 0 auto }
+.mp-lab :is(.vr-stack,.mp-stage) { display:grid; gap:10px; grid-template-columns:minmax(0,1fr) }
+.mp-lab .vr-note { padding:11px 14px; line-height:1.7 }
+.mp-lab .vr-note>b { margin-bottom:3px }
+.mp-lab label { min-height:40px }
+.mp-lab .mp-slider { gap:6px }
+.mp-slider output { min-width:4ch; color:#076959 }
+.mp-lab .mp-slider input[type=range] { height:42px }
+.mp-sliders { border-block:1px solid var(--edge); padding:2px 0 }
+.mp-actions,.mp-progress { display:flex; align-items:center; gap:6px }
+.mp-actions button,.mp-progress button { flex:1 1 0 }
+.mp-progress button { font:italic bold 17px Georgia,serif; color:#285c57 }
+.mp-stats,.mp-identity,.mp-delta,.mp-pairs,.mp-coordinates,.mp-shifts { display:grid; gap:6px; border-radius:10px; padding:10px 14px; font-size:15px; line-height:1.6; background:#f1f4ed; align-items:center }
+.mp-identity { text-align:center; font-size:16px; color:#275555 }
+/* KaTeX arrow alignment boxes extend beyond their visible equation. */
+.reading[data-article=midpoints] .katex .svg-align { pointer-events:none }
+.mp-lab :is(button,input) { scroll-margin-top:82px }
+.mp-pairs { grid-template-columns:1fr auto; padding-inline:10px; font-size:14px; gap:9px 4px }
+.mp-pairs b { text-align:right; font-size:14px; color:var(--tone) }
+.mp-stats { grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center; font-size:14px; color:var(--dim) }
+.mp-stats b { display:block; font-size:18px; color:#086958 }
+.mp-originals .mp-stats { grid-template-columns:1.22fr 1fr 1fr; padding-inline:6px }
+.mp-originals .mp-stats b { font-size:16px }
+.mp-originals .mp-stats div:first-child b { color:#a5481c }
+.mp-delta { grid-template-columns:auto 1fr 1fr; text-align:center; font-weight:600 }
+.mp-delta span:first-of-type,.mp-shifts span:first-child { color:#9e431a }
+.mp-delta span:last-child,.mp-shifts span:last-child { color:#305899 }
+.mp-status { font-size:15px; line-height:1.7 }
+.mp-status b { color:var(--tone); margin-right:.8em }
+.mp-status[data-flat=true] { background:#fff1df; padding:10px; border-radius:8px }
+.mp-status[data-flat=true] b { color:#a3411e }
+.mp-lab details { font-size:15px }
+.mp-lab details>summary { padding:9px 0 }
+.mp-audit { display:flex; justify-content:space-between; flex-wrap:wrap; gap:3px 8px; padding:6px 0 }
+.mp-audit b { color:#076959 }
+.mp-rules { margin:18px 0; font-size:.95em }
+.mp-rules div { display:grid; grid-template-columns:5em auto; align-items:baseline; gap:8px; border-top:1px solid var(--edge); padding:10px 2px }
+.mp-coordinates,.mp-shifts { grid-template-columns:repeat(4,1fr); margin:18px 0; text-align:center; font:600 18px/1.7 Georgia,serif; color:#096958; background:#e4f4ec }
+.mp-shifts { grid-template-columns:1fr 1fr; font:600 16px/1.8 Inter,"Microsoft JhengHei",sans-serif; background:#f2f5ef }
+.mp-calculation { font-size:16px; line-height:1.5; margin-block:5px; color:#244d7f; font-weight:600 }
+.mp-recover .vr-stack .ra-text-btn { min-height:36px }
+.mp-lab.is-large .mp-paper { max-height:68svh; max-width:800px }
+@container(max-width:565px) {
+  .mp-lab .vr-split { grid-template-columns:minmax(0,1fr); gap:10px }
+  .mp-lab :is(.vr-stack,.mp-stage) { gap:7px }
+  .mp-lab .mp-paper { max-height:clamp(195px,36svh,330px) }
+  .mp-labels text { font-size:.74px }
+  .mp-lab .vr-note,.mp-lab .mp-stats,.mp-lab .mp-identity { padding:8px; line-height:1.6 }
+  .mp-lab .mp-delta { grid-template-columns:1fr 1fr; font-size:14px; padding:8px 4px }
+  .mp-delta b { grid-column:1/-1 }
+  .mp-lab .vr-options button { min-height:42px; font-size:14px; padding:5px 3px }
+  .mp-lab .mp-stats { font-size:13px }
+  .mp-lab .mp-stats b { font-size:16px }
+  .mp-lab .mp-pairs { grid-template-columns:1fr 1fr; text-align:center; gap:4px }
+  .mp-pairs span { grid-row:1 }
+  .mp-pairs b { text-align:center }
+  .mp-lab .mp-identity { font-size:15px }
+  .mp-lab .mp-sliders { padding:0 }
+}
+@container(max-width:310px) {
+  .mp-lab .mp-stats { padding-inline:3px; gap:2px }
+  .mp-lab .mp-stats div:first-child b { font-size:14px }
+  .mp-lab .mp-delta { font-size:13px }
+  .mp-lab .mp-identity { font-size:14px }
+  .mp-lab .mp-pairs { padding:8px 4px; font-size:13px }
+}
+@media(max-width:700px) {
+  .reading[data-article=midpoints] .ra-art { width:100%; mask-image:none }
+  .reading[data-article=midpoints] .ra-cover h1 { font-size:clamp(21px,6.45vw,32px) }
+  .ra-prose .mp-lab { scroll-margin-top:72px; gap:9px }
+  .mp-lab .geo-tools { flex:none }
+  .mp-lab .geo-head { display:grid; grid-template-columns:1fr auto; gap:6px; line-height:1.45 }
+  .mp-coordinates { grid-template-columns:1fr 1fr; font-size:17px }
+  .mp-shifts { font-size:15px; padding-inline:5px }
+  .mp-lab figcaption { margin-top:0 }
+}
+@media print {
+  .mp-lab .mp-paper { max-height:245px }
+  .mp-lab :is(.mp-sliders,.mp-progress,.mp-actions,button) { display:none }
+  .mp-paper,.mp-stats { print-color-adjust:exact }
+}

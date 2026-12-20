@@ -7,6 +7,7 @@ import { CityCover, MeasureCover } from './Covers';
 import { CityCircle } from './CityCircle';
 import { CommonMeasure } from './CommonMeasure';
 import { Shoelace } from './Shoelace';
+import { Midpoints, MidpointCover } from './Midpoints';
 import { EulerLine } from './EulerLine';
 import { BoundaryCover, EulerCover } from './VectorCovers';
 import './reading.css';
@@ -14,17 +15,20 @@ import './geometry.css';
 import './readingLabs.css';
 import './polynomials.css';
 import './vectorReadings.css';
+import './midpoints.css';
 
 const pages = {
   'city-circle':[CityCircle,CityCover],
   'common-measure':[CommonMeasure,MeasureCover],
   'shoelace':[Shoelace,BoundaryCover],
+  'midpoints':[Midpoints,MidpointCover],
   'euler-line':[EulerLine,EulerCover],
 } as const;
 const related:Record<ReadingSlug,ReadingSlug[]>={
   'city-circle':['common-measure'],
   'common-measure':['city-circle'],
   'shoelace':[],
+  'midpoints':['shoelace'],
   'euler-line':[],
 };
 export default function ReadingPage(props: {item:Reading;part:number}) {

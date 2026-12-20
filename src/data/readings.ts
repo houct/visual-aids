@@ -27,6 +27,14 @@ export const readings = [
     lessons: [], references: ['ⅢA·3-3.1','ⅢA·3-3.2'],
   },
   {
+    slug: 'midpoints', series: '數學探索', category: '中點四邊形', minutes: 18,
+    level: '高中入門', prior: '中點、向量加減與實數倍、三角形面積',
+    title: '只剩四個中點，能找回原來的四邊形嗎？',
+    intro: '一張圖只剩四個記號，依序標著四條邊的中點。兩位同學各自補回四個頂點，畫出的形狀卻不一樣。誰畫錯了？',
+    sections: ['拉動一角，什麼不變？','兩支箭頭為什麼一樣？','怎麼得到正方形？','四個角分走多少面積？','從中點倒著畫回去','同一組中點，幾種原圖？'],
+    lessons: [], references: ['ⅢA·3-1.2','ⅢA·3-1.3'],
+  },
+  {
     slug: 'euler-line', series: '數學專題', category: '歐拉線', minutes: 18,
     level: '高中進階', prior: '位置向量、向量加減與實數倍、內積',
     title: '外心、重心、垂心，為什麼排成一直線？',
