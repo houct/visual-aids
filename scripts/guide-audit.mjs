@@ -9,7 +9,7 @@ export async function loadGuide(modulePath){
   finally{await vite.close()}
 }
 
-export async function auditGuide(page,{steps,sections,beats,audioRoot}){
+export async function auditGuide(page,{steps,sections,beats,audioRoot,silentBeats=[],insertedBeats=[],autoClose=false}){
   const clips=new Map(),heard=new Set();
   for(const [id,step] of Object.entries(steps)){
     assert.ok(step.anchor.scene&&step.label&&step.beat>=1&&step.beat<=beats,id);
@@ -26,8 +26,9 @@ export async function auditGuide(page,{steps,sections,beats,audioRoot}){
     clips.set(url,Math.max(clips.get(url)??0,at.at(-1)));
     heard.add(step.beat);
   }
-  assert.equal(heard.size,beats,'missing narration');
-  assert.deepEqual(Object.values(steps).filter(s=>s.kind==='done').map(s=>s.beat),[beats]);
+  const expected=Array.from({length:beats},(_,i)=>i+1).filter(i=>!silentBeats.includes(i)).concat(insertedBeats).sort((a,b)=>a-b);
+  assert.deepEqual([...heard].sort((a,b)=>a-b),expected,'unexpected or missing narration');
+  assert.deepEqual(Object.values(steps).filter(s=>s.kind==='done').map(s=>s.beat),autoClose?[]:[beats]);
   assert.equal(sections[0].from,1);
   for(const [i,section] of sections.entries()){
     assert.ok(!i||sections[i-1].from<section.from,section.title);
@@ -56,5 +57,5 @@ export async function auditGuide(page,{steps,sections,beats,audioRoot}){
     return errors;
   },[...clips]);
   assert.deepEqual(errors,[]);
-  console.log('PASS',beats,'beats,',sections.length,'sections,',clips.size,'distinct audio files and caption timings');
+  console.log('PASS',heard.size,'narrated beats,',sections.length,'sections,',clips.size,'distinct audio files and caption timings');
 }

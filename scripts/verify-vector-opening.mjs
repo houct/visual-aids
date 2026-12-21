@@ -59,7 +59,7 @@ async function session(width){
 
 async function guideTest(width){
   const {page,$,mp3,audio,dock,name,main,opened,wait,finish,off,progress}=await session(width);
-  const plot=$('.vi-plane > svg'),button=$('.vi-plane .vi-actions button');
+  const plot=$('.vi-plane > svg'),button=$('.vi-plane .vi-actions button:not(.vi-contrast)');
   const shot=async key=>{if(process.env.GUIDE_SHOTS)await page.screenshot({path:process.env.GUIDE_SHOTS+'/'+key+width+'.png'})};
   const status=async key=>{await wait(key,'waiting');await shot(key)};
   let origin;
@@ -211,12 +211,57 @@ async function guideTest(width){
       assert.match(await move.innerText(),/回到平移前/);
       assert.ok(Array.from({length:18},(_,i)=>String(i+1).padStart(2,'0')).every(f=>mp3.some(x=>x.endsWith('/f1/'+f+'.mp3'))));
       {
-        const diagram=$('.vt-figure > svg'),join=$('.vt-move button').last();
-        const restore=$('.vt-move button').first(),reverse=$('.vt-directions button').last();
-        await play('fixed','19','20');
+        const beforeExample=await progress();
+        for(const [id,line] of [['exampleRead','problem'],['exampleOrder','order'],['exampleX','difference'],
+          ['exampleY','difference'],['exampleNorm','length'],['exampleResult','result']]){
+          await wait(id);
+          const current=$('.worked-line[aria-current=step]');
+          assert.equal(await current.getAttribute('data-line'),line);
+          await testFrame(current,current);
+          const last=id==='exampleY'?'pair':id==='exampleNorm'?'squares':null;
+          if(last){
+            await audio.evaluate(a=>{a.currentTime=a.duration-.8});
+            await $('.worked-line[data-line='+last+'][aria-current=step]').waitFor();
+            await testFrame(current,current);
+          }
+          await finish(id);
+        }
+        assert.equal(await progress(),beforeExample);
+        await play('practice');await status('workPQ');
+        assert.equal(await $('.vi-variant').count(),0);
+        const study=mp3.length;
+        assert.ok(await audio.evaluate(a=>a.paused&&!a.hasAttribute('src')));
+        const solve=async selector=>{
+          const section=$(selector);
+          const bank=section.locator('.vi-bank button'),confirm=section.locator('.vi-confirm button');
+          const fill=async indices=>{for(const i of indices)await bank.nth(i).click();await confirm.click()};
+          if(!early){
+            await fill([0,2,3,1]);
+            assert.ok(await section.locator('[data-slot="2"]').isDisabled());
+            assert.equal(await section.locator('.vi-instruction').getAttribute('data-retry'),'true');
+            for(const i of [0,1])await section.locator('[data-slot]').nth(i).click();
+            await fill([2,0]);
+          }else await fill([2,0,3,1]);
+        };
+        await solve('.vt-practice');
+        {
+          const lengths=$('.vf-length-pq .c3-choice');
+          for(const i of [0,2]){
+            await lengths.nth(i).click();
+            assert.equal(await $('.vf-length-pq .vf-note').getAttribute('data-error'),'true');
+            assert.equal(await $('.vf-options').count(),0);
+          }
+          assert.equal(mp3.length,study,'no voice during the first exercise');
+          await lengths.nth(1).click();
+        }
+        const diagram=$('.vt-figure > svg'),join=$('.vt-move button').nth(1);
+        const reverse=$('.vt-turn');
+        await play('19');
+        assert.ok(await reverse.isDisabled());
+        assert.doesNotMatch(await $('.vi-variant').innerText(),/一半|減半|原來的去程/);
         if(early){await wait('near');await join.click();await finish('near')}
         else{
-          await play('near');await status('join');await testFrame(diagram,reverse);
+          await play('near');await status('join');await testFrame(diagram,join);
           assert.ok(!mp3.some(x=>x.endsWith('/21.mp3')));
           if(width===390){
             const xy=await diagram.evaluate(svg=>[[212,22],[98,174]].map(([x,y])=>{
@@ -229,10 +274,8 @@ async function guideTest(width){
             await page.mouse.up();
           }else await join.click();
         }
-        await play('21','back');await status('restoreTip');
+        await play('21');await status('goBack');
         const locked=await testFrame(diagram,reverse);
-        await restore.click();await status('goBack');
-        assert.ok(Math.abs(locked-await testFrame(diagram,reverse))<2,'B reset moved figure');
         await reverse.click();
         if(width===390){
           await wait('22');await page.waitForTimeout(370);
@@ -246,103 +289,56 @@ async function guideTest(width){
           assert.equal(await audio.evaluate(a=>a.currentTime),frozen);
           await main();await wait('22');assert.ok(Math.abs(await audio.evaluate(a=>a.currentTime)-frozen)<.6);
         }
-        await play('22','opposite');await status('thinkZero');
-        assert.match(await $('.vt-example').innerText(),/\(0, 0\)/);
-        assert.ok(!mp3.some(x=>x.endsWith('/23.mp3')));
-        assert.ok(Math.abs(locked-await testFrame(diagram,reverse))<2,'reversal moved figure');
-        await main();await play('23','newtrip','24');await status('chooseTrip');
-        const options=$('.vt-options button');
-        const before=await testFrame($('.vt-return-plot'),options.last());
-        assert.ok(!mp3.some(x=>x.endsWith('/25.mp3')));
-        if(!early){
-          await options.nth(0).click();await play('upagain');await status('chooseTrip');
-          await options.nth(2).click();await play('leftagain');await status('chooseTrip');
-          assert.ok(Math.abs(before-await testFrame($('.vt-return-plot'),options.last()))<2,'choice jumped');
-        }
-        await options.nth(1).click();await play('right','25','practice','26');await status('fill');
-        const bank=$('.vt-calc .vi-bank button'),confirm=$('.vt-calc .vi-confirm button');
-        const fill=async indices=>{for(const i of indices)await bank.nth(i).click();await confirm.click()};
-        const rowY=(await confirm.boundingBox()).y;
-        await testFrame($('.vt-pq'),confirm);
-        assert.ok(!mp3.some(x=>x.endsWith('/27.mp3')));
-        if(!early){
-          await fill([0,2,3,1]);await play('subtract');await status('fill');
-          await testFrame($('.vt-pq'),confirm);
-          assert.ok(Math.abs(rowY-(await confirm.boundingBox()).y)<2,'incorrect work moved controls');
-          assert.ok(await $('.vt-calc [data-slot="2"]').isDisabled());
-          assert.ok(!mp3.some(x=>x.endsWith('/27.mp3')));
-          for(const i of [0,1])await $('.vt-calc [data-slot]').nth(i).click();
-          await fill([2,0]);
-        }else await fill([2,0,3,1]);
-        await play('nice','27');
+        await play('22');
+        await wait('23');
+        assert.match(await diagram.getAttribute('aria-label'),/\(0, 0\)，長度 0/);
+        const afterReverse=await testFrame(diagram,reverse);
+        assert.ok(Math.abs(locked-afterReverse)<2,'reversal moved figure '+locked+' -> '+afterReverse);
+        await finish('23');
+        await dock.waitFor({state:'detached'});
+        assert.ok(Math.abs(afterReverse-await diagram.evaluate(el=>el.getBoundingClientRect().top))<2);
+        assert.ok(await audio.evaluate(a=>a.paused&&!a.hasAttribute('src')));
+        const atHandoff=mp3.length;
+        const practice=$('.vi-practice');
+        assert.equal(await practice.locator('.vn-listen').count(),0);
+        assert.equal(await $('[aria-label="台灣黑熊導師"],.vt-question').count(),0);
+        assert.notEqual(await progress(),'100');
         {
-          const untouched=file=>assert.ok(!mp3.some(x=>x.endsWith('/'+file+'.mp3')),'premature answer '+file);
-          const lengths=$('.vf-length-pq .c3-choice');
-          await play('askPQ');await status('pickPQ');untouched('28');
-          const ly=await testFrame($('.vf-length-pq .vf-size svg'),lengths.last());
-          if(!early){
-            await lengths.first().click();await play('rootHint');await status('pickPQ');
-            await lengths.last().click();await play('diagonal');await status('pickPQ');
-            untouched('28');assert.ok(Math.abs(ly-await testFrame($('.vf-length-pq .vf-size svg'),lengths.last()))<2);
-          }
-          await lengths.nth(1).click();await play('squareOK','28','sameSize');
           const cards=$('.vf-options button'),check=$('.vf-match-result button');
-          if(early){
-            await wait('29');await cards.nth(0).click();await cards.nth(3).click();await check.click();
-            await finish('29');
-          }else{
-            await play('29');await status('chooseArrows');untouched('30');
-            const top=await testFrame($('.vf-target svg'),check);
-            await cards.nth(0).click();await check.click();await play('oneMore');await status('chooseArrows');
-            for(const [index,key] of [[1,'checkOrder'],[2,'checkWay']]){
-              await cards.nth(index).click();await check.click();await play(key);await status('chooseArrows');
-              await cards.nth(index).click();
-              assert.ok(Math.abs(top-await testFrame($('.vf-target svg'),check))<2,'card grid moved');
-            }
-            untouched('30');
-            await cards.nth(3).click();await check.click();
+          await cards.nth(0).click();await check.click();
+          assert.match(await $('.vf-match .vf-note').innerText(),/還有一支/);
+          for(const [index,message] of [[1,/乙/],[2,/丙/]]){
+            await cards.nth(index).click();await check.click();
+            assert.match(await $('.vf-match .vf-note').innerText(),message);
+            await cards.nth(index).click();
           }
-          await play('both','30','31a','buildInvite');await status('buildLast');untouched('31b');
-          const lastBank=$('.vf-build .vi-bank button'),lastConfirm=$('.vf-build .vi-confirm button');
-          await testFrame($('.vf-build .vt-pq'),lastConfirm);
-          const buildLast=async ns=>{for(const i of ns)await lastBank.nth(i).click();await lastConfirm.click()};
-          if(!early){
-            await buildLast([0,2,3,1]);await play('swapLast');await status('buildLast');untouched('31b');
-            assert.ok(await $('.vf-build [data-slot="2"]').isDisabled());
-            for(const i of [0,1])await $('.vf-build [data-slot]').nth(i).click();
-            await buildLast([2,0]);
-          }else await buildLast([1,0,3,2]);
-          await play('31b','32','locate');await status('placeLast');untouched('33a');
-          const grid=$('.vf-grid'),verify=$('.vf-place .vi-confirm button');
-          const position=await testFrame(grid,verify);
-          const pickD=async(x,y)=>{
-            const xy=await grid.evaluate((svg,[x,y])=>{
-              const p=new DOMPoint(39+38*(x+4),31+38*(4-y)).matrixTransform(svg.getScreenCTM());
-              return [p.x,p.y];
-            },[x,y]);
-            if(width<700)await page.touchscreen.tap(...xy);else await page.mouse.click(...xy);
-            await verify.click();
-          };
-          if(!early){
-            await pickD(-3,4);await play('moveAgain');await status('placeLast');untouched('33a');
-            assert.ok(Math.abs(position-await testFrame(grid,verify))<2,'endpoint moved');
-          }
-          await pickD(-1,3);await play('landed','33a','askCD');await status('pickCD');untouched('33b');
-          const distance=$('.vf-length-cd .c3-choice');
-          await testFrame($('.vf-length-cd .vf-size svg'),distance.last());
-          if(!early){await distance.first().click();await play('distAgain');await status('pickCD');untouched('33b')}
-          await distance.last().click();await play('lengthOK','33b','34','recall','35','goodbye');await status('end35');
-          await testFrame($('.vf-review svg'),$('.vf-review button').last());
-          assert.equal(await progress(),'100');
-          for(const f of ['28','29','30','31a','31b','32','33a','33b','34','35'])
-            assert.ok(mp3.some(x=>x.endsWith('/f1/'+f+'.mp3')),'missing clip '+f);
+          await cards.nth(3).click();await check.click();
         }
-        for(let i=19;i<=27;i++)assert.ok(mp3.some(x=>x.endsWith('/f1/'+i+'.mp3')),'missing clip '+i);
+        const test=$('#transfer .numeric-check');
+        const fields=test.locator('input'),verify=test.locator('.nc-submit');
+        await fields.nth(0).fill('-3');await fields.nth(1).fill('4');await fields.nth(2).fill('5');
+        await verify.click();
+        assert.match(await test.innerText(),/填的是位移/);
+        assert.equal(await fields.nth(2).getAttribute('readonly'),'');
+        assert.notEqual(await progress(),'100');
+        await fields.nth(0).fill('-1');await fields.nth(1).fill('3');
+        await verify.click();
+        await $('.vf-review').waitFor();
+        assert.equal(await progress(),'100');
+        assert.equal(await dock.count(),0);
+        assert.equal(await practice.locator('.vn-listen').count(),0);
+        assert.equal(mp3.length,atHandoff,'silent practice must not request any audio');
+        assert.ok(!mp3.some(x=>/\/(?:2[6-9]|3[0-5])[ab]?\.mp3$|\/final8\//.test(x)));
+        await $('[data-vn-from="35"]').click();await play('35');
+        await dock.waitFor({state:'detached'});
+        assert.equal(await progress(),'100');
+        assert.ok(mp3.some(x=>x.endsWith('/third9/near.mp3')));
+        assert.ok(!mp3.some(x=>/\/(?:20|24|25|newtrip)\.mp3$/.test(x)));
+        for(const i of [19,21,22,23])assert.ok(mp3.some(x=>x.endsWith('/f1/'+i+'.mp3')),'missing clip '+i);
       }
     }
     assert.equal(await $('.vi-contrast').getAttribute('aria-pressed'),'true');
-    await main();await dock.waitFor({state:'detached'});
-    assert.equal(await $('.vi-contrast').getAttribute('aria-pressed'),'true');
+    assert.equal(await dock.count(),0);
     assert.ok(mp3.every(x=>x.includes('/f1/')&&!x.endsWith('/36.mp3')));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     const saved=await progress();
@@ -350,7 +346,7 @@ async function guideTest(width){
     await page.waitForTimeout(1250);
     assert.equal(await progress(),saved);
     assert.ok(await audio.evaluate(a=>a.paused&&!a.hasAttribute('src')));
-    console.log('PASS full lesson',35,width,mp3.length,'audio requests');
+    console.log('PASS guided concepts, silent practice, optional recap',width,mp3.length,'audio requests');
   }catch(err){
     await shot('failure');
     throw new Error([width,await dock.getAttribute('data-file',{timeout:500}).catch(()=>'-'),err.stack].join(' '));

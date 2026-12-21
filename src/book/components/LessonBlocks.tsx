@@ -9,6 +9,7 @@ import { BookMotionContext, SubReveal, useRevealMotion } from './TextbookLayout'
  */
 export function ExampleCard({
   num,
+  label = '範例',
   title,
   problem,
   solution,
@@ -16,7 +17,8 @@ export function ExampleCard({
   figureBeforeSolution,
 }: {
   num: number;
-  title?: string;
+  label?: string;
+  title?: ReactNode;
   problem: ReactNode;
   solution: ReactNode;
   figure?: ReactNode;
@@ -27,7 +29,7 @@ export function ExampleCard({
     <div data-example={num} className={`my-5 rounded-r-2xl border-l-[3px] border-indigo-400 bg-[#f4f1e8]/80 px-5 py-4 sm:px-6 sm:py-5 space-y-3.5 max-w-[760px] ${shouldAnimate ? 'animate-book-scale' : ''}`}>
       <div className="flex items-center gap-2.5 flex-wrap">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-[12.5px] font-extrabold tracking-wide">
-          範例 {num}
+          {label} {num}
         </span>
         {title && <span className="text-[16px] font-bold text-[#242933]">{title}</span>}
       </div>

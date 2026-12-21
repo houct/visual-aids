@@ -1,0 +1,30 @@
+.numeric-check { overflow-anchor:none; }
+.numeric-check form {
+  display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center;
+  padding-block:6px 10px; font-size:18px;
+}
+.nc-field { position:relative; display:inline-flex; }
+.nc-field input {
+  width:3.35em; min-height:44px; font:600 18px/1.4 system-ui,sans-serif; text-align:center;
+  font-variant-numeric:tabular-nums; padding:5px; border:1px solid #aaaad8; border-radius:9px;
+  background:#f6f6fe; color:#37368c;
+}
+.nc-field input:focus-visible,.nc-submit:focus-visible,.nc-reveal:focus-visible { outline:3px solid #2876cd; outline-offset:2px; }
+.nc-field input[aria-invalid=true] { border-color:#bd6c2d; background:#fff6ea; color:#853907; }
+.nc-field[data-ok=true] input { border-color:#81b7a8; background:#e4f4ee; color:#075a4c; }
+.nc-field > span { position:absolute; right:-3px; top:-6px; padding:0 2px; border-radius:50%; background:#075a4c; font:bold 12px/1.3 system-ui; color:white; }
+.nc-submit {
+  margin-left:auto; min-width:7em; min-height:44px; color:white; background:#4542b9; cursor:pointer;
+  font-size:15px; font-weight:650; border-radius:12px;
+}
+.nc-submit:disabled { background:#ececf7; color:#686888; cursor:default; }
+.numeric-check[data-state=done] .nc-submit { background:#e4f4ee; color:#075a4c; }
+.numeric-check[data-state=retry] [data-step="-1"] .step-help-note { color:#883909; background:#fff1dd; }
+.nc-success { color:#075a4c; font-size:15px; }
+.nc-reveal { color:#5244a7; font-weight:600; min-height:40px; cursor:pointer; }
+.nc-solution { margin-top:.75rem; padding-top:.75rem; border-top:1px solid #dcdcd5; }
+@media(max-width:540px) {
+  .numeric-check form { column-gap:8px; }
+  .numeric-check form > :first-child { flex-basis:100%; }
+  .nc-submit { min-width:6em; }
+}

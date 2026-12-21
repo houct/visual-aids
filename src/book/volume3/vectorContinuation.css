@@ -6,6 +6,14 @@
 .vector-guide[data-point=pair] .vo-same-pair strong { background:#ffe8a8; }
 
 .vector-guide .vi-demo { align-items:start; }
+@media(min-width:860px) {
+  .vector-guide .vo-figure-column { grid-column:2; grid-row:1; align-self:stretch; }
+  /* Before the length paragraph opens, extend the sticky column into the
+     article's bottom padding (40vh) plus the sticky inset (4rem). Cancel the
+     extension in the grid so the following text keeps its natural position. */
+  .vector-guide .vo-figure-column[data-pending=true] { --travel:calc(40vh + 4rem); margin-bottom:calc(-1 * var(--travel)); }
+  .vector-guide .vo-figure-column[data-pending=true]::after { content:''; display:block; height:var(--travel); }
+}
 .vector-guide .vi .vi-triangle {
   display:grid; width:100%; margin-inline:auto; padding:12px;
   border:1px solid var(--vi-edge); background:var(--vi-paper); border-radius:18px;
@@ -38,10 +46,10 @@
 @media(min-width:860px){ .vector-guide .vi .vi-answer .vo-return { display:none; } }
 @media(prefers-reduced-motion:no-preference) {
   .vector-guide .vi .vi-displacement.animate-book-left,
-  .vector-guide .vi #investigation.animate-book-reveal [data-example] > :is(h2,p),
+  .vector-guide .vi #investigation.animate-book-reveal .vi-components > :is(h2,p),
   .vector-guide .vi #investigation.animate-book-reveal .vi-notes,
   .vector-guide .vi #investigation.animate-book-reveal .vi-triangle {
-    animation:vi-fade .38s ease-out;
+    animation:vi-fade var(--vi-arrival);
   }
 }
 .vo-components .vo-x,.vo-components .vo-y {
@@ -68,7 +76,7 @@
 .vector-guide[data-point=pointP] .vi-origin tr:last-child td:nth-of-type(2),
 .vector-guide[data-point=invariant] .vi-origin td:last-child { background:#ffedb9; }
 .vector-guide .vo-origin-sum { min-height:44px; display:grid; place-items:center; margin:2px auto 9px; font-size:15px; color:#146254; border-radius:8px; background:#ecf5ef; }
-.vector-guide .vi-origin-plot button { min-width:162px; }
+.vector-guide .vi-origin-plot > button { min-width:162px; }
 .vector-guide .vi-origin table { table-layout:fixed; }
 .vector-guide .vi-origin tbody tr { height:42px; }
 .vector-guide .vi-origin td,.vector-guide .vi-origin th { padding-inline:0; }
@@ -80,6 +88,7 @@
 .vector-guide[data-vn-beat="18"] .vi-position { background:transparent; }
 @media(max-width:859px) {
   .vector-guide .vi .vi-triangle { position:static; }
+  .vector-guide .vi-answer .vi-feedback { display:none; }
   .vector-guide .vi .vi-triangle > svg { height:clamp(152px,calc(100svh - 395px),min(77vw,286px)); }
   .vector-guide .vi-notes button { scroll-margin-top:4rem; }
   .vector-guide .vi-origin table { margin-top:10px; }

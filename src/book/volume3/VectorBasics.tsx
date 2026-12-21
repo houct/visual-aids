@@ -6,19 +6,21 @@ import { ArrowRight,ChevronLeft } from 'lucide-react';
 import type GuidedLesson from '../chapter3/GuidedLesson';
 import { readings,readingUrl } from '../../data/readings';
 import { getBookProgressMap,lessonProgressKey } from '../../utils/bookProgress';
-import { Listen, VectorGuide } from './VectorNarrator';
+import { Listen, SelfStudy, VectorGuide } from './VectorNarrator';
 import { useGuideSound, GuideSound } from '../components/guidedReading/GuideSound';
 import { Street } from './VectorIllustrations';
 import { Tex } from '../components/MathFormula';
 import { EditorialRow,StepReveal,SubReveal,TextbookLayout } from '../components/TextbookLayout';
 import { useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
-import { complete,finished,fresh,pq,restore,solved,stage,vectorProgress,type VectorState } from './vectorModel';
+import { finished,fresh,restore,stage,vectorProgress,type VectorState } from './vectorModel';
 import { VectorPlane } from './VectorPlane';
 import { Components,Variant,ToOrigin,type WorkProps } from './VectorWork';
+import { VectorExample } from './VectorExample';
 import { VectorPractice } from './VectorPractice';
+import { VectorTransfer } from './VectorTransfer';
 import { Review, MatchArrows } from './VectorReview';
-import { ReadingBeat,ReadThrough } from './VectorReading';
+import { ReadingBeat } from './VectorReading';
 import { FigureRef, useLessonLinks } from '../components/guidedReading/FigureReferences';
 import './vectorBasics.css';
 
@@ -27,25 +29,9 @@ function Guide(){
     <summary>授課提示與檢核標準</summary>
     <p><b>先備知識　</b>平面坐標、兩點距離、畢氏定理。</p>
     <p><b>課堂追問　</b>指定 C (1, −1)，請學生把 D 放到 (3, 2)。兩支箭頭一樣長，疊起來為什麼還會錯開？</p>
-    <p><b>獨立檢核　</b>能由起點與位移找出終點，並比較兩組坐標差，說明向量相等的理由。</p>
+    <p><b>獨立檢核　</b>先請學生自行列式。核對後可追問「兩組坐標差為什麼相等？」答對數值只能確認結果。</p>
     <p>全展顯示解答。按「重新畫」可試其他位置，不影響學生紀錄。</p>
   </details>;
-}
-
-function help(s:VectorState){
-  if(finished(s))return '回到圖 3，試著從去程切換到回程。哪些分量變號？長度呢？';
-  if(s.reached<stage.compare)return '點課文的「起點 A」和「終點 B」，再點向量記號，看看箭頭從哪裡出發、指向哪裡。';
-  if(!s.building)return '試試把箭頭移到橫軸下方。起點和終點一起移動，從頭到尾的走法有變嗎？';
-  if(!s.built)return '先數 A 到 B 往右、往上各幾格，再從 C 出發走一次。可用方向鍵移動。';
-  if(!complete(s))return '從 A 到 B，最後的位置是 B。分別用 B 的橫坐標和縱坐標減去 A 的對應坐標。';
-  if(s.reached<stage.origin)return '沿兩條直角邊走，和沿斜邊直走，哪一段才是位移的大小？';
-  if(s.reached<stage.position)return '把 A 移到原點，對照平移前後的兩列。哪一欄沒有變？';
-  if(s.reached<stage.returnTrip)return '試著讓 B 與 A 重合，觀察兩個分量。';
-  if(s.reached<stage.reverse)return '讓 B 回到原位，再切換到回程，比較去、回兩程的方向和長度。';
-  if(s.reached<stage.practice&&s.returnChoice!==1)return '去程向右、向下。沿原路回來時，水平和鉛直方向各會怎麼變？';
-  if(!s.firstLength)return !solved(s.first,pq)?'先看 Q 在 P 的哪個方向，再核對每個分量的正負。':'水平和鉛直位移是直角三角形的兩股，位移長度是斜邊長。';
-  if(!s.identified)return '看清箭頭尖端。從起點到終點，兩個分量要分別相同。';
-  return '把 A 到 B 的走法移到 C，找出終點。最後用兩組坐標差驗算。';
 }
 
 function Summary(){
@@ -142,26 +128,31 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
     soundControl={<GuideSound {...narration} voice="BreezyVoice · 女聲 1" sound={sound} toggle={()=>setSound(!sound)}/>}
     soundOn={sound} onToggleSound={()=>setSound(!sound)} teacherExpand={teacher} onToggleTeacherExpand={toggleTeacher}
     onReset={()=>{resetSession();window.scrollTo(0,0);}} onBack={onBack} onSelectLesson={onSelectLesson}>
-    <VectorGuide s={s} teacher={teacher} hint={help(s)} prefs={narration.prefs} key={revision+':'+teacher}>
+    <VectorGuide s={s} teacher={teacher} prefs={narration.prefs} key={revision+':'+teacher}>
     <div className="c3 vi space-y-8">
       {teacher?<Guide/>:s.legacy>0&&<p className="vi-instruction">已保留改版前的閱讀進度，可回到前面的圖形和算式繼續操作。</p>}
       <FirstFigures props={props} showWork={showWork}/>
-      <ReadingBeat as="section" visible={reached>=stage.origin} motion="pair" className="space-y-5">
+      <ReadingBeat as="section" visible={reached>=stage.origin} motion="pair">
         <ToOrigin {...props}/>
-        {reached===stage.position&&<ReadThrough onReach={()=>advance(stage.zero)}/>}
       </ReadingBeat>
-      <ReadingBeat as="section" visible={reached>=stage.position} motion="pair" className="vi-variant">
+      <ReadingBeat as="section" visible={reached>=stage.position} motion="scale" id="apply">
+        <VectorExample/>
+        <SelfStudy>
+          <VectorPractice {...props}/>
+        </SelfStudy>
+      </ReadingBeat>
+      {/* Keep the figure available to readers who reached it before the exercise moved. */}
+      <ReadingBeat as="section" visible={s.firstLength||reached>=stage.returnTrip} motion="pair" className="vi-variant">
         <Variant {...props}/>
       </ReadingBeat>
-      <ReadingBeat as="section" visible={reached>=stage.practice||s.returnChoice===1} motion="scale" id="apply" className="space-y-5">
-        <VectorPractice {...props}/>
-        <StepReveal visible={teacher||s.firstLength||s.legacy>=3}>
+      <ReadingBeat as="section" visible={reached>=stage.reverse&&(teacher||s.firstLength||s.legacy>=3)} motion="scale">
+        <SelfStudy>
           <MatchArrows {...props}/>
-        </StepReveal>
+          <StepReveal visible={showFinal} id="transfer">
+            <div data-panel="transfer"><VectorTransfer {...props}/></div>
+          </StepReveal>
+        </SelfStudy>
       </ReadingBeat>
-      <StepReveal visible={showFinal} id="transfer">
-        <div data-panel="transfer"><VectorPractice {...props} final/></div>
-      </StepReveal>
       <ReadingBeat as="section" visible={finished(s)||teacher} className="space-y-5">
         <Summary/>
         {readings.filter(item=>item.lessons.some(key=>key===lesson.code)).map(item=>

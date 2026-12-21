@@ -122,20 +122,7 @@ async function check(width,height){
         assert.equal(await $(word).getAttribute('data-lit'),'true',id+' did not return to text');
         await page.keyboard.press('Escape');
       };
-      await tap('.vt-move button:nth-child(2)');
-      assert.match(await $('.vt-values').innerText(),/長度 2.5/);
-      await tap('.vt-move button:last-child');
-      await lookup('零向量');
-      await tap('.vt-move button:first-child');
-      await tap('.vt-directions button:last-child');
-      await lookup('反向量');
-      await lookup('相反數');
-      assert.equal(await page.locator('[data-glossary]').count(),9);
-      await revealPair('reverse','.vt-notes','.vt-figure > svg',155,98);
-      await revealPair('tripX','.vt-trip','.vt-return-plot',73,13);
-      await tap('.vt-options button:nth-child(2)');
-      await revealPair('backX','.vt-question','.vt-return-plot',76,120);
-      await revealPair('backY','.vt-question','.vt-return-plot',23,66);
+      assert.equal(await $('.vt-figure').count(),0);
       await revealPair('pPoint','.vt-practice','.vt-pq',66,16);
       await revealPair('pqY','.vt-work','.vt-pq',190,78);
       for(const i of [3,1,4,2])await tap('.vt-calc .vi-bank button:nth-child('+i+')');
@@ -147,6 +134,15 @@ async function check(width,height){
       }
       await tap('[data-practice="1"] .vi-length .vi-actions button:nth-child(2)');
       assert.match(await $('.vf-length-pq .vf-note').textContent(),/13/);
+      assert.doesNotMatch(await $('.vi-variant').innerText(),/一半|減半/);
+      await tap('.vt-move button:nth-child(2)');
+      assert.match(await $('.vt-values').innerText(),/長度 0/);
+      await lookup('零向量');
+      await tap('.vt-turn');
+      await lookup('反向量');
+      await lookup('相反數');
+      assert.equal(await page.locator('[data-glossary]').count(),11);
+      await revealPair('reverse','.vt-notes','.vt-figure > svg',155,98);
       {
         await lookup('相等向量');
         await revealPair('aimX','.vf-target','.vf-target svg',33,54);
@@ -156,18 +152,15 @@ async function check(width,height){
         assert.equal(await $('.vf-note button[data-link=card2]').getAttribute('data-lit'),'true');
         assert.equal(await $('.vf-options button:nth-child(3)').getAttribute('aria-pressed'),'false');
         await lookup('平移');
-        await revealPair('pointB','.vf-build','.vf-build .vf-plot',42,14);
-        await revealPair('lastX','.vf-build','.vf-build .vf-plot',145,126);
-        for(const i of [2,1,4,3])await tap('.vf-build .vi-bank button:nth-child('+i+')');
-        await tap('.vf-build .vi-confirm button');
-        await center('.vf-grid');await $('.vf-grid').focus();
-        for(const key of ['ArrowLeft','ArrowLeft','ArrowLeft','ArrowUp','ArrowUp','ArrowUp','ArrowUp'])
-          await page.keyboard.press(key);
-        await tap('.vf-place .vi-confirm button');
-        await revealPair('endD','.vf-answer','.vf-grid',153,69);
-        await revealPair('destY','.vf-answer','.vf-grid',153,151);
-        await revealPair('lenCD','.vf-length-cd','.vf-length-cd svg',71,53);
-        await tap('.vf-length-cd .c3-choice:last-child');
+        const final=page.locator('#transfer .numeric-check');
+        const fields=final.locator('input');
+        assert.equal(await page.locator('#transfer svg[role=img]').count(),0);
+        await fields.nth(0).fill('2-3');
+        await fields.nth(1).fill('-1+4');
+        await fields.nth(2).fill('5');
+        await tap('#transfer .nc-submit');
+        assert.equal(await final.locator('input[readonly]').count(),3);
+        assert.equal(await final.locator('.nc-solution').count(),1);
         await revealPair('diffCD','.vf-review','.vf-review svg',100,98);
         await revealPair('compareCD','.vf-review','.vf-review svg',141,59);
         assert.equal(await page.locator('[data-glossary]').count(),12);

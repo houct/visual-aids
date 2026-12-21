@@ -81,7 +81,7 @@
   /* Animate only the newly inserted columns, never fade a parent and child together. */
   .vi #investigation.animate-book-reveal { animation:none; }
   .vi #investigation.animate-book-reveal > p,
-  .vi #investigation.animate-book-reveal [data-example] > :is(h2,p),
+  .vi #investigation.animate-book-reveal .vi-components > :is(h2,p),
   .vi #investigation.animate-book-reveal .vi-notes,
   .vi [data-enter=pair] > :is(.vi-origin,.vi-compare) > :first-child {
     animation:bookFloatLeft .88s var(--vi-ease) backwards;
@@ -152,7 +152,7 @@
 .vi .vi-success,.vi .vi-feedback { text-align:left; padding:9px 12px; margin-top:8px; border-radius:8px; font-size:15.5px; line-height:1.7; text-wrap:pretty; }
 .vi .vi-success,.vi .vi-ok { color:var(--vi-green); }
 .vi .vi-feedback { background:#fff1dd; color:#883909; }
-.vi [data-example] > .book-prose { margin-top:.6rem; }
+.vi .vi-components > .book-prose { margin-top:.6rem; }
 .vi .vi-demo { display:grid; grid-template-columns:minmax(0,1fr); gap:1.1rem; margin-top:1.25rem; }
 .vi-given h3,.vi-turn h3,.vi-subhead { font-size:1.1rem; font-weight:750; margin-bottom:.4rem; }
 .vi-given h3,.vi-given .katex-display { color:var(--vi-green); }
@@ -202,8 +202,6 @@
 .vi-variant > .c3-heading { margin-bottom:.85rem; }
 .vi-subhead { padding-top:.75rem; }
 .vi .vi-equation { display:flex; align-items:baseline; flex-wrap:wrap; gap:.1em; }
-.vi .vi-endpoint { max-width:410px; margin-inline:auto; }
-.vi-endpoint > svg { display:block; width:100%; height:auto; background:var(--vi-paper); border-radius:12px; margin:.5rem 0; }
 .vi-length { container-type:inline-size; }
 .vi-length .vi-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:630px; }
 .vi .vi-length .c3-choice { padding:.75rem .5rem; border-radius:12px; min-height:64px; position:relative; }
@@ -258,10 +256,8 @@
   .vi #investigation.animate-book-reveal .vi-horizontal { animation:vi-draw .8s .3s ease-out both; }
   .vi-up { animation:vi-up .45s ease-out both; }
   .vi-down { animation:vi-down .45s ease-out both; }
-  .vi-translate[data-enter=slide] { animation:vi-translate 1s ease-in-out both; }
   @keyframes vi-up { from {clip-path:inset(100% 0 0)} to {clip-path:inset(0)} }
   @keyframes vi-down { from {clip-path:inset(0 0 100%)} to {clip-path:inset(0)} }
-  @keyframes vi-translate { from {transform:translate(76px,-76px);opacity:1} to {transform:none;opacity:.45} }
 }
 .vi-builder { margin-top:10px; width:fit-content; max-width:100%; }
 .vi-builder .vi-confirm { justify-content:center; }
@@ -288,7 +284,6 @@
 .vi .vi-slot:disabled { border-color:transparent; background:#e2f5eb; color:var(--vi-green); }
 .vi .vi-confirm { min-height:44px; display:flex; align-items:center; }
 .vi .vi-confirm .c3-next { min-height:44px; }
-.vi .vi-endpoint > .book-prose { margin-bottom:.3rem; }
 .vi .vi-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .vi .vi-options button { padding:.25rem; border:1.5px solid var(--vi-edge); background:var(--vi-paper); border-radius:12px; }
 .vi .vi-options span { font-weight:600; gap:.2rem; }

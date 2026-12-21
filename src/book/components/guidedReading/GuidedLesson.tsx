@@ -24,13 +24,13 @@ export function Listen({from}:{from:number}){
 type Props<Id extends string>={
   guide:ReturnType<typeof useGuidedReading<Id>>;
   sections:readonly GuideSection<Id>[];
-  voice:string;beats:number;captions:Captions;
+  voice:string;description:string;note:string;captions:Captions;
   layout:ReferenceLayout;className?:string;task?:string;
   glossary?:Pick<ComponentProps<typeof ReadingGlossary>,'diagram'|'describe'>;
   children:(focus:string)=>ReactNode;
 };
 
-export function GuidedLesson<Id extends string>({guide:g,sections,voice,beats,captions,
+export function GuidedLesson<Id extends string>({guide:g,sections,voice,description,note,captions,
   layout,className='',task,glossary,children}:Props<Id>){
   const {step,reading}=g;
   const beat=step?.beat??0;
@@ -48,7 +48,7 @@ export function GuidedLesson<Id extends string>({guide:g,sections,voice,beats,ca
       <button className="vn-main" type="button" disabled={!!step} onClick={()=>g.go(sections[0].start,false)}>
         <Play size={15} fill="currentColor" aria-hidden/>開始導讀
       </button>
-      <span>{voice} · 全課 {beats} 拍<span>　輪到你操作時，老師會等你。</span></span>
+      <span>{voice} · {description}<span>　{note}</span></span>
     </div>
     <ListenContext.Provider value={lookup}>
       <ReferenceContext.Provider value={refs}>

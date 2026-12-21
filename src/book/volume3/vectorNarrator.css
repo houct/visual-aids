@@ -1,4 +1,5 @@
-.vector-guide .vi-marker { pointer-events:none; }
+/* Reading a marker must not remove height from the page during a glide. */
+.vector-guide .vi .vi-marker { position:absolute; pointer-events:none; }
 .vn-intro { display:grid; align-items:center; gap:.8rem 2rem; padding-bottom:1.6rem; margin-bottom:1.55rem; border-bottom:1px solid #d7ddd6; }
 .vn-street { display:block; margin:0 auto; width:min(100%,350px); border-radius:18px; background:#edf3ee; font:600 16px system-ui; }
 .vn-street { border:1px solid #dee8dd; }
@@ -14,12 +15,8 @@
 .vi .vi-plane .vi-actions { min-height:46px; }
 .vi .vi-plane .vi-actions > button { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; margin:0; height:44px; width:168px; padding:0 .75rem; }
 .vi .vi-contrast { display:flex; margin:auto; }
-.vi .vi-trip-space { display:grid; align-items:center; min-height:66px; }
-.vi .vi-trip-space:empty::after { content:'兩點重合後，可以比較去程和回程。'; color:#68645d; text-align:center; font-size:14px; }
 .vi [data-panel=variant] .vi-instruction { min-height:3.4em; }
 .vi [data-panel=variant] .vi-actions .c3-choice { width:148px; }
-.vi .vi-route-values { background:#eff6f2; padding:12px 16px; border-radius:10px; color:#195f52; line-height:1.8; font-size:16px; font-variant-numeric:tabular-nums; }
-.vi .vi-endpoint > .vi-instruction { min-height:3.4em; }
 .vi .vi-triangle figcaption { min-height:64px; }
 .vi .vi-triangle .vi-replay { display:flex; margin:0 auto; }
 .vi .vi-distance > .vi-linked-math { min-height:54px; }
@@ -34,19 +31,30 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .vi .vi-phases li,.vi .vi-options button,.vi [data-vn-focus] { transition:color .22s,background-color .22s,outline-color .22s; }
-  .vi .vi-plane .vi-instruction span,.vi .vi-feedback,.vi .vi-success,.vi .vi-trip-space>div,.vi .vi-readout b,.vi .vi-actions>button { animation:vi-fade .26s ease-out; }
+  .vi .vi-plane .vi-instruction span,.vi .vi-feedback,.vi .vi-success,.vi .vi-readout b,.vi .vi-actions>button { animation:vi-fade .26s ease-out; }
   .vi .vn-trace,.vi .vn-mark { transition:opacity .25s; }
-  .vn-root .vi [data-enter=scale],.vn-root .vi #transfer.animate-book-reveal,
-  .vn-root .vi #apply .animate-book-reveal { animation:vi-fade .45s ease-out both; }
+  /* Let new prose rise a little. Keep diagrams and controls on their final coordinates. */
+  .vector-guide .vi {
+    --vi-arrival:.8s cubic-bezier(.32,.08,.32,1) backwards;
+  }
+  @keyframes vi-prose-in { from { opacity:0; transform:translateY(4px); } }
+  .vector-guide .vi #investigation.animate-book-reveal > p,
+  .vector-guide .vi [data-enter=up]:not(:has(svg[role],.vi-actions,.vi-builder)) {
+    animation:vi-prose-in var(--vi-arrival);
+  }
+  .vector-guide .vi [data-enter=pair] > .vi-origin > :first-child,
+  .vector-guide .vi [data-enter=pair] .vi-origin-plot,
+  .vector-guide .vi [data-enter=up],
+  .vector-guide .vi .vi-variant[data-enter],
+  .vector-guide .vi [data-enter=scale],
+  .vector-guide .vi #transfer.animate-book-reveal {
+    animation:vi-fade var(--vi-arrival);
+  }
 }
 .vector-guide[data-vn-beat="10"] #investigation > p b,
 .vector-guide[data-vn-beat="13"] .vi-pair,
 .vector-guide[data-vn-beat="16"]:is([data-vn-part="0"],[data-vn-part="1"]) .vi-rules dd:first-of-type,
 .vector-guide[data-vn-beat="16"]:not([data-vn-part="0"],[data-vn-part="1"]) .vi-rules dd:last-of-type,
-.vector-guide[data-vn-beat="18"] .vi-position,
-.vn-root:is([data-vn-beat="24"],[data-vn-beat="25"]) .vi-return-check > div:first-child p,
-.vector-guide[data-vn-beat="28"] [data-practice="1"] .vi-length .c3-solution,
-.vector-guide[data-vn-beat="33"] [data-practice="3"] .vi-length .c3-solution,
-.vi .vi-options button[data-narrated=true] {
+.vector-guide[data-vn-beat="18"] .vi-position {
   background-color:#ffeab0; border-radius:.35rem; color:#493309;
 }

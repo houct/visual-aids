@@ -1,0 +1,32 @@
+.worked-example { max-width:760px; }
+.worked-example [data-example] { animation:none; }
+.worked-line {
+  position:relative;
+  margin-inline:-.55rem;
+  padding:.2rem .55rem;
+  border-radius:.4rem;
+  text-wrap:pretty;
+}
+.worked-line[aria-current="step"] {
+  background-color:#fff0c4;
+  box-shadow:inset 3px 0 #c7831a;
+}
+.worked-equation {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  color:#135749;
+  font-size:1.08rem;
+  line-height:1.85;
+}
+.worked-lhs { flex:0 0 var(--worked-lhs,3.2em); text-align:right; margin-right:.35em; }
+.worked-note { margin-left:1.5rem; color:#89511b; font-size:.92rem; }
+.worked-equation + .worked-line:not(.worked-equation) { margin-top:.45rem; }
+@media(max-width:610px) {
+  .worked-example [data-example] { padding:.8rem .9rem; }
+  .worked-example .worked-line { font-size:1rem; line-height:1.75; }
+  .worked-example .worked-note { flex-basis:100%; margin-inline-start:3.85em; font-size:.92rem; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .worked-line { transition:background-color .36s,box-shadow .36s; }
+}

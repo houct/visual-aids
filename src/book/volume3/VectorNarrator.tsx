@@ -1,11 +1,10 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { GuidedLesson } from '../components/guidedReading/GuidedLesson';
-import { BearTutor } from '../components/BearTutor';
 import { useGuidedReading } from '../components/guidedReading/useGuidedReading';
 import { vectorDefinition, vectorSketch } from './VectorGlossary';
 import { feedback } from './vectorOpeningSteps';
 import { journeyInvitation, journeyResponse } from './vectorThird';
-import { advanceGuide, fullGuide, vectorSections, invited, isEarlier, type GuideId, type Report } from './vectorFinal';
+import { advanceGuide, fullGuide, vectorSections, type GuideId } from './vectorFinal';
 import { complete, equal, stage, type VectorState } from './vectorModel';
 export { Listen } from '../components/guidedReading/GuidedLesson';
 import type { Preferences } from '../components/guidedReading/GuideSound';
@@ -17,7 +16,8 @@ import './vectorThird.css';
 import './vectorFinal.css';
 
 type Cue={
-  report?:Report;
+  pause?:()=>void;
+  startPractice?:()=>void;
   beat:number;part:number;file:string;holdLength?:boolean;focus?:string;
   guided?:boolean;task?:string;continuous?:boolean;reading?:boolean;
 };
@@ -26,15 +26,25 @@ const PlaneContext=createContext<[boolean,(value:boolean)=>void]>([false,()=>{}]
 export const usePlaneMode=()=>useContext(PlaneContext);
 export const useVectorCue=()=>useContext(CueContext);
 
+// The first exercise can be a silent wait within a continuous visit.
+// Starting another exercise releases active narration, preserving explicit pauses.
+export function SelfStudy({children}:{children:ReactNode}){
+  const {startPractice}=useVectorCue();
+  return <div className="vi-practice space-y-5" onPointerDownCapture={startPractice}
+    onClickCapture={startPractice} onKeyDownCapture={e=>{
+      if(['Enter',' '].includes(e.key)||e.key.startsWith('Arrow'))startPractice?.();
+    }}>{children}</div>;
+}
+
 const layout={
-  panels:'.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.vt-return-plot,.vt-pq,.vf-plot,.vf-options',
+  panels:'.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.vt-pq,.vf-plot,.vf-options',
   preferredText:'#investigation > p',
-  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.vt-question,.vt-calc,.vf-target,.vf-review,.vf-place,.vf-size',
+  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.vt-calc,.vf-target,.vf-review,.numeric-check,.vf-size',
   question:{y:'.vi-triangle'},
 };
 
-export function VectorGuide({s,teacher,hint,prefs,children}:{
-  s:VectorState;teacher:boolean;hint:string;prefs:Preferences;children:ReactNode;
+export function VectorGuide({s,teacher,prefs,children}:{
+  s:VectorState;teacher:boolean;prefs:Preferences;children:ReactNode;
 }){
   const [exploring,setExploring]=useState(!s.building&&!teacher);
   const corrected=useRef(s.compared&&!s.built);
@@ -47,8 +57,8 @@ export function VectorGuide({s,teacher,hint,prefs,children}:{
   const invitation=id==='slide'&&s.reached<stage.compare?'translate':
     id==='try'?'drag':id==='draw'&&exploring?'build':id==='06'&&!s.d?'place':
     (id==='12'&&g.part===1||id==='pick'||id==='negative')&&!complete(s)?'chooseY':
-    id==='move'&&!s.shifted?'shift':id&&isEarlier(id)?journeyInvitation(id,s):invited(id);
-  const {task,report}=g.handoff(invitation);
+    id==='move'&&!s.shifted?'shift':id!=='35'?journeyInvitation(id,s):undefined;
+  const {task}=g.handoff(invitation);
   const beat=step?.beat??0;
   const actions=useRef(go);
   useLayoutEffect(()=>{actions.current=go});
@@ -56,12 +66,11 @@ export function VectorGuide({s,teacher,hint,prefs,children}:{
   useLayoutEffect(()=>{
     const old=previous.current;
     previous.current={s,exploring};
-    if(!id||!isEarlier(id)||step?.kind==='done')return;
+    if(!id||id==='35')return;
     if(beat>=19){
       if(local||g.error)return;
-      const reply=journeyResponse(id,old.s,s);
+      const reply=journeyResponse(id,s);
       if(reply&&reply!==id)g.respond(reply);
-      else if(s.first!==old.s.first)g.respond();
       return;
     }
     const moved=!equal(old.s.offset,s.offset);
@@ -125,14 +134,13 @@ export function VectorGuide({s,teacher,hint,prefs,children}:{
   },[id,s.offset,g.root]);
 
   const holdLength=continuous&&(beat<15||id==='straight'||id==='15'&&g.part<3);
-  return <GuidedLesson guide={g} sections={vectorSections} voice="女聲 1" beats={35}
+  return <GuidedLesson guide={g} sections={vectorSections} voice="女聲 1" description="觀念導讀" note="隨堂練習由你自己完成。"
     className="vector-guide" captions={prefs.captions} task={task} layout={layout}
     glossary={{diagram:vectorSketch,describe:vectorDefinition}}>
     {focus=><PlaneContext.Provider value={[exploring,setExploring]}>
-      <CueContext.Provider value={{report,continuous,guided,task,beat,file:id??'',part:g.part,focus,holdLength,reading}}>
+      <CueContext.Provider value={{pause:g.pause,startPractice:id==='workPQ'?undefined:id==='practice'?()=>go('workPQ'):step&&!g.paused?g.stop:undefined,continuous,guided,task,beat,file:id??'',part:g.part,focus,holdLength,reading}}>
         {children}
       </CueContext.Provider>
-      {!teacher&&<BearTutor toast={null} activeHelp={{hint}}/>}
     </PlaneContext.Provider>}
   </GuidedLesson>;
 }

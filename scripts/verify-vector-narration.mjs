@@ -36,7 +36,7 @@ try{
     await page.goto(base+'?from=bookmark&guide='+key+route);
     await page.waitForURL(base+'?from=bookmark'+route);
     await $('.vn-entry').waitFor();
-    assert.match(await $('.vn-entry').innerText(),/女聲 1 · 全課 35 拍/);
+    assert.match(await $('.vn-entry').innerText(),/女聲 1 · 觀念導讀/);
     assert.equal(await progress(),saved);
     assert.equal(await dock.count(),0);
     assert.ok(await audio.evaluate(a=>a.paused&&!a.hasAttribute('src')));
@@ -64,6 +64,33 @@ try{
   await $('.vf-review').waitFor();
   const visible=await $('[data-vn-from]').evaluateAll(els=>els.map(n=>Number(n.dataset.vnFrom)));
   assert.deepEqual(visible.slice().sort((a,b)=>a-b),sections.map(s=>s.from));
+  // The adjacent concepts can be read or replayed independently of the exercise.
+  const finish=()=>audio.evaluate(a=>{a.currentTime=a.duration-.13});
+  await $('[data-vn-from="18"]').click();
+  for(const id of ['18','why']){await status(id);await finish()}
+  await dock.waitFor({state:'detached'});
+  const card=$('.worked-example'), active=card.locator('.worked-line[aria-current=step]');
+  const layout=()=>card.locator('.worked-line').evaluateAll(lines=>lines.map(el=>[el.offsetTop,el.offsetHeight]));
+  const initialLayout=await layout();
+  const before=requested.length;
+  await card.locator('.vn-listen').click();
+  for(const id of ['exampleRead','exampleOrder','exampleX','exampleY','exampleNorm','exampleResult']){
+    await status(id);
+    assert.equal(await active.count(),1);
+    if(id==='exampleX'){
+      await button('暫停').click();await status(id,'paused');
+      assert.equal(await active.count(),0);
+      assert.deepEqual(await layout(),initialLayout);
+      await button('繼續聽').click();await status(id);
+      await button('重聽這句').click();await status(id);
+      assert.equal(await active.getAttribute('data-line'),'difference');
+    }
+    await finish();
+  }
+  await dock.waitFor({state:'detached'});
+  assert.ok(requested.slice(before).every(url=>url.includes('/f1/example1/')));
+  assert.equal(await active.count(),0);
+  assert.deepEqual(await layout(),initialLayout);
   await $('[data-vn-from="35"]').click();await status('35');
   await button('全課已展開').click();
   await dock.waitFor({state:'detached'});
@@ -76,5 +103,6 @@ try{
   assert.ok(await button('核對箭頭').isVisible());
   assert.deepEqual(errors,[]);
   console.log('PASS legacy URLs, preferences, local listening, teacher view, missing audio and retry');
-  await auditGuide(page,{steps,sections,beats:35,audioRoot:'/audio/vector-basics/f1/'});
+  assert.deepEqual(sections.filter(s=>s.from>23).map(s=>s.from),[35]);
+  await auditGuide(page,{steps,sections,beats:35,insertedBeats:[18.5],silentBeats:[24,25,26,27,28,29,30,31,32,33,34],autoClose:true,audioRoot:'/audio/vector-basics/f1/'});
 }finally{await browser.close()}

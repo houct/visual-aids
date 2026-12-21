@@ -1,4 +1,5 @@
 import type { lessonProgress } from '../progress';
+import type { NumericWork } from '../components/NumericCheck';
 
 export type Point = [number, number];
 export const plus = ([x,y]:Point,[u,v]:Point):Point => [x+u,y+v];
@@ -24,14 +25,14 @@ export const matches=(i:number)=>equal(displacement(...arrows[i]),[2,1]);
 
 export function compare(d:Point) {
   const v=displacement(c,d);
-  if(equal(v,ab))return '兩支箭頭的起點一對齊，終點也重合。從 C 出發，同樣向右 3 格、向上 2 格。';
+  if(equal(v,ab))return '起點對齊，終點也重合。兩支箭頭都向右 3 格、向上 2 格。';
   if(equal(c,d))return '現在起點和終點重合了。從 C 出發，先沿水平方向數格子。';
-  if(equal(d,ab))return '兩支箭頭一樣長，方向卻不同。(3, 2) 說的是從 C 要走幾格。你畫的箭頭向右幾格、向上幾格？';
+  if(equal(d,ab))return '兩支箭頭一樣長，方向卻不同。從 C 到 D，向右、向上各幾格？';
   if(equal(plus(ab,v),[0,0]))return '兩支箭頭正好反向。請從 C 按照 A 到 B 的方向再走一次。';
   if(v[0]===ab[0])return '向右 3 格，這一步對了。保留 D 的橫坐標，從 C 的高度往上數。';
   if(v[1]===ab[1])return '向上 2 格，這一步對了。保留 D 的縱坐標，再看從 C 要往右走幾格。';
   if(Math.hypot(...v)===Math.hypot(...ab))return '長度相同，但箭頭指向不同。比較水平與鉛直方向各走了幾格。';
-  return '把起點對齊後，兩個箭頭沒有重合。從 C 開始，比較兩支箭頭向右、向上各走了幾格。';
+  return '起點對齊了，終點沒重合。比較兩支箭頭向右、向上各幾格。';
 }
 
 export const vectorBasics={
@@ -39,7 +40,7 @@ export const vectorBasics={
   practice:[
     {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightharpoon{PQ}$ 和它的長度。',answers:[...components(pq),Math.hypot(...components(pq))]},
     {question:'每格為 1 單位。選出所有與 $(2,1)$ 相等的向量。',answers:arrows.map((_,i)=>i).filter(matches)},
-    {question:'已知 $A=(4,1)$、$B=(1,5)$、$C=(2,-1)$。若 $\\overrightharpoon{CD}=\\overrightharpoon{AB}$，求 $D$ 的坐標與 $\\left|\\overrightharpoon{CD}\\right|$。',answers:[...endD,Math.hypot(...components(transfer))]},
+    {question:'已知 $A=(4,1)$、$B=(1,5)$、$C=(2,-1)$。將向量 $\\overrightharpoon{AB}$ 平移，使起點移到 $C$，終點為 $D$。求 $D$ 的坐標與 $\\left|\\overrightharpoon{CD}\\right|$。',answers:[...endD,Math.hypot(...components(transfer))]},
   ],
 };
 
@@ -85,7 +86,7 @@ export function moveCard(work:Draft,terms:Point[],card:number,destination:number
 // A milestone stays open when the student moves a figure back to compare.
 export const stage={intro:0,compare:1,length:2,origin:3,position:4,zero:5,returnTrip:6,reverse:7,practice:8};
 export type VectorState={
-  version:3;
+  version:4;
   reached:number;
   shifted:boolean;
   offset:Point;
@@ -96,39 +97,46 @@ export type VectorState={
   example:Draft|null;
   scale:number;
   swapped:boolean;
-  returnChoice?:number;
   first:Draft;
   firstLength:boolean;
   selected:number[];
   identified:boolean;
-  last:Draft;
-  endpoint:Point|null;
-  placed:boolean;
-  lastLength:boolean;
+  transferWork:NumericWork;
   legacy:number;
   floor:number;
   legacyFinished:boolean;
 };
 export const fresh:VectorState={
-  version:3,reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  version:4,reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
   example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,selected:[],
-  identified:false,last:blank(transfer),endpoint:null,placed:false,lastLength:false,
+  identified:false,transferWork:{values:['','',''],correct:[false,false,false]},
   legacy:0,floor:0,legacyFinished:false,
 };
 type OldState=Partial<Omit<VectorState,'version'>>&{
-  version?:1|2; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
+  last?:Draft; endpoint?:Point|null; endpointDraft?:[string,string]; placed?:boolean; lastLength?:boolean;
+  version?:1|2|3; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
   attempts?:number[]; finished?:boolean; count?:number; rows?:number[][]; checked?:boolean[];
 };
 export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical);
-export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && s.lastLength);
+export const transferDone=(s:VectorState)=>vectorBasics.practice[2].answers.every((_,i)=>s.transferWork.correct[i]);
+export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && transferDone(s));
 
 export function restore(saved:VectorState|OldState,previous:number):VectorState {
-  if(saved.version===3)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
+  if(saved.version===4)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
   // Preserve work that still has the same meaning. Numerical answers cannot establish
   // which subtraction the reader would have chosen in the new exercises.
   const floor=Math.min(.99,previous);
-  if(saved.version===2){
-    const old={...fresh,...saved,version:3 as const};
+  if(saved.version===2||saved.version===3){
+    // Only a checked endpoint establishes its coordinates. Old tile work
+    // keeps its progress floor without supplying a solution to the new task.
+    const {last,placed,lastLength,endpointDraft,endpoint,...rest}=saved;
+    const known=!!(placed||lastLength);
+    const xy=known?endD.map(String):endpointDraft??endpoint?.map(String)??['',''];
+    const transferWork={values:[...xy,lastLength?String(vectorBasics.practice[2].answers[2]):''],
+      correct:[known,known,!!lastLength]};
+    const old={...fresh,...rest,version:4 as const,transferWork};
+    if(saved.version===3)return {...old,scale:Math.max(0,Math.min(1,old.scale)),
+      floor:last&&solved(last,transfer)?Math.max(old.floor,floor):old.floor};
     const opened=complete(old)||old.legacy>=3;
     return {...old,floor:Math.max(old.floor,floor),scale:Math.max(0,Math.min(1,old.scale)),
       reached:opened?stage.practice:old.building||old.legacy||!equal(old.offset,fresh.offset)?stage.compare:stage.intro,
@@ -156,10 +164,10 @@ export function vectorProgress(s:VectorState,progress:typeof lessonProgress) {
     [s.reached>=stage.compare&&!s.legacy,'read',14],[s.building&&!s.legacy,'read',20],[s.built,'figure',30],
     [!!s.example,'read',18],[complete(s),'choice',15],
     [s.reached>=stage.position&&!s.legacy,'figure',18],[s.reached>=stage.returnTrip&&!s.legacy,'figure',8],
-    [s.reached>=stage.practice&&!s.legacy,'figure',12],
+    [s.reached>=stage.reverse&&!s.legacy,'figure',12],
     [accepted(s.first,pq,0),'blank',36],[accepted(s.first,pq,1),'blank',0],[s.firstLength,'choice',0],
-    [s.identified,'figure',10],[solved(s.last,transfer),'blank',12],[s.placed,'figure',0],
-    [s.lastLength,'choice',10],
+    [s.identified,'figure',10],
+    [s.transferWork.correct[0],'blank',0],[s.transferWork.correct[1],'blank',0],[s.transferWork.correct[2],'blank',0],
   ]);
   return Math.max(s.floor,credit);
 }
