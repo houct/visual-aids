@@ -17,7 +17,7 @@ export function VectorExample(){
       {id:'difference',lhs:<Tex math="\overrightharpoon{AB}"/>,body:<>
         <Tex math="{}=("/><FigureRef id="exX" label="對照水平分量"><Tex math="-5-(-2)"/></FigureRef>
         <Tex math=",\,"/><FigureRef id="exY" label="對照鉛直分量"><Tex math="5-1"/></FigureRef><Tex math=")"/>
-      </>,note:<>注意　<Tex math="-5-(-2)=-5+2"/></>},
+      </>},
       {id:'pair',lhs:null,body:<><Tex math="{}="/><FigureRef id="exVector" label="對照例題的向量 AB"><Tex math="(-3,4)"/></FigureRef></>},
       {id:'length',body:'將兩個分量的平方和開根號，得'},
       {id:'squares',lhs:<Tex math="|\overrightharpoon{AB}|"/>,body:<><Tex math="{}="/>

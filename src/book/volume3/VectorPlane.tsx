@@ -15,16 +15,16 @@ const matrix=(p:Point)=>'translate('+px(p).join(' ')+')';
 const ticks=(n:number)=>Array.from({length:n},(_,i)=>i);
 const steps:Record<string,Point>={ArrowLeft:[-1,0],ArrowDown:[0,-1],ArrowUp:[0,1],ArrowRight:[1,0]};
 
-export function Arrow({start,end,color,wide=false,trace=false}:{
-  start:Point;end:Point;color:string;wide?:boolean;trace?:boolean;
+export function Arrow({start,end,color,wide=false,trace=false,size=1}:{
+  start:Point;end:Point;color:string;wide?:boolean;trace?:boolean;size?:number;
 }) {
   const [dx,dy]=displacement(start,end),length=Math.hypot(dx,dy);
-  if(length<.1)return <circle cx={start[0]} cy={start[1]} r="7" stroke={color} strokeWidth="3" fill="#fff"/>;
-  const head=Math.min(length*.55,wide?18:14);
+  if(length<.1)return <circle cx={start[0]} cy={start[1]} r={7*size} stroke={color} strokeWidth={3*size} fill="#fff"/>;
+  const head=Math.min(length*.55,(wide?18:14)*size);
   return <g transform={'translate('+start.join(' ')+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')'}>
-    <path className={trace?'vi-travel':undefined} pathLength="1" d={'M0 0 H'+(length-head*.75)} fill="none" stroke={color} strokeWidth={wide?8:4} strokeLinecap="round"/>
+    <path className={trace?'vi-travel':undefined} pathLength="1" d={'M0 0 H'+(length-head*.75)} fill="none" stroke={color} strokeWidth={(wide?8:4)*size} strokeLinecap="round"/>
     <path className={trace?'vi-tip':undefined} d={'M'+length+' 0l-'+head+' '+head*.45+'v-'+head*.9+'Z'} fill={color}/>
-    <circle r="4.7" fill="#fff" stroke={color} strokeWidth="2.8"/>
+    <circle r={4.7*size} fill="#fff" stroke={color} strokeWidth={2.8*size}/>
   </g>;
 }
 
