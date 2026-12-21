@@ -13,7 +13,7 @@ import { Tex } from '../components/MathFormula';
 import { EditorialRow,StepReveal,SubReveal,TextbookLayout } from '../components/TextbookLayout';
 import { useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
-import { finished,fresh,restore,stage,vectorProgress,type VectorState } from './vectorModel';
+import { finished,fresh,restore,stage,transferDone,vectorProgress,type VectorState } from './vectorModel';
 import { VectorPlane } from './VectorPlane';
 import { Components,Variant,ToOrigin,type WorkProps } from './VectorWork';
 import { VectorExample } from './VectorExample';
@@ -34,9 +34,9 @@ function Guide(){
   </details>;
 }
 
-function Summary(){
+function Summary({showReview}:{showReview:boolean}){
   return <section className="vi-summary" aria-labelledby="vi-summary-title">
-    <Review/>
+    {showReview?<Review/>:<h2 id="vi-summary-title" className="c3-heading">本課重點整理</h2>}
     <dl className="book-prose">
       <dt>向量的意義</dt>
       <dd>有向線段的方向和長度分別表示向量的方向和大小。平移整支箭頭，向量不變。</dd>
@@ -154,7 +154,7 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
         </SelfStudy>
       </ReadingBeat>
       <ReadingBeat as="section" visible={finished(s)||teacher} className="space-y-5">
-        <Summary/>
+        <Summary showReview={teacher||transferDone(s)}/>
         {readings.filter(item=>item.lessons.some(key=>key===lesson.code)).map(item=>
           <a key={item.slug} className="c3-link" href={readingUrl(item)}>{item.series} · {item.title}<ArrowRight size={16}/></a>)}
         <nav aria-label="課末導覽" className="vi-actions border-t border-stone-200 pt-5">

@@ -2,24 +2,20 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
-import type { Links } from '../components/guidedReading/FigureReferences';
 import { accepted, bankFor, components, moveCard, rowValues, signed, solved, type Draft, type Point } from './vectorModel';
 
 const partner=(index:number)=>index%2===0?index+1:index-1;
 const axis=['水平','鉛直'];
-export const operand=(n:number)=>n<0?'('+n+')':String(n);
 type Target=number|'bank'|null;
 type Props={
   terms:Point[];
   work:Draft;
   setWork:(draft:Draft)=>void;
   names:string;
-  links?:Links;
-  marker?:string;
-  axes?:[string,string];
+  emphasis?:number;
 };
 
-export function Differences({terms,work,setWork,names,links,marker,axes}:Props){
+export function Differences({terms,work,setWork,names,emphasis}:Props){
   const root=useRef<HTMLDivElement>(null);
   const lastReturn=useRef<number|null>(null);
   const drag=useRef<{id:number;x:number;y:number;card:number;moved:boolean}|null>(null);
@@ -104,9 +100,8 @@ export function Differences({terms,work,setWork,names,links,marker,axes}:Props){
           {n===null?'':j===1&&n<0?'('+signed(n)+')':signed(n)}
         </button>;
       };
-      const ref=axes?.[i]??(i?'pqY':'pqX');
-      return <div className="vi-expression" role="group" aria-label={axis[i]+'列式'} key={i} data-emphasis={marker===ref}>
-        {links?<button {...links.link(ref)}>{axis[i]}</button>:<strong>{axis[i]}</strong>}{cell(0)}<span>−</span>{cell(1)}<span>＝</span>
+      return <div className="vi-expression" role="group" aria-label={axis[i]+'列式'} key={i} data-emphasis={emphasis===i}>
+        <strong>{axis[i]}</strong>{cell(0)}<span>−</span>{cell(1)}<span>＝</span>
         <output aria-live="polite">{value}</output>
         {locked(i)&&<Check className="vi-ok" aria-label="正確" size={17}/>}
       </div>;

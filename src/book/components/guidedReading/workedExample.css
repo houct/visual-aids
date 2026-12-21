@@ -1,5 +1,7 @@
 .worked-example { max-width:760px; }
 .worked-example [data-example] { animation:none; }
+.worked-figure { min-width:0; }
+.worked-solution { container-type:inline-size; }
 .worked-line {
   position:relative;
   margin-inline:-.55rem;
@@ -25,7 +27,16 @@
 @media(max-width:610px) {
   .worked-example [data-example] { padding:.8rem .9rem; }
   .worked-example .worked-line { font-size:1rem; line-height:1.75; }
+}
+@container (max-width:450px) {
   .worked-example .worked-note { flex-basis:100%; margin-inline-start:3.85em; font-size:.92rem; }
+}
+@media(max-width:767px) {
+  .worked-example [data-example]:has(.worked-figure) > .grid { row-gap:.45rem; }
+}
+@media(max-width:360px) {
+  .worked-example [data-example] > .flex { gap:.35rem; }
+  .worked-example [data-example] > .flex > span:last-child { font-size:15px; }
 }
 @media(prefers-reduced-motion:no-preference) {
   .worked-line { transition:background-color .36s,box-shadow .36s; }

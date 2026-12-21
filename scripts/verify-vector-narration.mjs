@@ -78,10 +78,16 @@ try{
     await status(id);
     assert.equal(await active.count(),1);
     if(id==='exampleX'){
+      const triangle=card.locator('.ve-triangle');
+      assert.equal(await triangle.getAttribute('data-focus'),'exX');
       await button('暫停').click();await status(id,'paused');
       assert.equal(await active.count(),0);
       assert.deepEqual(await layout(),initialLayout);
+      await triangle.locator('[data-link=exY]').tap();
+      assert.equal(await card.locator('button[data-link=exY]').getAttribute('data-lit'),'true');
+      assert.equal(await triangle.getAttribute('data-focus'),'exY');
       await button('繼續聽').click();await status(id);
+      assert.equal(await triangle.getAttribute('data-focus'),'exX');
       await button('重聽這句').click();await status(id);
       assert.equal(await active.getAttribute('data-line'),'difference');
     }

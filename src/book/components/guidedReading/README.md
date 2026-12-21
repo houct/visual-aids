@@ -48,10 +48,10 @@ return <GuidedLesson guide={g} sections={sections} voice="女聲 1"
 
 ### 從示範交給學生
 
-- [例題 1](../../volume3/VectorExample.tsx) 的題面、理由和算式由 [WorkedExample](./WorkedExample.tsx) 一次排好。分鏡沿用原課拍號，在 18 和 19 之間插入 `18.5`，驗收以 `insertedBeats` 指定。依音檔中的句子起點帶讀各行，短螢幕分坐標與長度兩段取景。暫停、停止或自讀時保留全文。
+- [例題 1](../../volume3/VectorExample.tsx) 的題面、理由、算式和選用的附圖由 [WorkedExample](./WorkedExample.tsx) 一次排好。分鏡沿用原課拍號，在 18 和 19 之間插入 `18.5`，驗收以 `insertedBeats` 指定。依音檔中的句子起點帶讀各行，短螢幕分坐標與長度兩段取景。[附圖](../../volume3/VectorExampleFigure.tsx) 依 `marks` 同步標示，沿用該行解說。暫停、停止或自讀時保留全文，透過 `FigureRef` 和 `useLessonLinks` 雙向對照。
 - 整堂導讀在例題講完後交給學生。第 1 題尚未完成時，由 `workPQ` 等學生列式並選對長度，作答全程無語音。完成才接圖 3。已完成的學生再聽時可直接接續。局部聆聽在原段落結束。
 - [圖 3](../../volume3/VectorJourney.tsx) 固定使用同一個圖框、一列讀數和「去程、重合、回程」。拖曳中預覽，放手才判斷重合。學生可直接從重合切到回程。示範借用同一張圖，不寫入學生的進度。縮放至一半留給係數積，原第 24、25 拍的折返題不再使用。
-- [第 26～27 拍](../../volume3/VectorCalculation.tsx) 在同一張圖列式與核對。移動數字只編輯草稿，按「核對列式」才觸發回饋。保留正確的列，讓學生修正另一列。兩列正確後才顯示說明，長度留給學生接著算。
+- [隨堂練習 1](../../volume3/VectorCalculation.tsx) 與例題共用 `SolutionBlock`，沒有附圖。移動數字只編輯草稿，按「核對列式」才觸發回饋。保留正確的列，讓學生修正另一列。兩列正確後再選長度算式。
 
 ## 自讀與伴讀共用教材
 

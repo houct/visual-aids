@@ -318,7 +318,7 @@ d:\GitHub\visual-aids\
 
 **把開發時間留給有教學價值的互動。** 優先試用現有判答、提示和圖層。若新增動畫能顯示靜圖難以看出的變化，或讓學生辨別兩種解法的差異，就值得另做。若只是重播例題，可讓學生就近回看，省下另一套圖解、配音與控制項的製作及維護成本。
 
-**課例　ⅢA·3-1.1**　「位置向量」後的[例題 1](src/book/volume3/VectorExample.tsx)用圖 2 的兩點寫出完整解法，[女聲 1 的分鏡](src/book/volume3/vectorExampleGuide.ts)把「減去負數」的提醒放在相減那一行。緊接的[隨堂練習 1](src/book/volume3/VectorPractice.tsx)改為向右、向下。整課導讀[等學生列式、選對長度才接圖 3](src/book/volume3/vectorThird.ts)，已有完成紀錄時可直接續講。
+**課例　ⅢA·3-1.1**　「位置向量」後的[例題 1](src/book/volume3/VectorExample.tsx)示範從 A 到 B 向左、向上的位移。自讀或暫停時可在算式和附圖之間雙向對照。[女聲 1](src/book/volume3/vectorExampleGuide.ts)逐行講解，附圖只做同步標示。緊接的[隨堂練習 1](src/book/volume3/VectorPractice.tsx)沿用題幹與「解」的版式，撤去附圖，讓學生自行判斷向右、向下的兩個分量。整課導讀[等學生列式、選對長度才接圖 3](src/book/volume3/vectorThird.ts)，已有完成紀錄時可直接續講。
 
 <a id="independent-workflow"></a>
 

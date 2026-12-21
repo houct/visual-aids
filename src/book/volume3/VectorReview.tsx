@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Check } from 'lucide-react';
 import { PracticeCard } from '../components/LessonBlocks';
 import { GlossaryWord } from '../components/guidedReading/ReadingGlossary';
@@ -6,7 +6,7 @@ import { Arrow,green,indigo,ochre } from './VectorPlane';
 import { useVectorHelp, WalkDemo } from './VectorHelp';
 import { Listen,useVectorCue } from './VectorNarrator';
 import { useLessonLinks } from '../components/guidedReading/FigureReferences';
-import { arrows,matches,pair,vectorBasics,type Point } from './vectorModel';
+import { arrows,matches,operand,signed,pair,vectorBasics,transferA,transferB,startC,endD,transferStep,type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 
 const pixel=([x,y]:Point):Point=>[14+28*x,72-28*y];
@@ -81,35 +81,41 @@ export function MatchArrows({s,teacher,update}:WorkProps){
 }
 
 // The two arrows share one scale. Only the demonstration copy translates.
+const onPlane=([x,y]:Point):Point=>[137+11*x,52-11*y];
+const a=onPlane(transferA),b=onPlane(transferB),c=onPlane(startC),d=onPlane(endD);
+const slide={'--vf-slide':`translate(${c[0]-a[0]}px,${c[1]-a[1]}px)`} as CSSProperties;
+const subtraction=endD.map((n,i)=>signed(n)+' − '+operand(startC[i]).replace('-', '−')).join(', ');
+const ab='M'+a+'L'+b,cd='M'+c+'L'+d,legs='M'+c+'H'+d[0]+'V'+d[1];
 export function Review(){
   const {focus}=useVectorCue();
   const {link}=useLessonLinks();
   const [replay,setReplay]=useState(0);
   const rows=[
-    ['diffCD','終點減起點，求位移','(−1 − 2, 3 − (−1)) = (−3, 4)'],
-    ['sumCD','起點加位移，找終點','(2, −1) + (−3, 4) = (−1, 3)'],
-    ['compareCD','比較兩個分量','AB 和 CD 的位移都是 (−3, 4)'],
+    ['diffCD','終點減起點，求位移','('+subtraction+') = '+pair(transferStep)],
+    ['sumCD','起點加位移，找終點',pair(startC)+' + '+pair(transferStep)+' = '+pair(endD)],
+    ['compareCD','比較兩個分量','AB 和 CD 的位移都是 '+pair(transferStep)],
   ];
   return <div className="vf-recap">
     <h2 className="c3-heading" id="vi-summary-title">本課重點整理<Listen from={35}/></h2>
     <div className="vf-review">
-      <svg className="vf-plot" viewBox="0 0 244 158" role="img" data-refs="diffCD sumCD compareCD" aria-label="藍色箭頭向左平移 2 格，再向下平移 2 格，與綠色箭頭重合">
-        <g stroke="#d8d8cd" strokeDasharray="4 4" fill="none"><path d="M170 98L130 138M110 18L70 58M130 138H70V58"/></g>
-        <path d="M170 98L110 18" stroke="#ffdb87" strokeWidth="17" opacity={focus==='compareCD'?.85:0}/>
-        <path d="M130 138L70 58" stroke="#ffdb87" strokeWidth="17" opacity={focus==='compareCD'||focus==='diffCD'?.8:0}/>
-        {focus==='sumCD'&&<path d="M130 138H70V58" stroke={ochre} strokeWidth="4" fill="none"/>}
-        <Arrow start={[170,98]} end={[110,18]} color={indigo}/>
-        {replay>0&&<g key={replay} opacity=".6" className="vf-overlay-demo" pointerEvents="none" aria-hidden="true">
-          <Arrow start={[170,98]} end={[110,18]} color={indigo} wide/>
+      <svg className="vf-plot" viewBox="0 0 244 158" role="img" data-refs="diffCD sumCD compareCD" aria-label="藍色箭頭向右平移 1 格，再向下平移 4 格，與綠色箭頭重合">
+        <g stroke="#d8d8cd" strokeDasharray="4 4" fill="none"><path d={'M'+a+'L'+c+'M'+b+'L'+d+legs}/></g>
+        <path d={ab} stroke="#ffdb87" strokeWidth="15" opacity={focus==='compareCD'?.85:0}/>
+        <path d={cd} stroke="#ffdb87" strokeWidth="15" opacity={focus==='compareCD'||focus==='diffCD'?.8:0}/>
+        {focus==='sumCD'&&<path d={legs} stroke={ochre} strokeWidth="4" fill="none"/>}
+        <Arrow start={a} end={b} color={indigo}/>
+        {replay>0&&<g key={replay} opacity=".6" className="vf-overlay-demo" style={slide} pointerEvents="none" aria-hidden="true">
+          <Arrow start={a} end={b} color={indigo} wide/>
         </g>}
-        <Arrow start={[130,138]} end={[70,58]} color={green}/>
+        <Arrow start={c} end={d} color={green}/>
         <g fontSize="16" fontWeight="600">
-          <text x="181" y="104" fill={indigo}>A</text><text x="91" y="19" fill={indigo}>B</text>
-          <text x="141" y="144" fill={green}>C (2, −1)</text><text x="0" y="50" fill={green}>D (−1, 3)</text>
+          <text x={a[0]+10} y={a[1]+5} fill={indigo}>A</text><text x={b[0]-21} y={b[1]} fill={indigo}>B</text>
+          <text x={c[0]+9} y={c[1]+7} fill={green}>C {pair(startC)}</text>
+          <text x={d[0]-45} y={d[1]+23} fill={green}>D {pair(endD)}</text>
         </g>
-        <path {...link('compareCD')} d="M179 100L110 18" stroke="transparent" strokeWidth="33"/>
-        <path {...link('diffCD')} d="M130 138L70 58" stroke="transparent" strokeWidth="32"/>
-        <path {...link('sumCD')} d="M212 138H70V69" stroke="transparent" strokeWidth="27" fill="none"/>
+        <path {...link('sumCD')} d={legs} stroke="transparent" strokeWidth="28" fill="none"/>
+        <path {...link('compareCD')} d={ab} stroke="transparent" strokeWidth="28"/>
+        <path {...link('diffCD')} d={cd} stroke="transparent" strokeWidth="28"/>
       </svg>
       <div>{rows.map(([id,rule,example])=><button key={id} {...link(id)} data-mark={focus===id}>
         <b>{rule}</b><span>{example}</span></button>)}</div>

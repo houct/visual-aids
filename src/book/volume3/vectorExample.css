@@ -1,0 +1,27 @@
+.ve-triangle { display:block; width:100%; height:auto; max-height:242px; margin:auto; }
+.vi .worked-example button[data-link] {
+  background:rgb(var(--ink-rgb) / .065);
+  font-weight:inherit;
+  line-height:1.45;
+}
+.vi .worked-example button[data-lit=true] {
+  background:#ffe8a5;
+  box-shadow:0 0 0 2px #ffe8a5;
+}
+.vi .worked-example button[data-link=exX] { --ink-rgb:8 103 84; }
+.vi .worked-example button[data-link=exY] { --ink-rgb:158 68 9; }
+.vi .worked-example .worked-rhs { white-space:nowrap; }
+.vi .worked-example .worked-rhs button { vertical-align:baseline; }
+@media(max-width:767px) {
+  .ve-triangle { height:clamp(160px,28svh,215px); }
+}
+@media(max-width:767px) and (max-height:660px) {
+  .ve-triangle { height:142px; }
+  .vi .worked-example .worked-line { padding-block:1px; line-height:1.55; }
+  .vi .worked-example .worked-equation + .worked-line { margin-top:0; }
+  .vi .worked-example .order-last { padding-top:4px; }
+  .vi .worked-example .worked-solution { margin-top:0; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ve-highlights > * { transition:opacity .32s; }
+}

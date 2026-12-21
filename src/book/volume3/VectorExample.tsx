@@ -1,20 +1,27 @@
 import { Tex } from '../components/MathFormula';
+import { FigureRef } from '../components/guidedReading/FigureReferences';
 import { WorkedExample } from '../components/guidedReading/WorkedExample';
 import { useVectorCue } from './VectorNarrator';
-import { exampleSection } from './vectorExampleGuide';
+import { VectorExampleFigure } from './VectorExampleFigure';
+import { exampleSection, exampleSteps, isExample } from './vectorExampleGuide';
 
 export function VectorExample(){
-  const {beat,reading,focus}=useVectorCue();
+  const {file,part,reading,focus}=useVectorCue();
+  const speech=!reading&&isExample(file)?exampleSteps[file]:undefined;
   return <WorkedExample num={1} title="求向量的坐標與長度" from={exampleSection.from}
-    active={!reading&&beat===exampleSection.from?focus:undefined}
-    problem={<>已知 <Tex math="A=(-2,1)"/>、<Tex math="B=(1,5)"/>，求 <Tex math="\overrightharpoon{AB}"/> 的坐標與長度。</>}
+    active={speech?focus:undefined} figure={<VectorExampleFigure spoken={speech?.marks[part]}/>}
+    problem={<>已知 <FigureRef id="exA" label="對照起點 A"><Tex math="A=(-2,1)"/></FigureRef>、
+      <FigureRef id="exB" label="對照終點 B"><Tex math="B=(-5,5)"/></FigureRef>，<span className="whitespace-nowrap">求 <Tex math="\overrightharpoon{AB}"/> 的坐標與長度。</span></>}
     lines={[
-      {id:'order',body:<>起點 <Tex math="A"/> 不在原點。用終點 <Tex math="B"/> 的坐標減去起點 <Tex math="A"/> 的坐標，得</>},
-      {id:'difference',lhs:<Tex math="\overrightharpoon{AB}"/>,body:<Tex math="{}=(1-(-2),\,5-1)"/>,
-        note:<>注意　<Tex math="1-(-2)=1+2=3"/></>},
-      {id:'pair',lhs:null,body:<Tex math="{}=(3,4)"/>},
-      {id:'length',body:'把兩個分量分別平方，相加後再開根號，得'},
-      {id:'squares',lhs:<Tex math="|\overrightharpoon{AB}|"/>,body:<Tex math="{}=\sqrt{3^2+4^2}"/>},
-      {id:'result',lhs:null,body:<Tex math="{}=\sqrt{25}=5"/>},
+      {id:'order',body:'用終點坐標減去起點坐標，得'},
+      {id:'difference',lhs:<Tex math="\overrightharpoon{AB}"/>,body:<>
+        <Tex math="{}=("/><FigureRef id="exX" label="對照水平分量"><Tex math="-5-(-2)"/></FigureRef>
+        <Tex math=",\,"/><FigureRef id="exY" label="對照鉛直分量"><Tex math="5-1"/></FigureRef><Tex math=")"/>
+      </>,note:<>注意　<Tex math="-5-(-2)=-5+2"/></>},
+      {id:'pair',lhs:null,body:<><Tex math="{}="/><FigureRef id="exVector" label="對照例題的向量 AB"><Tex math="(-3,4)"/></FigureRef></>},
+      {id:'length',body:'將兩個分量的平方和開根號，得'},
+      {id:'squares',lhs:<Tex math="|\overrightharpoon{AB}|"/>,body:<><Tex math="{}="/>
+        <FigureRef id="exSquares" label="對照兩股與斜邊"><Tex math="\sqrt{(-3)^2+4^2}"/></FigureRef></>},
+      {id:'result',lhs:null,body:<><Tex math="{}="/><FigureRef id="exLength" label="對照例題的向量長度"><Tex math="\sqrt{25}=5"/></FigureRef></>},
     ]}/>;
 }

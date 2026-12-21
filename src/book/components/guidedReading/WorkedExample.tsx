@@ -12,14 +12,15 @@ type Line = {
   note?: ReactNode;
 };
 
-export function WorkedExample({num, title, from, active, problem, lines}:{
-  num:number; title:string; from?:number; active?:string; problem:ReactNode; lines:Line[];
+export function WorkedExample({num, title, from, active, problem, figure, lines}:{
+  num:number; title:string; from?:number; active?:string; problem:ReactNode; figure?:ReactNode; lines:Line[];
 }){
   const mark=(id:string)=>({
     'data-line':id, 'aria-current':active===id?'step' as const:undefined,
   });
   return <section className="worked-example" aria-label={`例題 ${num}　${title}`}>
-    <ExampleCard num={num} label="例題"
+    <ExampleCard num={num} label="例題" figureBeforeSolution={!!figure}
+      figure={figure&&<div className="worked-figure">{figure}</div>}
       title={<>{title}{from!==undefined&&<Listen from={from}/>}</>}
       problem={<div className="worked-line" {...mark('problem')}>{problem}</div>}
       solution={<div className="worked-solution">

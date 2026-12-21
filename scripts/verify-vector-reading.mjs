@@ -123,15 +123,14 @@ async function check(width,height){
         await page.keyboard.press('Escape');
       };
       assert.equal(await $('.vt-figure').count(),0);
-      await revealPair('pPoint','.vt-practice','.vt-pq',66,16);
-      await revealPair('pqY','.vt-work','.vt-pq',190,78);
+      for(const [key,x,y] of [['exA',174,176],['exB',66,32],['exX',110,183],['exY',65,105],
+        ['exVector',120,104],['exSquares',87,144],['exLength',145,91]]){
+        await revealPair(key,'.worked-example','.ve-triangle',x,y);
+      }
       for(const i of [3,1,4,2])await tap('.vt-calc .vi-bank button:nth-child('+i+')');
       await tap('.vt-calc .vi-confirm button');
-      await revealPair('pqX','.vt-explain','.vt-pq',200,16);
-      {
-        await lookup('向量的長度');
-        await revealPair('lenPQ','.vf-length-pq','.vf-length-pq svg',58,58);
-      }
+      await lookup('向量的長度');
+      assert.equal(await page.locator('[data-practice="1"] svg[role=img]').count(),0);
       await tap('[data-practice="1"] .vi-length .vi-actions button:nth-child(2)');
       assert.match(await $('.vf-length-pq .vf-note').textContent(),/13/);
       assert.doesNotMatch(await $('.vi-variant').innerText(),/一半|減半/);
@@ -155,14 +154,14 @@ async function check(width,height){
         const final=page.locator('#transfer .numeric-check');
         const fields=final.locator('input');
         assert.equal(await page.locator('#transfer svg[role=img]').count(),0);
-        await fields.nth(0).fill('2-3');
-        await fields.nth(1).fill('-1+4');
-        await fields.nth(2).fill('5');
+        await fields.nth(0).fill('2-8');
+        await fields.nth(1).fill('-1-6');
+        await fields.nth(2).fill('10');
         await tap('#transfer .nc-submit');
         assert.equal(await final.locator('input[readonly]').count(),3);
         assert.equal(await final.locator('.nc-solution').count(),1);
-        await revealPair('diffCD','.vf-review','.vf-review svg',100,98);
-        await revealPair('compareCD','.vf-review','.vf-review svg',141,59);
+        await revealPair('diffCD','.vf-review','.vf-review svg',115,96);
+        await revealPair('compareCD','.vf-review','.vf-review svg',104,52);
         assert.equal(await page.locator('[data-glossary]').count(),12);
         assert.equal(await $('[role=progressbar]').getAttribute('aria-valuenow'),'100');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

@@ -113,7 +113,7 @@ for (const [code,lesson] of Object.entries(lessons)) {
         {example:{cards:[[0,1]],checked:[true]}},{example:{cards:[[1,0]],checked:[true]}},
         {first:{cards:[[2,0],[1,3]],checked:[true,true]}},
         {first:{cards:[[2,0],[3,1]],checked:[true,true]}},{firstLength:true},{identified:true},
-        ...[1,2,3].map(n=>({transferWork:{values:['-1','3','5'],correct:[0,1,2].map(i=>i<n)}}))]){
+        ...[1,2,3].map(n=>({transferWork:{values:['-6','-7','10'],correct:[0,1,2].map(i=>i<n)}}))]){
       const before=read();
       assert.ok(before<1);
       Object.assign(s,patch);
@@ -127,13 +127,23 @@ for (const [code,lesson] of Object.entries(lessons)) {
     assert.equal(vectorProgress({...v1,transferWork:s.transferWork},lessonProgress),.84);
     const v3={...s,version:3,transferWork:undefined,last:{cards:[[1,0],[3,2]],checked:[true,true]}};
     const draft=restore({...v3,endpointDraft:['-','4']},.9);
-    assert.deepEqual(draft.transferWork.values,['-','4','']);
+    assert.deepEqual(draft.priorTransfer.values,['-','4','']);
+    assert.deepEqual(draft.transferWork,fresh.transferWork);
     assert.equal(vectorProgress(draft,lessonProgress),.9);
     const partial=restore({...v3,placed:true},.95);
-    assert.deepEqual(partial.transferWork.values,['-1','3','']);
+    assert.deepEqual(partial.transferWork,fresh.transferWork);
+    const prior={values:['-1','3','5'],correct:[true,true,true],revealed:true};
+    const v4=restore({...s,version:4,transferWork:prior},1);
+    assert.equal(vectorProgress(v4,lessonProgress),1);
+    assert.deepEqual(v4.priorTransfer,prior);
+    assert.deepEqual(v4.transferWork,fresh.transferWork);
+    assert.deepEqual(restore({...v4,transferWork:s.transferWork},1).transferWork,s.transferWork);
+    const unfinished=restore({...s,version:4,transferWork:{...prior,correct:[true,false,true]}},.96);
+    assert.equal(vectorProgress(unfinished,lessonProgress),.96);
+    assert.deepEqual(unfinished.transferWork,fresh.transferWork);
     assert.ok(vectorProgress(partial,lessonProgress)>=.95&&vectorProgress(partial,lessonProgress)<1);
     assert.equal(vectorProgress(restore({...v3,placed:true,lastLength:true},1),lessonProgress),1);
-    assert.ok(vectorProgress({...s,transferWork:{values:['','','5'],correct:[false,false,true],revealed:true}},lessonProgress)<1);
+    assert.ok(vectorProgress({...s,transferWork:{values:['','','10'],correct:[false,false,true],revealed:true}},lessonProgress)<1);
     assert.equal(vectorProgress(restore({attempts:[1,0,0]},.85),lessonProgress),.85);
     assert.equal(vectorProgress(restore({finished:true},1),lessonProgress),1);
     continue;

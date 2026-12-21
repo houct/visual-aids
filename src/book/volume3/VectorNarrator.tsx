@@ -37,9 +37,9 @@ export function SelfStudy({children}:{children:ReactNode}){
 }
 
 const layout={
-  panels:'.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.vt-pq,.vf-plot,.vf-options',
+  panels:'.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-figure,.vf-plot,.vf-options',
   preferredText:'#investigation > p',
-  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.vt-calc,.vf-target,.vf-review,.numeric-check,.vf-size',
+  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-line,.vt-calc,.vf-target,.vf-review,.numeric-check',
   question:{y:'.vi-triangle'},
 };
 

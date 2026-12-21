@@ -43,15 +43,16 @@ for(const terms of [vertical,pq,transfer]){
   work.cards=work.cards.map(row=>row.slice().reverse());
   assert.ok(solved(work,terms));
 }
+const repeated=[[4,1],[1,5]];
 for(const cards of [[[1,0],[3,2]],[[2,0],[3,1]]]){
-  assert.equal(solved({cards,checked:[false,true]},transfer),false);
-  assert.ok(solved({cards,checked:[true,true]},transfer));
+  assert.equal(solved({cards,checked:[false,true]},repeated),false);
+  assert.ok(solved({cards,checked:[true,true]},repeated));
 }
 assert.equal(solved({cards:[[3,1],[2,0]],checked:[true,true]},pq),false);
-assert.deepEqual(intro.endD,[-1,3]);
+assert.deepEqual(intro.endD,[-6,-7]);
 // Test all unique arrangements of the two 1 tiles, including cross-row swaps.
 const {moveCard,worked}=intro;
-for(const terms of [pq,transfer]){
+for(const terms of [pq,repeated,transfer]){
   const initial=worked(terms);
   assert.ok(solved(initial,terms));
   for(let card=0;card<4;card++){
@@ -82,7 +83,7 @@ assert.equal(intro.restore({...v2,example:null},.1).reached,intro.stage.compare)
 assert.equal(intro.restore({...intro.fresh,version:2},0).reached,intro.stage.intro);
 assert.ok(arrows.every(([p,q])=>hypot(...displacement(p,q))===hypot(1,2)));
 assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
-  [4-(-1),-9-3,hypot(5,-12)],[0,3],[2+1-4,-1+5-1,hypot(-3,4)],
+  [4-(-1),-9-3,hypot(5,-12)],[0,3],[2-7-1,-1-3-3,hypot(-8,-6)],
 ]);
 console.log('PASS vector construction, component differences, equal arrows, endpoint and length');
 const chapter=BOOK_CHAPTERS.find(ch=>ch.slug==='vector-combinations-a');

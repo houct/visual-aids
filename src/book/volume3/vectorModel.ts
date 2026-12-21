@@ -6,6 +6,9 @@ export const plus = ([x,y]:Point,[u,v]:Point):Point => [x+u,y+v];
 export const displacement = ([x,y]:Point,[u,v]:Point):Point => [u-x,v-y];
 export const equal = (a:Point,b:Point) => a[0]===b[0] && a[1]===b[1];
 export const signed = (n:number) => String(n).replace('-', '−');
+export const operand=(n:number)=>n<0?'('+n+')':String(n);
+export const squares=([x,y]:Point)=>operand(x)+'^2+'+operand(y)+'^2';
+export const lengthFormula=(p:Point)=>'\\sqrt{'+squares(p)+'}';
 export const pair = (p:Point) => '('+p.map(signed).join(', ')+')';
 
 export const a:Point=[-3,0], b:Point=[0,2], c:Point=[1,-1];
@@ -14,10 +17,13 @@ export const target=plus(c,ab);
 // Each row holds the starting and ending coordinate along one axis.
 export const vertical:Point[]=[[1,5]];
 export const pq:Point[]=[[-1,4],[3,-9]];
-export const transfer:Point[]=[[4,1],[1,5]];
+export const transferA:Point=[1,3], transferB:Point=[-7,-3];
+export const transfer:Point[]=[[transferA[0],transferB[0]],[transferA[1],transferB[1]]];
 export const startC:Point=[2,-1];
 export const components=([[x,u],[y,v]]:Point[]):Point=>[u-x,v-y];
-export const endD=plus(startC,components(transfer));
+export const transferStep=displacement(transferA,transferB);
+export const endD=plus(startC,transferStep);
+export const coords=([x,y]:Point)=>'('+x+','+y+')';
 export const arrows: [Point,Point][]=[
   [[0,0],[2,1]], [[1,0],[2,2]], [[3,2],[1,1]], [[1,1],[3,2]],
 ];
@@ -40,7 +46,7 @@ export const vectorBasics={
   practice:[
     {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightharpoon{PQ}$ 和它的長度。',answers:[...components(pq),Math.hypot(...components(pq))]},
     {question:'每格為 1 單位。選出所有與 $(2,1)$ 相等的向量。',answers:arrows.map((_,i)=>i).filter(matches)},
-    {question:'已知 $A=(4,1)$、$B=(1,5)$、$C=(2,-1)$。將向量 $\\overrightharpoon{AB}$ 平移，使起點移到 $C$，終點為 $D$。求 $D$ 的坐標與 $\\left|\\overrightharpoon{CD}\\right|$。',answers:[...endD,Math.hypot(...components(transfer))]},
+    {question:'已知 $A='+coords(transferA)+'$、$B='+coords(transferB)+'$、$C='+coords(startC)+'$。將向量 $\\overrightharpoon{AB}$ 平移，使起點移到 $C$，終點為 $D$。求 $D$ 的坐標與 $\\left|\\overrightharpoon{CD}\\right|$。',answers:[...endD,Math.hypot(...transferStep)]},
   ],
 };
 
@@ -86,7 +92,7 @@ export function moveCard(work:Draft,terms:Point[],card:number,destination:number
 // A milestone stays open when the student moves a figure back to compare.
 export const stage={intro:0,compare:1,length:2,origin:3,position:4,zero:5,returnTrip:6,reverse:7,practice:8};
 export type VectorState={
-  version:4;
+  version:5;
   reached:number;
   shifted:boolean;
   offset:Point;
@@ -102,19 +108,20 @@ export type VectorState={
   selected:number[];
   identified:boolean;
   transferWork:NumericWork;
+  priorTransfer?:NumericWork;
   legacy:number;
   floor:number;
   legacyFinished:boolean;
 };
 export const fresh:VectorState={
-  version:4,reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  version:5,reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
   example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,selected:[],
   identified:false,transferWork:{values:['','',''],correct:[false,false,false]},
   legacy:0,floor:0,legacyFinished:false,
 };
 type OldState=Partial<Omit<VectorState,'version'>>&{
   last?:Draft; endpoint?:Point|null; endpointDraft?:[string,string]; placed?:boolean; lastLength?:boolean;
-  version?:1|2|3; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
+  version?:1|2|3|4; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
   attempts?:number[]; finished?:boolean; count?:number; rows?:number[][]; checked?:boolean[];
 };
 export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical);
@@ -122,24 +129,23 @@ export const transferDone=(s:VectorState)=>vectorBasics.practice[2].answers.ever
 export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && transferDone(s));
 
 export function restore(saved:VectorState|OldState,previous:number):VectorState {
-  if(saved.version===4)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
-  // Preserve work that still has the same meaning. Numerical answers cannot establish
-  // which subtraction the reader would have chosen in the new exercises.
+  if(saved.version===5)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
+  // Keep earned credit, but never lock old values or disclose the new solution.
   const floor=Math.min(.99,previous);
-  if(saved.version===2||saved.version===3){
-    // Only a checked endpoint establishes its coordinates. Old tile work
-    // keeps its progress floor without supplying a solution to the new task.
-    const {last,placed,lastLength,endpointDraft,endpoint,...rest}=saved;
-    const known=!!(placed||lastLength);
-    const xy=known?endD.map(String):endpointDraft??endpoint?.map(String)??['',''];
-    const transferWork={values:[...xy,lastLength?String(vectorBasics.practice[2].answers[2]):''],
-      correct:[known,known,!!lastLength]};
-    const old={...fresh,...rest,version:4 as const,transferWork};
-    if(saved.version===3)return {...old,scale:Math.max(0,Math.min(1,old.scale)),
-      floor:last&&solved(last,transfer)?Math.max(old.floor,floor):old.floor};
+  if(saved.version===2||saved.version===3||saved.version===4){
+    const {last,placed,lastLength,endpointDraft,endpoint,transferWork,...rest}=saved;
+    const prior=transferWork??{
+      values:[...(endpointDraft??endpoint?.map(String)??['','']), ''],
+      correct:[!!placed,!!placed,!!lastLength],
+    };
+    const attempted=prior.values.some(Boolean)||prior.correct.some(Boolean)||prior.revealed||!!last;
+    const old:VectorState={...fresh,...rest,version:5,
+      floor:Math.max(saved.floor??0,floor),scale:Math.max(0,Math.min(1,saved.scale??1)),
+      legacyFinished:!!(saved.legacyFinished||saved.firstLength&&saved.identified&&(lastLength||prior.correct.every(Boolean))),
+      priorTransfer:attempted?prior:undefined};
+    if(saved.version!==2)return old;
     const opened=complete(old)||old.legacy>=3;
-    return {...old,floor:Math.max(old.floor,floor),scale:Math.max(0,Math.min(1,old.scale)),
-      reached:opened?stage.practice:old.building||old.legacy||!equal(old.offset,fresh.offset)?stage.compare:stage.intro,
+    return {...old,reached:opened?stage.practice:old.building||old.legacy||!equal(old.offset,fresh.offset)?stage.compare:stage.intro,
       legacy:opened?Math.max(3,old.legacy):old.legacy};
   }
   if(saved.version===1){

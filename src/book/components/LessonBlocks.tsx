@@ -37,15 +37,20 @@ export function ExampleCard({
       <div className={figure ? 'grid grid-cols-1 md:grid-cols-12 gap-5 items-center' : 'space-y-3'}>
         <div className={figureBeforeSolution ? 'contents md:block md:col-span-7 md:space-y-3' : figure ? 'md:col-span-7 space-y-3' : 'space-y-3'}>
           <div className="text-[17px] leading-[1.85] text-[#242933] font-medium">{problem}</div>
-          <div className="order-last pt-3 border-t border-stone-300/60 space-y-2.5 text-[16.5px] leading-[1.9] text-stone-700">
-            <div className="text-[13px] font-extrabold tracking-wider text-indigo-700">解</div>
-            {solution}
-          </div>
+          <SolutionBlock>{solution}</SolutionBlock>
         </div>
         {figure && <div className="md:col-span-5">{figure}</div>}
       </div>
     </div>
   );
+}
+
+/** Same divider and reading order for written solutions and student work. */
+export function SolutionBlock({children}:{children:ReactNode}) {
+  return <div className="order-last pt-3 border-t border-stone-300/60 space-y-2.5 text-[16.5px] leading-[1.9] text-stone-700">
+    <div className="text-[13px] font-extrabold tracking-wider text-indigo-700">解</div>
+    {children}
+  </div>;
 }
 
 /**

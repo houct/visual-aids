@@ -218,6 +218,7 @@ async function guideTest(width){
           const current=$('.worked-line[aria-current=step]');
           assert.equal(await current.getAttribute('data-line'),line);
           await testFrame(current,current);
+          await testFrame($('.ve-triangle'),$('.ve-triangle'));
           const last=id==='exampleY'?'pair':id==='exampleNorm'?'squares':null;
           if(last){
             await audio.evaluate(a=>{a.currentTime=a.duration-.8});
@@ -316,12 +317,12 @@ async function guideTest(width){
         }
         const test=$('#transfer .numeric-check');
         const fields=test.locator('input'),verify=test.locator('.nc-submit');
-        await fields.nth(0).fill('-3');await fields.nth(1).fill('4');await fields.nth(2).fill('5');
+        await fields.nth(0).fill('-8');await fields.nth(1).fill('-6');await fields.nth(2).fill('10');
         await verify.click();
         assert.match(await test.innerText(),/填的是位移/);
         assert.equal(await fields.nth(2).getAttribute('readonly'),'');
         assert.notEqual(await progress(),'100');
-        await fields.nth(0).fill('-1');await fields.nth(1).fill('3');
+        await fields.nth(0).fill('-6');await fields.nth(1).fill('-7');
         await verify.click();
         await $('.vf-review').waitFor();
         assert.equal(await progress(),'100');

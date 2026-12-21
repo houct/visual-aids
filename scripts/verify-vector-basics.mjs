@@ -98,6 +98,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     ).map(el=>el.querySelector('annotation')?.textContent));
     assert.deepEqual(overflow,[],'formulas too wide: '+overflow.join(' '));
     { const i=1;
+      assert.equal(await practice(i).locator('svg[role="img"],[data-link]').count(),0);
       const cards=await practice(i).locator('.vi-length .c3-choice').evaluateAll(buttons=>buttons.map(el=>{
         const box=el.getBoundingClientRect();
         const math=el.querySelector('.katex');
@@ -116,7 +117,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     assert.equal(await practice(3).locator('input[readonly]').count(),3);
     assert.equal(await practice(3).locator('.vf-methods .sqrt svg').count(),1);
     assert.match(await practice(3).locator('.vf-methods').innerText(),/直接用位移/);
-    assert.match((await practice(3).locator('.vf-methods annotation').allTextContents()).join(''),/D=\(-1,3\).*sqrt.*=5/);
+    assert.match((await practice(3).locator('.vf-methods annotation').allTextContents()).join(''),/D=\(-6,-7\).*sqrt.*=10/);
   };
   const preview=async()=>{
     const before=await progress();
@@ -256,12 +257,14 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await $('[data-practice]').count(),1);
   const example=$('[data-example="1"]');
   assert.equal(await example.count(),1);
-  assert.equal(await example.locator('input,select,svg[role="img"]').count(),0);
+  assert.equal(await example.locator('input,select').count(),0);
+  assert.equal(await example.locator('svg.ve-triangle[role="img"]').count(),1);
+  assert.equal(await practice(1).locator('svg[role="img"],[data-link]').count(),0);
   assert.equal(await example.locator('.vn-listen').count(),1);
   assert.equal(await example.locator('[aria-current="step"]').count(),0);
   const equations=(await example.locator('annotation').allTextContents()).join('').replace(/\s/g,'');
-  assert.ok(equations.includes('1-(-2)')&&equations.includes('5-1')&&equations.includes('(3,4)'));
-  assert.ok(equations.includes('\\sqrt{3^2+4^2}')&&equations.includes('\\sqrt{25}=5'));
+  assert.ok(equations.includes('-5-(-2)')&&equations.includes('5-1')&&equations.includes('(-3,4)'));
+  assert.ok(equations.includes('\\sqrt{(-3)^2+4^2}')&&equations.includes('\\sqrt{25}=5'));
   const fill=async(selector,order)=>{
     const panel=$(selector);
     for(const i of order)await click(panel.locator('.vi-bank button').nth(i));
@@ -312,13 +315,13 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.equal(await fields.count(),3);
   assert.equal(await task.locator('svg[role=img],.vi-bank,.vi-builder,.c3-choice,.nc-solution').count(),0);
   assert.match(await task.innerText(),/在紙上自行列式/);
-  assert.doesNotMatch(await task.innerText(),/有什麼關係|兩向量相等|設 D|x − 2|向左 3/);
+  assert.doesNotMatch(await task.innerText(),/有什麼關係|兩向量相等|設 D|x − 2|向左 8/);
   assert.ok(await submit.isDisabled());
   const beforeLast=await progress();
-  await fillAll('-','4','25');
+  await fillAll('-','-6','100');
   await keepPosition(submit,refs);
   assert.match(await status.innerText(),/是否完整/);
-  await x.fill('-3');
+  await x.fill('-8');
   await keepPosition(submit,refs);
   assert.match(await status.innerText(),/填的是位移/);
   assert.equal(await progress(),beforeLast);
@@ -328,43 +331,43 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await keepPosition(task.getByRole('button',{name:'看示範'}),refs);
   assert.match(await status.innerText(),/設 D/);
   await keepPosition(task.getByRole('button',{name:'下一步'}),refs);
-  assert.match(await status.innerText(),/1 − 4/);
+  assert.match(await status.innerText(),/−7 − 1/);
   assert.equal(await task.locator('.nc-solution').count(),0);
   if(width===1360){
     await click(task.locator('.nc-reveal'));
     assert.match(await task.innerText(),/直接用位移/);
     assert.equal(await progress(),beforeLast);
     assert.equal(await $('.vi-summary').count(),0);
-    assert.equal(await x.inputValue(),'-3');
+    assert.equal(await x.inputValue(),'-8');
     await keepPosition(button('收起解法'),refs);
     assert.equal(await task.locator('.nc-solution').count(),0);
     await keepPosition(button('看完整解法'),refs);
   }
-  await x.fill('−1');await keepPosition(submit,refs);
+  await x.fill('−6');await keepPosition(submit,refs);
   assert.match(await status.innerText(),/橫坐標正確/);
   assert.equal(await task.locator('input[readonly]').count(),1);
   const partialCredit=await progress();
   if(width===1360||width===320){
     await page.reload();
     await task.waitFor();
-    assert.equal(await x.inputValue(),'−1');
-    assert.equal(await y.inputValue(),'4');
-    assert.equal(await size.inputValue(),'25');
+    assert.equal(await x.inputValue(),'−6');
+    assert.equal(await y.inputValue(),'-6');
+    assert.equal(await size.inputValue(),'100');
     assert.equal(await progress(),partialCredit);
     assert.equal(await task.locator('.nc-solution').count(),width===1360?1:0);
     await preview();
-    assert.equal(await y.inputValue(),'4');
+    assert.equal(await y.inputValue(),'-6');
   }
-  await y.fill('３');
+  await y.fill('−７');
   await keepPosition(submit,refs);
   assert.match(await status.innerText(),/長度的平方/);
   assert.equal(await task.locator('input[readonly]').count(),2);
   assert.notEqual(await progress(),'100');
-  for(const [input,pattern] of [['7',/路程/],['-5',/負數/],['√10',/原點/]]){
+  for(const [input,pattern] of [['14',/路程/],['-10',/負數/],['√85',/原點/]]){
     await size.fill(input);await keepPosition(submit,refs);
     assert.match(await status.innerText(),pattern);
   }
-  await size.fill(width===1360?'√25':'5');
+  await size.fill(width===1360?'√100':'10');
   await keepPosition(size,refs,()=>size.press('Enter'));
   assert.equal(await task.locator('input[readonly]').count(),3);
   assert.equal(await progress(),'100');
@@ -377,6 +380,20 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await $('#transfer').waitFor();
   assert.equal(await progress(),'100');
   await $('.vi-summary').waitFor();
+  if(width===1360){
+    await page.evaluate(()=>{
+      const key='visual-aids-book-v1:vector-combinations-a-1';
+      const saved=JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key,JSON.stringify({...saved,version:4,
+        transferWork:{values:['-1','3','5'],correct:[true,true,true]}}));
+    });
+    await page.reload();
+    await $('#transfer').waitFor();
+    assert.equal(await progress(),'100');
+    assert.deepEqual(await fields.evaluateAll(els=>els.map(el=>el.value)),['','','']);
+    assert.equal(await $('.vf-review').count(),0);
+    assert.match(await $('.vf-length-pq .vf-note').textContent(),/13/);
+  }
   await click($('[title="重新閱讀本課"]'));
   assert.equal(await progress(),'0');
   assert.equal(await $('article figure').count(),1);
