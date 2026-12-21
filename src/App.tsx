@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AIDS } from './data/aids';
+import { labCatalogHref } from './data/labs';
 import { getBookChapter, getBookLesson } from './data/books';
 import { rememberLesson } from './data/bookshelf';
 import { readings } from './data/readings';
@@ -13,7 +14,6 @@ import { AidViewer } from './components/AidViewer';
 const ElectiveB = lazy(() => import('./book/electiveB/ElectiveB'));
 const ReadingPage = lazy(() => import('./book/readings/ReadingPage'));
 const LabPage = lazy(() => import('./labs/LabPage'));
-const LabRoom = lazy(() => import('./labs/RoomPage'));
 const Station = lazy(() => import('./labs/registry'));
 const Elective = lazy(() => import('./book/electiveA/Elective'));
 const GuidedLesson = lazy(() => import('./book/chapter3/GuidedLesson'));
@@ -38,7 +38,7 @@ const slopeLessons = [
 type RouteState =
   | { page: 'home' }
   | { page: 'lab' }
-  | { page: 'station'; id: string; preview: boolean }
+  | { page: 'station'; id: string }
   | { page: 'book'; slug?: string; lessonId?: string; reading?: string; lab?: string }
   | { page: 'reading'; slug: string; part: number }
   | { page: 'grade'; grade: GradeId; unit?: string }
@@ -54,7 +54,7 @@ function parseHash(): RouteState {
 
   if (pathPart === '#/lab/vector2d') return { page: 'lab' };
   const station = pathPart.match(/^#\/lab\/vector2d\/([^/]+)\/?$/);
-  if (station) return { page: 'station', id: station[1], preview: new URLSearchParams(queryPart).get('preview') === 'all' };
+  if (station) return { page: 'station', id: station[1] };
 
   const reading = readings.find(item => pathPart === '#/read/' + item.slug);
   if (reading) return { page: 'reading', slug: reading.slug, part: Number(new URLSearchParams(queryPart).get('part')) };
@@ -119,6 +119,12 @@ export function App() {
 
   // Keep bookmarks and classroom QR codes working without a second history entry.
   useEffect(() => {
+    if ((route.page === 'station' && route.id === 'room') ||
+        (route.page === 'book' && !route.slug && !route.reading && route.lab === 'room')) {
+      window.history.replaceState(window.history.state, '', labCatalogHref());
+      setRoute(parseHash());
+      return;
+    }
     if (route.page === 'book' && route.slug === 'lines-and-slope' && route.lessonId === 'classic') {
       window.history.replaceState(window.history.state, '', '#/book/lines-and-slope/1');
       setRoute(parseHash());
@@ -134,8 +140,9 @@ export function App() {
   };
 
   if (route.page === 'station') {
+    if (route.id === 'room') return null;
     return <Suspense fallback={<p className="p-10" role="status">正在開啟實驗裝置…</p>}>
-      {route.id === 'room' ? <LabRoom preview={route.preview}/> : <Station id={route.id} preview={route.preview}/>}
+      <Station id={route.id}/>
     </Suspense>;
   }
 

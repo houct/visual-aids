@@ -5,6 +5,7 @@ import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {verifyPlay,verifyRecovery} from './verify-lab-play.mjs';
 import {verifyTeaching} from './verify-lab-teaching.mjs';
+import {verifyMove} from './verify-lab-move.mjs';
 
 const base=process.argv[2]??'http://localhost';
 const browser=await chromium.launch({executablePath:[
@@ -25,12 +26,13 @@ async function check(width,height){
     return route.fulfill({path:join('dist',url.pathname==='/'?'index.html':url.pathname)});
   });
   const go=part=>page.goto(base+'/#/lab/vector2d'+part);
-  const room=page.locator('.ml-room');
-  const enter=page.getByRole('link',{name:/開始實驗/});
+  const group=page.locator('.chapter-labs[open]');
+  const enter=group.locator('[data-lab=mix]');
+  const focused=selector=>page.waitForFunction(s=>document.activeElement?.matches(s),selector);
   const back=page.getByRole('link',{name:'回實驗室'});
   const button=name=>page.getByRole('button',{name,exact:true});
   const click=name=>button(name).click();
-  const slider=page.getByRole('slider');
+  const slider=page.locator('.ml-station').getByRole('slider');
   const value=()=>slider.getAttribute('aria-valuenow');
   const read=()=>page.locator('.mc-readout').innerText();
   const position=async selector=>page.locator(selector).evaluate(el=>{
@@ -72,8 +74,11 @@ async function check(width,height){
   }
 
   await go('/room');
-  await room.waitFor();
-  assert.equal(await page.locator('.ml-display').count(),1);
+  await focused('.chapter-labs summary');
+  assert.equal(new URL(page.url()).hash,'#/book?lab=vector2d');
+  assert.equal(await group.locator('.index-title').innerText(),'平面向量實驗室');
+  assert.deepEqual(await group.locator('.lab-entry .lesson-name').allTextContents(),['向量搬運台','向量調色盤','自由畫布']);
+  assert.equal(await group.locator('.lab-resume').count(),0);
   if(touch)await enter.tap();else await enter.press('Enter');
   await slider.waitFor();
   assert.equal(await value(),'1');
@@ -133,21 +138,29 @@ async function check(width,height){
   await tap(await position('[data-endpoint]'));
   assert.match(await read(),/P \(3, 2\)/);
   await back.click();
-  await page.waitForFunction(()=>document.activeElement?.matches('.ml-display'));
+  await focused('[data-lab=mix][aria-current]');
+  assert.equal(new URL(page.url()).hash,'#/book?lab=mix');
+  await group.locator('.lab-resume').waitFor();
   await go('/room?preview=all');
-  await page.locator('.is-preview').waitFor();
-  assert.equal(await page.locator('.ml-display').count(),6);
-  assert.equal(await page.locator('a.ml-display').count(),1);
-  await enter.evaluate(el=>el.scrollIntoView({block:'center'}));
-  const offset=await page.evaluate(()=>scrollY);
-  await enter.click();await slider.waitFor();await back.click();
-  await page.waitForFunction(()=>document.activeElement?.matches('.ml-display'));
-  assert.equal(await page.evaluate(()=>scrollY),offset);
+  await focused('.chapter-labs summary');
+  assert.equal(new URL(page.url()).hash,'#/book?lab=vector2d');
+  assert.equal(await group.locator('.lab-entry').count(),3);
+  await page.goBack();
+  await focused('[data-lab=mix][aria-current]');
+  assert.equal(new URL(page.url()).hash,'#/book?lab=mix');
+  await page.goto(base+'/#/book?lab=room');
+  await page.waitForURL('**/#/book?lab=vector2d');
+  await focused('.chapter-labs summary');
+  assert.ok(await enter.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.top>=0&&r.bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth;
+  }));
   await go('/unknown');
   await page.getByRole('link',{name:'回平面向量實驗室'}).click();
-  await room.waitFor();
+  await focused('.chapter-labs summary');
   await verifyPlay({page,go,click,slider,position,drag,read});
   await verifyTeaching({page,enter,click,slider,position,drag,read});
+  await verifyMove({page,go,click,position,drag,tap,back});
   if(width===1360||width===390)await preserveDrawing(page,go,click,enter,slider,back);
   await verifyRecovery(page,go,slider);
   assert.deepEqual(errors,[]);
@@ -181,11 +194,17 @@ async function preserveDrawing(page,go,click,enter,slider,back){
   const original=await snapshot();
   assert.ok(original.trial&&original.view&&original.drafts.length&&JSON.parse(original.work).past.length);
   await go('/room');
+  await page.locator('.chapter-labs[open] [data-lab=move]').click();
+  await click('往右移');await page.reload();await page.locator('.mv-board').waitFor();
+  assert.deepEqual(await snapshot(),original);
+  await back.click();
+  await page.locator('.lab-resume[data-resume=move]').waitFor();
   await enter.click();
   await slider.press('End');await page.reload();await slider.waitFor();
   assert.deepEqual(await snapshot(),original);
   await back.click();
-  await page.locator('.ml-advanced').click();await saved.waitFor();
+  await page.locator('.lab-resume[data-resume=mix]').waitFor();
+  await page.locator('.chapter-labs [data-lab=free]').click();await saved.waitFor();
   assert.equal(await page.locator('[data-object]').count(),2);
   assert.deepEqual(await snapshot(),original);
   await click('復原');await click('重做');

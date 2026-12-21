@@ -94,9 +94,8 @@ export function decode(body:string):Book{
 }
 // Only store the identifiers of the last edited scene. Rebuild links from
 // validated parameters so a stored string can never become a navigation URL.
-export function parameters({play,card,back,current}:Route,preview=false){
+export function parameters({play,card,back,current}:Route){
   const query=new URLSearchParams();
-  if(preview)query.set('preview','all');
   if(play!=='free')query.set('play',play);
   if(play==='challenge')query.set('task','V05');
   if(card)query.set('card',card);
@@ -107,7 +106,7 @@ export function parameters({play,card,back,current}:Route,preview=false){
 export function encode(book:Book,route:Route={play:'free'}){
   return JSON.stringify({version:1,taskVersion:1,book,last:parameters(route)});
 }
-export function resumeMix(preview:boolean){
+export function resumeMix(){
   try{
     const text=sessionStorage.getItem(storageKey);
     if(!text)return;
@@ -117,7 +116,7 @@ export function resumeMix(preview:boolean){
     const page=book[slot(route)];
     const hints=route.card?book[route.card].hints:page.hints;
     if(!page.doc.past.length&&!page.doc.future.length&&!hints&&same(page.doc.present,page.start)&&!page.doc.present.saved)return;
-    const query=parameters(route,preview);
+    const query=parameters(route);
     const title=route.card?cards[route.card].title:route.play==='challenge'?'破解斜格':'向量調色盤';
     return {title,href:stationHref('mix')+(query?'?'+query:'')};
   }catch{return}

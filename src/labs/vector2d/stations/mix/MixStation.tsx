@@ -2,6 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ArrowLeft,Bookmark,Check,Compass,Copy,LockKeyhole,SlidersHorizontal} from 'lucide-react';
 import StationPage,{type StationProps} from '../../../StationPage';
 import {step} from '../../../core/history';
+import {rememberStation} from '../../../resume';
 import {MixBoard} from './MixBoard';
 import {Adjust} from './Controls';
 import {Compare,Directions,Rules} from './Editors';
@@ -28,7 +29,7 @@ export default function MixStation(props:StationProps){
   const id=slot(route);
   useLayoutEffect(()=>{
     if(book===loaded.book||error)return;
-    try{sessionStorage.setItem(storageKey,encode(book,last))}catch{fail('off')}
+    try{sessionStorage.setItem(storageKey,encode(book,last));rememberStation('mix')}catch{fail('off')}
   },[book,last,error,loaded]);
   const save=(key:keyof Book,next:Work,at=route)=>update(prev=>({book:{...prev.book,[key]:next},last:at}));
   if(route.invalid||error==='invalid')return <main className="ml-page mc-warning">

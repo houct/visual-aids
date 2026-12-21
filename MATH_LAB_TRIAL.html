@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>向量調色盤｜第四階段試教紀錄</title>
+<style>
+@page { size:A4; margin:0 }
+* { box-sizing:border-box }
+body { margin:0; color:#1a3255; background:#e9eff9; font:11pt/1.48 "Microsoft JhengHei","Noto Sans TC",sans-serif }
+article { position:relative; margin:18px auto; width:210mm; height:296mm; padding:11mm 15mm; background:white; break-after:page; box-shadow:0 6px 30px #243e611a }
+article:last-child { break-after:auto }
+header { border-top:4px solid #304dba; padding-top:4mm; display:flex; justify-content:space-between; align-items:center }
+header span { font-size:10pt; color:#294dba; font-weight:bold; letter-spacing:.08em }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:22pt; font-weight:700; letter-spacing:.03em; margin-top:1mm }
+h2 { font-size:14pt; margin:3.2mm 0 1.3mm; color:#263e80 }
+.motif { width:113px; height:68px }
+p { font-size:10.5pt }
+aside { border-left:3px solid #007564; background:#eef8f6; padding:2.4mm 4mm; margin:2.4mm 0 }
+.meta { padding:3mm 0; border-bottom:1px solid #a4b3cc; font-size:10.5pt }
+.meta span { display:inline-block; min-width:23mm; margin:0 2mm; border-bottom:1px solid #8194ae }
+small { color:#465d7f; font:inherit; font-size:9.5pt }
+h2 b { margin-right:3mm; color:#087665; font:700 12pt Arial,sans-serif }
+.lines { height:16mm; border-bottom:1px solid #b8c5d8 }
+.lines:not(.single)::before { display:block; content:""; height:8mm; border-bottom:1px solid #b8c5d8 }
+.single { height:8mm }
+table { border-collapse:collapse; width:100%; font-size:10pt; table-layout:fixed; text-align:center; margin:3mm 0 2mm }
+td,th { height:9mm; border:1px solid #aec0d8; padding:1mm }
+th { font-weight:600; background:#f0f5fd }
+td:first-child { font:600 11pt Arial,sans-serif; color:#304dba }
+footer { position:absolute; left:15mm; right:15mm; bottom:10mm; border-top:1px solid #b0c2da; display:flex; justify-content:space-between; padding-top:2mm; color:#475e82; font-size:9pt }
+nav { width:210mm; margin:12px auto; display:flex; align-items:center; justify-content:space-between; gap:12px }
+nav a,nav button { padding:10px 16px; border:none; border-radius:8px; background:#304dba; color:white; text-decoration:none; font:inherit; cursor:pointer }
+@media print {
+  body { print-color-adjust:exact; -webkit-print-color-adjust:exact; background:white }
+  article { margin:0; box-shadow:none }
+  nav { display:none }
+}
+</style>
+</head>
+<body>
+<nav><a id="open" href="./#/book?lab=vector2d" target="_blank" rel="noopener">另開分頁，從平面向量實驗室開始</a>
+<span>個人頁印五份，班級頁印一份</span><button onclick="window.print()">列印 A4</button></nav>
+<article>
+<header><div><span>平面向量實驗室　／　第四階段　·　個人頁</span><h1>向量調色盤　試玩觀察</h1></div>
+<svg class="motif" viewBox="0 0 120 72" aria-hidden="true">
+<path d="M6 64H68L102 8" stroke="#c9dbf6" stroke-width="2" fill="none"/>
+<path d="M6 64L102 8" stroke="#cc5c12" stroke-width="3"/>
+<path fill="#354cca" d="M6 61H55V56L70 64 55 72V67H6Z"/>
+<path fill="#00816a" d="M66 62L91 20 86 17 102 8 101 26 96 23 71 66Z"/>
+<circle cx="6" cy="64" r="4" fill="white" stroke="#19395d" stroke-width="2"/>
+<circle cx="102" cy="9" r="8" fill="none" stroke="#bc366d" stroke-width="2" stroke-dasharray="3 3"/></svg>
+</header>
+<div class="meta">匿名代號<span></span>日期<span></span>版本<span></span>裝置<span></span></div>
+<aside>每人另開新分頁。先只念引號裡的話，求助或停滯才給提示。勿填姓名或學號。<br>□ 真人首次操作　　□ 曾用過　　□ 模擬演練　　□ 手機實機　　□ 桌機</aside>
+<h2><b>01</b>第一次使用</h2>
+<p>「選一件想試的裝置，試著改變圖上的東西。」</p>
+<small>從調色盤可操作時起算。選到哪裡？首次有效改動是什麼？花了＿＿秒　□ 無口頭協助</small>
+<div class="lines single"></div>
+<small>第一個停頓或誤觸在哪裡？說了哪句提示後，學生才繼續操作？</small>
+<div class="lines"></div>
+<h2><b>02</b>說出改變</h2>
+<p>「剛才終點怎麼變了？哪一支沒變？」</p>
+<small>記下學生的話或畫法。若第一步不同，另請他讓綠色從 1 到 2，再問一次，分開記錄。</small>
+<div class="lines"></div>
+<h2><b>03</b>自己出題</h2>
+<p>「找一個原本能到，改成各取 0 到 1 份就到不了的點。你怎麼知道？」</p>
+<small>寫下 P、兩次走法及理由。　□ 自訂例子　□ 跟著示範　□ 有留下兩次結果　□ 能指出限制</small>
+<div class="lines"></div>
+<h2><b>04</b>換條件再驗</h2>
+<p>「換一組方向或目標，原來的方法還適用嗎？先猜，再試。」</p>
+<small>學生先猜什麼？如何驗證與改口？是否只依賴固定顏色或記得的數字？</small>
+<div class="lines"></div>
+<h2><b>05</b>找回原圖</h2>
+<p>「試一次挑戰，再回到你剛才的實驗。」</p>
+<small>□ 自行返回　□ 提示後返回　□ 能復原　□ 原圖與留圖一致　□ 疑似遺失，記錄步驟並優先查明</small>
+<div class="lines single"></div>
+<footer><span>杰出數材　·　教學觀察用，無須評分</span><span>個人紀錄　01 / 02</span></footer>
+</article>
+<article>
+<header><div><span>平面向量實驗室　／　第四階段　·　班級頁</span><h1>全班預測與試教回顧</h1></div></header>
+<div class="meta">日期<span></span>版本<span></span>投影解析度<span></span>後排距離<span></span></div>
+<h2><b>01</b>課堂演示</h2>
+<p>先完成個別觀察再演示，避免影響第一次操作。從自由玩的預設圖按「隱藏讀數」，請後排學生指出起點、終點與目標。先問「多走一次綠箭頭，終點會往哪裡移？」</p>
+<aside>按綠色的加號。請全班比較虛線和實線，再按「顯示兩次結果」。追問「哪個倍數沒變？」按「回原圖」，確認投影操作沒有寫回原圖。再把綠箭頭改為向下，重做一次。</aside>
+<small>□ 教師能在圖面切換　□ 後排分得出實虛線　□ 方向與把手清楚　□ 讀數可辨　□ 返回原圖</small>
+<div class="lines"></div>
+<h2><b>02</b>彙整個別觀察</h2>
+<p>每列對應一張個人頁。只納入第一次使用的真人學生。每格填「是、否、未測」，起步欄另記秒數。模擬器、教師示範和重複練習分開記錄。</p>
+<table>
+<thead><tr><th style="width:11%">代號</th><th>獨立起步</th><th>解釋位移</th><th>自創反例</th><th>換條件再驗</th><th>找回原圖</th></tr></thead>
+<tbody>
+<tr><td>A</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>B</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>C</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>D</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>E</td><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody></table>
+<p>獨立起步在 30 秒內＿＿人　　說出位移＿＿人　　留下反例並解釋限制＿＿人</p>
+<aside>五人初步目標為 4、4、3 人。位移要能說出綠色多一次，終點右移 1 格、上移 2 格，或等價解釋。反例須自行提出，並保留兩次結果及指出至少一項限制。未測項目留待補測。</aside>
+<h2><b>03</b>下次先改哪裡？</h2>
+<small>哪句提示反覆用到？哪個讀數或動作容易誤解？寫下一個可重現的情境。</small>
+<div class="lines"></div>
+<small>下一輪要改的一件事，以及用來確認是否改善的任務。若有資料遺失或數學錯誤，優先處理。</small>
+<div class="lines"></div>
+<footer><span>杰出數材　·　小組觀察只供改善設計</span><span>班級紀錄　02 / 02</span></footer>
+</article>
+<script>if(location.protocol==='file:')document.getElementById('open').hidden=true;</script>
+</body>
+</html>

@@ -155,7 +155,7 @@ export async function verifyPlay({page,go,click,slider,position,drag,read}){
   assert.match(await read(),/Q \(7\/3, 2\/3\)/);
   await click('重來');
   await link('回實驗室');
-  await page.locator('.ml-room').waitFor();
+  await page.locator('.chapter-labs[open] [data-lab=mix][aria-current]').waitFor();
 }
 
 export async function verifyRecovery(page,go,slider){

@@ -1,8 +1,4 @@
-.mc-modes,.mc-options,.mc-actions,.mc-caption,.mc-transfer,.mc-number-form,.mc-cards button,.mc-warning { display:flex; align-items:center; gap:8px }
-.mc-modes { margin:auto; background:#f0f3f9; padding:4px; border-radius:15px; gap:4px }
-.ml-bar .mc-modes a { padding:0 clamp(12px,1.7vw,28px); font-size:15px; min-height:42px }
-.ml-bar .mc-modes a[aria-current] { background:white; color:var(--ml-blue); box-shadow:0 1px 6px #1d365c19 }
-.ml-bar:has(.mc-modes) .ml-tools { margin-left:0 }
+.mc-options,.mc-actions,.mc-caption,.mc-transfer,.mc-number-form,.mc-cards button,.mc-warning { display:flex; align-items:center; gap:8px }
 .mc-grip { cursor:grab }
 .mc-readout { width:max-content; max-width:98%; flex-wrap:wrap; row-gap:1px }
 .mc-readout i { display:none }
@@ -50,17 +46,6 @@
 .mc-question .mc-pass { color:var(--ml-green); font-weight:700 }
 .mc-transfer { justify-content:space-between; margin-top:16px }
 .mc-transfer button { margin-left:auto }
-@media (max-width:975px) {
-  .ml-bar .mc-modes a { padding:0 12px }
-  .ml-bar .mc-modes svg { display:none }
-}
-@media(max-width:850px) and (min-height:501px), (max-width:600px) {
-  .ml-station:has(.mc-modes) { --ml-bar:104px }
-  .ml-bar:has(.mc-modes) { display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:52px 47px; gap:0 5px }
-  .ml-station .mc-modes { grid-column:1/-1; grid-row:2; justify-self:center; padding:2px; margin:0; width:min(100%,430px); border-radius:12px }
-  .ml-bar .mc-modes a { flex:1; min-height:42px; padding:0; font-size:14px; gap:5px }
-  .ml-bar .mc-modes a svg { display:block; width:17px; height:17px }
-}
 @media(max-width:850px) and (min-height:501px), (max-width:600px), (max-height:570px) {
   .mc-panel { padding:14px 18px }
   .mc-prompt { min-height:88px }
@@ -97,9 +82,7 @@
   .mc-cards button { margin:7px 0 }
 }
 @media(max-height:500px) and (min-width:601px) {
-  .ml-bar .mc-modes a { font-size:13px; min-height:36px; padding:0 10px }
   .ml-station .ml-bar { gap:2px }
-  .mc-modes { gap:0; padding:2px }
   .mc-panel { padding:7px 12px 12px }
   .mc-slider,.mc-position { height:62px; margin-bottom:6px }
 }

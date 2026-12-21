@@ -1,9 +1,19 @@
 import type {ReactNode} from 'react';
-import {ArrowLeft, Redo2, RotateCcw, Undo2} from 'lucide-react';
+import {ArrowLeft, Flag, Hand, Lightbulb, Redo2, RotateCcw, Undo2} from 'lucide-react';
 import type {VectorStation} from '../data/labs';
 import './workspace/stations.css';
 
 export type StationProps={station:VectorStation;back:string};
+type Play='free'|'try'|'challenge';
+export function StationModes({current,href}:{current:Play;href:(mode:Play)=>string}){
+  return <nav aria-label="玩法" className="mc-modes">
+    {(['free','try','challenge'] as const).map((mode,i)=>{
+      const Icon=[Hand,Lightbulb,Flag][i];
+      return <a key={mode} href={href(mode)} aria-current={mode===current?'page':undefined}>
+        <Icon/>{['自由玩','試試看','挑戰'][i]}</a>;
+    })}
+  </nav>;
+}
 type Props=StationProps & {
   undo?:()=>void; redo?:()=>void; reset?:()=>void;
   board:ReactNode; controls:ReactNode; modes:ReactNode;

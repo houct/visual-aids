@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {vectorRoom,stationHref} from '../src/data/labs.ts';
+import {vectorRoom,stationHref,labCatalogHref} from '../src/data/labs.ts';
 import {history,step} from '../src/labs/core/history.ts';
 import {clampTarget,endpoint,equal,factor,initial,joint,movement,same,checkTrial,trial,
   reach,readFactor,reached,moveEndpoint,withRule,shape,display,difference,reference} from '../src/labs/vector2d/stations/mix/model.ts';
@@ -7,9 +7,10 @@ import {decode,encode,fresh,routeOf,slot,observation} from '../src/labs/vector2d
 
 const ids=vectorRoom.stations.map(s=>s.id);
 assert.equal(new Set(ids).size,6);
-assert.deepEqual(vectorRoom.stations.filter(s=>s.ready).map(s=>s.id),['mix']);
+assert.deepEqual(vectorRoom.stations.filter(s=>s.ready).map(s=>s.id),['move','mix']);
 assert.equal(stationHref('mix'),'#/lab/vector2d/mix');
-assert.equal(stationHref('room',true),'#/lab/vector2d/room?preview=all');
+assert.equal(labCatalogHref(),'#/book?lab=vector2d');
+assert.equal(labCatalogHref('mix'),'#/book?lab=mix');
 const goal={...initial,t:2};
 assert.deepEqual(endpoint(initial),[3,2]);
 assert.deepEqual(endpoint(goal),initial.target);

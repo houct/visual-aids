@@ -111,5 +111,5 @@ export async function verifyTeaching({page,enter,click,slider,position,drag,read
   await click('綠色增加');await click('顯示兩次結果');
   assert.match(await project.innerText(),/向右 1 格、向下 2 格/);
   await click('回原圖');await click('重來');await link('回實驗室');
-  await page.locator('.ml-room').waitFor();
+  await page.locator('.chapter-labs[open] [data-lab=mix][aria-current]').waitFor();
 }

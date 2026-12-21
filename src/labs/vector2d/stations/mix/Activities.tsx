@@ -1,24 +1,19 @@
 import {useState} from 'react';
-import {ArrowLeft,ChevronRight,Flag,Hand,Lightbulb} from 'lucide-react';
+import {ArrowLeft,ChevronRight,Lightbulb} from 'lucide-react';
+import {StationModes} from '../../../StationPage';
 import {stationHref} from '../../../../data/labs';
 import {cardIds,cards,parameters,type Book,type Card,type Play,type Route} from './activity';
 import {coords,endpoint,equal,initial,movement,origin,reached,reachText,same,type FactorKey,type MixState} from './model';
 
 export function destination(play:Play,card?:Card,current=false){
   const route:Route=play==='challenge'?{play,back:card,current}:{play,card,current};
-  const query=parameters(route,new URLSearchParams(location.hash.split('?')[1]).get('preview')==='all');
+  const query=parameters(route);
   return stationHref('mix')+(query?'?'+query:'');
 }
 
 export function Modes({route}:{route:Route}){
-  return <nav aria-label="玩法" className="mc-modes">
-    {(['free','try','challenge'] as const).map((mode,i)=>{
-      const Icon=[Hand,Lightbulb,Flag][i];
-      const href=mode==='challenge'?destination(mode,route.card??route.back,route.current):destination(mode);
-      return <a key={mode} href={href} aria-current={mode===route.play?'page':undefined}>
-        <Icon/>{['自由玩','試試看','挑戰'][i]}</a>;
-    })}
-  </nav>;
+  return <StationModes current={route.play} href={mode=>mode==='challenge'
+    ?destination(mode,route.card??route.back,route.current):destination(mode)}/>;
 }
 
 export function ChooseCard({book}:{book:Book}){

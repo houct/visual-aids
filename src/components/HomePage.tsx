@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, Box, ChartSpline, ChevronDown, Clock, Compass, FlaskConical, Layers, Search, Shapes, Star, Wrench } from 'lucide-react';
 import { GRADES, type AidItem } from '../types/aid';
 import { sumStarStats, type StarMap } from '../utils/stars';
 import { featuredLesson, readingList, readingState, shelf } from '../data/bookshelf';
 import { stationHref, vectorRoom } from '../data/labs';
+import { resumeStation, type StationLink } from '../labs/resume';
 import { readings, readingUrl, primaryLesson, type Reading } from '../data/readings';
 import { LessonTime } from '../book/components/LessonInfo';
 import { PieProgressRing } from '../book/components/PieProgressRing';
@@ -39,7 +40,7 @@ const vectorExperiments = [
   ...vectorRoom.stations.filter(station => station.ready).map(station => ({
     id: station.id, title: station.title, topic: station.topic, href: stationHref(station.id),
   })),
-  {id: 'free', title: '自由畫布', topic: '向量作圖', href: vectorRoom.base+'?mode=free'},
+  {id: 'free', title: '自由畫布', topic: '進階工具', href: vectorRoom.base+'?mode=free'},
 ];
 
 type CatalogEntry = {reading?: string; lab?: string};
@@ -47,8 +48,8 @@ type CatalogEntry = {reading?: string; lab?: string};
 // Keep a return target on this history entry without changing lesson progress.
 function rememberEntry(event: MouseEvent<HTMLAnchorElement>) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  const {reading, lab} = event.currentTarget.dataset;
-  history.replaceState({...history.state, catalogEntry: {reading, lab}}, '');
+  const {reading, lab, resume} = event.currentTarget.dataset;
+  history.replaceState({...history.state, catalogEntry: {reading, lab: lab ?? resume}}, '');
 }
 
 function ReadingSections({items, selected}: {items: Reading[]; selected?: Reading}) {
@@ -77,10 +78,21 @@ function ReadingSections({items, selected}: {items: Reading[]; selected?: Readin
 }
 
 function VectorLabs({selected}: {selected?: string}) {
-  return <details className="chapter-labs" open={!!selected}>
-    <summary>
+  const [expanded, setExpanded] = useState(!!selected);
+  const [last, setLast] = useState<StationLink>();
+  useEffect(() => {
+    if (!expanded) return;
+    // Validate the tab's work only when the chapter list is open.
+    let active = true;
+    resumeStation().then(link => {
+      if (active) setLast(link);
+    }).catch(() => { if (active) setLast(undefined); });
+    return () => { active = false; };
+  }, [expanded]);
+  return <details className="chapter-labs" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary aria-current={selected === 'vector2d' ? 'location' : undefined}>
       <ChevronDown size={15} aria-hidden="true"/>
-      <span className="index-title">數學實驗室</span>
+      <span className="index-title">{vectorRoom.title}</span>
       <small>{vectorExperiments.length} 項</small>
     </summary>
     {vectorExperiments.map((item, i) =>
@@ -92,10 +104,9 @@ function VectorLabs({selected}: {selected?: string}) {
         <span className="lesson-time">{item.topic}</span>
       </a>
     )}
-    <a className="lab-overview" href={stationHref('room')} data-lab="room" onClick={rememberEntry}
-      aria-current={selected === 'room' ? 'location' : undefined}>
-      平面向量實驗室總覽 <ArrowRight size={15} aria-hidden="true"/>
-    </a>
+    {last && <a className="lab-resume" href={last.href} data-resume={last.id} onClick={rememberEntry}>
+      接續上次實驗 · {last.title} <ArrowRight size={16} aria-hidden="true"/>
+    </a>}
   </details>;
 }
 
@@ -134,7 +145,8 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading, l
   const [{current, progress}] = useState(readingState);
   const [entry] = useState<CatalogEntry>(() => history.state?.catalogEntry ?? {reading, lab});
   const selection = readings.find(r => r.slug === entry.reading);
-  const selectedLab = !selection && (entry.lab === 'room' || vectorExperiments.some(e => e.id === entry.lab)) ? entry.lab : undefined;
+  const labId = entry.lab === 'room' ? 'vector2d' : entry.lab;
+  const selectedLab = !selection && (labId === 'vector2d' || vectorExperiments.some(e => e.id === labId)) ? labId : undefined;
   const location = selection ? primaryLesson(selection) : selectedLab ? vectorChapter : current;
   const [volume, setVolume] = useState(location?.volume ?? shelf[0]);
   const [open, setOpen] = useState(location?.chapter.name ?? '');
@@ -143,7 +155,8 @@ export function HomePage({aids, starMap, onNavigate, catalog = false, reading, l
   const index = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (!catalog && !selection && !selectedLab) return;
-    const target = index.current?.querySelector('a[aria-current]') ?? index.current;
+    const target = index.current?.querySelector<HTMLElement>('[aria-current="location"]') ?? index.current;
+    if (selectedLab) target?.focus({preventScroll:true});
     target?.scrollIntoView({block: 'center'});
   }, [catalog, selection, selectedLab]);
   return <div className="library">
