@@ -58,8 +58,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
       assert.deepEqual(await geometry(),before,selector+' moved on '+name);
     };
     const state=()=>page.evaluate(()=>localStorage.getItem('visual-aids-book-v1:vector-combinations-a-1'));
-    // Scrolling past the preceding text can unlock a reading milestone.
-    // Settle that scroll before recording the pre-help baseline.
+    // Settle the scroll before recording the pre-help baseline.
     await help.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const saved=await state(),credit=await progress();
@@ -121,7 +120,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   };
   const preview=async()=>{
     const before=await progress();
-    await choose('老師全展');
+    await choose('教師預覽');
     await $('[data-panel=transfer]').waitFor();
     assert.equal(await $('[data-glossary]').count(),12);
     assert.equal(await $('[data-practice]').count(),3);
@@ -129,14 +128,14 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     await inspect('teacher');
     await choose('重新畫');
     await svg.press('ArrowUp');
-    await choose('全課已展開');
+    await choose('回自讀');
     assert.equal(await progress(),before);
   };
   assert.equal(await $('[data-predict]').count(),0);
   assert.match(await $('#exploration').innerText(),/有向線段/);
   assert.doesNotMatch(await $('#exploration').innerText(),/零向量|分量/);
   const opening=$('#exploration button[data-link]:not(.vn-intro *,.vi-plane *)');
-  assert.deepEqual(await opening.evaluateAll(els=>els.map(el=>el.dataset.link)),['start','end','arrow','size']);
+  assert.deepEqual(await opening.evaluateAll(els=>els.map(el=>el.dataset.link)),['start','end','arrow','size','walk']);
   const tint=el=>el.evaluate(node=>{
     const style=getComputedStyle(node);
     const tint=getComputedStyle(node,'::before');
@@ -144,7 +143,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
       tintHeight:parseFloat(tint.height),
       width:node.offsetWidth,height:node.offsetHeight};
   });
-  assert.equal(await $('.vi-summary').count(),0);
+  assert.equal(await $('.vi-summary').count(),1);
   await inspect('opening');
   await preview();
   assert.equal(await plane.locator('[data-shaft]').count(),0);
@@ -179,8 +178,8 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.ok(Math.abs(await gridTop()-beforeCompare)<1,'keep the coordinate grid in place');
   assert.equal(await plane.locator('.vi-controls').count(),0);
   assert.equal(await plane.locator('.vi-gesture').count(),1);
-  assert.equal(await $('.vi-displacement').evaluate(el=>getComputedStyle(el).animationName===
-    (matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'vi-fade')),true);
+  assert.equal(await $('.vi-displacement').evaluate(el=>getComputedStyle(el).animationName),'none',
+    'turning on the diagram should not animate the text already being read');
   if(width>768){
     await svg.scrollIntoViewIfNeeded();
     const xy=await svg.evaluate(el=>{
@@ -208,7 +207,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await keepPosition(button('核對箭頭'),drawing);
   assert.match(await plane.innerText(),/一樣長/);
   assert.equal(await progress(),before);
-  assert.equal(await $('.vi-components').count(),0);
+  assert.equal(await $('.vi-components').count(),1);
   await inspect('wrong endpoint');
   await exploreHelp('.vi-plane','draw');
   assert.equal(await button('保留我的箭頭，繼續改').count(),0);
@@ -217,13 +216,13 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   assert.match(await plane.innerText(),/向右 3 格，這一步對了/);
   assert.equal(await button('保留我的箭頭，繼續改').count(),0);
   await svg.press('ArrowDown');
-  assert.equal(await $('.vi-components').count(),0);
+  assert.equal(await $('.vi-components').count(),1);
   await choose('核對箭頭');
   await $('.vi-components').waitFor();
   assert.equal(await $('#investigation > .c3-rule').count(),0);
   assert.deepEqual(await $('#investigation > p b').allTextContents(),['位置','位移']);
   await choose('分開看');
-  const compare=[...drawing,'.vi-contrast','#investigation > p'];
+  const compare=[...drawing,'.vi-contrast','#investigation > p:first-child'];
   await keepPosition(button('比較 (3, 2) 和 (2, 3)'),compare);
   assert.match(await plane.innerText(),/點 T/);
   assert.match(await svg.getAttribute('aria-label'),/D\s*\(4, 1\).*T \(3, 2\)/);
@@ -235,7 +234,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   const center=sel=>$(sel).first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await center('.vi-triangle');
   const triangle=['.vi-triangle > svg','.vo-y .vi-actions','.vi-triangle .step-help'];
-  await keepPosition(button('1 減 5'),width<860?[...triangle,'.vo-return']:triangle);
+  await keepPosition(button('1 減 5'),triangle);
   await exploreHelp('.vi-triangle','triangle');
   const partial=await progress();
   await page.reload();
@@ -253,8 +252,8 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await center('.vi-rules');
   await exploreHelp('.vi-origin-plot','origin');
   await click($('.vi-origin-plot .c3-choice'));
-  assert.equal(await $('.vi-variant').count(),0);
-  assert.equal(await $('[data-practice]').count(),1);
+  assert.equal(await $('.vi-variant').count(),1);
+  assert.equal(await $('[data-practice]').count(),3);
   const example=$('[data-example="1"]');
   assert.equal(await example.count(),1);
   assert.equal(await example.locator('input,select').count(),0);
@@ -282,7 +281,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   const length=(n,i)=>click(practice(n).locator('.vi-length .c3-choice').nth(i));
   await length(1,0);
   assert.equal(await $('.vf-length-pq .vf-note').getAttribute('data-error'),'true');
-  assert.equal(await $('.vf-match').count(),0);
+  assert.equal(await $('.vf-match').count(),1);
   await exploreHelp('.vf-length-pq','pq-length');
   await length(1,1);
   const handle=$('.vt-figure [role=slider]');
@@ -292,7 +291,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
   await handle.press('Home');
   assert.equal(await handle.getAttribute('aria-valuenow'),'0');
   await exploreHelp('.vt-figure','reverse');
-  assert.equal(await practice(2).count(),0);
+  assert.equal(await practice(2).count(),1);
   await click($('.vt-turn'));
   assert.equal(await handle.getAttribute('aria-valuenow'),'5');
   assert.equal(await $('.vt-turn').getAttribute('aria-pressed'),'true');
@@ -337,7 +336,7 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     await click(task.locator('.nc-reveal'));
     assert.match(await task.innerText(),/直接用位移/);
     assert.equal(await progress(),beforeLast);
-    assert.equal(await $('.vi-summary').count(),0);
+    assert.equal(await $('.vi-summary').count(),1);
     assert.equal(await x.inputValue(),'-8');
     await keepPosition(button('收起解法'),refs);
     assert.equal(await task.locator('.nc-solution').count(),0);
@@ -391,12 +390,13 @@ export async function verifyVectorBasics({page,click,progress,inspect,width}){
     await $('#transfer').waitFor();
     assert.equal(await progress(),'100');
     assert.deepEqual(await fields.evaluateAll(els=>els.map(el=>el.value)),['','','']);
-    assert.equal(await $('.vf-review').count(),0);
+    assert.equal(await $('.vf-review').count(),1);
     assert.match(await $('.vf-length-pq .vf-note').textContent(),/13/);
   }
   await click($('[title="重新閱讀本課"]'));
   assert.equal(await progress(),'0');
-  assert.equal(await $('article figure').count(),1);
+  assert.equal(await $('[data-practice]').count(),3);
+  assert.equal(await $('.vi-plane [data-shaft],.nc-solution').count(),0);
   if(width>768){
     for(const finished of [false,true]){
       await page.evaluate(f=>localStorage.setItem('visual-aids-book-v1:vector-combinations-a-1',

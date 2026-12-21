@@ -5,19 +5,18 @@ import { Listen, useVectorCue } from './VectorNarrator';
 import { Arrow, DragPoint, green, indigo, ochre } from './VectorPlane';
 import { Trace } from './VectorIllustrations';
 import { useVectorHelp } from './VectorHelp';
-import { ReadingBeat } from './VectorReading';
 import { useLessonLinks } from '../components/guidedReading/FigureReferences';
-import { pair, stage, type Point } from './vectorModel';
+import { pair, stage, tried, type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 
 type JourneyProps=WorkProps&{move:(tick:number)=>void;turn:(back:boolean)=>void;turning:boolean};
 const A:Point=[98,174],B:Point=[212,22];
 const segment='M98 174L212 22';
 
-function JourneyPlot({s,move,turn,turning,reached}:JourneyProps){
+function JourneyPlot({s,move,turn,turning,teacher}:JourneyProps){
   const {file,part,task,guided,focus,reading}=useVectorCue();
   const {link,active}=useLessonLinks();
-  const seen=reached>=stage.returnTrip,compared=reached>=stage.reverse;
+  const seen=teacher||tried(s,stage.returnTrip)||s.swapped;
   // Show the projected position live, but only submit a drag when released.
   const [preview,setPreview]=useState<number|null>(null);
   const current=preview??Math.round(20*s.scale);
@@ -40,7 +39,7 @@ function JourneyPlot({s,move,turn,turning,reached}:JourneyProps){
   const turnDemo=seen&&help.step>0;
   const shorten=sample||!seen&&help.step===1;
   const demoZero=!seen&&help.step===2||mark==='zeroPair'||mark==='zeroLen'||!active&&!reading&&(file==='21'||file==='23');
-  const previewTurn=turnDemo||demoTurn||active==='reverse';
+  const previewTurn=turnDemo||demoTurn||active==='reverse'&&!s.swapped;
   const n=demoZero?0:previewTurn?20:current;
   const zero=n===0;
   const returning=!zero&&(previewTurn?turnDemo?help.step===2:!demoTurn||part>0:s.swapped);
@@ -87,7 +86,7 @@ function JourneyPlot({s,move,turn,turning,reached}:JourneyProps){
         {demoTurn&&part<2&&<Trace key={part} ink={part?green:indigo} path={part?'M212 22L98 174':segment}/>}
         {demoZero&&<circle cx="98" cy="174" r="7" fill={indigo}/>}
       </g>
-      {compared&&!zero&&<path {...link('reverse')} d={'M98 174L'+tip.join(' ')} strokeWidth="25" stroke="transparent"/>}
+      {!zero&&<path {...link(returning?'reverse':'full')} d={'M98 174L'+tip.join(' ')} strokeWidth="25" stroke="transparent"/>}
       <g fill="transparent">
         <rect {...link('base')} x="20" y="150" width="65" height="42"/>
         <rect {...link('full')} x={n===20?224:tip[0]-45} y={n===20?3:tip[1]-30} width={n===20?70:43} height="33"/>
@@ -118,7 +117,7 @@ function JourneyPlot({s,move,turn,turning,reached}:JourneyProps){
       <button type="button" disabled={guided} aria-pressed={current===20&&!s.swapped} onClick={()=>{help.dismiss();turn(false)}}>去程</button>
       <button type="button" disabled={!canMove} aria-pressed={current===0} onClick={()=>set(0)}
         data-vn-focus={task==='join'?'task':undefined}>重合</button>
-      <button type="button" className="vt-turn" disabled={!seen||!canTurn} aria-pressed={current===20&&s.swapped}
+      <button type="button" className="vt-turn" disabled={!canTurn} aria-pressed={current===20&&s.swapped}
         onClick={()=>{help.dismiss();turn(true)}} data-vn-focus={task==='goBack'?'task':undefined}>回程</button>
     </div>
     {help.controls}
@@ -127,24 +126,23 @@ function JourneyPlot({s,move,turn,turning,reached}:JourneyProps){
 
 export function VectorJourney(props:JourneyProps){
   const {link}=useLessonLinks();
-  const seen=props.reached>=stage.returnTrip,compared=props.reached>=stage.reverse;
   return <div className="vt-layout">
     <div className="space-y-3">
       <h2 className="c3-heading">兩端重合時<Listen from={19}/></h2>
-      <p className="book-prose">固定<button {...link('base')}>起點 A</button>，把<button {...link('full')}>終點 B</button>拖到 A。這時，兩個分量各是多少？</p>
+      <p className="book-prose">固定<button {...link('base')}>起點 A</button>，讓<button {...link('full')}>終點 B</button>靠近 A。當兩點重合，水平方向和鉛直方向都沒有移動。</p>
     </div>
     <JourneyPlot {...props}/>
-    <ReadingBeat visible={seen} className="space-y-3 vt-notes">
-      <p className="book-prose">兩個分量都是 0，得到<GlossaryWord id="零向量"/> <button {...link('zeroPair')} aria-label="對照重合的兩點"><Tex math="\overrightharpoon{0}=(0,0)"/></button>。它的<button {...link('zeroLen')}>長度是 0</button>，沒有指定方向。</p>
-      <h2 className="c3-heading">起點和終點互換時{compared&&<Listen from={22}/>}</h2>
-      <p className="book-prose">去程從 A 到 B，位移是 (3, 4)。按「回程」，從 B 回到 A，哪裡變了？</p>
-      <ReadingBeat visible={compared} className="space-y-3">
+    <div className="space-y-3 vt-notes">
+      <p className="book-prose">這時兩個分量都是 0，得到<GlossaryWord id="零向量"/> <button {...link('zeroPair')} aria-label="對照重合的兩點"><Tex math="\overrightharpoon{0}=(0,0)"/></button>。它的<button {...link('zeroLen')}>長度是 0</button>，沒有指定方向。</p>
+      <h2 className="c3-heading">起點和終點互換時<Listen from={22}/></h2>
+      <p className="book-prose">去程從 A 到 B，位移是 <button {...link('full')}>(3, 4)</button>。回程從 B 到 A，改成向左 3 格、向下 4 格。</p>
+      <div className="space-y-3">
         <p className="book-prose">沿原路折返，<button {...link('tripLen')}>長度不變</button>、方向相反。這兩個向量互為<GlossaryWord id="反向量"/>，<button {...link('reverse')}>兩個分量</button>都變成原來的<GlossaryWord id="相反數"/>。</p>
         <button {...link('reverse')} className="vi-linked-math" aria-label="對照負號與反向量">
           <Tex display math="\overrightharpoon{BA}=-\overrightharpoon{AB}=(-3,-4)"/>
         </button>
         <p className="book-prose">0 的相反數仍是 0，所以零向量的反向量就是它自己。</p>
-      </ReadingBeat>
-    </ReadingBeat>
+      </div>
+    </div>
   </div>;
 }

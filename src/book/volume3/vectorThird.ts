@@ -1,13 +1,13 @@
 import { cue, main, task } from './vectorGuide';
 import { exampleSection, exampleSteps, isExample, nextExample } from './vectorExampleGuide';
 import { afterStep, coordinateSteps, type GuideId as PreviousId } from './vectorContinuation';
-import { stage, type VectorState } from './vectorModel';
+import { stage, tried, type VectorState } from './vectorModel';
 import type { GuideStep } from '../components/guidedReading/useGuidedReading';
 
 const practiceAnchor={scene:'.vt-practice',first:'.book-prose',last:'.vt-calc'};
 const thirdSteps={
   practice:{...cue('practice',19,'換你自己練習',['',''],[0,1.08],['接下來，','換你自己算算看。'],780,600),anchor:practiceAnchor},
-  workPQ:{kind:'task',beat:19,anchor:practiceAnchor,label:'隨堂練習 1',focus:[''],instruction:'完成隨堂練習 1，求位移與長度。'},
+  workPQ:{kind:'task',beat:19,anchor:practiceAnchor,label:'隨堂練習 1',focus:[''],instruction:'自己算算看，或繼續聽零向量。'},
   '19':main(19,'固定 A，移動 B',['base','shorten'],['起點 A 固定','觀察箭頭縮短']),
   // Beat 20 is the invitation to bring B to A. Scaling belongs to 3-1.3.
   near:cue('near',20,'換你移動 B',['base','base','base'],[0,1.11,2.9],
@@ -33,9 +33,9 @@ export function nextStep(id:GuideId,local:boolean,s:VectorState,exploring:boolea
   }
   switch(id){
     case 'practice':return s.firstLength?'19':'workPQ';
-    case '19':return local||teacher||s.reached>=stage.returnTrip?'21':'near';
+    case '19':return local||teacher||tried(s,stage.returnTrip)?'21':'near';
     case 'near':return s.scale===0?'21':'join';
-    case '21':return local?null:teacher||s.reached>=stage.reverse?'22':'goBack';
+    case '21':return local?null:teacher||tried(s,stage.practice)?'22':'goBack';
     case '22':return '23';
     case '23':case 'workPQ':case 'join':case 'goBack':return null;
     default:return afterStep(id satisfies PreviousId,local,s,exploring,teacher);

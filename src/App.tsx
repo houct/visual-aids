@@ -24,6 +24,7 @@ const CountingLesson = lazy(() => import('./book/counting/CountingLesson'));
 const TrigLesson = lazy(() => import('./book/trig/TrigLesson'));
 const TrigFunctionsLesson = lazy(() => import('./book/volume3/TrigFunctionsLesson'));
 const GrowthLesson = lazy(() => import('./book/volume3/GrowthLesson'));
+const VectorBasics = lazy(() => import('./book/volume3/VectorBasics').then(m => ({default:m.VectorBasics})));
 const VectorLesson = lazy(() => import('./book/volume3/VectorLesson'));
 const SpaceLesson = lazy(() => import('./book/volume4/SpaceLesson'));
 const AppliedLesson = lazy(() => import('./book/volume4/AppliedLesson'));
@@ -170,6 +171,7 @@ export function App() {
           ['條件機率與貝氏定理','矩陣','條件機率與矩陣應用'].includes(chapter.unit) ? AppliedLesson :
           chapter.unit === '三角函數' ? TrigFunctionsLesson :
           chapter.unit === '指數與對數函數' ? GrowthLesson :
+          lesson.code === 'ⅢA·3-1.1' ? VectorBasics :
           chapter.unit === '平面向量' || chapter.unit === '平面向量與比例' ? VectorLesson :
           chapter.unit === '三角比' ? TrigLesson :
           chapter.unit === '排列組合與機率' ? CountingLesson :

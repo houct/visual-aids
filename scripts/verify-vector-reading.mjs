@@ -99,7 +99,7 @@ async function check(width,height){
     await center('.vi-rules');
     await tap('.vi-origin-plot .c3-choice');
     await lookup('位置向量');
-    assert.equal(await page.locator('[data-glossary]').count(),6);
+    assert.equal(await page.locator('[data-glossary]').count(),12);
     {
       const revealPair=async(id,text,svg,x,y)=>{
         const word=text+' button[data-link="'+id+'"]';
@@ -122,7 +122,7 @@ async function check(width,height){
         assert.equal(await $(word).getAttribute('data-lit'),'true',id+' did not return to text');
         await page.keyboard.press('Escape');
       };
-      assert.equal(await $('.vt-figure').count(),0);
+      assert.equal(await $('.vt-figure').count(),1);
       for(const [key,x,y] of [['exA',174,176],['exB',66,32],['exX',110,183],['exY',65,105],
         ['exVector',120,104],['exSquares',87,144],['exLength',145,91]]){
         await revealPair(key,'.worked-example','.ve-triangle',x,y);
@@ -140,7 +140,7 @@ async function check(width,height){
       await tap('.vt-turn');
       await lookup('反向量');
       await lookup('相反數');
-      assert.equal(await page.locator('[data-glossary]').count(),11);
+      assert.equal(await page.locator('[data-glossary]').count(),12);
       await revealPair('reverse','.vt-notes','.vt-figure > svg',155,98);
       {
         await lookup('相等向量');
@@ -160,8 +160,8 @@ async function check(width,height){
         await tap('#transfer .nc-submit');
         assert.equal(await final.locator('input[readonly]').count(),3);
         assert.equal(await final.locator('.nc-solution').count(),1);
-        await revealPair('diffCD','.vf-review','.vf-review svg',115,96);
-        await revealPair('compareCD','.vf-review','.vf-review svg',104,52);
+        await revealPair('diffCD','.vf-review','.vf-review svg',155,82);
+        await revealPair('compareCD','.vf-review','.vf-review svg',67,60);
         assert.equal(await page.locator('[data-glossary]').count(),12);
         assert.equal(await $('[role=progressbar]').getAttribute('aria-valuenow'),'100');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

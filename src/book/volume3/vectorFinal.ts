@@ -29,6 +29,13 @@ export const vectorSections=[
   {from:35,title:'重點整理',start:'35'},
 ] as const satisfies readonly GuideSection<GuideId>[];
 
+// Optional demonstrations bypass success feedback and leave all student input intact.
+const skipTargets:Partial<Record<GuideId,GuideId>>={
+  translate:'04',drag:'07',build:'07',place:'07',check:'07',retry:'07',
+  chooseY:'13',retryY:'13',shift:'18',workPQ:'19',join:'21',goBack:'22',
+};
+export const afterSkip=(id:GuideId)=>skipTargets[id];
+
 export function advanceGuide(id:GuideId,local:boolean,s:VectorState,exploring:boolean,teacher:boolean){
   return id==='35'?null:nextStep(id,local,s,exploring,teacher);
 }

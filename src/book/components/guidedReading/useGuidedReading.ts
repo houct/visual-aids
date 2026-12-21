@@ -48,7 +48,7 @@ export function useGuidedReading<Id extends string>(
   function go(id:Id|null,local=visit?.local??false){
     pending.current=null;
     player.stop();
-    if(!visit||!id||step?.kind==='think')scene.current='';
+    if(!visit||!id||paused||step?.kind==='think')scene.current='';
     root.current?.style.setProperty('--vn-p','0');
     lastLook.current=0;
     setLook(0);
@@ -57,6 +57,8 @@ export function useGuidedReading<Id extends string>(
     setPhase(id&&steps[id].kind==='speech'?'arrive':'wait');
     setVisit(id?{id,local}:null);
   }
+  // A new selection may start in a previously visited scene after scrolling away.
+  function listen(id:Id,local:boolean){scene.current='';go(id,local)}
   function advance(){if(visit)go(pending.current??next(visit.id,visit.local))}
   // An early answer must not cut off the spoken invitation. An edit cancels
   // the queued reply. Local listening never starts a continuous lesson.
@@ -96,6 +98,14 @@ export function useGuidedReading<Id extends string>(
     if(document.hidden){actions.current.pause();return}
     const hide=()=>{if(document.hidden)actions.current.pause()};
     document.addEventListener('visibilitychange',hide);
+    // Let the reader scroll around the current illustration. Once it leaves
+    // the viewport, the next recording must not pull them back to it.
+    const sceneNode=root.current?.querySelector(speech.anchor.scene);
+    const checkView=()=>{
+      const box=sceneNode?.getBoundingClientRect();
+      if(box&&(box.bottom<48||box.top>innerHeight))actions.current.pause();
+    };
+    if(!returning&&phase!=='arrive')window.addEventListener('scroll',checkView,{passive:true});
     let timer=0;
     let cancel:(()=>void)|undefined;
     const interruptReturn=()=>actions.current.pause();
@@ -132,6 +142,7 @@ export function useGuidedReading<Id extends string>(
     }
     return ()=>{
       document.removeEventListener('visibilitychange',hide);
+      window.removeEventListener('scroll',checkView);
       window.removeEventListener('wheel',interruptReturn);
       window.removeEventListener('touchmove',interruptReturn);
       window.clearTimeout(timer);
@@ -140,6 +151,6 @@ export function useGuidedReading<Id extends string>(
   },[visit,speech,phase,paused,error,returning]);
   const focus=step?.focus[look]??step?.focus[0]??'';
   return {root,meter,audio:player.audio,step,part,phase,focus,paused,returning,error,id:visit?.id,local:visit?.local,
-    continuous,guided,reading,respond,handoff,go,advance,toggle,pause,stop:()=>go(null),replay:()=>{if(visit){scene.current='';go(visit.id)}}};
+    continuous,guided,reading,respond,handoff,go,listen,advance,toggle,pause,stop:()=>go(null),replay:()=>{if(visit){scene.current='';go(visit.id)}}};
 }
-export type Guide=Omit<ReturnType<typeof useGuidedReading>,'go'|'respond'|'handoff'>;
+export type Guide=Omit<ReturnType<typeof useGuidedReading>,'go'|'listen'|'respond'|'handoff'>;

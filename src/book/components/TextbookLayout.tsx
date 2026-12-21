@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { ArrowDown, ArrowLeft, Eye, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import { GRADES } from '../../types/aid';
+import { ReadingPosition, SectionLinks, SectionMenu, type ReadingSection } from './LessonOutline';
 import { LessonInfo } from './LessonInfo';
 import { PieProgressRing } from './PieProgressRing';
 import {
@@ -101,6 +102,7 @@ interface TextbookLayoutProps {
   chapter: BookChapterMeta;
   lesson?: BookLessonMeta;
   progress: number;
+  outline?: readonly ReadingSection[];
   teacherExpand: boolean;
   soundOn: boolean;
   soundControl?: ReactNode;
@@ -145,6 +147,7 @@ export function TextbookLayout({
   chapter,
   lesson,
   progress: ratio,
+  outline,
   teacherExpand,
   soundOn,
   soundControl,
@@ -172,7 +175,8 @@ export function TextbookLayout({
   const currentStep = Math.floor(ratio * displaySections.length);
   const siblingLessons = chapter.lessons ?? [];
 
-  return (
+  const positionKey = 'visual-aids:position:' + chapter.slug + '-' + lesson?.id;
+  const book = (
     <BookMotionContext.Provider value={{ teacherExpand }}>
     <div className={`min-h-screen book-paper flex flex-col ${teacherExpand ? 'book-instant-expand' : ''}`}>
       <header className="sticky top-0 z-30 bg-[#fbfaf6]/90 backdrop-blur-md border-b border-stone-200/65">
@@ -188,7 +192,14 @@ export function TextbookLayout({
               <span className="hidden sm:inline">目錄</span>
             </button>
             <span className="hidden sm:inline text-stone-300 text-xs">·</span>
-            <div className="min-w-0 truncate text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide">
+            {outline && <SectionMenu>
+              <p className="px-3 py-1 text-xs text-stone-500">{chapter.code}　{chapter.title}</p>
+              {siblingLessons.map(item => <button type="button" key={item.id}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-stone-700 hover:bg-stone-100 disabled:text-stone-400"
+                disabled={item.status !== 'live' || item.id === lesson?.id}
+                onClick={() => onSelectLesson?.(item.id)}>{item.code}　{item.title}</button>)}
+            </SectionMenu>}
+            <div className={(outline ? 'hidden sm:block ' : '') + 'min-w-0 truncate text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide'}>
               <span className="text-indigo-700 font-bold mr-1.5">{displayCode}</span>
               <span className="hidden min-[480px]:inline">{displayTitle}</span>
             </div>
@@ -197,12 +208,12 @@ export function TextbookLayout({
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {teacherExpand ? <span className="hidden sm:inline text-xs text-stone-600">預覽不計進度</span> : <div
               role="progressbar"
-              aria-label="本課學習進度"
+              aria-label={outline ? '本課操作與練習進度' : '本課學習進度'}
               aria-valuenow={percent}
               aria-valuetext={percent+'%'}
               aria-valuemin={0}
               aria-valuemax={100}
-              title="依閱讀內容、圖形操作和填答估算"
+              title={outline ? '操作與練習進度，跳讀不影響計分' : '依閱讀內容、圖形操作和填答估算'}
               className="flex items-center gap-2"
             >
               <div className="absolute bottom-0 inset-x-0 h-[3px] sm:static sm:h-1 sm:w-24 md:w-32 overflow-hidden bg-stone-200 sm:rounded-full" aria-hidden="true">
@@ -215,7 +226,7 @@ export function TextbookLayout({
             <button
               type="button"
               onClick={onToggleTeacherExpand}
-              title="老師投影／速覽模式：一次展開本課所有段落"
+              title={outline ? '教師預覽含解答，不影響學生紀錄' : '老師投影／速覽模式：一次展開本課所有段落'}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors ${
                 teacherExpand
                   ? 'bg-amber-100/90 text-amber-900'
@@ -223,12 +234,17 @@ export function TextbookLayout({
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
-              <span>{teacherExpand ? '全課已展開' : '老師全展'}</span>
+              <span>{outline ? teacherExpand ? '回自讀' : '教師預覽' : teacherExpand ? '全課已展開' : '老師全展'}</span>
             </button>
 
             <button
               type="button"
-              onClick={onReset}
+              onClick={() => {
+                if (outline) {
+                  try { sessionStorage.removeItem(positionKey); } catch { /* storage unavailable */ }
+                }
+                onReset();
+              }}
               title="重新閱讀本課"
               className="p-1.5 rounded-lg text-stone-400 hover:text-stone-800 hover:bg-stone-200/50 transition-colors"
             >
@@ -256,7 +272,7 @@ export function TextbookLayout({
         {/* Plan B Warm-Paper Metro Spine (Wide Desktop Only) */}
         {(lesson ? siblingLessons.length > 0 : displaySections.length > 0) && (
           <aside className="hidden xl:block w-64 shrink-0 pt-12">
-            <nav aria-label="章節目錄" className="sticky top-24 pr-4 border-r border-stone-200/60">
+            <nav aria-label="章節目錄" className={'sticky top-24 pr-4 border-r border-stone-200/60' + (outline ? ' max-h-[calc(100dvh-7rem)] overflow-y-auto' : '')}>
               {lesson ? (
                 <div>
                   <div className="text-[13px] font-bold tracking-[0.06em] text-stone-500 mb-3 px-2.5">
@@ -323,6 +339,10 @@ export function TextbookLayout({
                       })}
                     </div>
                   </div>
+                  {outline && <div className="mt-5 pt-4 border-t border-stone-200/70">
+                    <h2 className="px-3 mb-2 text-xs font-bold tracking-wider text-stone-500">本課段落</h2>
+                    <SectionLinks/>
+                  </div>}
                 </div>
               ) : (
                 <div>
@@ -402,6 +422,9 @@ export function TextbookLayout({
     </div>
     </BookMotionContext.Provider>
   );
+  return outline ? <ReadingPosition sections={outline} storageKey={positionKey} preview={teacherExpand}>
+    {book}
+  </ReadingPosition> : book;
 }
 
 /**

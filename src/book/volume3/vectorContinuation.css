@@ -8,11 +8,6 @@
 .vector-guide .vi-demo { align-items:start; }
 @media(min-width:860px) {
   .vector-guide .vo-figure-column { grid-column:2; grid-row:1; align-self:stretch; }
-  /* Before the length paragraph opens, extend the sticky column into the
-     article's bottom padding (40vh) plus the sticky inset (4rem). Cancel the
-     extension in the grid so the following text keeps its natural position. */
-  .vector-guide .vo-figure-column[data-pending=true] { --travel:calc(40vh + 4rem); margin-bottom:calc(-1 * var(--travel)); }
-  .vector-guide .vo-figure-column[data-pending=true]::after { content:''; display:block; height:var(--travel); }
 }
 .vector-guide .vi .vi-triangle {
   display:grid; width:100%; margin-inline:auto; padding:12px;
@@ -38,19 +33,6 @@
 .vector-guide .vn-intro .c3-heading { display:flex; align-items:center; flex-wrap:wrap; }
 .vector-guide .vo-key {
   margin-inline-start:auto; font:500 13px/1.5 system-ui,sans-serif; letter-spacing:0; color:#696557;
-}
-.vector-guide .vi .vi-answer .vo-return {
-  display:inline-block; margin:.3rem 0; font-size:.95rem; padding:5px 0; border-bottom:1px dotted;
-}
-.vector-guide .vo-conclusion { min-height:5.5em; }
-@media(min-width:860px){ .vector-guide .vi .vi-answer .vo-return { display:none; } }
-@media(prefers-reduced-motion:no-preference) {
-  .vector-guide .vi .vi-displacement.animate-book-left,
-  .vector-guide .vi #investigation.animate-book-reveal .vi-components > :is(h2,p),
-  .vector-guide .vi #investigation.animate-book-reveal .vi-notes,
-  .vector-guide .vi #investigation.animate-book-reveal .vi-triangle {
-    animation:vi-fade var(--vi-arrival);
-  }
 }
 .vo-components .vo-x,.vo-components .vo-y {
   display:grid; align-items:center; grid-template-columns:3em 1fr; min-height:32px;
@@ -88,7 +70,6 @@
 .vector-guide[data-vn-beat="18"] .vi-position { background:transparent; }
 @media(max-width:859px) {
   .vector-guide .vi .vi-triangle { position:static; }
-  .vector-guide .vi-answer .vi-feedback { display:none; }
   .vector-guide .vi .vi-triangle > svg { height:clamp(152px,calc(100svh - 395px),min(77vw,286px)); }
   .vector-guide .vi-notes button { scroll-margin-top:4rem; }
   .vector-guide .vi-origin table { margin-top:10px; }

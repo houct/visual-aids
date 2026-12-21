@@ -229,7 +229,7 @@ async function guideTest(width){
         }
         assert.equal(await progress(),beforeExample);
         await play('practice');await status('workPQ');
-        assert.equal(await $('.vi-variant').count(),0);
+        assert.equal(await $('.vi-variant').count(),1);
         const study=mp3.length;
         assert.ok(await audio.evaluate(a=>a.paused&&!a.hasAttribute('src')));
         const solve=async selector=>{
@@ -250,7 +250,7 @@ async function guideTest(width){
           for(const i of [0,2]){
             await lengths.nth(i).click();
             assert.equal(await $('.vf-length-pq .vf-note').getAttribute('data-error'),'true');
-            assert.equal(await $('.vf-options').count(),0);
+            assert.equal(await $('.vf-options').count(),1);
           }
           assert.equal(mp3.length,study,'no voice during the first exercise');
           await lengths.nth(1).click();
@@ -338,7 +338,7 @@ async function guideTest(width){
         for(const i of [19,21,22,23])assert.ok(mp3.some(x=>x.endsWith('/f1/'+i+'.mp3')),'missing clip '+i);
       }
     }
-    assert.equal(await $('.vi-contrast').getAttribute('aria-pressed'),'true');
+    assert.equal(await $('.vi-contrast').getAttribute('aria-pressed'),'false','the demonstration leaves the original diagram intact');
     assert.equal(await dock.count(),0);
     assert.ok(mp3.every(x=>x.includes('/f1/')&&!x.endsWith('/36.mp3')));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

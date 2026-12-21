@@ -1,3 +1,4 @@
+import '../chapter3/chapter.css';
 import { useEffect } from 'react';
 import { GlossaryWord } from '../components/guidedReading/ReadingGlossary';
 import type { ComponentProps } from 'react';
@@ -10,19 +11,32 @@ import { Listen, SelfStudy, VectorGuide } from './VectorNarrator';
 import { useGuideSound, GuideSound } from '../components/guidedReading/GuideSound';
 import { Street } from './VectorIllustrations';
 import { Tex } from '../components/MathFormula';
-import { EditorialRow,StepReveal,SubReveal,TextbookLayout } from '../components/TextbookLayout';
+import { EditorialRow,TextbookLayout } from '../components/TextbookLayout';
 import { useLessonSession } from '../components/useLessonSession';
 import { lessonProgress } from '../progress';
-import { finished,fresh,restore,stage,transferDone,vectorProgress,type VectorState } from './vectorModel';
+import { fresh,register,restore,stage,tried,vectorProgress,type VectorState } from './vectorModel';
 import { VectorPlane } from './VectorPlane';
 import { Components,Variant,ToOrigin,type WorkProps } from './VectorWork';
 import { VectorExample } from './VectorExample';
 import { VectorPractice } from './VectorPractice';
 import { VectorTransfer } from './VectorTransfer';
 import { Review, MatchArrows } from './VectorReview';
-import { ReadingBeat } from './VectorReading';
 import { FigureRef, useLessonLinks } from '../components/guidedReading/FigureReferences';
 import './vectorBasics.css';
+
+const outline=[
+  {id:'exploration',title:'向量的意義與表示法'},
+  {id:'displacement',title:'相等向量與平移'},
+  {id:'investigation',title:'位移與坐標分量'},
+  {id:'rules',title:'坐標與長度公式'},
+  {id:'position',title:'位置向量'},
+  {id:'apply',title:'例 1　求向量的坐標與長度'},
+  {id:'practice-1',title:'隨 1　求向量的坐標與長度'},
+  {id:'special',title:'零向量與反向量'},
+  {id:'practice-2',title:'隨 2　判斷向量相等'},
+  {id:'transfer',title:'隨 3　找終點'},
+  {id:'review',title:'本課重點整理'},
+];
 
 function Guide(){
   return <details className="c3-notes" open>
@@ -30,13 +44,13 @@ function Guide(){
     <p><b>先備知識　</b>平面坐標、兩點距離、畢氏定理。</p>
     <p><b>課堂追問　</b>指定 C (1, −1)，請學生把 D 放到 (3, 2)。兩支箭頭一樣長，疊起來為什麼還會錯開？</p>
     <p><b>獨立檢核　</b>先請學生自行列式。核對後可追問「兩組坐標差為什麼相等？」答對數值只能確認結果。</p>
-    <p>全展顯示解答。按「重新畫」可試其他位置，不影響學生紀錄。</p>
+    <p>教師預覽顯示解答。按「重新畫」可試其他位置，不影響學生紀錄。</p>
   </details>;
 }
 
-function Summary({showReview}:{showReview:boolean}){
+function Summary(){
   return <section className="vi-summary" aria-labelledby="vi-summary-title">
-    {showReview?<Review/>:<h2 id="vi-summary-title" className="c3-heading">本課重點整理</h2>}
+    <Review/>
     <dl className="book-prose">
       <dt>向量的意義</dt>
       <dd>有向線段的方向和長度分別表示向量的方向和大小。平移整支箭頭，向量不變。</dd>
@@ -63,17 +77,17 @@ function Summary({showReview}:{showReview:boolean}){
   </section>;
 }
 
-function FirstFigures({props,showWork}:{props:WorkProps;showWork:boolean}){
-  const {s,teacher,update,tone,advance,reached}=props;
+function FirstFigures({props}:{props:WorkProps}){
+  const {s,teacher,update,tone,advance}=props;
   const links=useLessonLinks();
   const {link}=links;
   return <>
-    <StepReveal id="exploration" visible>
+    <section id="exploration" className="space-y-5">
       <div className="vn-intro">
         <div className="space-y-3">
         <h2 className="c3-heading">向量的意義<Listen from={1}/>
           <small className="vo-key" aria-hidden="true">橘線查詞 · 色字看圖</small></h2>
-        <p className="book-prose">從同一個<FigureRef id="cross">路口</FigureRef>出發，一人<span data-route="east"><FigureRef id="east">向東走 3 公里</FigureRef></span>，另一人<span data-route="north"><FigureRef id="north">向北走 3 公里</FigureRef></span>。兩人的位移<b>大小</b>都是 3 公里，<b>方向</b>卻不同。</p>
+        <p className="book-prose">從同一個<FigureRef id="cross">路口</FigureRef>出發，一人<span data-route="east"><FigureRef id="east">向東走 3 公里</FigureRef></span>，另一人<span className="whitespace-nowrap"><span data-route="north"><FigureRef id="north">向北走 3 公里</FigureRef></span>。</span>兩人的位移<b>大小</b>都是 3 公里，<b>方向</b>卻不同。</p>
         <p className="book-prose">像位移、速度、力這些兼具大小和方向的量，稱為<GlossaryWord id="向量"/>。</p>
         </div>
         <Street/>
@@ -87,19 +101,20 @@ function FirstFigures({props,showWork}:{props:WorkProps;showWork:boolean}){
           <dt><button {...link('size')} aria-label="對照向量的長度"><Tex math="|\overrightharpoon{AB}|"/></button></dt>
           <dd>表示這個<b>向量的大小</b>，也稱為<b>向量的長度</b>，就是線段 <Tex math="\overline{AB}"/> 的長度。</dd>
         </dl>
-        <SubReveal visible={reached>=stage.compare} dir="left" className="vi-displacement space-y-3">
+        <div id="displacement" className="vi-displacement space-y-3">
           <h2 className="c3-heading">不同起點，相同位移<Listen from={4}/></h2>
           <p className="book-prose">從 <Tex math="A=(-3,0)"/> 到 <Tex math="B=(0,2)"/>，向右 3 格、向上 2 格。從起點指向終點的向量稱為<GlossaryWord id="位移"/>，這裡記作 <FigureRef id="walk" label="對照位移 (3, 2)"><Tex math="(3,2)"/></FigureRef>。</p>
           <p className="book-prose">平移整支箭頭，起點和終點會一起移動。兩個端點往同一方向移動相同的距離，所以從起點到終點的走法不變。只要兩支箭頭<b>長度相同、方向也相同</b>，就表示相等的向量。</p>
           <p className="book-prose">若只想說明這段位移，可以用一個字母加上箭號來記，譬如 <Tex math="\overrightharpoon{u}=\overrightharpoon{AB}=(3,2)"/>。</p>
-        </SubReveal>
+        </div>
       </>} figure={<VectorPlane state={s} teacher={teacher} update={update} tone={tone} links={links}
-        comparing={reached>=stage.compare} startCompare={()=>advance(stage.compare)}/>}/>
-    </StepReveal>
-    <StepReveal id="investigation" visible={showWork} pause={900}>
+        comparing={teacher||tried(s,stage.compare)} startCompare={()=>advance(stage.compare)}/>}/>
+    </section>
+    <section id="investigation" className="space-y-5">
       <p className="book-prose"><FigureRef id="where">點 <Tex math="(3,2)"/></FigureRef> 說明<b>位置</b>，<FigureRef id="walk">向量 <Tex math="(3,2)"/></FigureRef> 描述<b>位移</b>。從不同的起點，向右 3 格、向上 2 格，會走到不同的終點。<Listen from={10}/></p>
+      <p className="book-prose">例如，從 <Tex math="C=(1,-1)"/> 出發，若直接把終點放在 <Tex math="(3,2)"/>，就只向右走了 2 格，卻向上走了 3 格。這樣的位移是 <Tex math="(2,3)"/>。它和 <Tex math="(3,2)"/> 一樣長，方向卻不同。要向右 3 格、向上 2 格，終點應在 <Tex math="D=(4,1)"/>。</p>
       <Components {...props}/>
-    </StepReveal>
+    </section>
   </>;
 }
 
@@ -117,51 +132,38 @@ export function VectorBasics({chapter,lesson,onBack,onSelectLesson}:ComponentPro
   },[]);
   const narration=useGuideSound('visual-aids:vector-basics:voice:v1');
   const update=(patch:Partial<VectorState>)=>setSt(old=>({...old,...patch}));
-  const advance=(reached:number,patch:Partial<VectorState>={})=>
-    setSt(old=>({...old,...patch,reached:Math.max(old.reached,reached)}));
-  const reached=teacher?stage.practice:s.reached;
-  const props={s,update,teacher,tone,advance,reached};
-  const showWork=teacher||s.built||s.legacy>=2;
-  const showFinal=teacher||s.legacy>=4||(s.firstLength&&s.identified);
+  const advance=(n:number,patch:Partial<VectorState>={})=>
+    setSt(old=>({...old,...patch,...register(old,n)}));
+  const props={s,update,teacher,tone,advance};
   const next=chapter.lessons![1];
-  return <TextbookLayout chapter={chapter} lesson={lesson} progress={vectorProgress(s,lessonProgress)}
+  return <TextbookLayout outline={outline} chapter={chapter} lesson={lesson} progress={vectorProgress(s,lessonProgress)}
     soundControl={<GuideSound {...narration} voice="BreezyVoice · 女聲 1" sound={sound} toggle={()=>setSound(!sound)}/>}
     soundOn={sound} onToggleSound={()=>setSound(!sound)} teacherExpand={teacher} onToggleTeacherExpand={toggleTeacher}
     onReset={()=>{resetSession();window.scrollTo(0,0);}} onBack={onBack} onSelectLesson={onSelectLesson}>
     <VectorGuide s={s} teacher={teacher} prefs={narration.prefs} key={revision+':'+teacher}>
     <div className="c3 vi space-y-8">
       {teacher?<Guide/>:s.legacy>0&&<p className="vi-instruction">已保留改版前的閱讀進度，可回到前面的圖形和算式繼續操作。</p>}
-      <FirstFigures props={props} showWork={showWork}/>
-      <ReadingBeat as="section" visible={reached>=stage.origin} motion="pair">
-        <ToOrigin {...props}/>
-      </ReadingBeat>
-      <ReadingBeat as="section" visible={reached>=stage.position} motion="scale" id="apply">
+      <FirstFigures props={props}/>
+      <section id="position"><ToOrigin {...props}/></section>
+      <section id="apply">
         <VectorExample/>
-        <SelfStudy>
-          <VectorPractice {...props}/>
-        </SelfStudy>
-      </ReadingBeat>
-      {/* Keep the figure available to readers who reached it before the exercise moved. */}
-      <ReadingBeat as="section" visible={s.firstLength||reached>=stage.returnTrip} motion="pair" className="vi-variant">
-        <Variant {...props}/>
-      </ReadingBeat>
-      <ReadingBeat as="section" visible={reached>=stage.reverse&&(teacher||s.firstLength||s.legacy>=3)} motion="scale">
-        <SelfStudy>
-          <MatchArrows {...props}/>
-          <StepReveal visible={showFinal} id="transfer">
-            <div data-panel="transfer"><VectorTransfer {...props}/></div>
-          </StepReveal>
-        </SelfStudy>
-      </ReadingBeat>
-      <ReadingBeat as="section" visible={finished(s)||teacher} className="space-y-5">
-        <Summary showReview={teacher||transferDone(s)}/>
+        <div id="practice-1"><SelfStudy><VectorPractice {...props}/></SelfStudy></div>
+      </section>
+      <section id="special" className="vi-variant"><Variant {...props}/></section>
+      <section id="practice-2"><SelfStudy><MatchArrows {...props}/></SelfStudy></section>
+      <section id="transfer">
+        <SelfStudy><div data-panel="transfer"><VectorTransfer {...props}/></div></SelfStudy>
+      </section>
+      <section id="review" className="space-y-5">
+        <Summary/>
         {readings.filter(item=>item.lessons.some(key=>key===lesson.code)).map(item=>
           <a key={item.slug} className="c3-link" href={readingUrl(item)}>{item.series} · {item.title}<ArrowRight size={16}/></a>)}
+        <p className="book-prose">如果先走一段位移，再接著走另一段，怎麼用一支箭頭表示總位移？</p>
         <nav aria-label="課末導覽" className="vi-actions border-t border-stone-200 pt-5">
           <button className="c3-link" onClick={onBack}><ChevronLeft size={16}/>返回目錄</button>
           <button className="c3-next" onClick={()=>onSelectLesson(next.id)}>{next.code}　{next.title}<ArrowRight size={16}/></button>
         </nav>
-      </ReadingBeat>
+      </section>
     </div>
     </VectorGuide>
   </TextbookLayout>;

@@ -1,5 +1,5 @@
 import type { GuideStep } from '../components/guidedReading/useGuidedReading';
-import { ab, c, displacement, stage, target, type VectorState } from './vectorModel';
+import { ab, c, displacement, stage, tried, target, type VectorState } from './vectorModel';
 import { cue, main, street, task } from './vectorGuide';
 
 export const opening={
@@ -56,11 +56,11 @@ export function following(id:StepId,local:boolean,s:VectorState,exploring:boolea
     case '02':return local?null:'bridge';
     case 'bridge':return 'arrive';
     case 'arrive':return '03';
-    case '03':return local?null:teacher||s.reached>=stage.compare?'04':'slide';
-    case 'slide':return s.reached>=stage.compare?'04':'translate';
+    case '03':return local?null:teacher||tried(s,stage.compare)?'04':'slide';
+    case 'slide':return tried(s,stage.compare)?'04':'translate';
     case '04':return '05';
     case '05':
-      if(local)return solved&&!exploring?'07':null;
+      if(local||!tried(s,stage.compare))return '07';
       if(exploring)return 'try';
       return solved?'07':'06';
     case 'try':return exploring?'drag':solved?'07':'06';

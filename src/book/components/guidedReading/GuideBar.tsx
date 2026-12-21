@@ -2,7 +2,7 @@ import { Check, Hand, Headphones, Lightbulb, Pause, Play, RotateCcw, X } from 'l
 import type { Captions, Guide } from './useGuidedReading';
 import './guideBar.css';
 
-export function GuideBar({guide:g,captions}:{guide:Guide;captions:Captions}){
+export function GuideBar({guide:g,captions,onSkipTask}:{guide:Guide;captions:Captions;onSkipTask?:()=>void}){
   const {step,paused,error,part}=g;
   if(!step)return null;
   const speaking=step.kind==='speech';
@@ -21,6 +21,8 @@ export function GuideBar({guide:g,captions}:{guide:Guide;captions:Captions}){
         (caption||speaking&&captions!=='off')&&<span className="vn-caption">{caption}</span>}
     </div>
     <div className="vn-buttons">
+      {step.kind==='task'&&onSkipTask&&<button className="vn-main" type="button" onClick={onSkipTask}
+        title="略過這次操作，繼續聽講解">繼續聽</button>}
       {speaking&&!error&&<button type="button" aria-label="重聽這句" title="重聽這句" onClick={g.replay}><RotateCcw size={17}/></button>}
       {step.kind!=='task'&&<button type="button" className="vn-main" aria-label={action} title={action}
         onClick={speaking?g.toggle:step.kind==='done'?g.stop:g.advance}>

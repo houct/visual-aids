@@ -6,7 +6,7 @@ import { Arrow,green,indigo,ochre } from './VectorPlane';
 import { useVectorHelp, WalkDemo } from './VectorHelp';
 import { Listen,useVectorCue } from './VectorNarrator';
 import { useLessonLinks } from '../components/guidedReading/FigureReferences';
-import { arrows,matches,operand,signed,pair,vectorBasics,transferA,transferB,startC,endD,transferStep,type Point } from './vectorModel';
+import { arrows,matches,operand,signed,pair,vectorBasics,a as firstA,b as firstB,c as startC,target as endD,ab as transferStep,type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 
 const pixel=([x,y]:Point):Point=>[14+28*x,72-28*y];
@@ -80,9 +80,9 @@ export function MatchArrows({s,teacher,update}:WorkProps){
   </PracticeCard>;
 }
 
-// The two arrows share one scale. Only the demonstration copy translates.
-const onPlane=([x,y]:Point):Point=>[137+11*x,52-11*y];
-const a=onPlane(transferA),b=onPlane(transferB),c=onPlane(startC),d=onPlane(endD);
+// Revisit Figure 1 without disclosing the answers to the independent exercise.
+const onPlane=([x,y]:Point):Point=>[100+22*x,82-22*y];
+const a=onPlane(firstA),b=onPlane(firstB),c=onPlane(startC),d=onPlane(endD);
 const slide={'--vf-slide':`translate(${c[0]-a[0]}px,${c[1]-a[1]}px)`} as CSSProperties;
 const subtraction=endD.map((n,i)=>signed(n)+' − '+operand(startC[i]).replace('-', '−')).join(', ');
 const ab='M'+a+'L'+b,cd='M'+c+'L'+d,legs='M'+c+'H'+d[0]+'V'+d[1];
@@ -98,7 +98,7 @@ export function Review(){
   return <div className="vf-recap">
     <h2 className="c3-heading" id="vi-summary-title">本課重點整理<Listen from={35}/></h2>
     <div className="vf-review">
-      <svg className="vf-plot" viewBox="0 0 244 158" role="img" data-refs="diffCD sumCD compareCD" aria-label="藍色箭頭向右平移 1 格，再向下平移 4 格，與綠色箭頭重合">
+      <svg className="vf-plot" viewBox="0 0 244 158" role="img" data-refs="diffCD sumCD compareCD" aria-label="藍色箭頭向右平移 4 格，再向下平移 1 格，與綠色箭頭重合">
         <g stroke="#d8d8cd" strokeDasharray="4 4" fill="none"><path d={'M'+a+'L'+c+'M'+b+'L'+d+legs}/></g>
         <path d={ab} stroke="#ffdb87" strokeWidth="15" opacity={focus==='compareCD'?.85:0}/>
         <path d={cd} stroke="#ffdb87" strokeWidth="15" opacity={focus==='compareCD'||focus==='diffCD'?.8:0}/>
@@ -109,9 +109,9 @@ export function Review(){
         </g>}
         <Arrow start={c} end={d} color={green}/>
         <g fontSize="16" fontWeight="600">
-          <text x={a[0]+10} y={a[1]+5} fill={indigo}>A</text><text x={b[0]-21} y={b[1]} fill={indigo}>B</text>
-          <text x={c[0]+9} y={c[1]+7} fill={green}>C {pair(startC)}</text>
-          <text x={d[0]-45} y={d[1]+23} fill={green}>D {pair(endD)}</text>
+          <text x={a[0]-18} y={a[1]+8} fill={indigo}>A</text><text x={b[0]-21} y={b[1]} fill={indigo}>B</text>
+          <text x={c[0]-35} y={c[1]+24} fill={green}>C {pair(startC)}</text>
+          <text x={d[0]-24} y={d[1]-12} fill={green}>D {pair(endD)}</text>
         </g>
         <path {...link('sumCD')} d={legs} stroke="transparent" strokeWidth="28" fill="none"/>
         <path {...link('compareCD')} d={ab} stroke="transparent" strokeWidth="28"/>

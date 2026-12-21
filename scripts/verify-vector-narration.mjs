@@ -59,7 +59,7 @@ try{
   assert.equal(await progress(),saved);
   assert.ok(requested.every(url=>url.includes('/f1/')));
   await button('開始導讀').click();await status('01');
-  await button('老師全展').click();
+  await button('教師預覽').click();
   await dock.waitFor({state:'detached'});
   await $('.vf-review').waitFor();
   const visible=await $('[data-vn-from]').evaluateAll(els=>els.map(n=>Number(n.dataset.vnFrom)));
@@ -98,7 +98,7 @@ try{
   assert.equal(await active.count(),0);
   assert.deepEqual(await layout(),initialLayout);
   await $('[data-vn-from="35"]').click();await status('35');
-  await button('全課已展開').click();
+  await button('回自讀').click();
   await dock.waitFor({state:'detached'});
   assert.equal(await progress(),saved);
   await page.route('**/audio/vector-basics/**',r=>r.abort());

@@ -4,8 +4,8 @@ import { useGuidedReading } from '../components/guidedReading/useGuidedReading';
 import { vectorDefinition, vectorSketch } from './VectorGlossary';
 import { feedback } from './vectorOpeningSteps';
 import { journeyInvitation, journeyResponse } from './vectorThird';
-import { advanceGuide, fullGuide, vectorSections, type GuideId } from './vectorFinal';
-import { complete, equal, stage, type VectorState } from './vectorModel';
+import { advanceGuide, afterSkip, fullGuide, vectorSections, type GuideId } from './vectorFinal';
+import { complete, equal, stage, tried, type VectorState } from './vectorModel';
 export { Listen } from '../components/guidedReading/GuidedLesson';
 import type { Preferences } from '../components/guidedReading/GuideSound';
 import './vectorNarrator.css';
@@ -18,7 +18,7 @@ import './vectorFinal.css';
 type Cue={
   pause?:()=>void;
   startPractice?:()=>void;
-  beat:number;part:number;file:string;holdLength?:boolean;focus?:string;
+  beat:number;part:number;file:string;focus?:string;
   guided?:boolean;task?:string;continuous?:boolean;reading?:boolean;
 };
 const CueContext=createContext<Cue>({beat:0,part:0,file:''});
@@ -54,7 +54,7 @@ export function VectorGuide({s,teacher,prefs,children}:{
   const {id,step,local,go,continuous,guided,reading}=g;
   // Open each control as soon as the invitation starts. The spoken request
   // can finish naturally even if the student acts before the final syllable.
-  const invitation=id==='slide'&&s.reached<stage.compare?'translate':
+  const invitation=id==='slide'&&!tried(s,stage.compare)?'translate':
     id==='try'?'drag':id==='draw'&&exploring?'build':id==='06'&&!s.d?'place':
     (id==='12'&&g.part===1||id==='pick'||id==='negative')&&!complete(s)?'chooseY':
     id==='move'&&!s.shifted?'shift':id!=='35'?journeyInvitation(id,s):undefined;
@@ -75,7 +75,7 @@ export function VectorGuide({s,teacher,prefs,children}:{
     }
     const moved=!equal(old.s.offset,s.offset);
     const edited=old.s.d!==s.d||old.s.compared!==s.compared;
-    const changedMode=old.exploring!==exploring||old.s.reached<stage.compare&&s.reached>=stage.compare;
+    const changedMode=old.exploring!==exploring||!tried(old.s,stage.compare)&&tried(s,stage.compare);
     const chose=old.s.example!==s.example;
     const shifted=old.s.shifted!==s.shifted;
     if(g.paused){
@@ -95,19 +95,19 @@ export function VectorGuide({s,teacher,prefs,children}:{
       if(moved||edited||changedMode||chose||shifted)actions.current(null);
       return;
     }
-    if(chose&&s.example){
+    if(chose&&s.example&&['12','pick','negative','chooseY','retryY'].includes(id)){
       const reply=complete(s)?old.s.example?.checked[0]?'fix':'good':'negative';
       if(id==='12'||id==='pick')g.respond(reply);
       else if(id!=='negative'||reply!=='negative')actions.current(reply);
       return;
     }
     if(shifted&&s.shifted&&id==='shift'){actions.current('sameMove');return}
-    if(id==='translate'&&s.reached>=stage.compare)actions.current('04');
+    if(id==='translate'&&tried(s,stage.compare))actions.current('04');
     else if(id==='build'&&!exploring)actions.current(teacher||s.built?'07':'06');
-    else if(edited&&s.compared){
+    else if(edited&&s.compared&&beat===6){
       actions.current(feedback(s,corrected.current));
       if(!s.built)corrected.current=true;
-    }else if(edited&&s.d&&id!=='check'&&id!=='06'){
+    }else if(edited&&s.d&&['place','retry','turn','xok','count'].includes(id)){
       actions.current('check');
     }
   },[s,exploring,id,guided,g.paused,local,beat,step,g.error]);
@@ -133,12 +133,13 @@ export function VectorGuide({s,teacher,prefs,children}:{
     return ()=>{clearTimeout(timer);plot?.removeEventListener('lostpointercapture',ready)};
   },[id,s.offset,g.root]);
 
-  const holdLength=continuous&&(beat<15||id==='straight'||id==='15'&&g.part<3);
-  return <GuidedLesson guide={g} sections={vectorSections} voice="女聲 1" description="觀念導讀" note="隨堂練習由你自己完成。"
+  const skip=step?.kind==='task'&&id?afterSkip(id):undefined;
+  return <GuidedLesson guide={g} sections={vectorSections} voice="女聲 1" description="觀念導讀"
+    note="可自由跳讀，點耳機只聽這段。" onSkipTask={skip?()=>go(skip):undefined}
     className="vector-guide" captions={prefs.captions} task={task} layout={layout}
     glossary={{diagram:vectorSketch,describe:vectorDefinition}}>
     {focus=><PlaneContext.Provider value={[exploring,setExploring]}>
-      <CueContext.Provider value={{pause:g.pause,startPractice:id==='workPQ'?undefined:id==='practice'?()=>go('workPQ'):step&&!g.paused?g.stop:undefined,continuous,guided,task,beat,file:id??'',part:g.part,focus,holdLength,reading}}>
+      <CueContext.Provider value={{pause:g.pause,startPractice:id==='workPQ'?undefined:id==='practice'?()=>go('workPQ'):step&&!g.paused?g.stop:undefined,continuous,guided,task,beat,file:id??'',part:g.part,focus,reading}}>
         {children}
       </CueContext.Provider>
     </PlaneContext.Provider>}

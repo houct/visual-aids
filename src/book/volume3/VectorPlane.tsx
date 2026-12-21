@@ -81,7 +81,7 @@ type PlaneProps={
   state:VectorState;update:(patch:Partial<VectorState>)=>void;
   tone:(ok:boolean)=>void;teacher:boolean;
 };
-export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCompare}:PlaneProps & {
+export function VectorPlane({state:s,update,tone,teacher,links,comparing:started,startCompare}:PlaneProps & {
   links:Links;comparing:boolean;startCompare:()=>void;
 }) {
   const {beat:current,part,file,focus,guided,task,reading}=useVectorCue();
@@ -90,20 +90,27 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
   const {link}=links;
   const pointing=focus&&['arrow','start','end','size'].includes(focus)?focus:'';
   const active=pointing;
-  const [explore,setExplore]=usePlaneMode();
+  const [freeExplore,setExplore]=usePlaneMode();
+  // A direct listen can start before any drawing. Use a temporary layer, even
+  // if the learner has left an incorrect or unfinished point on the grid.
+  const demo=!reading&&current>=7&&current<=10;
+  const comparing=started||demo||!reading&&(current===4||current===5);
+  const explore=freeExplore&&!demo;
   const [showHint,setShowHint]=useState(!comparing&&!teacher);
   const [showExample,setShowExample]=useState(teacher);
-  const [overlaid,setOverlaid]=useState(false);
-  const [contrast,setContrast]=useState(false);
+  const [overlay,setOverlaid]=useState(false);
+  const overlaid=!demo&&overlay;
+  const [showContrast,setContrast]=useState(false);
+  const contrast=demo?current>=9:showContrast;
   const [moved,setMoved]=useState(false);
   const drag=useRef<{id:number;shift:Point}|null>(null);
-  const d=showExample?target:s.d;
-  const solved=showExample||s.built;
-  const checked=showExample||s.compared;
+  const d=demo||showExample?target:s.d;
+  const solved=demo||showExample||s.built;
+  const checked=demo||showExample||s.compared;
   const point=explore?s.offset:d??c;
   const finish=plus(s.offset,ab);
   const adjust=task==='drag'||task==='place'||task==='check'||task==='retry'||['06','turn','xok','count'].includes(file);
-  const locked=!comparing||(!explore&&solved)||!!guided&&!adjust;
+  const locked=!comparing||!started||(!explore&&solved)||!!guided&&!adjust;
   const takingTurn=task==='drag'||task==='place'||task==='retry';
   const [transition,setTransition]=useState(false);
   useEffect(()=>{
@@ -111,11 +118,6 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
     const t=window.setTimeout(()=>setTransition(false),550);
     return ()=>window.clearTimeout(t);
   },[transition]);
-  useEffect(()=>{
-    if(solved&&!reading&&['09','compare','10','change'].includes(file)){
-      setOverlaid(false);setContrast(true);
-    }
-  },[file,solved,reading]);
   const feedback=!explore&&checked&&d
     ?contrast?'從 C 到 D 的位移是 (3, 2)，到 T 是 (2, 3)。等長、不同向。':compare(d)
     :undefined;
@@ -174,9 +176,9 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
   return <figure data-panel="main" className="vi-plane" data-focus={active||(focus==='walk'||focus==='where'?focus:'')}>
     <figcaption className="vi-toolbar">
       <strong>圖 1　箭頭與位移</strong>
-      {!comparing?null:!explore?<button type="button" disabled={guided} className="c3-link" onClick={()=>{setExplore(true);setOverlaid(false);setContrast(false);}}>
+      {!comparing?null:!explore?<button type="button" disabled={guided||!reading} className="c3-link" onClick={()=>{setExplore(true);setOverlaid(false);setContrast(false);}}>
         回看平移</button>:
-        <button type="button" className="c3-link" disabled={guided} onClick={()=>update({offset:fresh.offset})}><RotateCcw size={15}/>復原</button>}
+        <button type="button" className="c3-link" disabled={guided||!reading} onClick={()=>update({offset:fresh.offset})}><RotateCcw size={15}/>復原</button>}
     </figcaption>
     <ol className="vi-phases" aria-label="圖一操作順序">
       {['看方向','平移','從 C 作圖'].map((name,i)=><li key={name}
@@ -242,7 +244,7 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
       {explore&&!labels(start)&&<Tag p={start} name="E" color={green} above={start[1]===-3}/>}
       {explore&&!labels(finish)&&<Tag p={finish} name="F" color={green} above/>}
       {(explore||!solved)&&<DragPoint at={px(point)} color={green} hint={guided?!!takingTurn:explore?showHint:!d&&!teacher}/>}
-      {showHint&&!guided&&<g aria-hidden="true" pointerEvents="none" transform={matrix(start)}>
+      {showHint&&!guided&&reading&&explore&&<g aria-hidden="true" pointerEvents="none" transform={matrix(start)}>
         <g transform="translate(45 -42)">
           <g className="vi-gesture"><Hand size={30} fill="#fffefa" color={green}/></g>
         </g>
@@ -259,7 +261,19 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
       {comparing&&explore&&help.step===2&&<g transform={matrix(start)}>
         <WalkDemo step={2} x="M0 0h114" y="M114 0v-76"/>
       </g>}
-      {focus==='where'&&!showPoint&&<Tag p={ab} name="T" color={ochre} above/>}
+      {!comparing&&(focus==='where'||focus==='walk')&&<g>
+        <Tag p={c} name="C" color={green}/>
+        <Arrow start={px(c)} end={px(target)} color={green}/>
+        <Tag p={target} name="D" color={green} above/>
+        <path {...link('walk')} d="M229 221L343 145" stroke="transparent" strokeWidth="24"/>
+        <Arrow start={px(c)} end={px(ab)} color={ochre}/>
+        <path {...link('where')} d="M229 221L305 107" stroke="transparent" strokeWidth="24"/>
+        <Tag p={ab} name="T" color={ochre} above/>
+      </g>}
+      {comparing&&focus==='where'&&!showPoint&&<g>
+        <circle transform={matrix(ab)} r="6" fill={ochre}/>
+        <Tag p={ab} name="T" color={ochre} above/>
+      </g>}
       <g aria-hidden="true" pointerEvents="none">
         <g strokeWidth="12" strokeLinecap="round" fill="none">
           <path className="vo-light" d="M77 183H191" stroke="#b8e7da" opacity={focus==='right'?1:0}/>
@@ -293,16 +307,16 @@ export function VectorPlane({state:s,update,tone,teacher,links,comparing,startCo
     </div>
     <div className="vi-actions" data-paired={!explore&&solved}>
       {!comparing?<button className="c3-next" disabled={guided&&task!=='translate'} data-vn-focus={task==='translate'?'task':undefined} onClick={startCompare}>試試平移<ArrowRight size={17}/></button>:
-        explore?<button className="c3-next" disabled={guided&&task!=='build'} data-vn-focus={task==='build'?'task':undefined}
+        explore?<button className="c3-next" disabled={!started||guided&&task!=='build'} data-vn-focus={task==='build'?'task':undefined}
           onClick={()=>{setTransition(true);setShowHint(false);setExplore(false);update({building:true});}}>
           {s.building||teacher?'回到作圖':'從 C 畫箭頭'}<ArrowRight size={17}/></button>:
-        solved?<button className="c3-choice" disabled={guided} onClick={()=>{help.dismiss();setContrast(false);setOverlaid(!overlaid);}}>
+        solved?<button className="c3-choice" disabled={guided||!reading} onClick={()=>{help.dismiss();setContrast(false);setOverlaid(!overlaid);}}>
           {overlaid?'分開看':'疊合比較'}</button>:
         <button className="c3-next" data-vn-focus={task==='check'?'task':undefined} disabled={!d||checked||guided&&task!=='check'} onClick={check}>核對箭頭</button>}
-      {!explore&&solved&&<button type="button" disabled={guided} className="c3-link vi-contrast" aria-pressed={contrast}
+      {!explore&&solved&&<button type="button" disabled={guided||!reading} className="c3-link vi-contrast" aria-pressed={contrast}
         onClick={()=>{help.dismiss();setOverlaid(false);setContrast(!contrast);}}>{contrast?'收起橘箭頭':'比較 (3, 2) 和 (2, 3)'}</button>}
     </div>
     <div className="vo-result" data-result={feedback?(solved?'right':'wrong'):undefined}>{help.controls}</div>
-    {!explore&&teacher&&<button className="c3-link" disabled={guided} onClick={newAttempt}>重新畫</button>}
+    {!explore&&teacher&&<button className="c3-link" disabled={guided||!reading} onClick={newAttempt}>重新畫</button>}
   </figure>;
 }

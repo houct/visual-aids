@@ -3,7 +3,6 @@ import { PracticeCard } from '../components/LessonBlocks';
 import { Tex } from '../components/MathFormula';
 import { useVectorHelp } from './VectorHelp';
 import { PracticeCalculation } from './VectorCalculation';
-import { GlossaryWord } from '../components/guidedReading/ReadingGlossary';
 import type { WorkProps } from './VectorWork';
 import { components, lengthFormula, pq, squares, solved, worked, type Point } from './vectorModel';
 
@@ -26,7 +25,7 @@ function Length({v,solved,onCheck}:{
   ];
 
   return <div className="vi-length vf-length vf-length-pq">
-    <p className="book-prose">哪個算式能求出這個<GlossaryWord id="向量的長度"/>？</p>
+    <p className="book-prose">哪個算式能求出這個向量的長度？</p>
     <div role="group" aria-label="選擇長度算式" className="vi-actions">
       {choices.map(({math,error})=><button key={math} type="button" className="c3-choice"
         disabled={solved} aria-pressed={solved?!error:!!hint&&hint===error}

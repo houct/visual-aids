@@ -89,11 +89,12 @@ export function moveCard(work:Draft,terms:Point[],card:number,destination:number
   };
 }
 
-// A milestone stays open when the student moves a figure back to compare.
+// Older saves recorded a single high-water mark. Free reading can visit the figures in any order.
 export const stage={intro:0,compare:1,length:2,origin:3,position:4,zero:5,returnTrip:6,reverse:7,practice:8};
 export type VectorState={
   version:5;
   reached:number;
+  milestones:number[];
   shifted:boolean;
   offset:Point;
   building:boolean;
@@ -114,7 +115,7 @@ export type VectorState={
   legacyFinished:boolean;
 };
 export const fresh:VectorState={
-  version:5,reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  version:5,milestones:[],reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
   example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,selected:[],
   identified:false,transferWork:{values:['','',''],correct:[false,false,false]},
   legacy:0,floor:0,legacyFinished:false,
@@ -128,7 +129,17 @@ export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical)
 export const transferDone=(s:VectorState)=>vectorBasics.practice[2].answers.every((_,i)=>s.transferWork.correct[i]);
 export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && transferDone(s));
 
+const milestones=[stage.compare,stage.position,stage.returnTrip,stage.practice];
+export const tried=(s:VectorState,n:number)=>s.milestones.includes(n);
+export function register(s:VectorState,n:number):Partial<VectorState>{
+  return {reached:Math.max(s.reached,n),milestones:tried(s,n)?s.milestones:[...s.milestones,n]};
+}
+
 export function restore(saved:VectorState|OldState,previous:number):VectorState {
+  const result=upgrade(saved,previous);
+  return {...result,milestones:saved.milestones??milestones.filter(n=>result.reached>=n)};
+}
+function upgrade(saved:VectorState|OldState,previous:number):VectorState {
   if(saved.version===5)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
   // Keep earned credit, but never lock old values or disclose the new solution.
   const floor=Math.min(.99,previous);
@@ -167,10 +178,10 @@ export function restore(saved:VectorState|OldState,previous:number):VectorState 
 }
 export function vectorProgress(s:VectorState,progress:typeof lessonProgress) {
   const credit=progress(finished(s),[
-    [s.reached>=stage.compare&&!s.legacy,'read',14],[s.building&&!s.legacy,'read',20],[s.built,'figure',30],
+    [tried(s,stage.compare)&&!s.legacy,'read',14],[s.building&&!s.legacy,'read',20],[s.built,'figure',30],
     [!!s.example,'read',18],[complete(s),'choice',15],
-    [s.reached>=stage.position&&!s.legacy,'figure',18],[s.reached>=stage.returnTrip&&!s.legacy,'figure',8],
-    [s.reached>=stage.reverse&&!s.legacy,'figure',12],
+    [tried(s,stage.position)&&!s.legacy,'figure',18],[tried(s,stage.returnTrip)&&!s.legacy,'figure',8],
+    [tried(s,stage.practice)&&!s.legacy,'figure',12],
     [accepted(s.first,pq,0),'blank',36],[accepted(s.first,pq,1),'blank',0],[s.firstLength,'choice',0],
     [s.identified,'figure',10],
     [s.transferWork.correct[0],'blank',0],[s.transferWork.correct[1],'blank',0],[s.transferWork.correct[2],'blank',0],
