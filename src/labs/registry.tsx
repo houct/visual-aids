@@ -4,6 +4,7 @@ import {vectorRoom,labCatalogHref,type VectorStation} from '../data/labs';
 type Available = Extract<VectorStation,{ready:true}>;
 const stations = {
   move: lazy(() => import('./vector2d/stations/move/MoveStation')),
+  relay: lazy(() => import('./vector2d/stations/relay/RelayStation')),
   mix: lazy(() => import('./vector2d/stations/mix/MixStation')),
 } satisfies Record<Available['id'],unknown>;
 

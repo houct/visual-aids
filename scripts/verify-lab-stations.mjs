@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {verifyPlay,verifyRecovery} from './verify-lab-play.mjs';
 import {verifyTeaching} from './verify-lab-teaching.mjs';
 import {verifyMove} from './verify-lab-move.mjs';
+import {verifyRelay} from './verify-lab-relay.mjs';
 
 const base=process.argv[2]??'http://localhost';
 const browser=await chromium.launch({executablePath:[
@@ -77,7 +78,7 @@ async function check(width,height){
   await focused('.chapter-labs summary');
   assert.equal(new URL(page.url()).hash,'#/book?lab=vector2d');
   assert.equal(await group.locator('.index-title').innerText(),'平面向量實驗室');
-  assert.deepEqual(await group.locator('.lab-entry .lesson-name').allTextContents(),['向量搬運台','向量調色盤','自由畫布']);
+  assert.deepEqual(await group.locator('.lab-entry .lesson-name').allTextContents(),['向量搬運台','向量接力場','向量調色盤','自由畫布']);
   assert.equal(await group.locator('.lab-resume').count(),0);
   if(touch)await enter.tap();else await enter.press('Enter');
   await slider.waitFor();
@@ -144,7 +145,7 @@ async function check(width,height){
   await go('/room?preview=all');
   await focused('.chapter-labs summary');
   assert.equal(new URL(page.url()).hash,'#/book?lab=vector2d');
-  assert.equal(await group.locator('.lab-entry').count(),3);
+  assert.equal(await group.locator('.lab-entry').count(),4);
   await page.goBack();
   await focused('[data-lab=mix][aria-current]');
   assert.equal(new URL(page.url()).hash,'#/book?lab=mix');
@@ -161,6 +162,7 @@ async function check(width,height){
   await verifyPlay({page,go,click,slider,position,drag,read});
   await verifyTeaching({page,enter,click,slider,position,drag,read});
   await verifyMove({page,go,click,position,drag,tap,back});
+  await verifyRelay({page,go,click,position,drag,tap,back,send,touch});
   if(width===1360||width===390)await preserveDrawing(page,go,click,enter,slider,back);
   await verifyRecovery(page,go,slider);
   assert.deepEqual(errors,[]);
@@ -199,6 +201,10 @@ async function preserveDrawing(page,go,click,enter,slider,back){
   assert.deepEqual(await snapshot(),original);
   await back.click();
   await page.locator('.lab-resume[data-resume=move]').waitFor();
+  await page.locator('.chapter-labs[open] [data-lab=relay]').click();
+  await click('往上移');await page.reload();await page.locator('.rl-board').waitFor();
+  assert.deepEqual(await snapshot(),original);
+  await back.click();await page.locator('.lab-resume[data-resume=relay]').waitFor();
   await enter.click();
   await slider.press('End');await page.reload();await slider.waitFor();
   assert.deepEqual(await snapshot(),original);

@@ -45,15 +45,15 @@ try {
     assert.equal(await page.locator('aside .lab h2').innerText(),'數學實驗室');
     assert.equal(await labGroup.locator('.lab-entry:visible').count(),0);
     await labGroup.locator('summary').click();
-    assert.deepEqual(await labGroup.locator('.lab-entry .lesson-name').allTextContents(),['向量搬運台','向量調色盤','自由畫布']);
-    assert.equal(await labGroup.locator('a').count(),3);
+    assert.deepEqual(await labGroup.locator('.lab-entry .lesson-name').allTextContents(),['向量搬運台','向量接力場','向量調色盤','自由畫布']);
+    assert.equal(await labGroup.locator('a').count(),4);
     await labGroup.locator('[data-lab=mix]').click();
     await page.locator('.ml-station').waitFor();
     await page.getByRole('slider').press('PageUp');
     await page.getByRole('link',{name:'回實驗室'}).click();
     await labGroup.locator('[data-lab=mix][aria-current]').waitFor();
     await labGroup.locator('.lab-resume').waitFor();
-    assert.equal(await labGroup.locator('summary small').innerText(),'3 項');
+    assert.equal(await labGroup.locator('summary small').innerText(),'4 項');
     await labGroup.locator('[data-lab=free]').click();
     await page.locator('.vl-header a[aria-label=回活課本]').click();
     await labGroup.locator('[data-lab=free][aria-current]').waitFor();
