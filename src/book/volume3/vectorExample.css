@@ -13,10 +13,10 @@
 .vi .worked-example .worked-rhs { white-space:nowrap; }
 .vi .worked-example .worked-rhs button { vertical-align:baseline; }
 @media(max-width:767px) {
-  .ve-triangle { height:clamp(160px,28svh,215px); }
+  .ve-triangle { height:clamp(185px,29svh,240px); }
 }
 @media(max-width:767px) and (max-height:660px) {
-  .ve-triangle { height:142px; }
+  .ve-triangle { height:166px; }
   .vi .worked-example .worked-line { padding-block:1px; line-height:1.55; }
   .vi .worked-example .worked-equation + .worked-line { margin-top:0; }
   .vi .worked-example .order-last { padding-top:4px; }

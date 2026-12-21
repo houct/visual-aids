@@ -2,11 +2,27 @@ import { useLessonLinks } from '../components/guidedReading/FigureReferences';
 import { Arrow, green, indigo, ochre } from './VectorPlane';
 import './vectorExample.css';
 
-// Each square is one coordinate unit. Keep the endpoint labels outside the grid.
+// The grid and ticks share the origin. Both points lie in the second quadrant.
 function ExampleGrid(){
-  return <g aria-hidden="true" stroke="#d4d6cf" strokeWidth=".9">
-    {Array.from({length:6},(_,i)=><path key={'x'+i} d={'M'+(30+i*36)+' 26V182'}/>)}
-    {Array.from({length:5},(_,i)=><path key={'y'+i} d={'M14 '+(32+i*36)+'H226'}/>)}
+  const unit=36,axis='#777871';
+  return <g aria-hidden="true" transform="translate(246 212)" fill="#595b55" fontSize="15">
+    {[1,2,3,4,5,6].map(n=><g key={'x'+n} transform={`translate(${-n*unit} 0)`}>
+      <path d="M0 -186V0" stroke="#d4d6cf" strokeWidth=".9"/>
+      <path d="M0 0v4" stroke={axis}/>
+      {(n===2||n===5)&&<text y="21" textAnchor="middle">−{n}</text>}
+    </g>)}
+    {[1,2,3,4,5].map(n=><g key={'y'+n} transform={`translate(0 ${-n*unit})`}>
+      <path d="M-232 0H0" stroke="#d4d6cf" strokeWidth=".9"/>
+      <path d="M0 0h4" stroke={axis}/>
+      {(n===1||n===5)&&<text x="9" y="5">{n}</text>}
+    </g>)}
+    <path d="M-232 0H25M0 9V-200" fill="none" stroke={axis} strokeWidth="1.35"/>
+    <path d="M29 0l-9 -3.5v7Z M0 -205l-3.5 9h7Z" fill={axis}/>
+    <g fontFamily="Georgia,serif" fontStyle="italic" fontSize="17">
+      <text x="32" y="5">x</text>
+      <text x="10" y="-197">y</text>
+      <text x="7" y="20">O</text>
+    </g>
   </g>;
 }
 
@@ -15,8 +31,8 @@ export function VectorExampleFigure({spoken}:{spoken?:string}){
   const {active,link}=useLessonLinks();
   const focus=spoken||active;
   const lit=(...ids:string[])=>ids.includes(focus)?1:0;
-  return <svg className="ve-triangle" viewBox="0 0 240 214" role="img"
-    aria-label="從 A (−2, 1) 指向 B (−5, 5)，向左 3 格、向上 4 格，長度 5"
+  return <svg className="ve-triangle" viewBox="8 0 284 240" role="img"
+    aria-label="坐標平面第二象限，每格 1 單位。從 A (−2, 1) 指向 B (−5, 5)，向左 3 格、向上 4 格，長度 5"
     data-refs="exA exB exX exY exVector exSquares exLength" data-focus={focus}>
     <g pointerEvents="none">
       <ExampleGrid/>
@@ -35,7 +51,7 @@ export function VectorExampleFigure({spoken}:{spoken?:string}){
       <Arrow start={[174,176]} end={[66,32]} color={indigo} size={.72}/>
       <g fontSize="17" fontWeight="500" fill={indigo}>
         <text x="60" y="21">B (−5, 5)</text>
-        <text x="155" y="201">A (−2, 1)</text>
+        <text x="155" y="201" paintOrder="stroke" stroke="#f6f4ec" strokeWidth="4">A (−2, 1)</text>
         <text x="120" y="201" textAnchor="middle" fill={green}>−3</text>
         <text x="48" y="93" textAnchor="middle" fill={ochre}>4</text>
         <text x="151" y="93" textAnchor="middle">5</text>
