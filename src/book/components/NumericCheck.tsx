@@ -20,6 +20,7 @@ type Props = {
   update:(work:NumericWork)=>void;
   fields:(inputs:ReactNode[])=>ReactNode;
   diagnose:(values:number[],correct:boolean[])=>string;
+  diagnosePartial?:(values:(number|null)[],correct:boolean[])=>string;
   hint:string;
   steps:readonly string[];
   solution:ReactNode;
@@ -28,7 +29,7 @@ type Props = {
   reviewOnRequest?:boolean;
 };
 
-export function NumericCheck({label,labels,answers,work,update,fields,diagnose,hint,steps,solution,preview,allowPartial,reviewOnRequest}:Props){
+export function NumericCheck({label,labels,answers,work,update,fields,diagnose,diagnosePartial,hint,steps,solution,preview,allowPartial,reviewOnRequest}:Props){
   const [collapsed,setCollapsed]=useState(false);
   const [review,setReview]=useState(false);
   const values=preview?answers.map(String):work.values;
@@ -38,16 +39,25 @@ export function NumericCheck({label,labels,answers,work,update,fields,diagnose,h
     if(preview)return '參考答案';
     if(done)return work.revealed?'已完成訂正。再試著不看解法，說明列式的理由。':'答案正確。';
     if(!work.checked)return;
+    const numbers=values.map(s=>s.trim()?numericValue(s):null);
+    const invalid=numbers.findIndex((v,i)=>v===null&&!!values[i].trim());
+    if(invalid>=0)return '請檢查「'+labels[invalid]+'」的數字或算式是否完整。';
     if(allowPartial&&values.some(s=>!s.trim())){
       const retry=values.findIndex((s,i)=>s.trim()&&!work.correct[i]);
-      if(retry>=0)return '請再檢查「'+labels[retry]+'」。其他空格可以稍後再填。';
+      if(retry>=0)return diagnosePartial?.(numbers,work.correct)??'請再檢查「'+labels[retry]+'」。其他空格可以稍後再填。';
       return '填好的部分都正確。接著試試「'+labels[values.findIndex(s=>!s.trim())]+'」。';
     }
-    const numbers=values.map(numericValue);
     if(numbers.every(value=>value!==null))return diagnose(numbers,work.correct);
-    return '請檢查「'+labels[numbers.indexOf(null)]+'」的數字或算式是否完整。';
   }
-  const help=useStepHelp({label,hint,steps,idle:feedback()});
+  const visible=done?!!preview||!reviewOnRequest||review:!!work.revealed&&!collapsed;
+  const solutionButton=<button type="button" className="nc-reveal" aria-expanded={visible}
+    onClick={()=>{
+      if(done)setReview(!review);
+      else if(work.revealed)setCollapsed(!collapsed);
+      else update({...work,revealed:true});
+    }}>{visible?'收起解法':done?'看解法':'看完整解法'}</button>;
+  const action=reviewOnRequest&&!preview?{button:solutionButton,available:!!work.revealed,complete:done}:undefined;
+  const help=useStepHelp({label,hint,steps,idle:feedback(),action});
   function edit(i:number,value:string){
     if(done||work.correct[i])return;
     const next=values.slice();
@@ -74,17 +84,8 @@ export function NumericCheck({label,labels,answers,work,update,fields,diagnose,h
       {fields(inputs)}
       <button className="nc-submit" type="submit" disabled={!ready||done}>{done?'✓ 已核對':'核對答案'}</button>
     </form>
-    {!done?help.controls:reviewOnRequest&&!preview?
-      <div className="nc-result"><p role="status" className="nc-success">{feedback()}</p>
-        <button type="button" className="nc-reveal" aria-expanded={review}
-          onClick={()=>setReview(!review)}>{review?'收起解法':'看解法'}</button>
-      </div>:<p role="status" className="nc-success">{feedback()}</p>}
-    {!done&&(work.revealed||(steps.length>0&&help.step===steps.length))&&
-      <button type="button" className="nc-reveal" aria-expanded={!!work.revealed&&!collapsed}
-        onClick={()=>{
-          if(work.revealed)setCollapsed(!collapsed);
-          else update({...work,revealed:true});
-        }}>{work.revealed&&!collapsed?'收起解法':'看完整解法'}</button>}
-    {(done?preview||!reviewOnRequest||review:work.revealed&&!collapsed)&&<div className="nc-solution">{solution}</div>}
+    {!done||action?help.controls:<p role="status" className="nc-success">{feedback()}</p>}
+    {!action&&!done&&(work.revealed||(steps.length>0&&help.step===steps.length))&&solutionButton}
+    {visible&&<div className="nc-solution">{solution}</div>}
   </div>;
 }

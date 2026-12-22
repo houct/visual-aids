@@ -41,7 +41,7 @@ function Rehearsal({second=false}:{second?:boolean}){
 export function StageOpening(){
   return <section id="rehearsal">
     <div className="vb-directions">
-      <h2>同樣寫著 <Tex math="(3,2)"/>，<span>光點會落在同一處嗎？<Listen from={1}/></span></h2>
+      <h2><span>同樣寫著 <Tex math="(3,2)"/>，</span><span>光點會落在同一處嗎？<Listen from={1}/></span></h2>
       <p className="book-prose" data-say="card">校慶彩排時，兩位燈光師各拿到一張只寫著 <Tex math="(3,2)"/> 的紙條。舞臺地板上用方格標出<Term id="平面坐標"/>，每格邊長 1 公尺。從上方看，向右是 <Tex math="x"/> 軸的正向，向上是 <Tex math="y"/> 軸的正向。</p>
       <div className="vb-quotes">
         <p data-say="readA"><Ref id="fixed">甲</Ref>「把光點移到 <Tex math="(3,2)"/> 這個位置。」</p>
@@ -54,7 +54,7 @@ export function StageOpening(){
       <Caption number={1} title="兩次彩排只換了起點" sequence={[['together',1900],['changeStart',1050],['split',2200],['legs',1200],['compare',1350]]}/>
     </figure>
     <div className="vb-meaning">
-      <p className="book-prose">甲仍照在 <Ref id="fixed">P (3, 2)</Ref>。乙從 S 向右移 3 格、向上移 2 格，到了 <Ref id="moved">Q (4, 1)</Ref>。</p>
+      <p className="book-prose">對甲來說，紙條指定了<b>終點</b>，所以換了起點，光點仍落在 <Ref id="fixed">P (3, 2)</Ref>。對乙來說，紙條指定了<b>怎麼移動</b>。從 S 向右移 3 格、向上移 2 格，就到了 <Ref id="moved">Q (4, 1)</Ref>。</p>
       <h3>第二次彩排，哪一個光點離起點比較遠？</h3>
       <p className="book-prose">從 S 看，甲的光點在右方 2 格、上方 3 格，乙的在右方 3 格、上方 2 格。沿著圖中的虛線看，兩個直角三角形的兩股長都是 2 和 3，所以斜邊一樣長。</p>
       <h3>位移有大小，也有方向</h3>
@@ -121,12 +121,14 @@ export function TracingPaper({position,move}:{position:Point;move:(p:Point)=>voi
       </Ray>
       <Mark id="origin"><Dot at={o}/><circle cx={o[0]} cy={o[1]} r="12" fill="transparent"/></Mark>
       <Mark id="firstP"><circle cx={p[0]} cy={p[1]} r="12" fill="transparent"/><Dot at={p}/></Mark>
-      <Mark id="size"><Label at={o} dx={23} dy={-39}>長度</Label></Mark>
+      <Mark id="size"><Label at={o} dx={54} dy={-57}>長度</Label></Mark>
+      <g className="vb-reference" data-muted={!original}>
       <Ray from={o} to={s} id="trailO" dashed color={rust} weight={1.65} lit={showTrace}/>
       <Ray from={p} to={q} id="trailP" dashed color={rust} weight={1.65} lit={showTrace}/>
       <Ray from={s} to={q} id="sq" color={teal} weight={original&&!onPaper?3:1.4} lit={focus==='bothArrows'||focus==='tips'}>
-        <Dot at={s}/><Label at={s} dx={-13} dy={19}>S</Label><Label at={q} dx={14} dy={-12}>Q</Label>
+        <Dot at={s}/><Label at={s} dx={-13} dy={19}>S</Label><Label at={q} dx={16} dy={6}>Q</Label>
       </Ray>
+      </g>
       <g pointerEvents="none">
         {!original&&<>
           <path d={'M'+o+'L'+tail+' M'+p+'L'+head} stroke={rust} strokeWidth="1.7" strokeDasharray="4 4"/>
@@ -150,7 +152,9 @@ export function TracingPaper({position,move}:{position:Point;move:(p:Point)=>voi
         <circle cx={tail[0]} cy={tail[1]} r="4" fill={teal}/>
       </g>
     </svg>
-    <div className="vb-offset" aria-live="polite">{original?'拖動綠箭頭，試著換個起點':pair(rounded)+'　→　'+pair(plus(rounded,P))}
+    <div className="vb-offset" aria-live="polite">
+      <span>{pair(rounded)+'　→　'+pair(plus(rounded,P))}<br/>
+        {original?'拖動綠箭頭，換個起點':equal(current,O)?'兩支箭頭完全重合':'仍向右 3 格、向上 2 格'}</span>
       <button type="button" disabled={original} aria-label="把綠箭頭移回 S" onClick={()=>{handOver();move(S)}}><Undo2 size={15}/>復位</button>
     </div>
     <Caption number={2} title="透明紙平移" sequence={paperSequence}/>

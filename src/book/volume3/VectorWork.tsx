@@ -82,10 +82,10 @@ export function Coordinates(){
     </section>
     <section id="rules" className="vb-rule">
       <h2>從兩點的坐標求向量</h2>
-      <p className="book-prose">設 <Tex math="A=(x_A,y_A)"/>、<Tex math="B=(x_B,y_B)"/>。從 A 到 B，若水平分量是 <Tex math="a"/>，鉛直分量是 <Tex math="b"/>，那麼原來的坐標加上改變量，就得到新的坐標。</p>
-      <div data-say="whyminus"><Tex display math="x_A+a=x_B,\quad y_A+b=y_B"/></div>
+      <p className="book-prose">設始點 <Tex math="A=(x_1,y_1)"/>、終點 <Tex math="B=(x_2,y_2)"/>。從 A 到 B，若水平分量是 <Tex math="a"/>，鉛直分量是 <Tex math="b"/>，那麼始點的坐標加上各自的改變量，就得到終點的坐標。</p>
+      <div data-say="whyminus"><Tex display math="x_1+a=x_2,\quad y_1+b=y_2"/></div>
       <p className="book-prose">因此，求向量的兩個分量，只要用<b>終點坐標減去始點坐標</b>。</p>
-      <div data-say="eq"><Tex display math="\overrightharpoon{AB}=(x_B-x_A,\ y_B-y_A)=(a,b)"/></div>
+      <div data-say="eq"><Tex display math="\overrightharpoon{AB}=(x_2-x_1,\ y_2-y_1)=(a,b)"/></div>
       <p className="book-prose" data-say="both">向右為正、向左為負，向上為正、向下為負。平移時，兩端的橫坐標改變相同的量，縱坐標也是如此，所以坐標差不變。反過來，若分量分別相同，兩支箭頭的始點一對齊，終點就會重合。</p>
       <p className="book-prose"><b>兩個向量相等，當且僅當它們的分量分別相等。</b></p>
     </section>
@@ -139,7 +139,7 @@ export function Distance(){
     </div>
     <div className="vb-length">
       <p className="book-prose" data-say="abs">一般而言，若 <Tex math="\overrightharpoon{AB}=(a,b)"/>，且兩個分量都不為 0，兩股長分別是分量的<Term id="絕對值"/> <Tex math="|a|"/>、<Tex math="|b|"/>。由<Term id="畢氏定理"/>，便得到我們熟悉的兩點距離公式。</p>
-      <div className="vb-equation"><Tex math="|\overrightharpoon{AB}|=\sqrt{a^2+b^2}"/><Tex math="{}=\sqrt{(x_B-x_A)^2+(y_B-y_A)^2}"/></div>
+      <div className="vb-equation"><Tex math="|\overrightharpoon{AB}|=\sqrt{a^2+b^2}"/><Tex math="{}=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}"/></div>
       <p className="book-prose">水平或鉛直的向量也適用。例如向下移 6 格，向量是 <Tex math="(0,-6)"/>，長度是 6。</p>
     </div>
   </section>;

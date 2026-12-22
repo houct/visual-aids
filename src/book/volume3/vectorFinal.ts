@@ -100,7 +100,7 @@ const sections=[
     clip('solveX',find,[[0,'solveX','先比水平方向。'],[1.6,'solveX','x + 4 = 5。'],[4.44,'solveX','所以 x = 1。']]),
     clip('solveY',find,[[0,'solveY','再看鉛直方向。'],[1.6,'solveY','y + 1 = −3。'],[4.12,'pointD','所以 y = −4。']]),
     clip('check',scene('#backdrop '+line('check')),[[0,'check','我們從新的起點走走看。'],[1.8,'checkX','往右 5 格，'],[3.16,'checkY','再往下 3 格，'],[4.53,'check','剛好走到剛才算出來的終點。']]),
-    clip('inverse',scene('.vb-inverse'),[[0,'inverse','如果題目給的是終點呢？'],[2.25,'inverse','把箭頭反過來，從終點往左 5 格，'],[5.82,'inverse','再往上 3 格，就找回起點了。']],1250),
+    clip('inverse',scene('.vb-inverse'),[[0,'inverse','如果題目給的是終點呢？'],[2.25,'backX','把箭頭反過來，從終點往左 5 格，'],[5.82,'backY','再往上 3 格，就找回起點了。']],1250),
     clip('end',scene('#practice-2','p'),[[0,'end','剩下兩題，留給你自己試試看。'],[2.68,'end','先想一想，哪兩個向量相等，再動筆算。']],1600),
   ]},
 ];

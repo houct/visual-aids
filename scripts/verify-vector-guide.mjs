@@ -6,7 +6,7 @@ const lesson=['--volume3','ⅢA·3-1.1'];
 const suites=[
   ['vector-browsing'],['vector-narration'],
   ['chapter3',...lesson],['chapter3',...lesson,'--tablet'],['chapter3',...lesson,'--narrow'],
-  ['vector-links'],['vector-reading'],['vector-opening'],
+  ['vector-links'],['vector-reading'],['vector-opening'],['vector-motion'],
 ];
 for(const [name,...args] of suites){
   const file=fileURLToPath(new URL('./verify-'+name+'.mjs',import.meta.url));

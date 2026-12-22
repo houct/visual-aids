@@ -15,11 +15,13 @@ try{
     const $=s=>page.locator(s).first();
     const hit=el=>width<800?el.tap():el.click();
     const jump=async title=>{
-      if(width<1280)await hit(page.getByRole('button',{name:'本課段落'}));
+      await hit(page.getByRole('button',{name:'本課段落'}));
       await hit(page.getByRole('group',{name:'本課段落'}).getByRole('button',{name:title}));
     };
     await page.goto(url);
     await $('.vb').waitFor();
+    assert.equal(await page.locator('nav[aria-label="章節目錄"] [aria-label="本課段落"]').count(),0);
+    assert.equal(await page.getByRole('group',{name:'本課段落'}).count(),0);
     await jump(/平行四邊形的第四點/);
     await page.waitForFunction(()=>Math.abs(document.querySelector('#transfer').getBoundingClientRect().top)<160);
     await $('#transfer input').fill('3');

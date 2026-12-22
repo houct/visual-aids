@@ -25,13 +25,18 @@ export function useGuidedReading<Id extends string>(
   const [returning,setReturning]=useState(false);
   const [look,setLook]=useState(0);
   const lastLook=useRef(0);
+  const pendingFrame=useRef({part:0,progress:0});
   const step:GuideStep|null=visit?steps[visit.id]:null;
   const speech=step?.kind==='speech'?step:null;
   const player=useNarration({
     onEnd:()=>setPhase('rest'),
-    onFrame:(fraction,progress,seconds)=>{
+    onFrame:(fraction,progress,seconds,index)=>{
       if(meter.current)meter.current.style.transform='scaleX('+fraction+')';
-      root.current?.style.setProperty('--vn-p',String(progress));
+      // A clause can change inside rAF, before React replaces its drawing.
+      // Keep the old point at its destination until the new cue is mounted.
+      pendingFrame.current={part:index,progress};
+      if(index===player.part)root.current?.style.setProperty('--vn-p',String(progress));
+      else if(index>player.part)root.current?.style.setProperty('--vn-p','1');
       if(!speech)return;
       // Lead the voice with a soft marker. Keep captions and drawing on the audio clock.
       const i=Math.max(0,speech.at.filter(t=>t<=seconds+.32*speed).length-1);
@@ -45,11 +50,15 @@ export function useGuidedReading<Id extends string>(
   const guided=continuous&&!paused;
   const reading=!step||paused||error||step.kind!=='speech';
   const part=phase==='arrive'?0:player.part;
+  useLayoutEffect(()=>{
+    const frame=pendingFrame.current;
+    if(frame.part===part)root.current?.style.setProperty('--vn-p',String(frame.progress));
+  },[visit,part]);
   function go(id:Id|null,local=visit?.local??false){
     pending.current=null;
     player.stop();
     if(!visit||!id||paused||step?.kind==='think')scene.current='';
-    root.current?.style.setProperty('--vn-p','0');
+    pendingFrame.current={part:0,progress:0};
     lastLook.current=0;
     setLook(0);
     setHeld(false);

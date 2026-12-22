@@ -18,7 +18,7 @@ function Mirror(){
       <Ray from={corner} to={t} id="exY" color={rust} weight={2} dashed lit={focus==='sign'||focus==='squares'}>
         <Label at={corner} dx={-14} dy={-77}>4</Label>
       </Ray>
-      <Ray from={s} to={t} id="exArrow" lit={focus==='exLength'||focus==='mirror'||focus==='exPair'}/>
+      <Ray from={s} to={t} id="exArrow" lit={focus==='exLength'||focus==='exMirror'||focus==='exPair'}/>
       <Mark id="exS"><Dot at={s}/><Label at={s} dx={12} dy={10} anchor="start">S (1, −1)</Label></Mark>
       <Mark id="exT"><Label at={t} dy={-13} dx={12}>T (−2, 3)</Label></Mark>
       <Mark id="exLength" lit={focus==='squares'}><Label at={t} dx={36} dy={77}>5</Label></Mark>
@@ -39,6 +39,11 @@ export function VectorExample(){
       {id:'squares',lhs:<Tex math="|\overrightharpoon{ST}|"/>,body:<Tex math="{}=\sqrt{(-3)^2+4^2}"/>},
       {id:'exLength',lhs:null,body:<Ref id="exLength"><Tex math="{}=\sqrt{25}=5"/></Ref>},
       {id:'newpoint',body:<>平移後，<Tex math="\overrightharpoon{OU}=\overrightharpoon{ST}=(-3,4)"/>。由於始點是原點，因此 <Tex math="U=(-3,4)"/>。</>},
-      {id:'exMirror',body:<>只核對長度，能發現水平分量漏了負號嗎？如果寫成 <Tex math="(3,4)"/>，箭頭會指向右上方的 <Ref id="exMirror">R (4, 3)</Ref>，長度卻還是 5 格。</>},
+      {id:'exMirror',body:<>只看長度，能發現漏寫了負號嗎？
+        <div className="vb-compare">
+          <Ref id="exArrow"><span aria-hidden>↖</span> <Tex math="\overrightharpoon{ST}=(-3,4)"/></Ref>
+          <Ref id="exMirror"><span aria-hidden>↗</span> <Tex math="\overrightharpoon{SR}=(3,4)"/></Ref>
+        </div>
+        從 S 出發，向左上到 T，向右上到 R。兩支箭頭的長度都是 5，方向卻不同。</>},
     ]}/>;
 }

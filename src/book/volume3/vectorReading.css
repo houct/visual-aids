@@ -23,6 +23,7 @@
 .vb .vb-quotes p { padding:.18rem .3rem; text-wrap:pretty; }
 .vb .vb-quotes button { min-width:1.65em; flex-shrink:0; }
 .vb .vb-directions h2 > span { display:inline-block; }
+.vb-guide .vn-entry .vn-main { flex:none; }
 .vb :is(.vb-thought,h2,h3) { text-wrap:balance; }
 .vb .vb-quotes p button { margin-right:.25rem; }
 .vb :is(.vb-rule,#review) { border-block-start:1px solid var(--hairline); padding-top:1.65rem; }
@@ -53,6 +54,7 @@
 .vb .vb-figure figcaption b { color:#334e66; }
 .vb .illustration-replay,.vb .vb-offset button { margin-left:auto; display:inline-flex; gap:.28rem; white-space:nowrap; align-items:center; padding:0 .45rem; border-radius:8px; min-height:36px; color:var(--river); font-weight:650; cursor:pointer; }
 .vb .vb-offset { color:var(--river); font-variant-numeric:tabular-nums; }
+.vb .vb-reference[data-muted=true] > .vb-mark:not([data-on=true],[data-lit=true]) { opacity:.3; }
 .vb .vb-offset button:disabled { opacity:.5; cursor:default; }
 .vb .vb-figure button:hover:enabled { background:#e8f3ee; }
 .vb .vb-grid path { stroke:#dce3e3; stroke-width:.95; fill:none; }
@@ -73,6 +75,21 @@
 .vb .worked-example .vb-figure:has(button) figcaption { justify-content:start; }
 .vb .worked-example .worked-figure { max-width:330px; margin-inline:auto; }
 .vb .worked-line { line-height:1.85; }
+.vb .vb-compare,.vb .vb-walk {
+  display:flex; align-items:center; justify-content:space-between;
+  margin:.45rem 0; max-width:24rem; gap:.4rem;
+}
+.vb .vb-compare { flex-wrap:wrap; justify-content:space-evenly; font-size:clamp(14px,4.8cqw,17px); }
+.vb .vb-compare button > span[aria-hidden] { font-size:1.35em; line-height:1; }
+.vb .vb-walk {
+  white-space:nowrap; gap:.25em; font-size:clamp(13px,5cqw,16px);
+  font-variant-numeric:tabular-nums; color:#253e59;
+}
+.vb .vb-walk b {
+  flex:1; text-align:center; color:var(--river); font-size:.9em;
+  border-bottom:1px solid currentColor; line-height:1.6;
+}
+.vb .vb-walk b:last-of-type { color:#a44411; }
 .vb button[data-link] { --ink-rgb:56 79 164; }
 .vb button:is([data-link=moved],[data-link=sq],[data-link=posSQ],[data-link=diffX],[data-link=walkX],[data-link=back],[data-link=exX],[data-link=setCD],[data-link=solveX]) { --ink-rgb:1 112 94; }
 .vb button:is([data-link=fixed],[data-link=trailO],[data-link=trailP],[data-link=diffY],[data-link=walkY],[data-link=exY],[data-link=home],[data-link=solveY]) { --ink-rgb:164 68 12; }
@@ -83,8 +100,6 @@
 .vb .vb-first-fields > span { gap:.12em; white-space:nowrap; }
 .vb .vf-entry { margin-inline:auto; gap:.55rem; }
 .vb .numeric-check { margin-top:1rem; }
-.vb .nc-result { min-height:72px; display:flex; gap:.7rem; justify-content:space-between; align-items:center; }
-.vb .nc-result button { flex-shrink:0; }
 .vb .vf-paper { margin-top:.55rem; color:#45635c; font-size:16px; line-height:1.85; }
 @container lesson (min-width:760px) {
   .vb .vb-row { grid-template-columns:minmax(0,1fr) minmax(300px,40%); row-gap:.8rem; }

@@ -104,7 +104,7 @@ export function ReadingPosition({ sections, storageKey, preview, children }: {
   </BeforeJump.Provider>;
 }
 
-export function SectionLinks({ onSelect }: { onSelect?: () => void }) {
+function SectionLinks({ onSelect }: { onSelect?: () => void }) {
   const outline = useContext(OutlineContext);
   if (!outline) return null;
   return <div role="group" aria-label="本課段落">
@@ -129,16 +129,16 @@ export function SectionMenu({ children }: { children: ReactNode }) {
       document.removeEventListener('focusin', outside);
     };
   }, [open]);
-  return <div ref={menu} className="xl:hidden shrink-0" onKeyDown={e => {
+  return <div ref={menu} className="sm:relative shrink-0" onKeyDown={e => {
     if (e.key === 'Escape' && open) { setOpen(false); button.current?.focus(); }
   }}>
     <button type="button" ref={button} aria-expanded={open} onClick={() => setOpen(!open)}
       className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-bold text-indigo-800 bg-indigo-50">
       本課段落<ChevronDown size={14}/>
     </button>
-    {open && <nav aria-label="跳讀" className="absolute top-full left-2 mt-1 w-72 max-w-[95vw] max-h-[78dvh] overflow-y-auto overscroll-contain rounded-xl border border-stone-200 bg-[#fffefa] p-2 shadow-lg">
+    {open && <nav aria-label="跳讀" className="absolute top-full left-2 sm:left-0 mt-1 w-72 max-w-[95vw] max-h-[78dvh] overflow-y-auto overscroll-contain rounded-xl border border-stone-200 bg-[#fffefa] p-2 shadow-lg">
       <SectionLinks onSelect={() => setOpen(false)}/>
-      <div className="mt-2 border-t border-stone-200 pt-2">{children}</div>
+      <div className="mt-2 border-t border-stone-200 pt-2 xl:hidden">{children}</div>
     </nav>}
   </div>;
 }

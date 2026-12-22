@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { ArrowDown, ArrowLeft, Eye, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { BookChapterMeta, BookLessonMeta } from '../../data/books';
 import { GRADES } from '../../types/aid';
-import { ReadingPosition, SectionLinks, SectionMenu, type ReadingSection } from './LessonOutline';
+import { ReadingPosition, SectionMenu, type ReadingSection } from './LessonOutline';
 import { LessonInfo } from './LessonInfo';
 import { PieProgressRing } from './PieProgressRing';
 import {
@@ -339,10 +339,6 @@ export function TextbookLayout({
                       })}
                     </div>
                   </div>
-                  {outline && <div className="mt-5 pt-4 border-t border-stone-200/70">
-                    <h2 className="px-3 mb-2 text-xs font-bold tracking-wider text-stone-500">本課段落</h2>
-                    <SectionLinks/>
-                  </div>}
                 </div>
               ) : (
                 <div>

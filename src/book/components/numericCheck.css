@@ -22,6 +22,8 @@
 .numeric-check[data-state=retry] [data-step="-1"] .step-help-note { color:#883909; background:#fff1dd; }
 .nc-success { color:#075a4c; font-size:15px; }
 .nc-reveal { color:#5244a7; font-weight:600; min-height:40px; cursor:pointer; }
+.step-help-tools .nc-reveal { min-height:36px; color:#126452; }
+.numeric-check[data-state=done] .step-help-note { color:#075a4c; }
 .nc-solution { margin-top:.75rem; padding-top:.75rem; border-top:1px solid #dcdcd5; }
 @media(max-width:540px) {
   .numeric-check form { column-gap:8px; }

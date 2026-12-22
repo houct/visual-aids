@@ -23,18 +23,12 @@ export function useIllustration(){
 export function IllustrationClock({guide,focus,children}:{
   guide:Guide;focus:string;children:ReactNode;
 }){
-  const [manual,setManual]=useState<{id:string;cue:string}|null>(null);
-  const timer=useRef(0);
-  const frame=useRef(0);
+  const [manual,setManual]=useState<{id:string;sequence:readonly Segment[];index:number}|null>(null);
   const el=useRef<HTMLDivElement>(null);
   const {active}=useLessonLinks();
   const speaking=!!guide.step&&!guide.reading;
   const [exploring,setExploring]=useState(false);
-  const stop=()=>{
-    clearTimeout(timer.current);
-    cancelAnimationFrame(frame.current);
-    setManual(null);
-  };
+  const stop=()=>setManual(null);
   const handOver=()=>{stop();setExploring(true);if(speaking)guide.pause()};
   useLayoutEffect(()=>{
     if(speaking||active)stop();
@@ -44,33 +38,35 @@ export function IllustrationClock({guide,focus,children}:{
   useLayoutEffect(()=>{
     const hide=()=>{if(document.hidden)stop()};
     document.addEventListener('visibilitychange',hide);
-    return ()=>{
-      document.removeEventListener('visibilitychange',hide);
-      clearTimeout(timer.current);
-      cancelAnimationFrame(frame.current);
-    };
+    return ()=>document.removeEventListener('visibilitychange',hide);
   },[]);
   function replay(id:string, sequence:readonly Segment[]){
     handOver();
-    if(manual?.id===id)return;
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const play=(i:number)=>{
-      if(i>=sequence.length){stop();return}
-      const [cue,ms]=sequence[i];
-      setManual({id,cue});
-      const start=performance.now();
-      const move=(now:number)=>{
-        const progress=reduced?1:Math.min(1,(now-start)/ms);
-        el.current?.style.setProperty('--replay',String(progress));
-        if(progress<1)frame.current=requestAnimationFrame(move);
-        else timer.current=window.setTimeout(()=>play(i+1),reduced?700:240);
-      };
-      move(start);
-    };
-    play(0);
+    if(manual?.id!==id&&sequence.length)setManual({id,sequence,index:0});
   }
-  const cue=manual?.cue??(speaking||guide.paused&&!exploring?guide.step?.focus[guide.part]??'':'');
-  const highlight=manual?.cue??focus;
+  // Start each segment after its SVG has replaced the previous one. A
+  // synchronous reset in the previous timer would rewind the outgoing spot.
+  useLayoutEffect(()=>{
+    if(!manual)return;
+    const {sequence,index}=manual;
+    const ms=sequence[index][1];
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start=performance.now();
+    let frame=0,timer=0;
+    const move=(now:number)=>{
+      const progress=reduced?1:Math.min(1,Math.max(0,(now-start)/ms));
+      el.current?.style.setProperty('--replay',String(progress));
+      if(progress<1)frame=requestAnimationFrame(move);
+      else timer=window.setTimeout(()=>{
+        setManual(index+1<sequence.length?{...manual,index:index+1}:null);
+      },reduced?700:240);
+    };
+    move(start);
+    return ()=>{cancelAnimationFrame(frame);clearTimeout(timer)};
+  },[manual]);
+  const replayCue=manual?.sequence[manual.index][0];
+  const cue=replayCue??(speaking||guide.paused&&!exploring?guide.step?.focus[guide.part]??'':'');
+  const highlight=replayCue??focus;
   useLayoutEffect(()=>{
     if(!highlight||(!speaking&&!manual)||!el.current)return;
     const key=CSS.escape(highlight);

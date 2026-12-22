@@ -38,10 +38,21 @@ export async function verifyVectorBasics({page,click,progress,inspect}){
   assert.equal(await $('#transfer .nc-solution').count(),0);
   await click($('#transfer .nc-reveal'));
   await $('#transfer .nc-solution').waitFor();
+  const gap=()=>page.evaluate(()=>document.querySelector('#special').offsetTop-document.querySelector('#practice-1').offsetTop);
+  const start=await gap();
   await fill('practice-1',[5,-12]);
   assert.equal(await $('#practice-1 input[readonly]').count(),2);
   assert.equal(await $('#practice-1 input[aria-invalid=true]').count(),0);
   assert.match(await $('#practice-1 [role=status]').innerText(),/填好的部分都正確/);
+  await fill('practice-1',[5,-12,17]);
+  assert.match(await $('#practice-1 [role=status]').innerText(),/路程/);
+  const tips=$('#practice-1 .step-help');
+  for(const button of [0,1,1,1]){
+    await click(tips.locator('button').nth(button));
+    assert.equal(await gap(),start);
+  }
+  assert.equal(await tips.locator('.nc-reveal').count(),1);
+  assert.equal(await $('#practice-1 .nc-solution').count(),0);
   await fill('practice-1',[5,-12,17,5,-12]);
   assert.match(await $('#practice-1 [role=status]').innerText(),/路程/);
   assert.equal(await $('#practice-1 input[readonly]').count(),4);
@@ -51,6 +62,8 @@ export async function verifyVectorBasics({page,click,progress,inspect}){
   assert.equal(await progress(),saved);
   assert.equal(await $('#practice-1 input').nth(2).inputValue(),'17');
   await fill('practice-1',[5,-12,13,5,-12]);
+  assert.equal(await gap(),start);
+  assert.equal(await $('#practice-1 .nc-solution').count(),0);
   await fill('practice-2',[1,6]);
   assert.match(await $('#practice-2 [role=status]').innerText(),/終點/);
   await fill('practice-2',[7,-2]);

@@ -4,7 +4,7 @@ type Status='idle'|'playing'|'paused'|'waiting'|'error';
 type Track={url:string;at:number[]};
 type Options={
   onEnd:()=>void;
-  onFrame:(fraction:number,clauseFraction:number,seconds:number)=>void;
+  onFrame:(fraction:number,clauseFraction:number,seconds:number,part:number)=>void;
 };
 
 // One element per lesson. No src is attached before the first explicit play.
@@ -44,7 +44,7 @@ export function useNarration(options:Options){
     if(p!==lastPart.current){lastPart.current=p;setPart(p)}
     if(!Number.isFinite(a.duration)||!a.duration)return;
     const end=at[p+1]??a.duration;
-    latest.current.onFrame(Math.min(1,t/a.duration),Math.min(1,(t-at[p])/Math.max(.01,end-at[p])),t);
+    latest.current.onFrame(Math.min(1,t/a.duration),Math.min(1,(t-at[p])/Math.max(.01,end-at[p])),t,p);
   }
 
   function start(track:Track,resume=false){
@@ -61,7 +61,7 @@ export function useNarration(options:Options){
     };
     if(!resume){
       setPart(0);lastPart.current=0;
-      latest.current.onFrame(0,0,0);
+      latest.current.onFrame(0,0,0,0);
       a.src=track.url;
       a.load();
     }
