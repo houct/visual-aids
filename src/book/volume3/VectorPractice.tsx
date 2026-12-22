@@ -51,5 +51,6 @@ export function VectorPractice({s,teacher,update}:WorkProps){
     {solved(work,pq)&&<Length v={components(pq)} solved={done} onCheck={ok=>{
       if(ok)update({firstLength:true});
     }}/>}
+    {done&&<p className="book-prose">從原點出發，位移的兩個分量就是新終點的坐標。<Tex math="W=(5,-12)"/>。</p>}
   </PracticeCard>;
 }

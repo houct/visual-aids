@@ -32,11 +32,14 @@ export function ReadingPosition({ sections, storageKey, preview, children }: {
     if (!targets.length) return;
     const hash = location.hash;
     let frame = 0;
+    let disposed = false;
+    let trackedY = -1;
     function track() {
       if (location.hash !== hash) return;
       const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
       const node = atEnd ? targets[targets.length - 1] :
         targets.filter(t => t.getBoundingClientRect().top <= Math.max(inset, innerHeight * .22)).pop() ?? targets[0];
+      trackedY = window.scrollY;
       setCurrent(node.id);
       if (preview) return;
       const offset = Math.round(node.getBoundingClientRect().top);
@@ -50,7 +53,17 @@ export function ReadingPosition({ sections, storageKey, preview, children }: {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
         const target = targets.find(t => t.id === saved?.id);
         if (target && Number.isFinite(saved.offset)) {
-          window.scrollBy({ top: target.getBoundingClientRect().top - saved.offset, behavior: 'instant' });
+          const align = () => window.scrollBy({ top: target.getBoundingClientRect().top - saved.offset, behavior: 'instant' });
+          align();
+          // KaTeX fonts can rewrap earlier paragraphs after the initial measurement.
+          // If the reader already moved, their new position takes precedence.
+          const initialY = window.scrollY;
+          void document.fonts.ready.then(() => {
+            if (!disposed && location.hash === hash && window.scrollY === initialY) {
+              align();
+              track();
+            }
+          });
         }
       } catch { /* Start at the top if there is no usable bookmark. */ }
     }
@@ -60,12 +73,18 @@ export function ReadingPosition({ sections, storageKey, preview, children }: {
     }
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    window.addEventListener('pagehide', track);
+    // Some browsers drop media preferences at pagehide. Re-measuring after
+    // reduced-motion controls change size would corrupt a settled bookmark.
+    function onHide() {
+      if (window.scrollY !== trackedY) track();
+    }
+    window.addEventListener('pagehide', onHide);
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
-      window.removeEventListener('pagehide', track);
+      window.removeEventListener('pagehide', onHide);
     };
   }, [sections, storageKey, preview]);
 

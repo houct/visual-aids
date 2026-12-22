@@ -129,7 +129,7 @@ export function Components({s,teacher,update,tone}:WorkProps){
   </div>;
   return <div className="vi-components">
     <h2 className="c3-heading">用坐標表示向量<Listen from={11}/></h2>
-    <p className="book-prose">從 <FigureRef id="from"><Tex math="A=(-2,1)"/></FigureRef> 到 <FigureRef id="to"><Tex math="B=(1,5)"/></FigureRef>，用兩個數記錄橫坐標和縱坐標的變化量，這兩個數就是向量的<GlossaryWord id="分量"/>。</p>
+    <p className="book-prose">若只知道兩個光點的位置，怎麼算出位移？看圖 2，從 <FigureRef id="from"><Tex math="A=(-2,1)"/></FigureRef> 到 <FigureRef id="to"><Tex math="B=(1,5)"/></FigureRef>，分別記錄橫坐標和縱坐標的變化量，這兩個數就是向量的<GlossaryWord id="分量"/>。</p>
     <div className="vi-demo">
       <div className="vo-figure-column">
         <Triangle value={value} links={links} play={play} replay={()=>setPlay(n=>n+1)}>
@@ -184,12 +184,14 @@ export function Components({s,teacher,update,tone}:WorkProps){
       </div>
     </div>
     <div id="rules" className="c3-rule space-y-2 mt-5 max-w-[750px]">
-      <p className="book-prose">設 <Tex math="A=(p,q)"/>、<Tex math="B=(r,s)"/>。以<b>終點坐標減去起點坐標</b>，得到向量的水平分量和鉛直分量。<Listen from={16}/></p>
+      <p className="book-prose">設 <Tex math="A=(p,q)"/>、<Tex math="B=(r,s)"/>。若水平、鉛直分量分別為 <Tex math="a"/>、<Tex math="b"/>，則起點的坐標加上變化量，正好得到終點的坐標。<Listen from={16}/></p>
+      <Tex display math="p+a=r,\qquad q+b=s"/>
+      <p className="book-prose">移項後，<Tex math="a=r-p"/>、<Tex math="b=s-q"/>。這就是為什麼要用<b>終點坐標減去起點坐標</b>。</p>
       <dl className="vi-rules">
         <dt>向量的坐標</dt><dd><FigureRef id="components"><Tex display math="\overrightharpoon{AB}=(r-p,\,s-q)"/></FigureRef></dd>
         <dt>向量的長度</dt><dd><FigureRef id="length"><Tex display math="|\overrightharpoon{AB}|=\sqrt{(r-p)^2+(s-q)^2}"/></FigureRef></dd>
       </dl>
-      <p className="book-prose">若向量為 <Tex math="(a,b)"/>，水平與鉛直方向的距離分別是 <Tex math="|a|"/>、<Tex math="|b|"/>，所以長度是 <Tex math="\sqrt{a^2+b^2}"/>。即使其中一個分量是 0，公式也適用。</p>
+      <p className="book-prose">分量有正負，水平和鉛直距離則是 <Tex math="|a|"/>、<Tex math="|b|"/>。由畢氏定理，長度是 <Tex math="\sqrt{a^2+b^2}"/>。只有一個方向移動時也適用，例如向下 6 格，位移是 <Tex math="(0,-6)"/>，大小是 <Tex math="\sqrt{0^2+(-6)^2}=6"/>。</p>
     </div>
   </div>;
 }
@@ -266,7 +268,7 @@ export function ToOrigin({s,update,advance}:WorkProps){
       {help.controls}
     </div>
     <div className="vi-origin-notes space-y-3">
-      <p className="book-prose">兩個端點的橫坐標都加 2，縱坐標都減 1，所以兩個坐標差都不變。判斷向量是否相等，只要比較兩個分量是否分別相同。</p>
+      <p className="book-prose">兩個端點的橫坐標都加 2，縱坐標都減 1，所以兩個坐標差都不變。反過來，如果兩支箭頭的兩個分量分別相同，把起點對齊，終點也會重合。因此<br/><Tex display math="(a,b)=(c,d)\iff a=c\ \text{且}\ b=d"/></p>
       <div className="vi-position">
         <h3 className="vi-subhead">位置向量<Listen from={18}/></h3>
         <p className="book-prose">從原點 <Tex math="O"/> 指向點 <Tex math="P"/> 的<FigureRef id="op" label="對照圖中從 O 指向 P 的向量">向量 <Tex math="\overrightharpoon{OP}"/></FigureRef>，稱為點 <Tex math="P"/> 的<GlossaryWord id="位置向量"/>。圖中平移後的終點是 <Tex math="P=(3,4)"/>，所以</p>

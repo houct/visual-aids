@@ -246,7 +246,7 @@ async function run({code,url},width){
     await loc('.c3 #exploration').waitFor({timeout:20000});
     await panel('main').waitFor();
     assert.equal(await progress(),'0');
-    assert.equal(await loc('article figure').count(),code==='ⅢA·3-1.1'?3:1);
+    assert.equal(await loc('article figure').count(),code==='ⅢA·3-1.1'?6:1);
     if(code.startsWith('ⅢA·3-2.')){
       const {verifyProducts}=await import('./verify-products.mjs');
       stage='plane dot products';

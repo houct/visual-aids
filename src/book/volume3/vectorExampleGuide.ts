@@ -2,7 +2,7 @@ import type { Speech } from '../components/guidedReading/useGuidedReading';
 
 // Insert a section between 18 and 19 without renumbering the recorded lesson.
 export const exampleSection={from:18.5,title:'例題 1，求向量的坐標與長度',start:'exampleRead'} as const;
-const card='.vi .worked-example';
+const card='#apply .worked-example';
 const statement={scene:card,first:'[data-line="problem"]',last:'.worked-figure'};
 const coordinates={scene:card+' [data-example]',first:'.worked-figure',last:'[data-line="pair"]'};
 const length={scene:card+' [data-example] > .grid',first:'.worked-figure',last:'[data-line="result"]'};

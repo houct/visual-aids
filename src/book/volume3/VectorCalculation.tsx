@@ -19,7 +19,7 @@ export function PracticeCalculation({work,update}:Pick<WorkProps,'update'>&{work
     '鉛直方向，從 3 到 −9，算 −9 − 3。負號表示向下。',
   ],ready?'向右 5 格、向下 12 格。鉛直分量是負數，因為 Q 比 P 低。':'要改數字，點已填的格子就能取回。');
   return <div className="vt-practice space-y-3">
-    <p className="book-prose">已知 <Tex math="P=(-1,3)"/>、<Tex math="Q=(4,-9)"/>，<span className="whitespace-nowrap">求 <Tex math="\overrightharpoon{PQ}"/> 的坐標與<GlossaryWord id="向量的長度">長度</GlossaryWord>。</span></p>
+    <p className="book-prose">已知 <Tex math="P=(-1,3)"/>、<Tex math="Q=(4,-9)"/>，<span className="whitespace-nowrap">求 <Tex math="\overrightharpoon{PQ}"/> 的坐標與<GlossaryWord id="向量的長度">長度</GlossaryWord>。</span> 再想想，若把這支箭頭平移到從原點出發，新終點 W 在哪裡？</p>
     <SolutionBlock>
       <div className="vt-calc">
         <div className="vt-work">

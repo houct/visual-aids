@@ -28,14 +28,14 @@ const tanDiff=(a,b)=>(a-b)/(1+a*b);
 const det=(a,b,c,d)=>a*d-b*c;
 const dot=(a,b,c,d)=>a*c+b*d;
 const log=(a,x)=>Math.log(x)/Math.log(a);
-// The first vector lesson checks a construction, two differences and a set of arrows.
-const {vectorBasics,vertical,pq,transfer,blank,solved,compare,target,displacement,arrows}=intro;
+// The first vector lesson checks a construction, coordinate differences and both directions of translation.
+const {vectorBasics,vertical,pq,blank,solved,compare,target,displacement}=intro;
 assert.deepEqual(target,[4,1]);
 assert.match(compare([3,2]),/一樣長/);
 assert.match(compare([4,-1]),/向右 3 格/);
 assert.match(compare([0,1]),/向上 2 格/);
 assert.deepEqual(displacement(intro.c,target),[3,2]);
-for(const terms of [vertical,pq,transfer]){
+for(const terms of [vertical,pq]){
   const work=blank(terms);
   work.cards=terms.map((_,i)=>[i,terms.length+i]);
   work.checked.fill(true);
@@ -49,10 +49,14 @@ for(const cards of [[[1,0],[3,2]],[[2,0],[3,1]]]){
   assert.ok(solved({cards,checked:[true,true]},repeated));
 }
 assert.equal(solved({cards:[[3,1],[2,0]],checked:[true,true]},pq),false);
-assert.deepEqual(intro.endD,[-6,-7]);
+assert.deepEqual(intro.setD,[1,-4]);
+assert.deepEqual(displacement(intro.setA,intro.setB),displacement(intro.setC,intro.setD));
+assert.deepEqual(displacement(intro.e,intro.f),displacement(intro.startG,intro.h));
+assert.deepEqual(displacement(intro.cornerA,intro.endD),displacement(intro.cornerB,intro.cornerC));
+assert.deepEqual(displacement(intro.endD,intro.cornerC),displacement(intro.cornerA,intro.cornerB));
 // Test all unique arrangements of the two 1 tiles, including cross-row swaps.
 const {moveCard,worked}=intro;
-for(const terms of [pq,repeated,transfer]){
+for(const terms of [pq,repeated]){
   const initial=worked(terms);
   assert.ok(solved(initial,terms));
   for(let card=0;card<4;card++){
@@ -81,11 +85,10 @@ assert.ok(intro.solved(migrated.first,pq));
 assert.equal(migrated.floor,.55);
 assert.equal(intro.restore({...v2,example:null},.1).reached,intro.stage.compare);
 assert.equal(intro.restore({...intro.fresh,version:2},0).reached,intro.stage.intro);
-assert.ok(arrows.every(([p,q])=>hypot(...displacement(p,q))===hypot(1,2)));
 assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
-  [4-(-1),-9-3,hypot(5,-12)],[0,3],[2-7-1,-1-3-3,hypot(-8,-6)],
+  [4-(-1),-9-3,hypot(5,-12)],[7,-2],[3,-1],
 ]);
-console.log('PASS vector construction, component differences, equal arrows, endpoint and length');
+console.log('PASS vector construction, component differences, endpoint, starting point and parallelogram');
 const chapter=BOOK_CHAPTERS.find(ch=>ch.slug==='vector-combinations-a');
 assert.equal(chapter.curriculumCode,'G-11A-1');
 assert.deepEqual(chapter.lessons.map(l=>[l.id,l.title,l.figureCount,l.practice.count]),[

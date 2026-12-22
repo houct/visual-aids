@@ -69,7 +69,7 @@ try{
   await $('[data-vn-from="18"]').click();
   for(const id of ['18','why']){await status(id);await finish()}
   await dock.waitFor({state:'detached'});
-  const card=$('.worked-example'), active=card.locator('.worked-line[aria-current=step]');
+  const card=$('#apply .worked-example'), active=card.locator('.worked-line[aria-current=step]');
   const layout=()=>card.locator('.worked-line').evaluateAll(lines=>lines.map(el=>[el.offsetTop,el.offsetHeight]));
   const initialLayout=await layout();
   const before=requested.length;

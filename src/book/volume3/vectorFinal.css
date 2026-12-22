@@ -7,31 +7,19 @@
   .vf-overlay-demo { animation:vf-slide-copy 1.4s ease-in-out both; }
   @keyframes vf-slide-copy { from { transform:translate(0,0); } to { transform:var(--vf-slide); } }
 }
-.vf-target,.vf-review { display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,31%); align-items:center; gap:12px; }
+.vf-review { display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,31%); align-items:center; gap:12px; }
 .vf-plot { display:block; width:100%; border-radius:12px; background:#f8f7f2; }
-.vf-target > svg { height:75px; }
-.vf-target { margin-bottom:10px; }
-.vf-length,.vf-match,.vf-recap { overflow-anchor:none; }
+.vf-length,.vf-recap { overflow-anchor:none; }
 .vi .vf-length .vi-actions { max-width:none; margin:.55rem 0; }
 .vi .vf-length .vi-actions button { min-height:51px; padding:7px; }
 .vf-note { min-height:3.5em; padding:5px 8px; border-radius:8px; background:#edf6f2; color:#165f51; font-size:15px; line-height:1.44; display:block; align-content:center; }
 .vf-note[data-error=true] { background:#fff0df; color:#8f4010; }
 .vf-length .vf-note { min-height:calc(2lh + 10px); text-align:center; }
-.vf-match-result { display:flex; gap:6px; justify-content:space-between; align-items:center; margin-block:8px; font-size:14px; }
-.vi .vf-match-result button { min-height:44px; }
-.vi .vf-options button { width:100%; display:block; position:relative; }
-.vi .vf-options button > svg { width:100%; max-height:112px; margin:auto; }
-.vf-options button span { justify-content:center; }
-.vi .vf-options button span svg { width:15px; height:15px; flex:none; }
-.vi .vf-options button[data-mark=true] { background:#fff2c9; border-color:#b47b24; }
-.vector-guide .vi .vf-options button[data-link]::before,.vector-guide .vi .vf-review button[data-link]::before { display:none; }
-.vf-match .vf-note button { padding-inline:3px; }
+.vector-guide .vi .vf-review button[data-link]::before { display:none; }
 .vi .vf-paper { color:#57544e; font-size:16px; }
-.vf-given { white-space:nowrap; }
 .vf-entry { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
 .vf-entry > span { font:23px/1.2 KaTeX_Main,serif; }
 .vf-entry .katex { font-size:1.15em; }
-.vf-entry + .vf-entry { gap:9px; }
 .vf-methods b { color:var(--vi-green); }
 .vf-methods .book-prose + .book-prose { margin-top:.6rem; }
 .vf-methods .katex-display { margin:.55rem 0; }
@@ -43,33 +31,21 @@
 .vi .vf-review button[data-link] span { font-size:.95em; font-weight:400; }
 .vi .vf-review button[data-mark=true] { background:#ffedb9; }
 .vi .vf-review button[data-link]:hover { background:#fff1cc; }
-.vector-guide .vi button[data-link=aimX] { --ink-rgb:8 103 84; }
-.vector-guide .vi button[data-link=aimY] { --ink-rgb:158 68 9; }
 @media(max-width:700px) {
   .vf-review { grid-template-columns:1fr; gap:6px; }
   .vf-review svg { height:clamp(135px,100svh - 470px,190px); }
   .vi .vf-review button[data-link] { font-size:15px; }
-  .vf-target { gap:6px; }
-  .vf-target .book-prose { font-size:16px; line-height:1.65; }
-  .vi .vf-options button > svg { max-height:96px; }
-  .vi .vf-length .vi-actions,.vi .vf-match .vi-options { gap:6px; }
+  .vi .vf-length .vi-actions { gap:6px; }
   .vf-note { font-size:14px; }
 }
 @media(max-width:560px) {
   .vector-guide .vi :is([data-practice="2"],[data-practice="3"]) { padding-inline:9px; }
-  .vi .vf-options button > svg { max-height:clamp(57px,100svh - 540px,92px); }
 }
 @media(max-height:650px) {
   .vi .vf-length .vi-actions button { min-height:45px; padding:4px; }
-  .vi .vf-match .vf-target { margin-bottom:5px; }
-  .vi .vf-target > svg { height:60px; }
-  .vi .vf-match .vi-options button { padding:2px; }
-  .vi .vf-options button > svg { max-height:56px; }
-  .vi .vf-options button span { line-height:1.2; }
-  .vf-match-result { margin-block:5px; }
   .vi .vf-review button[data-link] { padding:4px; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .vf-review button,.vf-options button,.vf-note { transition:background-color .24s; }
+  .vf-review button,.vf-note { transition:background-color .24s; }
   .vf-plot circle,.vf-review svg path { transition:opacity .22s; }
 }

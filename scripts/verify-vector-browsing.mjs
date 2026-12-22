@@ -46,7 +46,17 @@ async function visit(width){
     assert.equal(await $('[data-practice]').count(),3);
     assert.equal(await $('.nc-solution,.vn-dock').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.equal(await $('[data-example]').count(),2);
+    assert.equal(await $('.v-pair-plots svg').count(),2);
+    await jump('例 2');
+    assert.ok(Math.abs(await top('#backdrop')-72)<2);
     await jump('本課重點整理');
+    for(const item of await $('.v-coda details').all()){
+      await item.locator('summary').click();
+      assert.ok(await item.locator('.book-prose').first().isVisible());
+      await item.locator('summary').click();
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await shot('summary');
     assert.doesNotMatch(await $('.vf-recap').innerText(),/−6, −7/);
     assert.match(await $('.vf-recap').innerText(),/4, 1/);
@@ -72,13 +82,22 @@ async function visit(width){
     assert.equal(await $('.vt-turn').getAttribute('aria-pressed'),'true');
     const work=await state();
     assert.equal(work.milestones.length,1);
-    assert.ok(!work.built&&!work.shifted&&!work.identified&&!work.firstLength);
+    assert.ok(!work.built&&!work.shifted&&!work.startWork.correct.some(Boolean)&&!work.firstLength);
     await jump('本課重點整理');
-    await $('.vi-actions.c3-next,.vi-actions .c3-next').last().click();
+    // The actual link is below the review. Save the reading position at
+    // the link, not the position before Playwright scrolls it into view.
+    const next=$('.vi-actions.c3-next,.vi-actions .c3-next').last();
+    await next.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>{
+      const saved=JSON.parse(sessionStorage.getItem('visual-aids:position:vector-combinations-a-1')??'{}');
+      return saved.id==='review'&&Math.abs(saved.offset-document.querySelector('#review').getBoundingClientRect().top)<2;
+    });
+    const leaveAt=await top('#review');
+    await next.click();
     await page.waitForURL(/vector-combinations-a\/2$/);
     await page.goBack();
     await $('#review').waitFor();
-    assert.ok(Math.abs(await top('#review')-72)<25,'restore section on return');
+    assert.ok(Math.abs(await top('#review')-leaveAt)<25,'restore section on return');
     assert.equal(await x.inputValue(),'-2');
     assert.equal(await $('.vt-turn').getAttribute('aria-pressed'),'true');
     assert.equal(requests.length,0);

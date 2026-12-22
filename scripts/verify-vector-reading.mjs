@@ -125,7 +125,7 @@ async function check(width,height){
       assert.equal(await $('.vt-figure').count(),1);
       for(const [key,x,y] of [['exA',174,176],['exB',66,32],['exX',110,183],['exY',65,105],
         ['exVector',120,104],['exSquares',87,144],['exLength',145,91]]){
-        await revealPair(key,'.worked-example','.ve-triangle',x,y);
+        await revealPair(key,'#apply .worked-example','.ve-triangle',x,y);
       }
       for(const i of [3,1,4,2])await tap('.vt-calc .vi-bank button:nth-child('+i+')');
       await tap('.vt-calc .vi-confirm button');
@@ -144,21 +144,25 @@ async function check(width,height){
       await revealPair('reverse','.vt-notes','.vt-figure > svg',155,98);
       {
         await lookup('相等向量');
-        await revealPair('aimX','.vf-target','.vf-target svg',33,54);
-        for(const i of [1,4])await tap('.vf-options button:nth-child('+i+')');
-        await tap('.vf-match-result button');
-        await tap('.vf-options button:nth-child(3)');
-        assert.equal(await $('.vf-note button[data-link=card2]').getAttribute('data-lit'),'true');
-        assert.equal(await $('.vf-options button:nth-child(3)').getAttribute('aria-pressed'),'false');
+        await revealPair('fixed','#rehearsal','.v-pair-plots figure:last-child svg',119,105);
+        await revealPair('moved','#rehearsal','.v-pair-plots figure:last-child svg',158,109);
+        await revealPair('lampBE','.v-lamps','.v-lamps > svg',165,73);
+        await revealPair('lampBD','.v-lamps','.v-lamps > svg',115,73);
+        await revealPair('setAB','#backdrop .worked-solution','#backdrop .v-set-plot svg',155,82);
+        await revealPair('setCD','#backdrop .worked-solution','#backdrop .v-set-plot svg',110,148);
+        const back=page.locator('#practice-2 input');
+        await back.first().fill('4+3');
+        await back.last().fill('2-4');
+        await tap('#practice-2 .nc-submit');
+        assert.equal(await page.locator('#practice-2 input[readonly]').count(),2);
         await lookup('平移');
         const final=page.locator('#transfer .numeric-check');
         const fields=final.locator('input');
         assert.equal(await page.locator('#transfer svg[role=img]').count(),0);
-        await fields.nth(0).fill('2-8');
-        await fields.nth(1).fill('-1-6');
-        await fields.nth(2).fill('10');
+        await fields.nth(0).fill('1+2');
+        await fields.nth(1).fill('4-5');
         await tap('#transfer .nc-submit');
-        assert.equal(await final.locator('input[readonly]').count(),3);
+        assert.equal(await final.locator('input[readonly]').count(),2);
         assert.equal(await final.locator('.nc-solution').count(),1);
         await revealPair('diffCD','.vf-review','.vf-review svg',155,82);
         await revealPair('compareCD','.vf-review','.vf-review svg',67,60);

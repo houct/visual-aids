@@ -221,7 +221,7 @@ async function guideTest(width){
           await testFrame($('.ve-triangle'),$('.ve-triangle'));
           const last=id==='exampleY'?'pair':id==='exampleNorm'?'squares':null;
           if(last){
-            await audio.evaluate(a=>{a.currentTime=a.duration-.8});
+            await audio.evaluate((a,t)=>{a.currentTime=t},id==='exampleY'?3.3:3.05);
             await $('.worked-line[data-line='+last+'][aria-current=step]').waitFor();
             await testFrame(current,current);
           }
@@ -250,7 +250,7 @@ async function guideTest(width){
           for(const i of [0,2]){
             await lengths.nth(i).click();
             assert.equal(await $('.vf-length-pq .vf-note').getAttribute('data-error'),'true');
-            assert.equal(await $('.vf-options').count(),1);
+            assert.equal(await $('#practice-2 .numeric-check').count(),1);
           }
           assert.equal(mp3.length,study,'no voice during the first exercise');
           await lengths.nth(1).click();
@@ -305,24 +305,23 @@ async function guideTest(width){
         assert.equal(await $('[aria-label="台灣黑熊導師"],.vt-question').count(),0);
         assert.notEqual(await progress(),'100');
         {
-          const cards=$('.vf-options button'),check=$('.vf-match-result button');
-          await cards.nth(0).click();await check.click();
-          assert.match(await $('.vf-match .vf-note').innerText(),/還有一支/);
-          for(const [index,message] of [[1,/乙/],[2,/丙/]]){
-            await cards.nth(index).click();await check.click();
-            assert.match(await $('.vf-match .vf-note').innerText(),message);
-            await cards.nth(index).click();
-          }
-          await cards.nth(3).click();await check.click();
+          const back=$('#practice-2 .numeric-check');
+          const fields=back.locator('input');
+          await fields.first().fill('1');await fields.last().fill('6');
+          await back.locator('.nc-submit').click();
+          assert.match(await back.innerText(),/往前走/);
+          await fields.first().fill('7');await fields.last().fill('-2');
+          await back.locator('.nc-submit').click();
+          assert.equal(await back.locator('input[readonly]').count(),2);
         }
         const test=$('#transfer .numeric-check');
         const fields=test.locator('input'),verify=test.locator('.nc-submit');
-        await fields.nth(0).fill('-8');await fields.nth(1).fill('-6');await fields.nth(2).fill('10');
+        await fields.nth(0).fill('2');await fields.nth(1).fill('-5');
         await verify.click();
         assert.match(await test.innerText(),/填的是位移/);
-        assert.equal(await fields.nth(2).getAttribute('readonly'),'');
+        assert.equal(await test.locator('input[readonly]').count(),0);
         assert.notEqual(await progress(),'100');
-        await fields.nth(0).fill('-6');await fields.nth(1).fill('-7');
+        await fields.nth(0).fill('3');await fields.nth(1).fill('-1');
         await verify.click();
         await $('.vf-review').waitFor();
         assert.equal(await progress(),'100');

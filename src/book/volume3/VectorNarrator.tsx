@@ -37,9 +37,9 @@ export function SelfStudy({children}:{children:ReactNode}){
 }
 
 const layout={
-  panels:'.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-figure,.vf-plot,.vf-options',
+  panels:'.v-pair-plots,.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-figure,.vf-plot',
   preferredText:'#investigation > p',
-  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-line,.vt-calc,.vf-target,.vf-review,.numeric-check',
+  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-line,.vt-calc,.vf-review,.numeric-check',
   question:{y:'.vi-triangle'},
 };
 
@@ -135,7 +135,7 @@ export function VectorGuide({s,teacher,prefs,children}:{
 
   const skip=step?.kind==='task'&&id?afterSkip(id):undefined;
   return <GuidedLesson guide={g} sections={vectorSections} voice="女聲 1" description="觀念導讀"
-    note="可自由跳讀，點耳機只聽這段。" onSkipTask={skip?()=>go(skip):undefined}
+    note="從路口例子開始，點耳機可單聽一段。" onSkipTask={skip?()=>go(skip):undefined}
     className="vector-guide" captions={prefs.captions} task={task} layout={layout}
     glossary={{diagram:vectorSketch,describe:vectorDefinition}}>
     {focus=><PlaneContext.Provider value={[exploring,setExploring]}>

@@ -1,60 +1,85 @@
-import { GlossaryWord } from '../components/guidedReading/ReadingGlossary';
+import type { ComponentProps } from 'react';
 import { PracticeCard } from '../components/LessonBlocks';
 import { Tex } from '../components/MathFormula';
 import { NumericCheck } from '../components/NumericCheck';
-import { coords, displacement, endD, equal, lengthFormula, operand, signed, startC, transferA, transferB,
-  transferDone, transferStep as step, vectorBasics } from './vectorModel';
+import { coords, cornerA, cornerB, cornerC, displacement, e, endD, equal, f, h,
+  plus, pointDone, startG, type Point } from './vectorModel';
 import type { WorkProps } from './VectorWork';
 
-const difference=(i:number)=>transferB[i]+'-'+operand(transferA[i]);
-const hintTerms=transferB.map((end,i)=>signed(end)+' − '+operand(transferA[i])).join(', ');
-const position=(i:number)=>startC[i]+(step[i]<0?'':'+')+step[i]+'='+endD[i];
-const walk=[step[0]<0?'向左':'向右',step[1]<0?'向下':'向上'].map((dir,i)=>dir+' '+Math.abs(step[i])+' 格').join('、');
-const answers=vectorBasics.practice[2].answers;
+type PracticeProps=Pick<WorkProps,'s'|'teacher'|'update'>;
+type PointCheckProps=Pick<ComponentProps<typeof NumericCheck>,
+  'label'|'work'|'update'|'hint'|'steps'|'diagnose'|'solution'|'preview'> & {name:string;answers:Point};
 
-// Offer one useful check at a time. A wrong endpoint need not mean a wrong length.
-function diagnose([x,y,length]:number[],[xOk,yOk]:boolean[]){
-  if(!xOk||!yOk){
-    const v=displacement(startC,[x,y]);
-    if(equal([x,y],step))return '你填的是位移。從 C 出發，走完這段位移後會到哪裡？';
-    if(equal(v,[0,0]))return '這是起點 C。從 A 到 B 有移動，從 C 到 D 呢？';
-    if(equal(v,[-step[0],-step[1]]))return '這是回程的方向。請檢查是否用 B 的坐標減去 A 的坐標。';
-    if(xOk)return '橫坐標正確。再檢查縱坐標，從 '+signed(startC[1])+' 到 y 的變化量是多少？';
-    if(yOk)return '縱坐標正確。比一比從 '+signed(transferA[0])+' 到 '+signed(transferB[0])+'，和從 '+signed(startC[0])+' 到 x 的變化量。';
-    return '從 C 到 D，向左或向右、向上或向下各走多少？和從 A 到 B 比一比。';
-  }
-  if(length<0)return '終點正確。長度表示距離，能是負數嗎？';
-  if(length===answers[2]**2)return '終點正確。你算出的是長度的平方，還差哪一步？';
-  if(length===Math.abs(step[0])+Math.abs(step[1]))return '終點正確。兩股長度相加是沿直角邊的路程，要求的是斜邊長。';
-  if(Math.abs(length-Math.hypot(x,y))<1e-9)return '終點正確。你算的是原點到 D 的距離，這支箭頭從哪裡出發？';
-  return '終點正確。平移前後長度不變，試著用 AB 的兩個分量求長度。';
+function PointCheck({name,...props}:PointCheckProps){
+  return <NumericCheck {...props} labels={[name+' 的橫坐標 x',name+' 的縱坐標 y']}
+    fields={([x,y])=><span className="vf-entry"><Tex math={name+'='}/><span>(</span>{x}<span>,</span>{y}<span>)</span></span>}/>;
 }
 
-function TransferSolution(){
+const step=displacement(e,f), side=displacement(cornerB,cornerC);
+
+function StartSolution(){
   return <div className="vf-methods">
-    <p className="book-prose"><b>設未知數</b>　設 <Tex math="D=(x,y)"/>。平移後，兩個向量相等，所以對應分量相等。</p>
-    <Tex display math={'\\overrightharpoon{CD}=\\overrightharpoon{AB}='+coords(step)}/>
-    <p className="book-prose">比較橫坐標，<Tex math={'x-'+operand(startC[0])+'='+difference(0)+'='+step[0]}/>。比較縱坐標，<Tex math={'y-'+operand(startC[1])+'='+difference(1)+'='+step[1]}/>。解得 <Tex math={'D='+coords(endD)}/>。</p>
-    <p className="book-prose"><b>直接用位移</b>　從 C {walk}，橫坐標是 <Tex math={position(0)}/>，縱坐標是 <Tex math={position(1)}/>。</p>
-    <p className="book-prose"><b>求長度</b>　平移不改變長度。</p>
-    <Tex display math={'|\\overrightharpoon{CD}|='+lengthFormula(step)+'='+answers[2]}/>
+    <p className="book-prose">從 E 到 F 向左 3 格、向上 4 格，所以 <Tex math="\overrightharpoon{EF}=(-3,4)"/>。設 <Tex math="G=(x,y)"/>，由 <Tex math="\overrightharpoon{GH}=\overrightharpoon{EF}"/> 得</p>
+    <Tex display math="(4-x,\,2-y)=(-3,4)"/>
+    <p className="book-prose">解得 <Tex math={'G='+coords(startG)}/>。從 H 向右走 3 格、向下走 4 格，也回到同一點。</p>
   </div>;
 }
 
-export function VectorTransfer({s,teacher,update}:Pick<WorkProps,'s'|'teacher'|'update'>){
-  return <PracticeCard num={3} title="獨立檢核　找終點" solved={teacher||transferDone(s)}>
-    <p className="book-prose">已知 <Tex math={'A='+coords(transferA)}/>、<Tex math={'B='+coords(transferB)}/>、<span className="vf-given"><Tex math={'C='+coords(startC)}/>。</span>
-      將向量 <Tex math="\overrightharpoon{AB}"/> <GlossaryWord id="平移"/>，使起點移到 C，終點為 D。求 D 的坐標與向量 <Tex math="\overrightharpoon{CD}"/> 的長度。</p>
-    <p className="vf-paper">{s.priorTransfer&&!teacher&&!transferDone(s)&&'本題已換數據，原進度已保留。'}先在紙上自行列式，再填入答案。</p>
-    <NumericCheck label="找終點與求長度" labels={['D 的橫坐標 x','D 的縱坐標 y','向量 CD 的長度']}
-      answers={answers} work={s.transferWork} update={transferWork=>update({transferWork})} preview={teacher}
-      fields={([x,y,length])=><>
-        <span className="vf-entry"><Tex math="D="/><span>(</span>{x}<span>,</span>{y}<span>)</span></span>
-        <span className="vf-entry"><Tex math="|\overrightharpoon{CD}|="/>{length}</span>
-      </>}
-      hint="平移後，向量 CD 和向量 AB 有什麼關係？"
-      steps={['設 D = (x, y)，分別寫出向量 CD 和向量 AB 的兩個分量。',
-        '兩向量相等，所以 (x − 2, y + 1) = ('+hintTerms+')。比較對應分量。']}
-      diagnose={diagnose} solution={<TransferSolution/>}/>
+function CornerSolution(){
+  return <div className="vf-methods">
+    <p className="book-prose">依頂點順序，從 A 到 D 與從 B 到 C 等長且同向。設 <Tex math="D=(x,y)"/>，則</p>
+    <Tex display math="\overrightharpoon{AD}=\overrightharpoon{BC}"/>
+    <p className="book-prose">從 B 到 C，橫坐標改變 <Tex math="-1-(-3)=2"/>，縱坐標改變 <Tex math="-3-2=-5"/>。所以</p>
+    <Tex display math="(x-1,\,y-4)=(2,-5)"/>
+    <p className="book-prose">解得 <Tex math={'D='+coords(endD)}/>。也可以從另一對邊列式，<Tex math="\overrightharpoon{DC}=\overrightharpoon{AB}=(-4,-2)"/>。</p>
+  </div>;
+}
+
+export function ReverseStart({s,teacher,update}:PracticeProps){
+  return <PracticeCard num={2} title="由終點找起點" solved={teacher||pointDone(s.startWork)}>
+    <p className="book-prose">另一次布景平移，第一個記號從 <Tex math={'E='+coords(e)}/> 移到 <Tex math={'F='+coords(f)}/>，第二個記號從 G 移到 <Tex math={'H='+coords(h)}/>。求 G 的坐標。</p>
+    <PointCheck name="G" label="由終點找起點" answers={startG} work={s.startWork} update={startWork=>update({startWork})} preview={teacher}
+      hint="G 是起點還是終點？從 H 找回 G，該沿哪個方向走？"
+      steps={['從 E 到 F 向左 3 格、向上 4 格。從 G 到 H 也一樣。',
+        '設 G = (x, y)。用 H 的坐標減去 G 的坐標，得到 (4 − x, 2 − y) = (−3, 4)。']}
+      diagnose={([x,y],[xOk,yOk])=>{
+        if(equal([x,y],step))return '這是從 E 到 F 的位移。要找的是第二個記號原來的位置。';
+        if(equal([x,y],plus(h,step)))return '這是從 H 再往前走。H 已是終點，要沿反方向回去。';
+        if(xOk)return '橫坐標正確。從 G 向上走 4 格才到 H，G 的縱坐標比 2 大還是小？';
+        if(yOk)return '縱坐標正確。到 H 之前向左移了 3 格，G 在 H 的哪一邊？';
+        return '試著由你填的 G 走到 H。兩個分量和從 E 到 F 的一樣嗎？';
+      }} solution={<StartSolution/>}/>
   </PracticeCard>;
+}
+
+export function VectorTransfer({s,teacher,update}:PracticeProps){
+  const done=teacher||pointDone(s.transferWork);
+  return <PracticeCard num={3} title="獨立檢核　平行四邊形的第四點" solved={done}>
+    <p className="book-prose">平行四邊形的四個頂點依序為 A、B、C、D。已知 <Tex math={'A='+coords(cornerA)}/>、<Tex math={'B='+coords(cornerB)}/>、<Tex math={'C='+coords(cornerC)}/>。求 D 的坐標。</p>
+    <p className="vf-paper">{s.priorTransfer&&!done&&'本題已更新，原進度已保留。'}先在紙上自行列式，寫出你用到的向量等式，再填入坐標。</p>
+    <PointCheck name="D" label="平行四邊形的第四點" answers={endD} work={s.transferWork} update={transferWork=>update({transferWork})} preview={teacher}
+      hint="依序想像四個頂點。從 A 指向 D，和哪一條對邊上的箭頭等長且同向？"
+      steps={['設 D = (x, y)。向量 AD 和向量 BC 相等。注意兩支箭頭的方向。',
+        '從 B 到 C 向右 2 格、向下 5 格。比較分量，得到 (x − 1, y − 4) = (2, −5)。']}
+      diagnose={([x,y],[xOk,yOk])=>{
+        if(equal([x,y],side))return '你填的是位移。從 A 出發，走完這段位移會到哪裡？';
+        if(equal([x,y],plus(cornerA,displacement(cornerC,cornerB))))return '你用的是從 C 到 B 的方向。沿著四邊形依序標出頂點，再看 AD 的方向。';
+        if(equal([x,y],plus(cornerC,displacement(cornerA,cornerB))))return '從 C 找 D 時，方向和從 A 到 B 的方向相同嗎？';
+        if(xOk)return '橫坐標正確。從 B 到 C，縱坐標減少多少？從 A 到 D 也一樣。';
+        if(yOk)return '縱坐標正確。從 B 到 C 是向左還是向右？從 A 到 D 呢？';
+        return '先檢查你選的兩支箭頭。除了等長，它們的方向也相同嗎？';
+      }} solution={<CornerSolution/>}/>
+  </PracticeCard>;
+}
+
+export function AnswerReview(){
+  return <div className="v-coda">
+    <h3 className="vi-subhead">隨堂練習解答</h3>
+    <details className="v-aside">
+      <summary>隨 1　求向量的坐標與長度</summary>
+      <p className="book-prose">兩個分量分別是 <Tex math="4-(-1)=5"/> 和 <Tex math="-9-3=-12"/>，因此 <Tex math="\overrightharpoon{PQ}=(5,-12)"/>，長度為 <Tex math="\sqrt{5^2+(-12)^2}=13"/>。從原點出發，新終點為 <Tex math="W=(5,-12)"/>。</p>
+    </details>
+    <details className="v-aside"><summary>隨 2　由終點找起點</summary><StartSolution/></details>
+    <details className="v-aside"><summary>隨 3　平行四邊形的第四點</summary><CornerSolution/></details>
+  </div>;
 }

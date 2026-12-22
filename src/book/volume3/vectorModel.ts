@@ -17,17 +17,14 @@ export const target=plus(c,ab);
 // Each row holds the starting and ending coordinate along one axis.
 export const vertical:Point[]=[[1,5]];
 export const pq:Point[]=[[-1,4],[3,-9]];
-export const transferA:Point=[1,3], transferB:Point=[-7,-3];
-export const transfer:Point[]=[[transferA[0],transferB[0]],[transferA[1],transferB[1]]];
-export const startC:Point=[2,-1];
+export const setA:Point=[-2,1], setB:Point=[3,-2], setC:Point=[-4,-1];
+export const setD=plus(setC,displacement(setA,setB));
+export const e:Point=[2,-3], f:Point=[-1,1], h:Point=[4,2];
+export const startG=plus(h,displacement(f,e));
+export const cornerA:Point=[1,4], cornerB:Point=[-3,2], cornerC:Point=[-1,-3];
+export const endD=plus(cornerA,displacement(cornerB,cornerC));
 export const components=([[x,u],[y,v]]:Point[]):Point=>[u-x,v-y];
-export const transferStep=displacement(transferA,transferB);
-export const endD=plus(startC,transferStep);
 export const coords=([x,y]:Point)=>'('+x+','+y+')';
-export const arrows: [Point,Point][]=[
-  [[0,0],[2,1]], [[1,0],[2,2]], [[3,2],[1,1]], [[1,1],[3,2]],
-];
-export const matches=(i:number)=>equal(displacement(...arrows[i]),[2,1]);
 
 export function compare(d:Point) {
   const v=displacement(c,d);
@@ -44,9 +41,9 @@ export function compare(d:Point) {
 export const vectorBasics={
   prior:'3-1.1',
   practice:[
-    {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightharpoon{PQ}$ 和它的長度。',answers:[...components(pq),Math.hypot(...components(pq))]},
-    {question:'每格為 1 單位。選出所有與 $(2,1)$ 相等的向量。',answers:arrows.map((_,i)=>i).filter(matches)},
-    {question:'已知 $A='+coords(transferA)+'$、$B='+coords(transferB)+'$、$C='+coords(startC)+'$。將向量 $\\overrightharpoon{AB}$ 平移，使起點移到 $C$，終點為 $D$。求 $D$ 的坐標與 $\\left|\\overrightharpoon{CD}\\right|$。',answers:[...endD,Math.hypot(...transferStep)]},
+    {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightharpoon{PQ}$ 和它的長度。若把起點移到原點，求新終點 $W$。',answers:[...components(pq),Math.hypot(...components(pq))]},
+    {question:'平移使 $E='+coords(e)+'$ 移到 $F='+coords(f)+'$，同時 $G$ 移到 $H='+coords(h)+'$。求 $G$ 的坐標。',answers:startG},
+    {question:'平行四邊形 $ABCD$ 的頂點依序為 $A='+coords(cornerA)+'$、$B='+coords(cornerB)+'$、$C='+coords(cornerC)+'$、$D$。求 $D$ 的坐標。',answers:endD},
   ],
 };
 
@@ -92,7 +89,7 @@ export function moveCard(work:Draft,terms:Point[],card:number,destination:number
 // Older saves recorded a single high-water mark. Free reading can visit the figures in any order.
 export const stage={intro:0,compare:1,length:2,origin:3,position:4,zero:5,returnTrip:6,reverse:7,practice:8};
 export type VectorState={
-  version:5;
+  version:6;
   reached:number;
   milestones:number[];
   shifted:boolean;
@@ -106,28 +103,28 @@ export type VectorState={
   swapped:boolean;
   first:Draft;
   firstLength:boolean;
-  selected:number[];
-  identified:boolean;
+  startWork:NumericWork;
   transferWork:NumericWork;
   priorTransfer?:NumericWork;
   legacy:number;
   floor:number;
   legacyFinished:boolean;
 };
+const blankPoint=():NumericWork=>({values:['',''],correct:[false,false]});
 export const fresh:VectorState={
-  version:5,milestones:[],reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
-  example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,selected:[],
-  identified:false,transferWork:{values:['','',''],correct:[false,false,false]},
+  version:6,milestones:[],reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,
+  startWork:blankPoint(),transferWork:blankPoint(),
   legacy:0,floor:0,legacyFinished:false,
 };
 type OldState=Partial<Omit<VectorState,'version'>>&{
   last?:Draft; endpoint?:Point|null; endpointDraft?:[string,string]; placed?:boolean; lastLength?:boolean;
-  version?:1|2|3|4; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
+  version?:1|2|3|4|5; identified?:boolean; selected?:number[]; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
   attempts?:number[]; finished?:boolean; count?:number; rows?:number[][]; checked?:boolean[];
 };
 export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical);
-export const transferDone=(s:VectorState)=>vectorBasics.practice[2].answers.every((_,i)=>s.transferWork.correct[i]);
-export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && s.identified && transferDone(s));
+export const pointDone=(work:NumericWork)=>work.correct[0]&&work.correct[1];
+export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && pointDone(s.startWork) && pointDone(s.transferWork));
 
 const milestones=[stage.compare,stage.position,stage.returnTrip,stage.practice];
 export const tried=(s:VectorState,n:number)=>s.milestones.includes(n);
@@ -140,27 +137,27 @@ export function restore(saved:VectorState|OldState,previous:number):VectorState 
   return {...result,milestones:saved.milestones??milestones.filter(n=>result.reached>=n)};
 }
 function upgrade(saved:VectorState|OldState,previous:number):VectorState {
-  if(saved.version===5)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
+  if(saved.version===6)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
   // Keep earned credit, but never lock old values or disclose the new solution.
   const floor=Math.min(.99,previous);
-  if(saved.version===2||saved.version===3||saved.version===4){
+  if(saved.version===2||saved.version===3||saved.version===4||saved.version===5){
     const {last,placed,lastLength,endpointDraft,endpoint,transferWork,...rest}=saved;
     const prior=transferWork??{
       values:[...(endpointDraft??endpoint?.map(String)??['','']), ''],
       correct:[!!placed,!!placed,!!lastLength],
     };
     const attempted=prior.values.some(Boolean)||prior.correct.some(Boolean)||prior.revealed||!!last;
-    const old:VectorState={...fresh,...rest,version:5,
+    const old:VectorState={...fresh,...rest,version:6,startWork:blankPoint(),transferWork:blankPoint(),
       floor:Math.max(saved.floor??0,floor),scale:Math.max(0,Math.min(1,saved.scale??1)),
-      legacyFinished:!!(saved.legacyFinished||saved.firstLength&&saved.identified&&(lastLength||prior.correct.every(Boolean))),
-      priorTransfer:attempted?prior:undefined};
+      legacyFinished:!!(previous===1||saved.legacyFinished||saved.firstLength&&saved.identified&&(lastLength||prior.correct.every(Boolean))),
+      priorTransfer:attempted?prior:saved.priorTransfer};
     if(saved.version!==2)return old;
     const opened=complete(old)||old.legacy>=3;
     return {...old,reached:opened?stage.practice:old.building||old.legacy||!equal(old.offset,fresh.offset)?stage.compare:stage.intro,
       legacy:opened?Math.max(3,old.legacy):old.legacy};
   }
   if(saved.version===1){
-    const {building,built,offset,d,compared,scale,swapped,selected,identified}=saved;
+    const {building,built,offset,d,compared,scale,swapped,identified}=saved;
     const row=saved.rows?.[1]??[];
     const example=row.length||saved.checked?.[0]?blank(vertical):null;
     if(example){
@@ -169,7 +166,7 @@ function upgrade(saved:VectorState|OldState,previous:number):VectorState {
     }
     const access=saved.finished || (saved.count===3&&identified)?4:saved.count?3:0;
     return {...fresh,reached:access>=3?stage.practice:stage.compare,building:!!building,built:!!built,offset:offset??fresh.offset,d:d??null,
-      compared:!!compared,scale:Math.max(0,scale??1),swapped:!!swapped,selected:selected??[],identified:!!identified,
+      compared:!!compared,scale:Math.max(0,scale??1),swapped:!!swapped,
       example,legacy:Math.max(saved.legacy??0,access),legacyFinished:!!saved.finished,floor};
   }
   const legacy=saved.finished || saved.attempts?.some(Boolean)?4:saved.worked || saved.reasoned?3:
@@ -183,8 +180,8 @@ export function vectorProgress(s:VectorState,progress:typeof lessonProgress) {
     [tried(s,stage.position)&&!s.legacy,'figure',18],[tried(s,stage.returnTrip)&&!s.legacy,'figure',8],
     [tried(s,stage.practice)&&!s.legacy,'figure',12],
     [accepted(s.first,pq,0),'blank',36],[accepted(s.first,pq,1),'blank',0],[s.firstLength,'choice',0],
-    [s.identified,'figure',10],
-    [s.transferWork.correct[0],'blank',0],[s.transferWork.correct[1],'blank',0],[s.transferWork.correct[2],'blank',0],
+    [s.startWork.correct[0],'blank',10],[s.startWork.correct[1],'blank',0],
+    [s.transferWork.correct[0],'blank',0],[s.transferWork.correct[1],'blank',0],
   ]);
   return Math.max(s.floor,credit);
 }
