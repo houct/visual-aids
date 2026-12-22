@@ -18,6 +18,23 @@ function Shaft({x,y,dx,dy}:{x:number;y:number;dx:number;dy:number}){
 export function vectorSketch(key:string){
   const draw=()=>{
     switch(key){
+      case '平面坐標':return <>
+        <path d="M16 51H221 M61 70V5" stroke="currentColor" fill="none"/>
+        <path d="M61 51H166V15" stroke="currentColor" strokeWidth="2" fill="none" strokeDasharray="4 3"/>
+        <circle cx="166" cy="15" r="4"/><text x="42" y="66">O</text><text x="175" y="20">(3, 1)</text>
+        <text x="98" y="68">右 3</text><text x="117" y="32">上 1</text>
+      </>;
+      case '平行四邊形':return <>
+        <path d="M24 59H156L213 13H81Z" stroke="currentColor" strokeWidth="2" fill="none"/>
+        <path d="M81 55L90 59L81 63M138 9L147 13L138 17M47 35l10 -4 -3 9M179 35l10 -4 -3 9"
+          fill="none" stroke="currentColor" strokeWidth="2"/>
+        <text x="5" y="64">A</text><text x="164" y="68">B</text><text x="219" y="18">C</text><text x="60" y="16">D</text>
+      </>;
+      case '絕對值':return <>
+        <path d="M12 39H225 M48 32V46M148 30V48 M48 26V18H148V26" stroke="currentColor" fill="none" strokeWidth="2"/>
+        <circle cx="48" cy="39" r="4"/><text x="37" y="65">−3</text><text x="142" y="65">0</text>
+        <text x="90" y="14">3</text><text x="166" y="28">|−3| = 3</text>
+      </>;
       case '向量':return <>
         <Shaft x={23} y={48} dx={96} dy={-34}/><Shaft x={117} y={65} dx={96} dy={-34}/>
         <text x="25" y="68">平移</text>

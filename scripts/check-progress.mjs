@@ -109,10 +109,8 @@ for (const [code,lesson] of Object.entries(lessons)) {
     const {fresh,vectorProgress,restore}=await data('book/volume3/vectorModel');
     const s={...fresh}, read=()=>vectorProgress(s,lessonProgress);
     assert.equal(read(),0);
-    for(const patch of [{building:true},{built:true},
-        {example:{cards:[[0,1]],checked:[true]}},{example:{cards:[[1,0]],checked:[true]}},
-        {first:{cards:[[2,0],[1,3]],checked:[true,true]}},
-        {first:{cards:[[2,0],[3,1]],checked:[true,true]}},{firstLength:true},
+    for(const patch of [{explored:true},
+        ...[1,2,3,4,5].map(n=>({firstWork:{values:['5','-12','13','5','-12'],correct:[0,1,2,3,4].map(i=>i<n)}})),
         ...[1,2].map(n=>({startWork:{values:['7','-2'],correct:[0,1].map(i=>i<n)}})),
         ...[1,2].map(n=>({transferWork:{values:['3','-1'],correct:[0,1].map(i=>i<n)}}))]){
       const before=read();
@@ -121,6 +119,11 @@ for (const [code,lesson] of Object.entries(lessons)) {
       assert.ok(read()>before);
     }
     assert.equal(read(),1);
+    assert.equal(vectorProgress({...s,explored:false},lessonProgress),1);
+    const v6=restore({...fresh,version:6,first:{cards:[[2,0],[3,1]],checked:[true,true]},firstLength:true},.62);
+    assert.deepEqual(v6.firstWork.values,['5','-12','13','','']);
+    assert.equal(vectorProgress(v6,lessonProgress),.62);
+    s.firstLength=true;
     const v1=restore({version:1,built:true,count:3,identified:true,rows:[[1,-2],[5,1]],checked:[true,true]},.84);
     assert.equal(v1.legacy,4);
     assert.equal(v1.firstLength,false);

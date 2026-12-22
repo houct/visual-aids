@@ -1,147 +1,25 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { GuidedLesson } from '../components/guidedReading/GuidedLesson';
+import { IllustrationClock,useIllustration } from '../components/guidedReading/Illustration';
 import { useGuidedReading } from '../components/guidedReading/useGuidedReading';
-import { vectorDefinition, vectorSketch } from './VectorGlossary';
-import { feedback } from './vectorOpeningSteps';
-import { journeyInvitation, journeyResponse } from './vectorThird';
-import { advanceGuide, afterSkip, fullGuide, vectorSections, type GuideId } from './vectorFinal';
-import { complete, equal, stage, tried, type VectorState } from './vectorModel';
-export { Listen } from '../components/guidedReading/GuidedLesson';
 import type { Preferences } from '../components/guidedReading/GuideSound';
-import './vectorNarrator.css';
-import './vectorReferences.css';
-import './vectorOpening.css';
-import './vectorContinuation.css';
-import './vectorThird.css';
-import './vectorFinal.css';
+import { vectorSketch,vectorDefinition } from './VectorGlossary';
+import { advanceGuide,fullGuide,vectorSections } from './vectorFinal';
 
-type Cue={
-  pause?:()=>void;
-  startPractice?:()=>void;
-  beat:number;part:number;file:string;focus?:string;
-  guided?:boolean;task?:string;continuous?:boolean;reading?:boolean;
-};
-const CueContext=createContext<Cue>({beat:0,part:0,file:''});
-const PlaneContext=createContext<[boolean,(value:boolean)=>void]>([false,()=>{}]);
-export const usePlaneMode=()=>useContext(PlaneContext);
-export const useVectorCue=()=>useContext(CueContext);
-
-// The first exercise can be a silent wait within a continuous visit.
-// Starting another exercise releases active narration, preserving explicit pauses.
-export function SelfStudy({children}:{children:ReactNode}){
-  const {startPractice}=useVectorCue();
-  return <div className="vi-practice space-y-5" onPointerDownCapture={startPractice}
-    onClickCapture={startPractice} onKeyDownCapture={e=>{
-      if(['Enter',' '].includes(e.key)||e.key.startsWith('Arrow'))startPractice?.();
-    }}>{children}</div>;
+export function SelfStudy({id,children}:{id:string;children:ReactNode}){
+  const {handOver}=useIllustration();
+  return <section id={id} className="vb-study" onPointerDownCapture={handOver} onFocusCapture={handOver}
+    onKeyDownCapture={handOver} onClickCapture={handOver}>{children}</section>;
 }
 
-const layout={
-  panels:'.v-pair-plots,.vi-plane,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-figure,.vf-plot',
-  preferredText:'#investigation > p',
-  frame:'p.book-prose,.vi-triangle,.vi-origin-plot,.vt-figure,.worked-line,.vt-calc,.vf-review,.numeric-check',
-  question:{y:'.vi-triangle'},
-};
+const layout={panels:'.vb-figure',frame:'.book-prose,.vb-figure,.worked-line,.vb-equation,.vb-align'};
+const glossary={diagram:vectorSketch,describe:vectorDefinition};
 
-export function VectorGuide({s,teacher,prefs,children}:{
-  s:VectorState;teacher:boolean;prefs:Preferences;children:ReactNode;
-}){
-  const [exploring,setExploring]=useState(!s.building&&!teacher);
-  const corrected=useRef(s.compared&&!s.built);
-  const previous=useRef({s,exploring});
-  const g=useGuidedReading<GuideId>(fullGuide,(id,local)=>
-    advanceGuide(id,local,s,exploring,teacher),prefs.speed);
-  const {id,step,local,go,continuous,guided,reading}=g;
-  // Open each control as soon as the invitation starts. The spoken request
-  // can finish naturally even if the student acts before the final syllable.
-  const invitation=id==='slide'&&!tried(s,stage.compare)?'translate':
-    id==='try'?'drag':id==='draw'&&exploring?'build':id==='06'&&!s.d?'place':
-    (id==='12'&&g.part===1||id==='pick'||id==='negative')&&!complete(s)?'chooseY':
-    id==='move'&&!s.shifted?'shift':id!=='35'?journeyInvitation(id,s):undefined;
-  const {task}=g.handoff(invitation);
-  const beat=step?.beat??0;
-  const actions=useRef(go);
-  useLayoutEffect(()=>{actions.current=go});
-  // Advance on accepted lesson changes, never on speculative pointer coordinates.
-  useLayoutEffect(()=>{
-    const old=previous.current;
-    previous.current={s,exploring};
-    if(!id||id==='35')return;
-    if(beat>=19){
-      if(local||g.error)return;
-      const reply=journeyResponse(id,s);
-      if(reply&&reply!==id)g.respond(reply);
-      return;
-    }
-    const moved=!equal(old.s.offset,s.offset);
-    const edited=old.s.d!==s.d||old.s.compared!==s.compared;
-    const changedMode=old.exploring!==exploring||!tried(old.s,stage.compare)&&tried(s,stage.compare);
-    const chose=old.s.example!==s.example;
-    const shifted=old.s.shifted!==s.shifted;
-    if(g.paused){
-      // A pause does not end the visit. Queue any earned feedback without
-      // speaking over the reader, or leaving a completed task waiting forever.
-      if(!local&&chose&&s.example&&['12','pick','negative'].includes(id)){
-        const reply=complete(s)?old.s.example?.checked[0]?'fix':'good':'negative';
-        g.respond(reply);
-      }
-      if(!local&&edited&&['06','turn','xok','count'].includes(id)){
-        g.respond(s.compared?feedback(s,corrected.current):undefined);
-        if(s.compared&&!s.built)corrected.current=true;
-      }
-      return;
-    }
-    if(!guided){
-      if(moved||edited||changedMode||chose||shifted)actions.current(null);
-      return;
-    }
-    if(chose&&s.example&&['12','pick','negative','chooseY','retryY'].includes(id)){
-      const reply=complete(s)?old.s.example?.checked[0]?'fix':'good':'negative';
-      if(id==='12'||id==='pick')g.respond(reply);
-      else if(id!=='negative'||reply!=='negative')actions.current(reply);
-      return;
-    }
-    if(shifted&&s.shifted&&id==='shift'){actions.current('sameMove');return}
-    if(id==='translate'&&tried(s,stage.compare))actions.current('04');
-    else if(id==='build'&&!exploring)actions.current(teacher||s.built?'07':'06');
-    else if(edited&&s.compared&&beat===6){
-      actions.current(feedback(s,corrected.current));
-      if(!s.built)corrected.current=true;
-    }else if(edited&&s.d&&['place','retry','turn','xok','count'].includes(id)){
-      actions.current('check');
-    }
-  },[s,exploring,id,guided,g.paused,local,beat,step,g.error]);
-
-  useLayoutEffect(()=>{
-    if(g.returning&&beat>=6&&beat<=10&&s.building)setExploring(false);
-  },[g.returning,beat,s.building]);
-
-  const initial=useRef(s.offset);
-  useLayoutEffect(()=>{
-    if(id==='try')return;
-    if(id!=='drag'){initial.current=s.offset;return}
-    if(equal(initial.current,s.offset))return;
-    // The last pointer move can be well before release. Wait for both the
-    // release and a quiet interval, including keyboard adjustments.
-    let timer=0;
-    const plot=g.root.current?.querySelector('.vi-plane > svg');
-    const ready=()=>{clearTimeout(timer);timer=window.setTimeout(()=>{
-      if(!plot?.matches(':active'))actions.current('same');
-    },650)};
-    ready();
-    plot?.addEventListener('lostpointercapture',ready);
-    return ()=>{clearTimeout(timer);plot?.removeEventListener('lostpointercapture',ready)};
-  },[id,s.offset,g.root]);
-
-  const skip=step?.kind==='task'&&id?afterSkip(id):undefined;
+export function VectorGuide({prefs,children}:{prefs:Preferences;children:ReactNode}){
+  const g=useGuidedReading(fullGuide,advanceGuide,prefs.speed);
   return <GuidedLesson guide={g} sections={vectorSections} voice="女聲 1" description="觀念導讀"
-    note="從路口例子開始，點耳機可單聽一段。" onSkipTask={skip?()=>go(skip):undefined}
-    className="vector-guide" captions={prefs.captions} task={task} layout={layout}
-    glossary={{diagram:vectorSketch,describe:vectorDefinition}}>
-    {focus=><PlaneContext.Provider value={[exploring,setExploring]}>
-      <CueContext.Provider value={{pause:g.pause,startPractice:id==='workPQ'?undefined:id==='practice'?()=>go('workPQ'):step&&!g.paused?g.stop:undefined,continuous,guided,task,beat,file:id??'',part:g.part,focus,reading}}>
-        {children}
-      </CueContext.Provider>
-    </PlaneContext.Provider>}
+    note="點耳機只聽一段。拖動或作答會暫停。" className="vb-guide"
+    layout={layout} captions={prefs.captions} glossary={glossary}>
+    {focus=><IllustrationClock guide={g} focus={focus}>{children}</IllustrationClock>}
   </GuidedLesson>;
 }

@@ -244,6 +244,8 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     id:'分量', term:'分量', en:'Component',
     definition:'向量在一個坐標軸方向上的有號變化量。平面上先記水平分量，再記鉛直分量。',
   },
+  平面坐標: { id:'平面坐標',term:'平面坐標',en:'Cartesian coordinates',definition:'用一對數表示點在平面上的位置。從原點出發，先按第一個數向右或向左，再按第二個數向上或向下。' },
+  平行四邊形: { id:'平行四邊形',term:'平行四邊形',en:'Parallelogram',definition:'兩組對邊分別平行的四邊形。每一組對邊都等長，兩條對角線互相平分。' },
   畢氏定理: {
     id:'畢氏定理', term:'畢氏定理', en:'Pythagorean theorem',
     definition:'直角三角形中，兩股長的平方和等於斜邊長的平方。',

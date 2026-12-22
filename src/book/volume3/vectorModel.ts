@@ -41,7 +41,7 @@ export function compare(d:Point) {
 export const vectorBasics={
   prior:'3-1.1',
   practice:[
-    {question:'由 $P=(-1,3)$ 到 $Q=(4,-9)$，求 $\\overrightharpoon{PQ}$ 和它的長度。若把起點移到原點，求新終點 $W$。',answers:[...components(pq),Math.hypot(...components(pq))]},
+    {question:'由 $A=(-1,3)$ 到 $B=(4,-9)$，求 $\\overrightharpoon{AB}$ 和它的長度。若把起點移到原點，求新終點 $W$。',answers:[...components(pq),Math.hypot(...components(pq)),...components(pq)]},
     {question:'平移使 $E='+coords(e)+'$ 移到 $F='+coords(f)+'$，同時 $G$ 移到 $H='+coords(h)+'$。求 $G$ 的坐標。',answers:startG},
     {question:'平行四邊形 $ABCD$ 的頂點依序為 $A='+coords(cornerA)+'$、$B='+coords(cornerB)+'$、$C='+coords(cornerC)+'$、$D$。求 $D$ 的坐標。',answers:endD},
   ],
@@ -89,7 +89,10 @@ export function moveCard(work:Draft,terms:Point[],card:number,destination:number
 // Older saves recorded a single high-water mark. Free reading can visit the figures in any order.
 export const stage={intro:0,compare:1,length:2,origin:3,position:4,zero:5,returnTrip:6,reverse:7,practice:8};
 export type VectorState={
-  version:6;
+  version:7;
+  firstWork:NumericWork;
+  tracing:Point;
+  explored:boolean;
   reached:number;
   milestones:number[];
   shifted:boolean;
@@ -112,19 +115,19 @@ export type VectorState={
 };
 const blankPoint=():NumericWork=>({values:['',''],correct:[false,false]});
 export const fresh:VectorState={
-  version:6,milestones:[],reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
+  version:7,tracing:[1,-1],explored:false,firstWork:{values:['','','','',''],correct:Array(5).fill(false)},milestones:[],reached:stage.intro,shifted:false,offset:[-1,-2],building:false,d:null,compared:false,built:false,
   example:null,scale:1,swapped:false,first:blank(pq),firstLength:false,
   startWork:blankPoint(),transferWork:blankPoint(),
   legacy:0,floor:0,legacyFinished:false,
 };
 type OldState=Partial<Omit<VectorState,'version'>>&{
   last?:Draft; endpoint?:Point|null; endpointDraft?:[string,string]; placed?:boolean; lastLength?:boolean;
-  version?:1|2|3|4|5; identified?:boolean; selected?:number[]; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
+  version?:1|2|3|4|5|6; identified?:boolean; selected?:number[]; prediction?:string; observed?:boolean; reasoned?:boolean; worked?:number;
   attempts?:number[]; finished?:boolean; count?:number; rows?:number[][]; checked?:boolean[];
 };
 export const complete=(s:VectorState)=>!!s.example && solved(s.example,vertical);
 export const pointDone=(work:NumericWork)=>work.correct[0]&&work.correct[1];
-export const finished=(s:VectorState)=>s.legacyFinished || (s.firstLength && pointDone(s.startWork) && pointDone(s.transferWork));
+export const finished=(s:VectorState)=>s.legacyFinished || (s.firstWork.correct.every(Boolean) && pointDone(s.startWork) && pointDone(s.transferWork));
 
 const milestones=[stage.compare,stage.position,stage.returnTrip,stage.practice];
 export const tried=(s:VectorState,n:number)=>s.milestones.includes(n);
@@ -137,7 +140,15 @@ export function restore(saved:VectorState|OldState,previous:number):VectorState 
   return {...result,milestones:saved.milestones??milestones.filter(n=>result.reached>=n)};
 }
 function upgrade(saved:VectorState|OldState,previous:number):VectorState {
-  if(saved.version===6)return {...saved,scale:Math.max(0,Math.min(1,saved.scale))};
+  if(saved.version===7)return saved;
+  if(saved.version===6){
+    // A and B have the same coordinates as the old P and Q. Carry across
+    // checked components, never infer that the new endpoint was answered.
+    const correct=[0,1].map(i=>!!saved.first&&accepted(saved.first,pq,i));
+    correct.push(!!saved.firstLength,false,false);
+    return {...fresh,...saved,version:7,legacyFinished:!!saved.legacyFinished||previous===1,
+      floor:Math.max(previous,saved.floor??0),firstWork:{correct,values:correct.map((ok,i)=>ok?String(vectorBasics.practice[0].answers[i]):'')}};
+  }
   // Keep earned credit, but never lock old values or disclose the new solution.
   const floor=Math.min(.99,previous);
   if(saved.version===2||saved.version===3||saved.version===4||saved.version===5){
@@ -147,7 +158,7 @@ function upgrade(saved:VectorState|OldState,previous:number):VectorState {
       correct:[!!placed,!!placed,!!lastLength],
     };
     const attempted=prior.values.some(Boolean)||prior.correct.some(Boolean)||prior.revealed||!!last;
-    const old:VectorState={...fresh,...rest,version:6,startWork:blankPoint(),transferWork:blankPoint(),
+    const old:VectorState={...fresh,...rest,version:7,firstWork:fresh.firstWork,startWork:blankPoint(),transferWork:blankPoint(),
       floor:Math.max(saved.floor??0,floor),scale:Math.max(0,Math.min(1,saved.scale??1)),
       legacyFinished:!!(previous===1||saved.legacyFinished||saved.firstLength&&saved.identified&&(lastLength||prior.correct.every(Boolean))),
       priorTransfer:attempted?prior:saved.priorTransfer};
@@ -175,13 +186,9 @@ function upgrade(saved:VectorState|OldState,previous:number):VectorState {
 }
 export function vectorProgress(s:VectorState,progress:typeof lessonProgress) {
   const credit=progress(finished(s),[
-    [tried(s,stage.compare)&&!s.legacy,'read',14],[s.building&&!s.legacy,'read',20],[s.built,'figure',30],
-    [!!s.example,'read',18],[complete(s),'choice',15],
-    [tried(s,stage.position)&&!s.legacy,'figure',18],[tried(s,stage.returnTrip)&&!s.legacy,'figure',8],
-    [tried(s,stage.practice)&&!s.legacy,'figure',12],
-    [accepted(s.first,pq,0),'blank',36],[accepted(s.first,pq,1),'blank',0],[s.firstLength,'choice',0],
-    [s.startWork.correct[0],'blank',10],[s.startWork.correct[1],'blank',0],
-    [s.transferWork.correct[0],'blank',0],[s.transferWork.correct[1],'blank',0],
+    [s.explored,'figure',18],
+    ...[s.firstWork,s.startWork,s.transferWork].flatMap(work=>
+      work.correct.map(ok=>[ok,'blank',0] as [boolean,'blank',number])),
   ]);
   return Math.max(s.floor,credit);
 }

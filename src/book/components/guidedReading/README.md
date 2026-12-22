@@ -1,6 +1,6 @@
 # 活課本逐拍伴讀
 
-[ⅢA·3-1.1 向量的意義與坐標表示](https://houct.github.io/visual-aids/#/book/vector-combinations-a/1) 保留既有音檔編號，有 14 個可點聽的段落。第 18 拍「位置向量」後接例題 1 與隨堂練習 1，再用圖 3 認識零向量與反向量。第 23 拍講完就結束導讀，隨堂練習 2、3 由學生自讀。第 35 拍的整理可自行點聽。學生打開課文先自讀，點耳機只聽當下的概念，按「開始導讀」才由第 1 拍連播。三種讀法共同使用同一組圖形、答案與進度。舊試聽書籤會清除 guide 參數，其他查詢參數和課號照舊。
+[ⅢA·3-1.1 向量的意義與坐標表示](../../volume3/VectorBasics.tsx) 以校慶彩排引入位置與位移。13 個段落可直接讀、跳讀與複習。耳機只聽一段，「開始導讀」串連 8 段觀念與例題。三題練習和課末核對留給學生自讀。三種讀法共用圖形、答案與進度。舊試聽書籤會清除 guide 參數，其他查詢參數和課號照舊。
 
 ## 共用功能與各課分工
 
@@ -31,7 +31,7 @@ return <GuidedLesson guide={g} sections={sections} voice="女聲 1"
 </GuidedLesson>
 ```
 
-5. `invitation` 是講解期間已可先做的任務。學生送出時呼叫 `report(任務, 回饋步驟)`。若老師還在說話，等這句講完才回饋。若學生改動草稿，以 `report(任務)` 取消尚未播放的提示。由狀態變化判斷結果時可用 `g.respond(回饋步驟)`。等拖曳放開或按下核對才判斷。範例見[去程與回程](../../volume3/vectorThird.ts)。
+5. `invitation` 是講解期間已可先做的任務。學生送出時呼叫 `report(任務, 回饋步驟)`。若老師還在說話，等這句講完才回饋。若學生改動草稿，以 `report(任務)` 取消尚未播放的提示。由狀態變化判斷結果時可用 `g.respond(回饋步驟)`。等拖曳放開或按下核對才判斷。
 6. 課文用 `<Listen from={起始拍}/>`。用 `<FigureRef id="x">` 對應圖中的 `{...link("x")}`，由 `useLessonLinks()` 取得 link。多張圖時在目標 SVG 設 `data-refs="x y"`。在 layout 指定圖區 panels、需一起入鏡的 frame、優先返回的 preferredText，或某一題的 question。點圖可找回原句，點答題握把時只操作圖形。
 
 ## 錄音與字幕交付
@@ -44,14 +44,14 @@ return <GuidedLesson guide={g} sections={sections} voice="女聲 1"
 
 ## ⅢA·3-1.1 的實作要點
 
-分鏡按教學內容拆成[箭頭與平移](../../volume3/vectorOpeningSteps.ts)、[坐標與長度](../../volume3/vectorContinuation.ts)、[例題示範](../../volume3/vectorExampleGuide.ts)、[零向量與反向量](../../volume3/vectorThird.ts)、[課末整理](../../volume3/vectorFinal.ts)。播放器只讀 `fullGuide`，練習用不到的舊音檔不載入。分段編輯和測試都使用相同的課程入口。
+[分鏡](../../volume3/vectorFinal.ts) 以段落、場景、音檔和句內時點組織。音檔預設從 `audio/vector-basics/f1/rehearsal/` 取用。沿用的女 1 片段直接指定原檔相對路徑。字幕用 `lines`，重點提示用 `points`，音檔秒數和指認位置由同一組 cue 產生。分段收尾略過全課轉場。
 
 ### 從示範交給學生
 
-- [例題 1](../../volume3/VectorExample.tsx) 的題面、理由、算式和選用的附圖由 [WorkedExample](./WorkedExample.tsx) 一次排好。分鏡沿用原課拍號，在 18 和 19 之間插入 `18.5`，驗收以 `insertedBeats` 指定。依音檔中的句子起點帶讀各行，短螢幕分坐標與長度兩段取景。[附圖](../../volume3/VectorExampleFigure.tsx) 依 `marks` 同步標示，沿用該行解說。暫停、停止或自讀時保留全文，透過 `FigureRef` 和 `useLessonLinks` 雙向對照。
-- 整堂導讀在例題講完後交給學生。第 1 題尚未完成時，由 `workPQ` 等學生列式並選對長度，作答全程無語音。完成才接圖 3。已完成的學生再聽時可直接接續。局部聆聽在原段落結束。
-- [圖 3](../../volume3/VectorJourney.tsx) 固定使用同一個圖框、一列讀數和「去程、重合、回程」。拖曳中預覽，放手才判斷重合。學生可直接從重合切到回程。示範借用同一張圖，不寫入學生的進度。縮放至一半留給係數積，原第 24、25 拍的折返題不再使用。
-- [隨堂練習 1](../../volume3/VectorCalculation.tsx) 與例題共用 `SolutionBlock`，沒有附圖。移動數字只編輯草稿，按「核對列式」才觸發回饋。保留正確的列，讓學生修正另一列。兩列正確後再選長度算式。
+- [IllustrationClock](./Illustration.tsx) 讓同一幅圖使用語音時鐘或靜音重播。原圖完整保留，`cue` 和 `--part` 控制上層動畫。減少動態時直接呈現終點。讀者可隨時停下或接手。
+- [彩排與透明紙](../../volume3/VectorStage.tsx) 示範怎麼用 [VectorDrawing](../../volume3/VectorDrawing.tsx) 組合格線、箭頭、標記與移動光點。將對應的文字與圖層設為相同識別碼。使用者移動的副本與示範位置分別保存。
+- [例題 1](../../volume3/VectorExample.tsx) 和 [例題 2](../../volume3/VectorBackdrop.tsx) 使用 [WorkedExample](./WorkedExample.tsx) 一次排好所有解題步驟，講解只移動標示。
+- [SelfStudy](../../volume3/VectorNarrator.tsx) 在學生開始作答或看提示時暫停，讓學生自行續聽。跳過練習不影響閱讀或後續導讀。隨練 1 使用 [NumericCheck](../NumericCheck.tsx) 的 `allowPartial` 先核對已填部分。三題均用 `reviewOnRequest` 讓學生決定何時看解法。
 
 ## 自讀與伴讀共用教材
 
@@ -78,15 +78,18 @@ return <figure>
 ```
 
 - 將 `help.controls` 放在對應的操作和回饋下方。示範步序從 1 開始，收起或只看提示時為 0。用 `label` 識別操作，任務切換時重置。提示可單獨使用，傳入空的 `steps` 即可。可用 `idle` 提供收起時的說明。未顯示的文字只參與高度計算，切換提示和示範時按鈕、題圖和後續課文應保持原位。
-- [VectorHelp](../../volume3/VectorHelp.tsx) 利用 `onExplore` 在學生主動求助時暫停解說。示範路徑畫在原本的 SVG 上，保留原答案和作圖。需要區分錯誤方向和正確走法時分開畫，以免兩支箭頭重疊。
-- 練習放在 [SelfStudy](../../volume3/VectorNarrator.tsx) 內。三題均沒有耳機或語音提示。只有已選擇整堂導讀的學生，完成第 1 題後才自動繼續。保留學生主動暫停的位置。
+- 可利用 `onExplore` 在學生主動求助時暫停解說。示範路徑畫在原本的 SVG 上，保留原答案和作圖。需要區分錯誤方向和正確走法時分開畫，以免兩支箭頭重疊。
 
-### 讓學生完成三道練習
+### 舊版流程紀錄（以下為改寫前的練習分鏡）
 
-- 第 28 拍與第 33 拍共用長度題。用 [LengthSketch](../../volume3/VectorTransfer.tsx) 並列位移和直角三角形，讓學生分清有正負號的分量與非負的邊長。選錯時提示留在原位，選對才顯示長度。
-- 第 29～30 拍在 [MatchArrows](../../volume3/VectorReview.tsx) 核對複選結果。尚未完成時點箭頭是選取，完成後點箭頭可反查說明，保留原答案。只漏選、交換分量和方向相反各有不同回饋。
-- 第 31～33 拍先算向量 AB，再設 D = (x, y)，先問平移後向量 CD 和 AB 有什麼關係。學生可以直接作答，提示才引出相等關係和兩條方程式。核對後呈現完整推導，最後求長度。輸入坐標與圖上選點共用同一份答案。不完整的數字可保留，但不畫出猜測的位置。示範不改動學生的數字卡、選項或終點。學生自己核對完成後才登記進度。
-- 第 34～35 拍共用課末圖。學生可點「看平移示範」對照兩支箭頭，也可以從重點整理的耳機局部點聽。圖上的箭頭與輔助線可回查三條規則。
+- ⅢA·3-1.1 舊版練習放在 [SelfStudy](../../volume3/VectorNarrator.tsx) 內。三題均沒有耳機或語音提示。當時只有已選擇整堂導讀的學生，完成第 1 題後才自動繼續。保留學生主動暫停的位置。
+
+#### ⅢA·3-1.1 的舊版練習分鏡紀錄
+
+- [隨堂練習 1](../../volume3/VectorPractice.tsx) 在例題後練習求位移和長度。保留例題的排版，讓學生自行列式，題旁可查提示。
+- 隨堂練習 2在 [MatchArrows](../../volume3/VectorReview.tsx) 核對複選結果。尚未完成時點箭頭是選取，完成後點箭頭可反查說明，保留原答案。只漏選、交換分量和方向相反各有不同回饋。
+- [隨堂練習 3](../../volume3/VectorTransfer.tsx) 讓學生自行列式，用 `NumericCheck` 收終點 D 的兩個坐標及向量長度。提示才引出向量 CD 和 AB 的關係。解法比較設未知數和直接使用位移。示範與未核對的草稿都不視為完成。
+- 第 35 拍是選聽的課末整理。學生可點「看平移示範」對照兩支箭頭，也可以從重點整理的耳機局部點聽。圖上的箭頭與輔助線可回查三條規則。
 
 ## 節奏與驗收
 
@@ -99,7 +102,7 @@ return <figure>
 node scripts/verify-vector-guide.mjs http://127.0.0.1:5173
 ```
 
-- [相容與錄音](../../../../scripts/verify-vector-narration.mjs) 檢查舊書籤、偏好、局部點聽、缺檔重試及所有使用中的音檔。
-- [課本操作](../../../../scripts/verify-vector-basics.mjs) 檢查作圖、錯答、教師全展、進度續讀、重讀與回到目錄。
-- [雙向對照](../../../../scripts/verify-vector-links.mjs) 與[自讀](../../../../scripts/verify-vector-reading.mjs) 檢查 12 張圖卡、圖文往返、查詞暫停與續聽。
-- [全課連播](../../../../scripts/verify-vector-opening.mjs) 用真實音檔快轉至句尾，檢查思考停點、提早操作、錯答、修正、第 1 題完成後的接續，以及第 23 拍後交還自讀。三題練習必須沒有語音請求。檢查主動點聽才播放第 35 拍。
+- [錄音與連播](../../../../scripts/verify-vector-narration.mjs) 核對 59 個音檔及字幕時點，逐段快轉到句尾檢查接續和結束。
+- [作答](../../../../scripts/verify-vector-basics.mjs) 和[跳讀](../../../../scripts/verify-vector-browsing.mjs) 檢查提示、部分核對、錯答、教師預覽、草稿與續讀。
+- [雙向對照](../../../../scripts/verify-vector-links.mjs) 與[自讀](../../../../scripts/verify-vector-reading.mjs) 檢查 15 張圖卡、圖文往返、滑鼠與觸控拖曳、鍵盤、暫停與續聽。
+- [局部點聽](../../../../scripts/verify-vector-opening.mjs) 檢查語速、數字字幕、動畫暫停與段落收尾。

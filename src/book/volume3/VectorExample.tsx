@@ -1,28 +1,44 @@
 import { Tex } from '../components/MathFormula';
-import { FigureRef } from '../components/guidedReading/FigureReferences';
+import { FigureRef as Ref } from '../components/guidedReading/FigureReferences';
 import { WorkedExample } from '../components/guidedReading/WorkedExample';
-import { useVectorCue } from './VectorNarrator';
-import { VectorExampleFigure } from './VectorExampleFigure';
-import { exampleSection, exampleSteps, isExample } from './vectorExampleGuide';
+import { useIllustration } from '../components/guidedReading/Illustration';
+import { Caption, Dot, grid, Label, Mark, Plane, Ray, grey, rust, teal, R,S,T } from './VectorDrawing';
+
+const g=grid(111,159,41), s=g(S),t=g(T),r=g(R),corner=g([-2,-1]);
+function Mirror(){
+  const {focus}=useIllustration();
+  return <figure className="vb-figure">
+    <svg viewBox="0 0 320 238" data-refs="exS exT exX exY exArrow exLength exMirror" role="img" aria-label="從 S 到 T 向左 3 格、向上 4 格，從 S 到 R 向右 3 格、向上 4 格。兩支箭頭一樣長。">
+      <Plane project={g} bounds={[-2,4,-1,3]} skipY={[-1,1,3]} skipX={[-2,1]}/>
+      <Ray from={s} to={r} id="exMirror" color={grey} weight={2.4}><Label at={r} dy={-12}>R (4, 3)</Label></Ray>
+      <path d={'M'+t+'H'+r[0]} stroke={grey} strokeDasharray="4 5"/>
+      <Ray from={s} to={corner} id="exX" color={teal} weight={2} dashed lit={focus==='sign'||focus==='squares'}>
+        <Label at={corner} dx={57} dy={23}>−3</Label>
+      </Ray>
+      <Ray from={corner} to={t} id="exY" color={rust} weight={2} dashed lit={focus==='sign'||focus==='squares'}>
+        <Label at={corner} dx={-14} dy={-77}>4</Label>
+      </Ray>
+      <Ray from={s} to={t} id="exArrow" lit={focus==='exLength'||focus==='mirror'||focus==='exPair'}/>
+      <Mark id="exS"><Dot at={s}/><Label at={s} dx={12} dy={10} anchor="start">S (1, −1)</Label></Mark>
+      <Mark id="exT"><Label at={t} dy={-13} dx={12}>T (−2, 3)</Label></Mark>
+      <Mark id="exLength" lit={focus==='squares'}><Label at={t} dx={36} dy={77}>5</Label></Mark>
+    </svg>
+    <Caption number={4} title="從 S 看，T 在左上方"/>
+  </figure>;
+}
 
 export function VectorExample(){
-  const {file,part,reading,focus}=useVectorCue();
-  const speech=!reading&&isExample(file)?exampleSteps[file]:undefined;
-  return <WorkedExample num={1} title="求向量的坐標與長度" from={exampleSection.from}
-    active={speech?focus:undefined} figure={<VectorExampleFigure spoken={speech?.marks[part]}/>}
-    problem={<>已知 <FigureRef id="exA" label="對照起點 A"><Tex math="A=(-2,1)"/></FigureRef>、
-      <FigureRef id="exB" label="對照終點 B"><Tex math="B=(-5,5)"/></FigureRef>，<span className="whitespace-nowrap">求 <Tex math="\overrightharpoon{AB}"/> 的坐標與長度。</span> 若將起點平移到原點 <Tex math="O"/>，新終點 <Tex math="R"/> 在哪裡？</>}
+  const {focus}=useIllustration();
+  return <WorkedExample num={1} from={6} title="由兩點求向量與長度" active={focus} figure={<Mirror/>}
+    problem={<>已知 <Ref id="exS"><Tex math="S=(1,-1)"/></Ref>、<Ref id="exT"><Tex math="T=(-2,3)"/></Ref>，求 <Tex math="\overrightharpoon{ST}"/> 的坐標與長度。若將這支箭頭平移，使始點移到原點 O，求新終點 U 的坐標。</>}
     lines={[
-      {id:'order',body:'箭頭向左上方，兩個分量應先負後正。用終點坐標減去起點坐標，得'},
-      {id:'difference',lhs:<Tex math="\overrightharpoon{AB}"/>,body:<>
-        <Tex math="{}=("/><FigureRef id="exX" label="對照水平分量"><Tex math="-5-(-2)"/></FigureRef>
-        <Tex math=",\,"/><FigureRef id="exY" label="對照鉛直分量"><Tex math="5-1"/></FigureRef><Tex math=")"/>
-      </>},
-      {id:'pair',lhs:null,body:<><Tex math="{}="/><FigureRef id="exVector" label="對照例題的向量 AB"><Tex math="(-3,4)"/></FigureRef></>},
-      {id:'length',body:'將兩個分量的平方和開根號，得'},
-      {id:'squares',lhs:<Tex math="|\overrightharpoon{AB}|"/>,body:<><Tex math="{}="/>
-        <FigureRef id="exSquares" label="對照兩股與斜邊"><Tex math="\sqrt{(-3)^2+4^2}"/></FigureRef></>},
-      {id:'result',lhs:null,body:<><Tex math="{}="/><FigureRef id="exLength" label="對照例題的向量長度"><Tex math="\sqrt{25}=5"/></FigureRef></>},
-      {id:'origin',body:<>平移後 <Tex math="\overrightharpoon{OR}=\overrightharpoon{AB}"/>。從原點出發，所以 <Tex math="R=(-3,4)"/>。</>},
+      {id:'sign',body:'先看方向。從 S 到 T 要向左、向上，兩個分量應該先負後正。'},
+      {id:'exDiff',lhs:<Tex math="\overrightharpoon{ST}"/>,body:<><Tex math="{}=("/><Ref id="exX"><Tex math="-2-1"/></Ref>，
+        <Ref id="exY"><Tex math="3-(-1)"/></Ref><Tex math=")"/></>},
+      {id:'exPair',lhs:null,body:<Ref id="exArrow"><Tex math="{}=(-3,4)"/></Ref>},
+      {id:'squares',lhs:<Tex math="|\overrightharpoon{ST}|"/>,body:<Tex math="{}=\sqrt{(-3)^2+4^2}"/>},
+      {id:'exLength',lhs:null,body:<Ref id="exLength"><Tex math="{}=\sqrt{25}=5"/></Ref>},
+      {id:'newpoint',body:<>平移後，<Tex math="\overrightharpoon{OU}=\overrightharpoon{ST}=(-3,4)"/>。由於始點是原點，因此 <Tex math="U=(-3,4)"/>。</>},
+      {id:'exMirror',body:<>只核對長度，能發現水平分量漏了負號嗎？如果寫成 <Tex math="(3,4)"/>，箭頭會指向右上方的 <Ref id="exMirror">R (4, 3)</Ref>，長度卻還是 5 格。</>},
     ]}/>;
 }

@@ -75,7 +75,7 @@ for(const terms of [pq,repeated]){
   assert.equal(moveCard(half,terms,half.cards[1][0],0),half);
   assert.equal(moveCard(half,terms,half.cards[0][0],2),half);
 }
-assert.equal(intro.restore({...intro.fresh,scale:-1},0).scale,0);
+assert.equal(intro.restore({...intro.fresh,version:5,scale:-1},0).scale,0);
 // Old readers could already see both practice cards once the example was correct.
 const v2={...intro.fresh,version:2,building:true,built:true,example:intro.worked(vertical)};
 const migrated=intro.restore({...v2,selected:[0],first:intro.worked(pq)},.55);
@@ -86,16 +86,16 @@ assert.equal(migrated.floor,.55);
 assert.equal(intro.restore({...v2,example:null},.1).reached,intro.stage.compare);
 assert.equal(intro.restore({...intro.fresh,version:2},0).reached,intro.stage.intro);
 assert.deepEqual(vectorBasics.practice.map(p=>p.answers),[
-  [4-(-1),-9-3,hypot(5,-12)],[7,-2],[3,-1],
+  [4-(-1),-9-3,hypot(5,-12),5,-12],[7,-2],[3,-1],
 ]);
 console.log('PASS vector construction, component differences, endpoint, starting point and parallelogram');
 const chapter=BOOK_CHAPTERS.find(ch=>ch.slug==='vector-combinations-a');
 assert.equal(chapter.curriculumCode,'G-11A-1');
 assert.deepEqual(chapter.lessons.map(l=>[l.id,l.title,l.figureCount,l.practice.count]),[
-  ['1','向量的意義與坐標表示',4,3],['2','向量的加法與減法',3,2],
+  ['1','向量的意義與坐標表示',8,3],['2','向量的加法與減法',3,2],
   ['scale','向量的係數積',2,3],['3','向量的線性組合',4,3],
 ]);
-assert.equal(chapter.figureCount,13);
+assert.equal(chapter.figureCount,17);
 for(const [i,l] of chapter.lessons.entries()){
   if(i)assert.equal(lessons[l.code].prior,chapter.lessons[i-1].code);
   assert.equal(lessons[l.code].practice.length,l.practice.count);

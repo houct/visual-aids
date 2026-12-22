@@ -1,297 +1,146 @@
-import { GlossaryWord } from '../components/guidedReading/ReadingGlossary';
-import { ReadingQuestion } from '../components/guidedReading/ReadingQuestion';
-import { VectorJourney } from './VectorJourney';
-import { useState, type ReactNode } from 'react';
-import { FigureRef, useLessonLinks, type Links } from '../components/guidedReading/FigureReferences';
-import { RotateCcw } from 'lucide-react';
 import { Tex } from '../components/MathFormula';
-import { Arrow, green, indigo, ochre } from './VectorPlane';
-import { Listen, useVectorCue } from './VectorNarrator';
-import { Trace } from './VectorIllustrations';
-import { useVectorHelp, WalkDemo } from './VectorHelp';
-import { stage,complete,signed,vertical,worked,type Point,type VectorState } from './vectorModel';
+import { FigureRef as Ref } from '../components/guidedReading/FigureReferences';
+import { GlossaryWord as Term } from '../components/guidedReading/ReadingGlossary';
+import { Listen } from '../components/guidedReading/GuidedLesson';
+import { useIllustration } from '../components/guidedReading/Illustration';
+import { Caption,Dot,grid,Label,Mark,Plane,Ray,Spot,shift,blue,teal,rust,O,P,Q,R,S } from './VectorDrawing';
+import { TracingPaper } from './VectorStage';
+import type { VectorState,Point } from './vectorModel';
 
-export type WorkProps={advance:(n:number,changes?:Partial<VectorState>)=>void;s:VectorState;teacher:boolean;update:(changes:Partial<VectorState>)=>void;tone:(ok:boolean)=>void};
+export type WorkProps={s:VectorState;teacher:boolean;update:(changes:Partial<VectorState>)=>void;tone:(ok:boolean)=>void};
 
-function Triangle({value,links,play,replay,children}:{value:number;links:Links;play:number;replay:()=>void;children?:ReactNode}){
-  const [initial]=useState(value);
-  const {beat,part,file,focus,guided,reading}=useVectorCue();
-  const predict=file==='thinkLength'||!reading&&(file==='straight'||file==='14'||file==='15'&&part<3);
-  const {link}=links;
-  const help=useVectorHelp('判斷鉛直分量','找出 A、B 的縱坐標。B 比 A 高，鉛直分量應該是正數還是負數？',[
-    '看右側綠箭頭。從 A 的高度 1 往上走，直到 B 的高度 5。','先寫終點的 5，再減去起點的 1，才會得到向上的位移。',
-  ]);
-  const marker=focus??'';
-  const active=['xEnds','subtractX','x'].includes(marker)?'x':
-    ['yEnds','subtractY','y','negative','chooseY'].includes(marker)?'y':
-    ['length','lengthValue','squares'].includes(marker)?'length':
-    ['route','distance','components'].includes(marker)?'route':'';
-  const route=active==='route';
-  const x=route||active==='x',y=route||active==='y';
-  const A:Point=[76,237],B:Point=[220,45],corner:Point=[220,237];
-  return <figure data-panel="example" className="vi-triangle" data-focus={active}>
-    <figcaption><b>圖 2</b>　兩個分量與位移
-      <button type="button" className="c3-link vi-replay" disabled={guided} onClick={replay}
-        aria-label="重播路程與位移"><RotateCcw size={15}/>重播</button>
-    </figcaption>
-    <svg data-refs="x y length route components" viewBox="0 0 320 286" role="img" aria-label={'由 A 到 B，水平分量 3，鉛直列式的結果 '+signed(value)+'，斜邊長 5'}>
-      <path d="M76 237H220V45Z" fill="#e8f3f0"/>
-      <path d="M205 237v-15h15" stroke="#747370" strokeWidth="1.5" fill="none"/>
-      <g aria-hidden="true" pointerEvents="none">
-        <circle className="vo-light" cx="76" cy="237" r="15" fill="#ffd46b" opacity={marker==='from'?1:0}/>
-        <circle className="vo-light" cx="220" cy="45" r="14" fill="#ffd46b" opacity={marker==='to'?1:0}/>
-        <rect className="vo-light" x="7" y="208" width="76" height="23" rx="6" fill="#ffedb9"
-          opacity={marker==='xEnds'||marker==='yEnds'?1:0}/>
-        <rect className="vo-light" x="196" y="10" width="66" height="23" rx="6" fill="#ffedb9"
-          opacity={marker==='xEnds'||marker==='yEnds'?1:0}/>
-      </g>
-      {x&&<path d="M76 237H220" className="vi-halo" stroke={green}/>}
-      {y&&<path d="M220 237V45" className="vi-halo" stroke={ochre}/>}
-      {active==='length'&&<path d="M76 237L220 45" className="vi-halo" stroke={indigo}/>}
-      <g className="vi-horizontal"><Arrow start={A} end={corner} color={green}/></g>
-        <g className={initial===value?undefined:value<0?'vi-down':'vi-up'}>
-          <Arrow start={value<0?B:corner} end={value<0?corner:B} color={ochre}/>
-        </g>
-      <Arrow start={A} end={B} color={indigo}/>
-      {file==='11'&&part===4&&<Trace path="M76 237H220" ink="#25b590"/>}
-      {file==='13'&&part===0&&<Trace path="M220 237V45" ink="#ff9949"/>}
-      {beat===14&&file==='14'&&<Trace path="M76 237H220V45" ink="#156957" draw={part===0}/>}
-      {beat===15&&file==='15'&&<Trace path="M76 237L220 45" ink="#9e5010" draw={part===0}/>}
-      {help.step>0&&<g pointerEvents="none" aria-hidden="true">
-        <path d="M220 237H295M220 45H295" stroke="#90aba2" strokeDasharray="4 4" fill="none"/>
-        <Arrow start={[295,237]} end={[295,45]} color={green} trace/>
-        <g fontSize="15" fill={green} fontWeight="600" textAnchor="middle">
-          <text x="295" y="28">示範</text>
-          <text x="293" y="263">向上 4</text>
-        </g>
-        {help.step===2&&<rect x="198" y="9" width="66" height="25" rx="5" fill="#ffedb9"/>}
+export function Translation({position,move}:{position:Point;move:(p:Point)=>void}){
+  return <section id="displacement">
+    <div className="vb-row">
+      <div className="vb-words">
+        <h2>換了起點，位移還能相同嗎？<Listen from={2}/></h2>
+        <p className="book-prose">剛才比較的是同一次彩排中的兩個光點。現在只看乙，對照他兩次的操作。</p>
+        <p className="book-prose">第一次，光點從 O 移到 P。把線段 OP 加上指向 P 的箭頭，就得到一條<Term id="有向線段"/>。用它來表示這次位移，記作 <Ref id="op"><Tex math="\overrightharpoon{OP}"/></Ref>，讀作「向量 OP」。</p>
+        <p className="book-prose"><Ref id="origin">O 是始點</Ref>，也叫起點，<Ref id="firstP">P 是終點</Ref>。箭頭所指的方向就是向量的方向，線段的長度就是向量的大小，也稱為<Term id="向量的長度"/>，記作 <Ref id="size"><Tex math="|\overrightharpoon{OP}|"/></Ref>。</p>
+        <p className="book-prose">第二次，乙從 S 移到 Q。想像在透明紙上描下第一支箭頭，再把紙向右移 1 格、向下移 1 格。當 <Ref id="trailO">O 對準 S</Ref>，<Ref id="trailP">P 就對準了 Q</Ref>。</p>
+      </div>
+      <TracingPaper position={position} move={move}/>
+      <div className="vb-words">
+        <p className="book-prose">這兩支箭頭都表示向右 3 格、向上 2 格的位移。即使畫在不同位置，它們仍代表同一個向量。</p>
+        <div className="vb-equation"><Ref id="op"><Tex math="\overrightharpoon{OP}"/></Ref>＝<Ref id="sq"><Tex math="\overrightharpoon{SQ}"/></Ref></div>
+        <p className="book-prose">如果一支箭頭經過<Term id="平移"/>能與另一支完全重合，這兩支箭頭就代表<Term id="相等向量"/>。換句話說，兩個長度不為 0 的向量相等，當且僅當它們<b>等長且同向</b>。</p>
+        <aside className="vb-thought"><b>想一想</b>　圖 2 中，箭尾和箭尖一起平移。與 <Ref id="trailO"><Tex math="\overrightharpoon{OS}"/></Ref> 相等的是 <Tex math="\overrightharpoon{PQ}"/> 還是 <Tex math="\overrightharpoon{QP}"/>？</aside>
+      </div>
+    </div>
+  </section>;
+}
+
+const g=grid(48,168,47),s=g(S),q=g(Q),corner=g([4,-1]);
+function ChangePlot({position=false}:{position?:boolean}){
+  const {cue,focus}=useIllustration();
+  const prefix=position?'pos':'diff';
+  return <figure className="vb-figure vb-small">
+    <svg viewBox="0 0 320 260" role="img" aria-label={position?'把 SQ 移回原點，與 OP 重合':'S (1, −1) 到 Q (4, 1)，向右 3 格，向上 2 格'}
+      data-refs={position?'posOP posSQ':'diffX diffY diffSQ'}>
+      <Plane project={g} bounds={[0,5,-1,3]} skipX={[1,2,3,4]} skipY={[2]}/>
+      {position?<Ray from={g(O)} to={g(P)} id="posOP" lit={focus==='posEqual'}>
+        <Dot at={g(O)}/><Label at={g(P)} dy={-13}>P (3, 2)</Label>
+      </Ray>:<>
+        <Ray from={s} to={corner} id="diffX" color={teal} dashed weight={2.5} lit={focus==='horizontal'}>
+          <Label at={corner} dx={-66} dy={24}>4 − 1 = 3</Label>
+        </Ray>
+        <Ray from={corner} to={q} id="diffY" color={rust} dashed weight={2.5} lit={focus==='vertical'}>
+          <Label at={q} dx={13} dy={74} anchor="start">+2</Label>
+        </Ray>
+        {cue==='diffX'&&<Spot from={s} to={corner} color={teal}/>}
+        {cue==='diffY'&&<Spot from={corner} to={q} color={rust}/>}
+      </>}
+      <Ray from={s} to={q} id={prefix+'SQ'} color={position?teal:blue} lit={focus==='posEqual'}>
+        <Dot at={s}/>
+        <Label at={s} dy={-15} dx={position?-4:-10}>{position?'S':'S (1, −1)'}</Label>
+        <Label at={q} dy={-13} dx={7}>{position?'Q':'Q (4, 1)'}</Label>
+      </Ray>
+      {position&&cue==='toOrigin'&&<g style={shift(s,g(O))} pointerEvents="none">
+        <Ray from={s} to={q} color={teal} weight={4}/><Mark color={teal}><Dot at={s}/></Mark>
       </g>}
-      {play>0&&beat!==15&&<g key={play} className="vi-trace" stroke="white" strokeWidth="2.5" aria-hidden="true">
-        <circle className="vi-detour" r="8" fill={green}/>
-        <circle className="vi-direct" r="8" fill={indigo}/>
-      </g>}
-      <g fontSize="17" fontWeight="600" fill={indigo}>
-        <g className="vo-distance" fontSize="16">
-          <rect x="3" y="27" width="152" height="26" rx="5" fill="#ffedb9" opacity={marker==='distance'||links.active==='route'?1:0}/>
-          <rect x="3" y="57" width="152" height="26" rx="5" fill="#ffedb9" opacity={marker==='squares'||marker==='lengthValue'||links.active==='length'?1:0}/>
-          <text x="9" y="46" fill={green}>路程　3 + 4 = 7</text>
-          <g className="vo-radical">
-            <path d="M9 69h4l4 9 6-19h63" stroke={indigo} strokeWidth="1.5" fill="none"/>
-            <text x="26" y="76">3² + 4²</text><text x="91" y="76">= {predict?'？':'5'}</text>
-          </g>
-        </g>
-        <text x="10" y="226">A (−2, 1)</text><text x="202" y="28">B (1, 5)</text>
-        <text x="122" y="130">{predict?'？':'5'}</text>
-        <text x="148" y="265" fill={green} textAnchor="middle">向右 3</text>
-        <text x="231" y="150" fill={ochre}>{(value<0?'向下 ':'向上 ')+Math.abs(value)}</text>
-      </g>
-      <g stroke="transparent" strokeWidth="34" fill="none">
-        <path {...link('x')} d="M76 244H220"/>
-        <path {...link('y')} d="M226 237V45"/>
-        <path {...link('length')} d="M76 237L220 45" />
-      </g>
-      <g fill="transparent">
-        <rect {...link('from')} x="5" y="202" width="80" height="38"/>
-        <rect {...link('to')} x="196" y="6" width="74" height="42"/>
-        <rect {...link('x')} x="109" y="248" width="85" height="28"/>
-        <rect {...link('y')} x="230" y="122" width="83" height="43"/>
-        <rect {...link('route')} x="3" y="26" width="152" height="29"/>
-        <rect {...link('length')} x="3" y="55" width="152" height="30"/>
-        <rect {...link('length')} x="111" y="105" width="32" height="35"/>
-      </g>
     </svg>
-    {children}
-    {help.controls}
+    {position?<Caption title="把始點平移到原點" sequence={[['toOrigin',2300],['posEqual',1000]]}/>:<Caption title="水平分量與鉛直分量" sequence={[['diffX',1350],['diffY',1400],['diffSQ',850]]}/>}
   </figure>;
 }
 
-export function Components({s,teacher,update,tone}:WorkProps){
-  const links=useLessonLinks();
-  const {active,link}=links;
-  const done=teacher||complete(s);
-  const {guided,task,file,reading}=useVectorCue();
-  const [play,setPlay]=useState(0);
-  const wrong=!done&&!!s.example?.checked[0];
-  // Keep the textbook diagram correct. Only the guided correction illustrates a negative answer.
-  const value=wrong&&!reading&&file==='negative'?-4:4;
-  const choose=(ok:boolean)=>{
-    tone(ok);
-    update({example:ok?worked(vertical):{cards:[[0,1]],checked:[true]}});
-  };
-  const choosing=task==='chooseY'||task==='retryY';
-  const locked=done||!!(guided&&!choosing);
-  const choices=<div className="vi-actions" role="group" aria-label="選擇鉛直分量的算式"
-    data-vn-focus={choosing?'task':undefined}>
-    <button className="c3-choice" aria-label="5 減 1" disabled={locked}
-      aria-pressed={done} onClick={()=>choose(true)}><Tex math="5-1"/></button>
-    <button className="c3-choice" aria-label="1 減 5" disabled={locked}
-      aria-pressed={wrong} onClick={()=>choose(false)}><Tex math="1-5"/></button>
-  </div>;
-  return <div className="vi-components">
-    <h2 className="c3-heading">用坐標表示向量<Listen from={11}/></h2>
-    <p className="book-prose">若只知道兩個光點的位置，怎麼算出位移？看圖 2，從 <FigureRef id="from"><Tex math="A=(-2,1)"/></FigureRef> 到 <FigureRef id="to"><Tex math="B=(1,5)"/></FigureRef>，分別記錄橫坐標和縱坐標的變化量，這兩個數就是向量的<GlossaryWord id="分量"/>。</p>
-    <div className="vi-demo">
-      <div className="vo-figure-column">
-        <Triangle value={value} links={links} play={play} replay={()=>setPlay(n=>n+1)}>
-          <div className="vo-components">
-            <div className="vo-x"><button {...link('x')}><b>水平</b><span>1 − (−2) = 3</span></button></div>
-            <ReadingQuestion prompt="縱坐標從 1 到 5，該怎麼減？"
-              result={done?'right':wrong?'wrong':'open'}
-              feedback={done?<><button {...link('y')}>5 − 1 = 4</button><button {...link('components')}><b>向量 (3, 4)</b></button></>:
-                wrong?'1 − 5 = −4，往下了。再試一次。':'往上為正，往下為負。'}>
-              <div className="vo-y"><button {...link('y')}><b>鉛直</b></button>{choices}</div>
-            </ReadingQuestion>
-          </div>
-        </Triangle>
-      </div>
-      <div className="vi-notes space-y-5">
-        <div className="vi-given" data-emphasis={active==='x'||active==='route'}>
-          <h3>水平分量（<Tex math="x"/> 分量）</h3>
-          <p className="book-prose">橫坐標的變化量稱為<button {...link('x')}>水平分量</button>，向右為正，向左為負。</p>
-          <p className="book-prose">橫坐標從 −2 變成 1，向右走了 3 格。用終點的橫坐標減去起點的橫坐標。</p>
-          <button {...link('x')} className="vi-linked-math" aria-label="對照水平分量 3"><Tex display math="\underbrace{1}_{\text{終點}}-\underbrace{(-2)}_{\text{起點}}=3"/></button>
-        </div>
-        <div className="vi-turn" data-emphasis={active==='y'||active==='route'}>
-          <h3>鉛直分量（<Tex math="y"/> 分量）</h3>
-          <p className="book-prose">縱坐標的變化量稱為<button {...link('y')}>鉛直分量</button>，向上為正，向下為負。</p>
-          <p className="book-prose">從 A 到 B，縱坐標由 1 增加到 5。B 在 A 的上方，所以鉛直分量應該是正數。</p>
-          <button {...link('y')} className="vi-linked-math" aria-label="對照鉛直分量 4"><Tex display math="\underbrace{5}_{\text{終點}}-\underbrace{1}_{\text{起點}}=4"/></button>
-        </div>
-        <div className="vi-derive">
-          <div id="reason">
-            <h3 className="vi-subhead">向量的坐標表示<Listen from={13}/></h3>
-            <p className="book-prose">先寫水平分量，再寫鉛直分量。從 A 到 B <FigureRef id="components">向右 3 格、向上 4 格</FigureRef>，因此</p>
-            <div className="vi-pair">
-              <Tex math="\overrightharpoon{AB}=\big("/>
-              <button {...link('x')} aria-label="第一個分量 3"><Tex math="\underbrace{3}_{\text{水平分量}}"/></button>
-              <Tex math=","/>
-              <button {...link('y')} aria-label="第二個分量 4"><Tex math="\underbrace{4}_{\text{鉛直分量}}"/></button>
-              <Tex math="\big)"/>
-            </div>
-          </div>
-        </div>
-        <div className="vi-derive vi-distance">
-          <h3 className="vi-subhead">向量的長度<Listen from={14}/></h3>
-          <p className="book-prose vi-predict">從 A 到 B，沿兩條直角邊走，或沿箭頭直走，哪條路比較短？</p>
-          <p className="book-prose">沿圖 2 的兩條直角邊走，路程是 <button {...link('route')} aria-label="對照兩條直角邊，3 加 4 等於 7"><span key={play} className={play?'vi-route-sum':undefined}><Tex math="\textcolor{#087a68}{3}+\textcolor{#b45714}{4}=7"/></span></button> 格。位移的大小是從 A 到 B 的直線距離，也就是<button {...link('length')}>斜邊長</button>。由<GlossaryWord id="畢氏定理"/>得</p>
-          <button {...link('length')} className="vi-linked-math" aria-label="對照斜邊長 5">
-            <span key={play} className={play?'vi-direct-sum':undefined}><Tex display math="|\overrightharpoon{AB}|=\sqrt{\textcolor{#087a68}{3}^2+\textcolor{#b45714}{4}^2}=\textcolor{#4947be}{5}"/></span>
-          </button>
-          <div className="vo-conclusion">
-            <p className="book-prose">兩條路的起點和終點相同，位移的大小都是 5 格。沿直角邊走，路程多了 2 格。</p>
-          </div>
+export function Coordinates(){
+  return <>
+    <section id="investigation" className="vb-row">
+      <div className="vb-words">
+        <h2>用兩個數記下這支箭頭<Listen from={3}/></h2>
+        <p className="book-prose">就算沒有透明紙，只要知道橫坐標和縱坐標各改變多少，也能從任何起點畫出同一支箭頭。以 <Tex math="S=(1,-1)"/> 到 <Tex math="Q=(4,1)"/> 為例，</p>
+        <div className="vb-align">
+          <Ref id="diffX">橫坐標的改變量　<Tex math="4-1=3"/></Ref>
+          <Ref id="diffY">縱坐標的改變量　<Tex math="1-(-1)=2"/></Ref>
         </div>
       </div>
-    </div>
-    <div id="rules" className="c3-rule space-y-2 mt-5 max-w-[750px]">
-      <p className="book-prose">設 <Tex math="A=(p,q)"/>、<Tex math="B=(r,s)"/>。若水平、鉛直分量分別為 <Tex math="a"/>、<Tex math="b"/>，則起點的坐標加上變化量，正好得到終點的坐標。<Listen from={16}/></p>
-      <Tex display math="p+a=r,\qquad q+b=s"/>
-      <p className="book-prose">移項後，<Tex math="a=r-p"/>、<Tex math="b=s-q"/>。這就是為什麼要用<b>終點坐標減去起點坐標</b>。</p>
-      <dl className="vi-rules">
-        <dt>向量的坐標</dt><dd><FigureRef id="components"><Tex display math="\overrightharpoon{AB}=(r-p,\,s-q)"/></FigureRef></dd>
-        <dt>向量的長度</dt><dd><FigureRef id="length"><Tex display math="|\overrightharpoon{AB}|=\sqrt{(r-p)^2+(s-q)^2}"/></FigureRef></dd>
-      </dl>
-      <p className="book-prose">分量有正負，水平和鉛直距離則是 <Tex math="|a|"/>、<Tex math="|b|"/>。由畢氏定理，長度是 <Tex math="\sqrt{a^2+b^2}"/>。只有一個方向移動時也適用，例如向下 6 格，位移是 <Tex math="(0,-6)"/>，大小是 <Tex math="\sqrt{0^2+(-6)^2}=6"/>。</p>
-    </div>
-  </div>;
+      <ChangePlot/>
+      <div className="vb-words">
+        <p className="book-prose">這兩個改變量依序稱為向量的<Ref id="diffX">水平分量</Ref>和<Ref id="diffY">鉛直分量</Ref>。把兩個<Term id="分量"/>寫成一對數，就得到向量的<b>坐標表示</b>。用 <Tex math="\vec u"/> 表示乙的位移，便有</p>
+        <div className="vb-equation"><Ref id="diffSQ"><Tex math="\vec u=\overrightharpoon{SQ}=(3,2)"/></Ref></div>
+      </div>
+    </section>
+    <section id="rules" className="vb-rule">
+      <h2>從兩點的坐標求向量</h2>
+      <p className="book-prose">設 <Tex math="A=(x_A,y_A)"/>、<Tex math="B=(x_B,y_B)"/>。從 A 到 B，若水平分量是 <Tex math="a"/>，鉛直分量是 <Tex math="b"/>，那麼原來的坐標加上改變量，就得到新的坐標。</p>
+      <div data-say="whyminus"><Tex display math="x_A+a=x_B,\quad y_A+b=y_B"/></div>
+      <p className="book-prose">因此，求向量的兩個分量，只要用<b>終點坐標減去始點坐標</b>。</p>
+      <div data-say="eq"><Tex display math="\overrightharpoon{AB}=(x_B-x_A,\ y_B-y_A)=(a,b)"/></div>
+      <p className="book-prose" data-say="both">向右為正、向左為負，向上為正、向下為負。平移時，兩端的橫坐標改變相同的量，縱坐標也是如此，所以坐標差不變。反過來，若分量分別相同，兩支箭頭的始點一對齊，終點就會重合。</p>
+      <p className="book-prose"><b>兩個向量相等，當且僅當它們的分量分別相等。</b></p>
+    </section>
+    <section id="position" className="vb-row">
+      <div className="vb-words">
+        <h2>為什麼第一次彩排看不出差別？<Listen from={4}/></h2>
+        <p className="book-prose">從原點 O 指向點 P 的向量 <Ref id="posOP"><Tex math="\overrightharpoon{OP}"/></Ref>，稱為點 P 的<Term id="位置向量"/>。若 <Tex math="P=(p,q)"/>，則</p>
+        <div data-say="zeroCoords"><Tex display math="\overrightharpoon{OP}=(p-0,q-0)=(p,q)"/></div>
+      </div>
+      <ChangePlot position/>
+      <p className="book-prose">甲指定的終點是 <Ref id="posOP">P (3, 2)</Ref>，乙指定的位移是 <Ref id="posSQ"><Tex math="(3,2)"/></Ref>。<b>從原點出發時，終點的坐標正好等於位移的兩個分量</b>，所以第一次兩人都到了 P。</p>
+    </section>
+  </>;
 }
 
-export function ToOrigin({s,update,advance}:WorkProps){
-  const {beat,part,file,focus,guided,task,reading}=useVectorCue();
-  const help=useVectorHelp('把起點移到原點','觀察 A 的坐標 (−2, 1)。怎麼移動才能讓兩個數都變成 0？',[
-    '把 A 往右移 2 格，讓橫坐標從 −2 變成 0。','再往下移 1 格，起點就到原點。B 也要跟著右移 2 格、下移 1 格。',
-  ]);
-  const {shifted}=s;
-  const {link,active}=useLessonLinks();
-  const preview=!reading&&beat===18&&!shifted;
-  const atOrigin=preview||shifted;
-  const shifting=task==='shift';
-  const moving=beat===17&&file==='17';
-  const A:Point=[64,149],B:Point=[148,37];
-  return <div className="vi-origin" data-panel="origin" data-seen={atOrigin}>
-    <div>
-      <h2 className="c3-heading">把起點移到原點<Listen from={17}/></h2>
-      <p className="book-prose">把圖 2 的箭頭向右移 2 格、向下移 1 格，讓起點落在原點 <Tex math="O"/>。比較平移前後的兩個分量。</p>
-      <table aria-label="平移前後的坐標與分量">
-        <thead><tr><th></th><th>起點</th><th>終點</th><th>向量</th></tr></thead>
-        <tbody>
-          <tr aria-current={!atOrigin}><th>平移前</th><td>A (−2, 1)</td><td>B (1, 5)</td><td><FigureRef id="before">(3, 4)</FigureRef></td></tr>
-          <tr aria-current={atOrigin}><th>平移後</th>
-            <td>O (0, 0)</td><td>P (3, 4)</td><td><FigureRef id="op">(3, 4)</FigureRef></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <div className="vi-origin-plot">
-      <svg data-refs="op before" viewBox="0 0 300 222" role="img"
-        aria-label={atOrigin?'由原點到 P (3, 4)，位移 (3, 4)':'由 A (−2, 1) 到 B (1, 5)，位移 (3, 4)'}>
-        {Array.from({length:9},(_,i)=><path key={i} stroke="#e0ded8" d={'M'+(36+28*i)+' 9V205'+(i<8?' M36 '+(9+28*i)+'H260':'')}/>)}
-        <path d="M25 177H280 M120 5V211" stroke="#959186" strokeWidth="1.4"/>
-        <g fontSize="16" fill="#625c56"><text x="104" y="194">O</text><text x="282" y="183">x</text><text x="128" y="14">y</text></g>
-        {active==='before'&&<path d="M64 149L148 37" className="vi-halo" stroke={indigo}/>}
-        <g opacity={atOrigin ? active==='before'?1:.24 : 0}><Arrow start={A} end={B} color={indigo}/></g>
-        <g pointerEvents="none" aria-hidden="true">
-          <g className="vo-light" opacity={beat===17&&!shifted?1:0}>
-            <path d="M64 149H120V177" stroke={green} strokeDasharray="4 3" strokeWidth="2" fill="none"/>
-            <text x="93" y="140" fontSize="15" fill={green}>+2</text>
-            <text x="91" y="169" fontSize="15" fill={ochre}>−1</text>
-          </g>
-          <circle className="vo-light" cx="120" cy="177" r="13" fill="#ffe1a0" opacity={focus==='zero'||shifting?1:0}/>
-          <circle className="vo-light" cx="204" cy="65" r="12" fill="#ffe1a0" opacity={focus==='pointP'?1:0}/>
-        </g>
-        <g className="vn-mark" opacity={beat===17&&!shifted ? .55 : 0} aria-hidden="true" style={{transform:!moving?'translate(56px,28px)':part===0?'translateX(calc(56px * var(--vn-p)))':part===1?'translate(56px,calc(28px * var(--vn-p)))':'translate(56px,28px)'}}>
-          <Arrow start={A} end={B} color={green} wide/>
-        </g>
-        <g className="vi-overlay" style={{transform:atOrigin?'translate(56px,28px)':'none'}}>
-          {(preview||focus==='op'&&atOrigin)&&<path d="M64 149L148 37" className="vi-halo" stroke={indigo}/>}
-          <Arrow start={A} end={B} color={indigo}/>
-          <g fontSize="16" fill={indigo} fontWeight="600" stroke="#fffefa" strokeWidth="4" paintOrder="stroke">
-            <text x="157" y="37">{atOrigin?'P (3, 4)':'B (1, 5)'}</text>
-            {!atOrigin&&<text x="12" y="137">A (−2, 1)</text>}
-          </g>
-        </g>
-        {active==='op'&&!atOrigin&&<g transform="translate(56 28)" pointerEvents="none">
-          <path d="M64 149L148 37" className="vi-halo" stroke={indigo}/>
-          <Arrow start={A} end={B} color={indigo}/>
-          <text x="157" y="37" fill={indigo}>P (3, 4)</text>
-        </g>}
-        <WalkDemo step={help.step} x="M64 149H120" y="M120 149V177"/>
-        <path {...link('before')} d="M64 149L148 37" strokeWidth="30" strokeLinecap="round" stroke="transparent"/>
-        {(atOrigin||active==='op')&&<path {...link('op')} d="M120 177L204 65" strokeWidth="30" strokeLinecap="round" stroke="transparent"/>}
-        {atOrigin&&<rect {...link('op')} x="201" y="46" width="83" height="32" fill="transparent"/>}
-      </svg>
-      <div className="vo-origin-sum">
-        <button {...link('op')}><Tex math="\overrightharpoon{OP}=(3-0,4-0)=(3,4)"/></button>
-      </div>
-      <button className="c3-choice" disabled={guided&&!shifting} data-vn-focus={shifting?'task':undefined}
-        onClick={()=>shifted?update({shifted:false}):advance(stage.position,{shifted:true})}>{shifted?'回到平移前':'把 A 移到原點'}</button>
-      {help.controls}
-    </div>
-    <div className="vi-origin-notes space-y-3">
-      <p className="book-prose">兩個端點的橫坐標都加 2，縱坐標都減 1，所以兩個坐標差都不變。反過來，如果兩支箭頭的兩個分量分別相同，把起點對齊，終點也會重合。因此<br/><Tex display math="(a,b)=(c,d)\iff a=c\ \text{且}\ b=d"/></p>
-      <div className="vi-position">
-        <h3 className="vi-subhead">位置向量<Listen from={18}/></h3>
-        <p className="book-prose">從原點 <Tex math="O"/> 指向點 <Tex math="P"/> 的<FigureRef id="op" label="對照圖中從 O 指向 P 的向量">向量 <Tex math="\overrightharpoon{OP}"/></FigureRef>，稱為點 <Tex math="P"/> 的<GlossaryWord id="位置向量"/>。圖中平移後的終點是 <Tex math="P=(3,4)"/>，所以</p>
-        <button {...link('op')} className="vi-linked-math" aria-label="對照位置向量 OP"><Tex display math="\overrightharpoon{OP}=(3-0,\,4-0)=(3,4)"/></button>
-        <p className="book-prose">起點在原點時，<b>終點的坐標恰好就是向量的兩個分量</b>。換了起點，同樣的位移會到達另一個終點。</p>
-      </div>
-    </div>
-  </div>;
+function Routes(){
+  const {cue,focus}=useIllustration();
+  const r=g(R);
+  return <figure className="vb-figure">
+    <svg role="img" aria-label="沿兩股走 7 格，直線走 5 格，從 S 到 R 的位移相同" data-refs="walkX walkY direct routeLength" viewBox="0 -5 320 261">
+      <Plane project={g} bounds={[0,5,-1,3]} skipX={[1,4]} skipY={[3]}/>
+      <path d={'M'+s+'L'+corner+'L'+r+'Z'} fill="#438972" opacity=".07"/>
+      <path d="M221 215v-15h15" stroke="#738693" fill="none"/>
+      <Ray from={s} to={corner} id="walkX" color={teal} lit={focus==='route'}><Label at={corner} dx={-69} dy={24}>3</Label></Ray>
+      <Ray from={corner} to={r} id="walkY" color={rust} lit={focus==='route'}><Label at={corner} dx={18} dy={-88}>4</Label></Ray>
+      <Ray from={s} to={r} id="direct" lit={focus==='routeLength'||focus==='directPath'}><Dot at={s}/>
+        <Label at={s} dx={-13} dy={20}>S</Label><Label at={r} dy={-10}>R (4, 3)</Label>
+      </Ray>
+      <Mark id="routeLength"><Label at={s} dx={51} dy={-92}>5</Label></Mark>
+      {cue==='walkX'&&<Spot from={s} to={corner} color={teal}/>}
+      {cue==='walkY'&&<Spot from={corner} to={r} color={rust}/>}
+      {cue==='direct'&&<Spot from={s} to={r}/>}
+    </svg>
+    <Caption number={3} title="從 S 到 R 的兩條路" sequence={[['walkX',1200],['walkY',1450],['route',700],['direct',1900],['routeLength',1000]]}/>
+  </figure>;
 }
 
-export function Variant(props:WorkProps){
-  const {s,update,advance}=props;
-  const [turning,setTurning]=useState(false);
-  const move=(n:number)=>{
-    setTurning(false);
-    if(n<=0)advance(stage.returnTrip,{scale:0,swapped:false});
-    else update({scale:Math.min(20,n)/20,swapped:false});
-  };
-  const turn=(back:boolean)=>{
-    if(s.scale===1&&back===s.swapped)return;
-    setTurning(true);
-    if(back)advance(stage.practice,{scale:1,swapped:true});
-    else update({scale:1,swapped:false});
-  };
-  return <VectorJourney {...props} move={move} turn={turn} turning={turning}/>;
+export function Distance(){
+  return <section id="distance">
+    <div className="vb-row">
+      <div className="vb-words">
+        <h2>沿格線走了 7 格，位移的大小呢？<Listen from={5}/></h2>
+        <p className="book-prose">保留起點 <Tex math="S=(1,-1)"/>，把終點改為 <Tex math="R=(4,3)"/>。從 S 到 R 的位移是</p>
+        <div className="vb-equation"><Ref id="direct"><Tex math="\overrightharpoon{SR}=(4-1,\ 3-(-1))=(3,4)"/></Ref></div>
+      </div>
+      <Routes/>
+      <div className="vb-words">
+        <p className="book-prose">沿格線<Ref id="walkX">向右走 3 格</Ref>，再<Ref id="walkY">向上走 4 格</Ref>，路程是 7 格。若走直線，路程只有 5 格。兩條路的起點、終點相同，位移也相同。位移的大小是兩點間的直線距離。</p>
+        <div className="vb-equation"><Ref id="routeLength"><Tex math="|\overrightharpoon{SR}|=\sqrt{3^2+4^2}=5"/></Ref></div>
+      </div>
+    </div>
+    <div className="vb-length">
+      <p className="book-prose" data-say="abs">一般而言，若 <Tex math="\overrightharpoon{AB}=(a,b)"/>，且兩個分量都不為 0，兩股長分別是分量的<Term id="絕對值"/> <Tex math="|a|"/>、<Tex math="|b|"/>。由<Term id="畢氏定理"/>，便得到我們熟悉的兩點距離公式。</p>
+      <div className="vb-equation"><Tex math="|\overrightharpoon{AB}|=\sqrt{a^2+b^2}"/><Tex math="{}=\sqrt{(x_B-x_A)^2+(y_B-y_A)^2}"/></div>
+      <p className="book-prose">水平或鉛直的向量也適用。例如向下移 6 格，向量是 <Tex math="(0,-6)"/>，長度是 6。</p>
+    </div>
+  </section>;
 }

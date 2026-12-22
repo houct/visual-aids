@@ -243,10 +243,14 @@ async function run({code,url},width){
   let stage='load';
   try{
     await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
-    await loc('.c3 #exploration').waitFor({timeout:20000});
-    await panel('main').waitFor();
+    if(code==='ⅢA·3-1.1'){
+      await loc('.vb #rehearsal').waitFor({timeout:20000});
+    }else{
+      await loc('.c3 #exploration').waitFor({timeout:20000});
+      await panel('main').waitFor();
+    }
     assert.equal(await progress(),'0');
-    assert.equal(await loc('article figure').count(),code==='ⅢA·3-1.1'?6:1);
+    assert.equal(await loc('article figure').count(),code==='ⅢA·3-1.1'?8:1);
     if(code.startsWith('ⅢA·3-2.')){
       const {verifyProducts}=await import('./verify-products.mjs');
       stage='plane dot products';
